@@ -5,7 +5,7 @@ Data-driven: everything that changes week to week lives in story.json.
   python3 render.py video story.json out.mp4        -> silent 1080x1920 MP4 (mux the VO afterwards)
 Env: FONT_HEAD (condensed bold), FONT_BODY (bold), FFMPEG (binary path).
 Scene order is fixed (7 voiceover lines): 0 hook (clean cover: photo, no captions) · 1 cycle so far · 2 the drop (Tape, Sigma)
-· 3 mood (Pulse, Spread) · 4 macro (Macro, Geo) · 5 two paths (Epoch) · 6 Mentor + CTA.
+· 3 mood (Pulse, Spread) · 4 macro (Macro, Geo) · 5 two paths (Epoch) · [6 Quant radar] · last: Mentor + CTA.
 """
 import json, math, subprocess, sys, os
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -163,7 +163,8 @@ CARD_Y0, CARD_Y1 = 1180, 1560
 SCHED = [(S[0], {'kind': 'hook'})]
 for c in ST['cards']:
     SCHED.append((word_t(c['line'], c['at']) if c.get('at') else S[c['line']], c))
-SCHED.append((word_t(6, ST.get('end_at', 'Follow'), LINES[6]['dur'] * 0.62), {'kind': 'end'}))
+END = len(LINES) - 1   # last line = Mentor + CTA (line 6 before the radar, line 7 with it)
+SCHED.append((word_t(END, ST.get('end_at', 'Follow'), LINES[END]['dur'] * 0.62), {'kind': 'end'}))
 SCHED.sort(key=lambda x: x[0])
 
 def card_box(d, a, acc): d.rounded_rectangle([60, CARD_Y0, W - 60, CARD_Y1], radius=34, fill=mix(INK, (16, 38, 70), a), outline=mix(INK, acc, a), width=4)
@@ -217,11 +218,20 @@ def draw_card(d, tc):
         d.text((100, CARD_Y0 + 265), c['b_title'], font=F(HEAD, 48), fill=mix(INK, RED, rb), anchor='lm')
         d.text((100, CARD_Y0 + 315), c['b_text'], font=fit(d, c['b_text'], BODY, 32, W - 220), fill=mix(INK, WHITE, rb), anchor='lm')
         d.text((W - 100, CARD_Y1 - 24), c.get('source', ''), font=F(BODY, 22), fill=mix(INK, MUTED, a), anchor='rm')
+    elif k == 'radar':
+        card_box(d, a, TEAL); chip(d, 100, CARD_Y0 + 70, c.get('agent', 'QUANT'), c.get('role', 'Radar · top scores'), TEAL, a)
+        for i, it in enumerate(c['items'][:5]):
+            aa = ease((tc - word_t(c['line'], it.get('at', it['sym']), 1.2 + i * 0.7)) / 0.25)
+            y = CARD_Y0 + 132 + i * 44
+            d.text((100, y), it['sym'], font=F(HEAD, 36), fill=mix(INK, WHITE, aa), anchor='lm')
+            d.text((290, y), it['note'], font=fit(d, it['note'], BODY, 28, 520), fill=mix(INK, MUTED, aa), anchor='lm')
+            d.text((W - 100, y), f"{it['score']:.1f}", font=F(HEAD, 36), fill=mix(INK, TEAL, aa), anchor='rm')
+        d.text((W - 100, CARD_Y1 - 24), c.get('source', 'Data, not a recommendation'), font=F(BODY, 22), fill=mix(INK, GOLD2, a), anchor='rm')
     elif k == 'mentor':
         card_box(d, a, GREEN); chip(d, 100, CARD_Y0 + 70, c.get('agent', 'MENTOR'), c.get('role', 'Your coach'), GREEN, a)
         d.text((100, CARD_Y0 + 160), c['big'], font=fit(d, c['big'], HEAD, 54, W - 220), fill=mix(INK, WHITE, a), anchor='lm')
         for i, it in enumerate(c['items'][:3]):
-            aa = ease((tc - word_t(6, it['at'], 2.6 + i * 1.3)) / 0.25)
+            aa = ease((tc - word_t(c['line'], it['at'], 2.6 + i * 1.3)) / 0.25)
             d.text((100, CARD_Y0 + 235 + i * 56), '✓  ' + it['text'], font=fit(d, '✓  ' + it['text'], BODY, 38, W - 220), fill=mix(INK, GREEN if i == 0 else WHITE, aa), anchor='lm')
     elif k == 'end':
         card_box(d, a, GOLD)

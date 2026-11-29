@@ -1,0 +1,1144 @@
+{
+ "date": "Weekend brief · Nov 29, 2026",
+ "stage_now": "Breakdown",
+ "photo": "sunil.jpg",
+ "footer": "Educational, not financial advice · Data to Nov 27, 2026 · Cboe, FRED, SIXXAB Money, news reports",
+ "hook": [
+  "S&P 500",
+  "NASDAQ 100",
+  "BITCOIN",
+  "GOLD",
+  "SILVER",
+  "OIL"
+ ],
+ "hook_dir": "up",
+ "progress": {
+  "last": "Breakdown · S&P 7,176 · VIX >30",
+  "now": "Breakdown · S&P 7,297 · VIX <25"
+ },
+ "cards": [
+  {
+   "kind": "card",
+   "line": 1,
+   "at": "October",
+   "agent": "TAPE",
+   "role": "Market data",
+   "big": "OCTOBER 2026",
+   "rows": [
+    "S&P 500 at a record high",
+    "Euphoria peak"
+   ],
+   "color": "green"
+  },
+  {
+   "kind": "card",
+   "line": 1,
+   "at": "breakdown",
+   "agent": "TAPE",
+   "role": "Market data",
+   "big": "NOVEMBER BREAKDOWN",
+   "rows": [
+    "S&P 500 fell below its 200-day",
+    "VIX above 30 last week"
+   ],
+   "color": "red"
+  },
+  {
+   "kind": "card",
+   "line": 2,
+   "at": "Tape",
+   "agent": "TAPE",
+   "role": "Market data",
+   "big": "S&P 500 7,297 · +5.6% WEEK",
+   "rows": [
+    "Best week since April 2025",
+    "≈ −6.7% from the October record"
+   ],
+   "color": "green"
+  },
+  {
+   "kind": "card",
+   "line": 2,
+   "at": "Sigma",
+   "agent": "SIGMA",
+   "role": "Volatility",
+   "big": "VIX BACK BELOW 25",
+   "rows": [
+    "Down from above 30",
+    "Fear is easing, not gone"
+   ],
+   "color": "gold"
+  },
+  {
+   "kind": "gauge",
+   "line": 3,
+   "agent": "PULSE",
+   "role": "SIXXAB Sentiment",
+   "value": 51,
+   "mood": "Neutral",
+   "prev": 40
+  },
+  {
+   "kind": "card",
+   "line": 3,
+   "at": "Spread",
+   "agent": "SPREAD",
+   "role": "Credit & profits",
+   "big": "SPREADS WIDENING",
+   "rows": [
+    "Junk spread 3.46 pts: tight, +0.76 in 3 mo",
+    "Corporate profits +23% y/y"
+   ],
+   "color": "orange"
+  },
+  {
+   "kind": "card",
+   "line": 4,
+   "agent": "MACRO",
+   "role": "Economy",
+   "big": "10-YEAR YIELD 4.94%",
+   "rows": [
+    "Money left safe havens",
+    "Payrolls report next week"
+   ],
+   "color": "orange"
+  },
+  {
+   "kind": "card",
+   "line": 4,
+   "at": "Tide",
+   "agent": "TIDE",
+   "role": "M2 money supply",
+   "big": "M2 $23.5T · +5.9% Y/Y",
+   "rows": [
+    "Tide 64: flowing",
+    "Growing near its normal pace"
+   ],
+   "color": "teal"
+  },
+  {
+   "kind": "card",
+   "line": 4,
+   "at": "Geo",
+   "agent": "GEO",
+   "role": "World & commodities",
+   "big": "OIL'S FIRST WEEKLY GAIN IN NOV",
+   "rows": [
+    "Brent ≈ +3% on the week",
+    "Tanker attacks near Hormuz"
+   ],
+   "color": "teal"
+  },
+  {
+   "kind": "paths",
+   "line": 5,
+   "at": "Epoch",
+   "a_at": "without",
+   "b_at": "With",
+   "a_title": "NO RECESSION",
+   "a_text": "≈16 months from peak to a new high",
+   "b_title": "RECESSION",
+   "b_text": "≈3.5 years from peak to a new high",
+   "source": "S&P 500 averages since 1957 · LPL Research"
+  },
+  {
+   "kind": "radar",
+   "line": 6,
+   "at": "Quant",
+   "items": [
+    {
+     "sym": "BRK.B",
+     "at": "Berkshire",
+     "score": 7.7,
+     "note": "Steady trend, cash-rich"
+    },
+    {
+     "sym": "WMT",
+     "at": "Walmart",
+     "score": 7.7,
+     "note": "Defensive retail strength"
+    },
+    {
+     "sym": "COST",
+     "at": "Costco",
+     "score": 7.5,
+     "note": "Consistent sales growth"
+    },
+    {
+     "sym": "LLY",
+     "at": "Eli",
+     "score": 7.2,
+     "note": "Revenue +45%, margin 32%"
+    },
+    {
+     "sym": "ABBV",
+     "at": "AbbVie",
+     "score": 6.7,
+     "note": "Healthcare cash flow"
+    }
+   ],
+   "source": "SIXXAB score 0–10 · data, not a recommendation"
+  },
+  {
+   "kind": "mentor",
+   "line": 7,
+   "big": "NOBODY KNOWS WHICH PATH",
+   "items": [
+    {
+     "text": "Keep your emergency fund",
+     "at": "Keep"
+    },
+    {
+     "text": "Don’t chase a one-week bounce",
+     "at": "don't"
+    },
+    {
+     "text": "Avoid borrowed money",
+     "at": "avoid"
+    }
+   ]
+  }
+ ],
+ "lines": [
+  {
+   "dur": 5.57,
+   "words": [
+    {
+     "w": "Stocks",
+     "start": 0.0,
+     "end": 0.464
+    },
+    {
+     "w": "just",
+     "start": 0.58,
+     "end": 0.848
+    },
+    {
+     "w": "had",
+     "start": 0.906,
+     "end": 1.126
+    },
+    {
+     "w": "their",
+     "start": 1.173,
+     "end": 1.324
+    },
+    {
+     "w": "best",
+     "start": 1.405,
+     "end": 1.649
+    },
+    {
+     "w": "week",
+     "start": 1.707,
+     "end": 1.916
+    },
+    {
+     "w": "since",
+     "start": 1.974,
+     "end": 2.183
+    },
+    {
+     "w": "April",
+     "start": 2.229,
+     "end": 2.473
+    },
+    {
+     "w": "twenty",
+     "start": 2.508,
+     "end": 2.74
+    },
+    {
+     "w": "twenty-five.",
+     "start": 2.775,
+     "end": 3.518
+    },
+    {
+     "w": "So",
+     "start": 3.878,
+     "end": 4.04
+    },
+    {
+     "w": "where",
+     "start": 4.087,
+     "end": 4.249
+    },
+    {
+     "w": "are",
+     "start": 4.272,
+     "end": 4.354
+    },
+    {
+     "w": "we",
+     "start": 4.389,
+     "end": 4.458
+    },
+    {
+     "w": "in",
+     "start": 4.481,
+     "end": 4.54
+    },
+    {
+     "w": "the",
+     "start": 4.563,
+     "end": 4.632
+    },
+    {
+     "w": "market",
+     "start": 4.656,
+     "end": 4.911
+    },
+    {
+     "w": "cycle?",
+     "start": 4.934,
+     "end": 5.573
+    }
+   ]
+  },
+  {
+   "dur": 4.97,
+   "words": [
+    {
+     "w": "October",
+     "start": 0.0,
+     "end": 0.65
+    },
+    {
+     "w": "was",
+     "start": 0.72,
+     "end": 0.848
+    },
+    {
+     "w": "euphoria.",
+     "start": 0.906,
+     "end": 1.463
+    },
+    {
+     "w": "Then",
+     "start": 1.695,
+     "end": 1.892
+    },
+    {
+     "w": "came",
+     "start": 1.939,
+     "end": 2.101
+    },
+    {
+     "w": "the",
+     "start": 2.125,
+     "end": 2.194
+    },
+    {
+     "w": "breakdown,",
+     "start": 2.218,
+     "end": 2.74
+    },
+    {
+     "w": "and",
+     "start": 2.775,
+     "end": 2.902
+    },
+    {
+     "w": "this",
+     "start": 2.961,
+     "end": 3.1
+    },
+    {
+     "w": "week,",
+     "start": 3.17,
+     "end": 3.448
+    },
+    {
+     "w": "a",
+     "start": 3.471,
+     "end": 3.518
+    },
+    {
+     "w": "sharp",
+     "start": 3.634,
+     "end": 3.913
+    },
+    {
+     "w": "relief",
+     "start": 3.982,
+     "end": 4.238
+    },
+    {
+     "w": "bounce.",
+     "start": 4.307,
+     "end": 4.969
+    }
+   ]
+  },
+  {
+   "dur": 9.29,
+   "words": [
+    {
+     "w": "Tape:",
+     "start": 0.0,
+     "end": 0.453
+    },
+    {
+     "w": "the",
+     "start": 0.569,
+     "end": 0.662
+    },
+    {
+     "w": "S&P",
+     "start": 0.743,
+     "end": 1.115
+    },
+    {
+     "w": "500",
+     "start": 1.196,
+     "end": 1.73
+    },
+    {
+     "w": "jumped",
+     "start": 1.811,
+     "end": 2.055
+    },
+    {
+     "w": "five",
+     "start": 2.101,
+     "end": 2.345
+    },
+    {
+     "w": "point",
+     "start": 2.38,
+     "end": 2.589
+    },
+    {
+     "w": "six",
+     "start": 2.635,
+     "end": 2.798
+    },
+    {
+     "w": "percent,",
+     "start": 2.868,
+     "end": 3.425
+    },
+    {
+     "w": "but",
+     "start": 3.692,
+     "end": 3.866
+    },
+    {
+     "w": "it's",
+     "start": 3.901,
+     "end": 4.005
+    },
+    {
+     "w": "still",
+     "start": 4.04,
+     "end": 4.296
+    },
+    {
+     "w": "about",
+     "start": 4.354,
+     "end": 4.574
+    },
+    {
+     "w": "seven",
+     "start": 4.656,
+     "end": 4.957
+    },
+    {
+     "w": "percent",
+     "start": 5.016,
+     "end": 5.341
+    },
+    {
+     "w": "below",
+     "start": 5.387,
+     "end": 5.584
+    },
+    {
+     "w": "its",
+     "start": 5.631,
+     "end": 5.735
+    },
+    {
+     "w": "record.",
+     "start": 5.793,
+     "end": 6.2
+    },
+    {
+     "w": "Sigma:",
+     "start": 6.56,
+     "end": 7.117
+    },
+    {
+     "w": "the",
+     "start": 7.384,
+     "end": 7.477
+    },
+    {
+     "w": "VIX",
+     "start": 7.57,
+     "end": 7.79
+    },
+    {
+     "w": "fell",
+     "start": 7.86,
+     "end": 8.034
+    },
+    {
+     "w": "below",
+     "start": 8.104,
+     "end": 8.313
+    },
+    {
+     "w": "twenty-five.",
+     "start": 8.359,
+     "end": 9.288
+    }
+   ]
+  },
+  {
+   "dur": 7.89,
+   "words": [
+    {
+     "w": "Pulse:",
+     "start": 0.0,
+     "end": 0.627
+    },
+    {
+     "w": "sentiment",
+     "start": 0.824,
+     "end": 1.289
+    },
+    {
+     "w": "rose",
+     "start": 1.335,
+     "end": 1.556
+    },
+    {
+     "w": "to",
+     "start": 1.591,
+     "end": 1.649
+    },
+    {
+     "w": "fifty-one,",
+     "start": 1.73,
+     "end": 2.287
+    },
+    {
+     "w": "neutral.",
+     "start": 2.31,
+     "end": 2.786
+    },
+    {
+     "w": "Spread:",
+     "start": 3.146,
+     "end": 3.773
+    },
+    {
+     "w": "junk",
+     "start": 4.191,
+     "end": 4.458
+    },
+    {
+     "w": "bond",
+     "start": 4.528,
+     "end": 4.76
+    },
+    {
+     "w": "spreads",
+     "start": 4.818,
+     "end": 5.166
+    },
+    {
+     "w": "are",
+     "start": 5.201,
+     "end": 5.294
+    },
+    {
+     "w": "widening,",
+     "start": 5.341,
+     "end": 5.944
+    },
+    {
+     "w": "but",
+     "start": 6.06,
+     "end": 6.258
+    },
+    {
+     "w": "profits",
+     "start": 6.327,
+     "end": 6.815
+    },
+    {
+     "w": "are",
+     "start": 6.838,
+     "end": 6.943
+    },
+    {
+     "w": "still",
+     "start": 6.966,
+     "end": 7.187
+    },
+    {
+     "w": "growing.",
+     "start": 7.245,
+     "end": 7.895
+    }
+   ]
+  },
+  {
+   "dur": 9.98,
+   "words": [
+    {
+     "w": "Macro:",
+     "start": 0.0,
+     "end": 0.627
+    },
+    {
+     "w": "the",
+     "start": 0.708,
+     "end": 0.813
+    },
+    {
+     "w": "ten-year",
+     "start": 0.871,
+     "end": 1.277
+    },
+    {
+     "w": "yield",
+     "start": 1.335,
+     "end": 1.591
+    },
+    {
+     "w": "is",
+     "start": 1.649,
+     "end": 1.718
+    },
+    {
+     "w": "back",
+     "start": 1.776,
+     "end": 1.939
+    },
+    {
+     "w": "at",
+     "start": 1.985,
+     "end": 2.043
+    },
+    {
+     "w": "four",
+     "start": 2.113,
+     "end": 2.299
+    },
+    {
+     "w": "point",
+     "start": 2.368,
+     "end": 2.612
+    },
+    {
+     "w": "nine",
+     "start": 2.67,
+     "end": 2.891
+    },
+    {
+     "w": "four",
+     "start": 2.926,
+     "end": 3.088
+    },
+    {
+     "w": "percent.",
+     "start": 3.135,
+     "end": 3.68
+    },
+    {
+     "w": "Tide:",
+     "start": 3.843,
+     "end": 4.435
+    },
+    {
+     "w": "money",
+     "start": 4.667,
+     "end": 4.899
+    },
+    {
+     "w": "supply",
+     "start": 4.934,
+     "end": 5.224
+    },
+    {
+     "w": "is",
+     "start": 5.271,
+     "end": 5.317
+    },
+    {
+     "w": "still",
+     "start": 5.352,
+     "end": 5.55
+    },
+    {
+     "w": "growing",
+     "start": 5.608,
+     "end": 5.828
+    },
+    {
+     "w": "near",
+     "start": 5.863,
+     "end": 5.991
+    },
+    {
+     "w": "normal.",
+     "start": 6.049,
+     "end": 6.478
+    },
+    {
+     "w": "Geo:",
+     "start": 6.838,
+     "end": 7.338
+    },
+    {
+     "w": "tanker",
+     "start": 7.361,
+     "end": 7.709
+    },
+    {
+     "w": "attacks",
+     "start": 7.744,
+     "end": 8.046
+    },
+    {
+     "w": "near",
+     "start": 8.081,
+     "end": 8.22
+    },
+    {
+     "w": "Hormuz",
+     "start": 8.278,
+     "end": 8.766
+    },
+    {
+     "w": "lifted",
+     "start": 9.033,
+     "end": 9.358
+    },
+    {
+     "w": "oil.",
+     "start": 9.404,
+     "end": 9.985
+    }
+   ]
+  },
+  {
+   "dur": 10.54,
+   "words": [
+    {
+     "w": "Epoch",
+     "start": 0.0,
+     "end": 0.43
+    },
+    {
+     "w": "maps",
+     "start": 0.522,
+     "end": 0.813
+    },
+    {
+     "w": "two",
+     "start": 0.859,
+     "end": 1.033
+    },
+    {
+     "w": "paths",
+     "start": 1.103,
+     "end": 1.405
+    },
+    {
+     "w": "from",
+     "start": 1.451,
+     "end": 1.602
+    },
+    {
+     "w": "here.",
+     "start": 1.672,
+     "end": 1.997
+    },
+    {
+     "w": "Historically,",
+     "start": 2.31,
+     "end": 2.937
+    },
+    {
+     "w": "without",
+     "start": 2.961,
+     "end": 3.216
+    },
+    {
+     "w": "a",
+     "start": 3.251,
+     "end": 3.274
+    },
+    {
+     "w": "recession,",
+     "start": 3.332,
+     "end": 3.959
+    },
+    {
+     "w": "the",
+     "start": 4.052,
+     "end": 4.156
+    },
+    {
+     "w": "S&P",
+     "start": 4.249,
+     "end": 4.737
+    },
+    {
+     "w": "500",
+     "start": 4.853,
+     "end": 5.364
+    },
+    {
+     "w": "took",
+     "start": 5.387,
+     "end": 5.538
+    },
+    {
+     "w": "about",
+     "start": 5.573,
+     "end": 5.759
+    },
+    {
+     "w": "sixteen",
+     "start": 5.828,
+     "end": 6.304
+    },
+    {
+     "w": "months",
+     "start": 6.374,
+     "end": 6.629
+    },
+    {
+     "w": "to",
+     "start": 6.653,
+     "end": 6.711
+    },
+    {
+     "w": "reach",
+     "start": 6.78,
+     "end": 6.943
+    },
+    {
+     "w": "a",
+     "start": 6.989,
+     "end": 7.012
+    },
+    {
+     "w": "new",
+     "start": 7.059,
+     "end": 7.163
+    },
+    {
+     "w": "high.",
+     "start": 7.221,
+     "end": 7.605
+    },
+    {
+     "w": "With",
+     "start": 8.022,
+     "end": 8.197
+    },
+    {
+     "w": "a",
+     "start": 8.243,
+     "end": 8.266
+    },
+    {
+     "w": "recession,",
+     "start": 8.324,
+     "end": 8.812
+    },
+    {
+     "w": "it",
+     "start": 8.835,
+     "end": 8.893
+    },
+    {
+     "w": "took",
+     "start": 8.916,
+     "end": 9.067
+    },
+    {
+     "w": "about",
+     "start": 9.102,
+     "end": 9.311
+    },
+    {
+     "w": "three",
+     "start": 9.346,
+     "end": 9.532
+    },
+    {
+     "w": "and",
+     "start": 9.555,
+     "end": 9.625
+    },
+    {
+     "w": "a",
+     "start": 9.648,
+     "end": 9.683
+    },
+    {
+     "w": "half",
+     "start": 9.729,
+     "end": 9.892
+    },
+    {
+     "w": "years.",
+     "start": 9.938,
+     "end": 10.542
+    }
+   ]
+  },
+  {
+   "dur": 9.71,
+   "words": [
+    {
+     "w": "On",
+     "start": 0.0,
+     "end": 0.163
+    },
+    {
+     "w": "Quant's",
+     "start": 0.279,
+     "end": 0.639
+    },
+    {
+     "w": "radar:",
+     "start": 0.697,
+     "end": 1.219
+    },
+    {
+     "w": "Berkshire,",
+     "start": 1.451,
+     "end": 2.009
+    },
+    {
+     "w": "Walmart,",
+     "start": 2.125,
+     "end": 2.763
+    },
+    {
+     "w": "Costco,",
+     "start": 2.879,
+     "end": 3.553
+    },
+    {
+     "w": "Eli",
+     "start": 3.669,
+     "end": 3.936
+    },
+    {
+     "w": "Lilly",
+     "start": 4.017,
+     "end": 4.331
+    },
+    {
+     "w": "and",
+     "start": 4.423,
+     "end": 4.574
+    },
+    {
+     "w": "AbbVie.",
+     "start": 4.667,
+     "end": 5.155
+    },
+    {
+     "w": "Strong",
+     "start": 5.468,
+     "end": 5.909
+    },
+    {
+     "w": "trends",
+     "start": 5.968,
+     "end": 6.374
+    },
+    {
+     "w": "and",
+     "start": 6.409,
+     "end": 6.49
+    },
+    {
+     "w": "solid",
+     "start": 6.56,
+     "end": 6.873
+    },
+    {
+     "w": "numbers.",
+     "start": 6.92,
+     "end": 7.43
+    },
+    {
+     "w": "This",
+     "start": 7.628,
+     "end": 7.814
+    },
+    {
+     "w": "is",
+     "start": 7.872,
+     "end": 7.953
+    },
+    {
+     "w": "data,",
+     "start": 8.034,
+     "end": 8.382
+    },
+    {
+     "w": "not",
+     "start": 8.417,
+     "end": 8.557
+    },
+    {
+     "w": "a",
+     "start": 8.591,
+     "end": 8.615
+    },
+    {
+     "w": "recommendation.",
+     "start": 8.673,
+     "end": 9.706
+    }
+   ]
+  },
+  {
+   "dur": 11.05,
+   "words": [
+    {
+     "w": "Nobody",
+     "start": 0.0,
+     "end": 0.372
+    },
+    {
+     "w": "knows",
+     "start": 0.418,
+     "end": 0.639
+    },
+    {
+     "w": "which",
+     "start": 0.708,
+     "end": 0.906
+    },
+    {
+     "w": "path",
+     "start": 0.964,
+     "end": 1.219
+    },
+    {
+     "w": "comes",
+     "start": 1.277,
+     "end": 1.521
+    },
+    {
+     "w": "next.",
+     "start": 1.602,
+     "end": 2.043
+    },
+    {
+     "w": "Keep",
+     "start": 2.241,
+     "end": 2.45
+    },
+    {
+     "w": "your",
+     "start": 2.496,
+     "end": 2.612
+    },
+    {
+     "w": "emergency",
+     "start": 2.659,
+     "end": 3.158
+    },
+    {
+     "w": "fund,",
+     "start": 3.228,
+     "end": 3.634
+    },
+    {
+     "w": "don't",
+     "start": 3.773,
+     "end": 4.052
+    },
+    {
+     "w": "chase",
+     "start": 4.087,
+     "end": 4.354
+    },
+    {
+     "w": "a",
+     "start": 4.389,
+     "end": 4.423
+    },
+    {
+     "w": "one-week",
+     "start": 4.516,
+     "end": 4.899
+    },
+    {
+     "w": "bounce,",
+     "start": 4.969,
+     "end": 5.399
+    },
+    {
+     "w": "and",
+     "start": 5.561,
+     "end": 5.712
+    },
+    {
+     "w": "avoid",
+     "start": 5.77,
+     "end": 6.049
+    },
+    {
+     "w": "borrowed",
+     "start": 6.084,
+     "end": 6.374
+    },
+    {
+     "w": "money.",
+     "start": 6.42,
+     "end": 6.803
+    },
+    {
+     "w": "Follow",
+     "start": 7.384,
+     "end": 7.767
+    },
+    {
+     "w": "SIXXAB",
+     "start": 7.883,
+     "end": 8.278
+    },
+    {
+     "w": "Money.",
+     "start": 8.348,
+     "end": 8.719
+    },
+    {
+     "w": "Educational,",
+     "start": 8.986,
+     "end": 9.694
+    },
+    {
+     "w": "not",
+     "start": 9.729,
+     "end": 9.857
+    },
+    {
+     "w": "financial",
+     "start": 9.903,
+     "end": 10.275
+    },
+    {
+     "w": "advice.",
+     "start": 10.31,
+     "end": 11.053
+    }
+   ]
+  }
+ ]
+}
