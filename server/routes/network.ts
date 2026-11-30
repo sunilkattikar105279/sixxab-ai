@@ -5,22 +5,34 @@
 //                                    vocabulary for the application form. Admins get { admin: true }.
 // GET  /api/network?view=admin     → admins only: the whole network (members, pods, requests, matches, offers, ratings,
 //                                    Credits, payouts, gates and metrics). &deal=<CRM contact id> adds a staffing-request
-//                                    draft prefilled from that deal ("Staff this deal" in the CRM).
+//                                    draft prefilled from that deal ("Staff this deal" in the CRM). The answer also
+//                                    carries the consulting lead desk: CRM deals from every sixxab.ai channel not yet
+//                                    opened, open leads with the router's lane and ranked picks, and the scoreboard.
+//                                    &lead=<CRM contact id> puts that deal first ("Assign a consulting lead").
 // POST /api/network { action: 'apply', profile }                  → apply, or edit your own profile (status stays as set)
 // POST /api/network { action: 'reply_offer', offerId, accept, note } → accept or decline your own offer
 // POST /api/network { action: 'venture_request', businessName, summary, acceptTerms } → a certified member who has delivered
 //   a project asks to run their own business on sixxab.ai, accepting the partner terms (non-solicit included)
 // POST /api/network { action: 'venture_open' } → an approved partner business is linked to the member's own workspace
 //   (the org they already have on sixxab.ai) and the answer carries where to open it
+// POST /api/network { action: 'lead_reply', leadId, accept, note } → accept or decline a consulting lead offered to you
+// POST /api/network { action: 'lead_update', leadId, step: contacted | findings, findings } → the lead you run
+// POST /api/network { action: 'lead_submit', lead } → an active member brings in a client (CRM referral + member-sourced lead)
 // Admin only (a person; each click is that gate's approval):
 //   member_status { memberId, status?, certification?, seniority?, podId? } · pod { pod } · request { request } (the
 //   matcher proposes a team at once) · rematch { requestId } · match_decision { matchId, approve, team? } ·
 //   send_offers { matchId } (offers show in the member app; nothing is emailed) · request_status { requestId, status } ·
 //   rating { requestId, memberId, score, note } · credit { memberId, amount, kind, note } ·
 //   payout_prepare { requestId } · payout_decision { batchId, approve } · payout_paid { batchId, reference } (after paying
-//   outside SIXXAB) · gate { key, level } · venture_decision { ventureId, choice: approve | decline | pause, note }.
+//   outside SIXXAB) · gate { key, level } · venture_decision { ventureId, choice: approve | decline | pause, note } ·
+//   lead_open { lead } · lead_assign { leadId, memberId?, lane? } · lead_convert { leadId, title?, budgetUsd?, weeks? } ·
+//   lead_close { leadId, reason }.
 import { isAdmin } from '../../core/automation.js';
-import { loadCrm } from '../../core/crm.js';
+import { loadCrm, type CrmState } from '../../core/crm.js';
+import {
+  LEAD_VOCAB, adminDesk, assignLead, closeLead, convertLead, loadNetworkAndDesk, memberLeads, openLead, replyToLead, submitMemberLead, updateLead,
+  type LeadInput,
+} from '../../core/consulting.js';
 import {
   NetworkError, CERTIFICATIONS, CREDIT_KINDS, MATCH_WEIGHTS, MONTHLY_CREDIT_CAP, NETWORK_INDUSTRIES, NETWORK_SKILLS, POOL_SHARES, ROLES, ROLE_LABEL, SENIORITIES, SENIORITY_LABEL, TAKE_RATES,
   VENTURE_EVENTS, clientConflict, computeNetwork, createRequest, decideMatch, decidePayout, decideVenture, grantCredits, linkVenture, loadNetwork, markPayoutPaid,
@@ -70,18 +82,19 @@ export async function ventureGuard(store: SupabaseStore, orgId: string): Promise
 const vocab = {
   skills: NETWORK_SKILLS, industries: NETWORK_INDUSTRIES, seniorities: SENIORITIES.map((id) => ({ id, label: SENIORITY_LABEL[id] })),
   roles: ROLES.map((id) => ({ id, label: ROLE_LABEL[id] })), certifications: CERTIFICATIONS, creditKinds: CREDIT_KINDS,
-  takeRates: TAKE_RATES, poolShares: POOL_SHARES, weights: MATCH_WEIGHTS, monthlyCreditCap: MONTHLY_CREDIT_CAP,
+  takeRates: TAKE_RATES, poolShares: POOL_SHARES, weights: MATCH_WEIGHTS, monthlyCreditCap: MONTHLY_CREDIT_CAP, leads: LEAD_VOCAB,
 };
 
 async function memberPayload(store: SupabaseStore, home: string | null, userId: string, admin: boolean) {
-  if (!home) return { open: false, admin, vocab, me: null };
-  return { open: true, admin, vocab, me: memberView(await loadNetwork(store, home), userId) };
+  if (!home) return { open: false, admin, vocab, me: null, leads: null };
+  const { net, desk } = await loadNetworkAndDesk(store, home);
+  const me = memberView(net, userId);
+  return { open: true, admin, vocab, me, leads: me.member ? memberLeads(net, desk, userId) : null };
 }
 
 /** A staffing-request draft from a CRM deal: client, title and a brief from what the deal already says. */
-async function dealDraft(store: SupabaseStore, home: string, dealId: string): Promise<RequestInput | null> {
-  const crm = await loadCrm(store, home);
-  const c = crm.contacts.find((x) => x.id === dealId);
+function dealDraft(crm: CrmState | null, dealId: string): RequestInput | null {
+  const c = crm?.contacts.find((x) => x.id === dealId);
   if (!c) return null;
   const client = c.company || c.name;
   const brief = [c.offer, c.painPoints, c.nextStep].map((s) => String(s ?? '').trim()).filter(Boolean).join('\n\n').slice(0, 2000);
@@ -89,10 +102,11 @@ async function dealDraft(store: SupabaseStore, home: string, dealId: string): Pr
   return { title: `AI project for ${client}`.slice(0, 120), client, dealId: c.id, brief, industry, budgetUsd: Number(c.value) || 0, source: 'sixxab' };
 }
 
-async function adminPayload(store: SupabaseStore, home: string, deal: string | null) {
-  const network = await loadNetwork(store, home);
-  const draft = deal ? await dealDraft(store, home, deal).catch(() => null) : null;
-  return { open: true, admin: true, vocab, network, draft, inrPerUsd: journeyOptions().inrPerUsd ?? 85 };
+async function adminPayload(store: SupabaseStore, home: string, deal: string | null, leadDeal: string | null = null) {
+  const { net: network, desk } = await loadNetworkAndDesk(store, home);
+  const crm = await loadCrm(store, home).catch(() => null);
+  const draft = deal ? dealDraft(crm, deal) : null;
+  return { open: true, admin: true, vocab, network, draft, desk: adminDesk(network, desk, crm, Date.now(), leadDeal), inrPerUsd: journeyOptions().inrPerUsd ?? 85 };
 }
 
 export const GET = handle(async (request) => {
@@ -102,7 +116,7 @@ export const GET = handle(async (request) => {
   if (url.searchParams.get('view') === 'admin') {
     if (!admin) throw new HttpError(403, 'Admins only');
     const home = await claimHome(store, orgId, label);
-    return json(await adminPayload(store, home, url.searchParams.get('deal')));
+    return json(await adminPayload(store, home, url.searchParams.get('deal'), url.searchParams.get('lead')));
   }
   return json(await memberPayload(store, await findHome(store), userId, admin));
 });
@@ -114,6 +128,7 @@ interface Body {
   matchId?: string; approve?: boolean; team?: { memberId: string; role: Role; hoursPerWeek?: number }[];
   score?: number; amount?: number; kind?: string; batchId?: string; reference?: string; key?: string; level?: number;
   ref?: unknown; businessName?: string; summary?: string; acceptTerms?: boolean; ventureId?: string; choice?: string;
+  lead?: LeadInput; leadId?: string; lane?: string; step?: string; findings?: string; title?: string; budgetUsd?: number; weeks?: number; reason?: string;
 }
 
 export const POST = handle(async (request) => {
@@ -132,12 +147,15 @@ async function write(request: Request): Promise<Response> {
   const action = String(b.action ?? '');
 
   // ---- Member actions ----
-  if (['apply', 'reply_offer', 'venture_request', 'venture_open'].includes(action)) {
+  if (['apply', 'reply_offer', 'venture_request', 'venture_open', 'lead_reply', 'lead_update', 'lead_submit'].includes(action)) {
     const home = await findHome(store);
     if (!home) throw new HttpError(503, 'The CxO Network is not open for applications yet');
     if (action === 'apply') await saveMember(store, home, userId, label.includes('@') ? label : '', b.profile ?? {}, b.ref);
     else if (action === 'reply_offer') await replyToOffer(store, home, userId, String(b.offerId ?? ''), Boolean(b.accept), String(b.note ?? ''));
     else if (action === 'venture_request') await requestVenture(store, home, userId, { businessName: b.businessName, summary: b.summary, acceptTerms: b.acceptTerms === true });
+    else if (action === 'lead_reply') await replyToLead(store, home, userId, String(b.leadId ?? ''), Boolean(b.accept), String(b.note ?? ''));
+    else if (action === 'lead_update') await updateLead(store, home, userId, String(b.leadId ?? ''), String(b.step ?? ''), String(b.findings ?? ''));
+    else if (action === 'lead_submit') await submitMemberLead(store, home, userId, b.lead ?? {});
     else {
       await linkVenture(store, home, userId, orgId);
       return json({ ...(await memberPayload(store, home, userId, admin)), open_url: '/app?journey=start' });
@@ -196,6 +214,18 @@ async function write(request: Request): Promise<Response> {
       break;
     case 'venture_decision':
       await decideVenture(store, home, s(b.ventureId), s(b.choice) as 'approve' | 'decline' | 'pause', s(b.note), label);
+      break;
+    case 'lead_open':
+      await openLead(store, home, b.lead ?? {}, label);
+      break;
+    case 'lead_assign':
+      await assignLead(store, home, s(b.leadId), { memberId: b.memberId, lane: b.lane }, label);
+      break;
+    case 'lead_convert':
+      await convertLead(store, home, s(b.leadId), { title: b.title, budgetUsd: b.budgetUsd, weeks: b.weeks }, label);
+      break;
+    case 'lead_close':
+      await closeLead(store, home, s(b.leadId), s(b.reason), label);
       break;
     default:
       throw new HttpError(400, 'Unknown action');

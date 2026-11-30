@@ -100,7 +100,88 @@
       "industry": 5,
       "fairness": 5
     },
-    "monthlyCreditCap": 500
+    "monthlyCreditCap": 500,
+    "leads": {
+      "lanes": [
+        {
+          "id": "self",
+          "label": "Self-serve assessment"
+        },
+        {
+          "id": "agent",
+          "label": "Agent-led, reviewed by a Practitioner"
+        },
+        {
+          "id": "pod",
+          "label": "Pod partner-led"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "problem",
+          "label": "Fix a problem"
+        },
+        {
+          "id": "opportunity",
+          "label": "Grow an opportunity"
+        },
+        {
+          "id": "cost",
+          "label": "Cut costs"
+        },
+        {
+          "id": "automation",
+          "label": "Automate work"
+        }
+      ],
+      "channels": [
+        "website",
+        "referral",
+        "linkedin",
+        "whatsapp",
+        "walk-in",
+        "event",
+        "apollo",
+        "web-search",
+        "social",
+        "ads",
+        "phone",
+        "email",
+        "other",
+        "member",
+        "partner"
+      ],
+      "regions": [
+        "US",
+        "IN"
+      ],
+      "regulated": [
+        "legal",
+        "healthcare",
+        "finance"
+      ],
+      "weights": {
+        "industry": 30,
+        "response": 15,
+        "conversion": 15,
+        "certification": 15,
+        "region": 15,
+        "load": 10
+      },
+      "sla": {
+        "acceptBusinessHours": 4,
+        "contactHours": 24,
+        "findingsBusinessDays": 5,
+        "missesToBench": 3,
+        "missWindowDays": 30,
+        "benchDays": 14
+      },
+      "limits": {
+        "selfUnderUsd": 2500,
+        "podOverUsd": 15000
+      },
+      "autoAssignUnderUsd": 10000
+    }
   },
   "me": {
     "member": {
@@ -128,18 +209,18 @@
       "conflicts": [],
       "payoutCurrency": "USD",
       "status": "active",
-      "certification": "foundation",
-      "appliedAt": "2026-11-30T02:09:10.857Z",
+      "certification": "practitioner",
+      "appliedAt": "2026-11-30T18:26:46.627Z",
       "podId": null,
-      "ratings": 0,
-      "rating": null,
       "partnerInterest": false,
-      "ref": null
+      "ref": null,
+      "ratings": 0,
+      "rating": null
     },
     "offers": [
       {
-        "id": "4485674d-bf60-4e27-8b8c-715f19f0390a",
-        "requestId": "1d9aee2a-152b-4a86-8795-c8582a614e78",
+        "id": "e24bf77b-0d35-4756-b817-21b74de34201",
+        "requestId": "20b25a00-52f6-43c7-9d13-8fd8480c009c",
         "title": "AI front desk rollout",
         "brief": "Roll out a 24/7 AI receptionist and CRM.",
         "role": "lead",
@@ -151,8 +232,8 @@
         "engagement": "offered"
       },
       {
-        "id": "7dd93f86-30bd-41f5-bb82-c7626b6011b5",
-        "requestId": "8501bd34-ddc0-4d63-b188-22764dd70eff",
+        "id": "9a5136c0-3101-474a-a0c8-422c244bbd73",
+        "requestId": "e9d404cf-ee49-4846-8a16-7a3feb5daeff",
         "title": "Patient intake automation",
         "brief": "Automate intake forms and reminders.",
         "role": "lead",
@@ -165,37 +246,6 @@
         "client": "Northwind Dental"
       }
     ],
-    "credits": {
-      "balance": 50,
-      "entries": [
-        {
-          "id": "dadd2725-8dad-497a-babd-1e6a9885ebbc",
-          "at": "2026-11-20T12:00:00Z",
-          "kind": "certification",
-          "amount": 50,
-          "memberId": "u1",
-          "note": "Foundation certificate",
-          "by": "owner@example.com",
-          "debit": "sixxab:rewards",
-          "credit": "member:u1"
-        }
-      ],
-      "monthlyCap": 500
-    },
-    "earnings": {
-      "pendingUsd": 1333.35,
-      "approvedUsd": 0,
-      "paidUsd": 0,
-      "lines": [
-        {
-          "title": "Patient intake automation",
-          "usd": 1333.35,
-          "currency": "USD",
-          "localAmount": 1333.35,
-          "status": "prepared"
-        }
-      ]
-    },
     "venture": {
       "eligibility": {
         "eligible": true,
@@ -221,8 +271,8 @@
       "protectedClients": [
         {
           "client": "Northwind Dental",
-          "until": "2027-11-20T06:43:12.000Z",
-          "requestId": "8501bd34-ddc0-4d63-b188-22764dd70eff"
+          "until": "2027-12-01T01:09:58.640Z",
+          "requestId": "e9d404cf-ee49-4846-8a16-7a3feb5daeff"
         }
       ],
       "terms": [
@@ -234,6 +284,65 @@
       ],
       "termsVersion": "2026-11-30",
       "nonSolicitMonths": 12
+    },
+    "credits": {
+      "balance": 50,
+      "entries": [
+        {
+          "id": "0093732d-50c7-4ef3-9f24-74ff191355f9",
+          "at": "2026-11-20T12:00:00Z",
+          "kind": "certification",
+          "amount": 50,
+          "memberId": "u1",
+          "note": "Foundation certificate",
+          "by": "owner@example.com",
+          "debit": "sixxab:rewards",
+          "credit": "member:u1"
+        }
+      ],
+      "monthlyCap": 500
+    },
+    "earnings": {
+      "pendingUsd": 1333.35,
+      "approvedUsd": 0,
+      "paidUsd": 0,
+      "lines": [
+        {
+          "title": "Patient intake automation",
+          "usd": 1333.35,
+          "currency": "USD",
+          "localAmount": 1333.35,
+          "status": "prepared"
+        }
+      ]
     }
+  },
+  "leads": {
+    "offered": [
+      {
+        "id": "66a6022f-55d8-437f-aaed-39cdf4ed110b",
+        "client": "Corner Bakery",
+        "channel": "whatsapp",
+        "objective": "problem",
+        "summary": "Orders come in by WhatsApp and phone and get lost.",
+        "budgetUsd": 6000,
+        "industry": "retail",
+        "region": "US",
+        "lane": "agent",
+        "status": "offered",
+        "acceptBy": "2026-12-01T13:11:46.646Z",
+        "contactBy": null,
+        "findingsBy": null,
+        "findings": "",
+        "contact": "",
+        "contactEmail": "",
+        "contactPhone": "",
+        "broughtIn": false
+      }
+    ],
+    "mine": [],
+    "brought": [],
+    "benchedUntil": null,
+    "canSubmit": true
   }
 }

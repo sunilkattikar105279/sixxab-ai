@@ -8,14 +8,16 @@ import { Spinner } from './ui';
 import { nice, type Vocab } from './cxoShared';
 import { protectedClients, ventureEligibility, type Match, type Member, type NetworkState, type RequestInput, type RoleNeed, type StaffingRequest, type Venture } from '../../core/network';
 import { PLATFORMS, PLATFORM_LABEL, SHARE_PAGES, SHARE_PAGE_KEYS, applicantsByChannel, channelLabel, taggedUrl } from './cxoShare';
+import { LeadDeskAdmin } from './CxoLeads';
+import type { AdminDesk } from '../../core/consulting';
 
-interface AdminPayload { network: NetworkState; draft: RequestInput | null; inrPerUsd: number; vocab: Vocab }
-type Sub = 'overview' | 'members' | 'requests' | 'partners' | 'payouts' | 'credits' | 'gates' | 'share';
+interface AdminPayload { network: NetworkState; draft: RequestInput | null; desk: AdminDesk; inrPerUsd: number; vocab: Vocab }
+type Sub = 'overview' | 'leads' | 'members' | 'requests' | 'partners' | 'payouts' | 'credits' | 'gates' | 'share';
 
-export function CxoAdmin({ vocab, dealId }: { vocab: Vocab; dealId: string | null }) {
-  const path = `/api/network?view=admin${dealId ? `&deal=${encodeURIComponent(dealId)}` : ''}`;
+export function CxoAdmin({ vocab, dealId, leadDealId = null }: { vocab: Vocab; dealId: string | null; leadDealId?: string | null }) {
+  const path = `/api/network?view=admin${dealId ? `&deal=${encodeURIComponent(dealId)}` : ''}${leadDealId ? `&lead=${encodeURIComponent(leadDealId)}` : ''}`;
   const { data, error, reload } = useLoad<AdminPayload>(path);
-  const [sub, setSub] = useState<Sub>(dealId ? 'requests' : 'overview');
+  const [sub, setSub] = useState<Sub>(dealId ? 'requests' : leadDealId ? 'leads' : 'overview');
   const { busy, msg, post } = usePost('/api/network', reload);
   if (error) return <p className="error">{error}</p>;
   if (!data) return <Spinner label="Loading the network…" />;
@@ -23,14 +25,16 @@ export function CxoAdmin({ vocab, dealId }: { vocab: Vocab; dealId: string | nul
   const name = (id: string | null) => net.members.find((m) => m.id === id)?.name || 'Unknown member';
   const ctx = { net, vocab, busy, post, name, inr: data.inrPerUsd };
   const asking = (net.ventures ?? []).filter((v) => v.status === 'requested').length;
-  const SUBS: [Sub, string][] = [['overview', 'Overview'], ['members', `Members (${net.members.length})`], ['requests', `Requests (${net.requests.length})`], ['partners', `Partner businesses${asking ? ` (${asking})` : ''}`], ['payouts', 'Payouts'], ['credits', 'Credits'], ['gates', 'Approval gates'], ['share', 'Share links']];
+  const toAssign = data.desk?.metrics.toAssign ?? 0;
+  const SUBS: [Sub, string][] = [['overview', 'Overview'], ['leads', `Consulting leads${toAssign ? ` (${toAssign})` : ''}`], ['members', `Members (${net.members.length})`], ['requests', `Requests (${net.requests.length})`], ['partners', `Partner businesses${asking ? ` (${asking})` : ''}`], ['payouts', 'Payouts'], ['credits', 'Credits'], ['gates', 'Approval gates'], ['share', 'Share links']];
   return (
     <div className="stack">
       <nav className="app-tabs" aria-label="Network admin" style={{ padding: 0 }}>
         {SUBS.map(([k, l]) => <button key={k} type="button" className={sub === k ? 'app-tab on' : 'app-tab'} onClick={() => setSub(k)}>{l}</button>)}
       </nav>
       {msg && <p className="error">{msg}</p>}
-      {sub === 'overview' && <Overview {...ctx} go={setSub} />}
+      {sub === 'overview' && <Overview {...ctx} go={setSub} toAssign={toAssign} queued={data.desk?.queue.length ?? 0} />}
+      {sub === 'leads' && data.desk && <LeadDeskAdmin desk={data.desk} net={net} vocab={vocab} busy={busy} post={post} name={name} focusDealId={leadDealId} />}
       {sub === 'members' && <Members {...ctx} />}
       {sub === 'requests' && <Requests {...ctx} draft={data.draft} />}
       {sub === 'payouts' && <Payouts {...ctx} />}
@@ -44,8 +48,10 @@ export function CxoAdmin({ vocab, dealId }: { vocab: Vocab; dealId: string | nul
 
 interface Ctx { net: NetworkState; vocab: Vocab; busy: string | null; post: (key: string, body: Record<string, unknown>) => Promise<boolean>; name: (id: string | null) => string; inr: number }
 
-function Overview({ net, vocab, go }: Ctx & { go: (s: Sub) => void }) {
+function Overview({ net, vocab, go, toAssign = 0, queued = 0 }: Ctx & { go: (s: Sub) => void; toAssign?: number; queued?: number }) {
   const waiting: [string, number, Sub][] = [
+    ['consulting leads to assign', toAssign, 'leads'],
+    ['new CRM deals not yet opened as consulting leads', queued, 'leads'],
     ['applications to review', net.members.filter((m) => m.status === 'applied').length, 'members'],
     ['proposed teams to approve', net.matches.filter((m) => m.status === 'proposed').length, 'requests'],
     ['approved teams without offers', net.matches.filter((m) => m.status === 'approved' && !m.offersSent).length, 'requests'],

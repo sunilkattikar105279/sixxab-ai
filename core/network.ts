@@ -56,6 +56,8 @@ export const POOL_SHARES = { lead: 40, specialist: 25, associate: 25, pod: 10 } 
 export const MONTHLY_CREDIT_CAP = 500;
 /** Matches above this contract value always wait for a person. */
 export const MATCH_APPROVAL_FLOOR_USD = 10_000;
+/** Consulting leads at or above this budget (and every regulated one) always wait for a person to assign them. */
+export const LEAD_AUTO_ASSIGN_UNDER_USD = 10_000;
 
 export const NETWORK_GATES: TaskType[] = [
   { key: 'network_activate', label: 'Activate a network member', level: 2, risk: 'external', approvalsToPromote: 30, maxLevel: 3 },
@@ -67,6 +69,7 @@ export const NETWORK_GATES: TaskType[] = [
   { key: 'network_payout', label: 'Approve a payout batch', level: 2, risk: 'money', approvalsToPromote: 0, maxLevel: 2 },
   { key: 'network_contract', label: 'Contract terms with a client or member', level: 1, risk: 'external', approvalsToPromote: 0, maxLevel: 1 },
   { key: 'network_venture', label: 'Approve a partner business on sixxab.ai', level: 2, risk: 'external', approvalsToPromote: 0, maxLevel: 2 },
+  { key: 'network_lead_assign', label: 'Assign a consulting lead', level: 2, risk: 'external', approvalsToPromote: 25, maxLevel: 3, spendCapMinor: LEAD_AUTO_ASSIGN_UNDER_USD * 100 },
 ];
 
 /** How long a client a member met through SIXXAB stays SIXXAB's after the member's last engagement with them. */

@@ -139,9 +139,9 @@ function profileText(p) {
   }).filter(Boolean);
   return [PROFILE_PREFIX, ...lines].join("\n");
 }
-function parseProfile(text15) {
+function parseProfile(text16) {
   const out = {};
-  for (const line2 of text15.split("\n").slice(1)) {
+  for (const line2 of text16.split("\n").slice(1)) {
     const i = line2.indexOf(": ");
     if (i < 0) continue;
     const label5 = line2.slice(0, i);
@@ -300,8 +300,8 @@ var SupabaseStore = class {
       }
     });
     if (!res.ok) throw new Error(`Supabase ${res.status} on ${path.split("?")[0]}: ${(await res.text()).slice(0, 300)}`);
-    const text15 = await res.text();
-    return text15 ? JSON.parse(text15) : [];
+    const text16 = await res.text();
+    return text16 ? JSON.parse(text16) : [];
   }
   one(rows, what) {
     if (!rows[0]) throw new Error(`${what} not found`);
@@ -802,7 +802,7 @@ function matchDeal(contacts, r) {
   const site = siteKey(r.website);
   const name = companyKey(company);
   const phone = phoneKey(r.phone);
-  const pick2 = (hits, by) => {
+  const pick3 = (hits, by) => {
     const open2 = hits.length > 1 ? hits.filter((c) => c.stage !== "lost") : hits;
     const ids = new Set(open2.map((c) => c.id));
     if (ids.size === 1) return { deal: open2[0], by, reason: "" };
@@ -810,15 +810,15 @@ function matchDeal(contacts, r) {
   };
   if (site) {
     const hits = contacts.filter((c) => siteKey(c.website) === site);
-    if (hits.length) return pick2(hits, "website");
+    if (hits.length) return pick3(hits, "website");
   }
   if (name) {
     const hits = contacts.filter((c) => companyKey(c.company) === name || !c.company && companyKey(c.name) === name);
-    if (hits.length) return pick2(hits, "name");
+    if (hits.length) return pick3(hits, "name");
   }
   if (phone) {
     const hits = contacts.filter((c) => phoneKey(c.phone) === phone);
-    if (hits.length) return pick2(hits, "phone");
+    if (hits.length) return pick3(hits, "phone");
   }
   return { deal: null, by: null, reason: `No deal in the CRM for ${company || "this report"}. Import the lead list first, or pick the customer.` };
 }
@@ -2482,7 +2482,7 @@ function draftThirtyDayPlan(a, planId, currency = "USD") {
   const budget = num3(a, "adBudget") ?? 0;
   const images = plan.images || 40;
   const videos = plan.videos || 8;
-  const money3 = (n) => `${currency === "INR" ? "\u20B9" : "$"}${Math.round(n).toLocaleString("en-US")}`;
+  const money4 = (n) => `${currency === "INR" ? "\u20B9" : "$"}${Math.round(n).toLocaleString("en-US")}`;
   const paid = planId !== "starter" && budget > 0;
   const weeks = [
     { week: 1, focus: "Set up", actions: [
@@ -2496,8 +2496,8 @@ function draftThirtyDayPlan(a, planId, currency = "USD") {
       "Every lead and comment lands in your CRM with a drafted reply"
     ] },
     { week: 3, focus: paid ? "Launch ads" : "Grow reach", actions: paid ? [
-      `Start ads at about ${money3(budget / 4)} a week on ${channels[0]}, created paused until you approve`,
-      cpl.ceiling ? `Pause any ad above ${money3(cpl.ceiling)} a lead` : "Pause any ad whose leads cost more than your average sale allows",
+      `Start ads at about ${money4(budget / 4)} a week on ${channels[0]}, created paused until you approve`,
+      cpl.ceiling ? `Pause any ad above ${money4(cpl.ceiling)} a lead` : "Pause any ad whose leads cost more than your average sale allows",
       "Test 3 hooks and keep the 2 that bring the cheapest leads"
     ] : [
       "Post daily and reply to every comment within an hour",
@@ -2512,7 +2512,7 @@ function draftThirtyDayPlan(a, planId, currency = "USD") {
   ];
   const kpis = [
     cpl.leadsTarget ? `${cpl.leadsTarget} new leads a month` : "New leads a month",
-    cpl.ceiling ? `Cost per lead at or under ${money3(cpl.ceiling)}` : "Cost per lead",
+    cpl.ceiling ? `Cost per lead at or under ${money4(cpl.ceiling)}` : "Cost per lead",
     "First reply to every lead within 5 minutes"
   ];
   return { planId, channels, weeks: weeks.map((w) => ({ ...w, actions: w.actions.filter(Boolean).slice(0, 4) })), kpis };
@@ -2964,16 +2964,16 @@ async function draftPosts(store2, orgId, input, by) {
   if (creative.status !== "approved") throw new Error("Approve the ad in the ad studio before drafting posts");
   const networks = [...new Set((Array.isArray(input.networks) ? input.networks : [input.networks]).filter((n) => NETWORK_IDS.includes(n)))];
   if (!networks.length) throw new Error("Pick at least one network");
-  const text15 = typeof input.text === "string" ? input.text.trim() : "";
-  if (!text15) throw new Error("Write the caption");
-  const withLink = (n, id) => input.leadLink && LINK_NETWORKS.includes(n) && !text15.includes(input.leadLink) ? `${text15}
+  const text16 = typeof input.text === "string" ? input.text.trim() : "";
+  if (!text16) throw new Error("Write the caption");
+  const withLink = (n, id) => input.leadLink && LINK_NETWORKS.includes(n) && !text16.includes(input.leadLink) ? `${text16}
 
-${postLeadLink(input.leadLink, n, id)}` : text15;
+${postLeadLink(input.leadLink, n, id)}` : text16;
   const ids = networks.map(() => newId());
   networks.forEach((n, i) => {
     if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind === "video" ? "videos" : "images"} here`);
     const full = withLink(n, ids[i]);
-    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text15 ? " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
+    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text16 ? " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
   });
   for (const [i, network] of networks.entries()) {
     const id = ids[i];
@@ -3624,17 +3624,17 @@ var field = (input, name, max = 4e3) => {
   return t.slice(0, max);
 };
 function parseLinkedInComment(input) {
-  let text15 = input.trim();
+  let text16 = input.trim();
   try {
-    text15 = decodeURIComponent(text15);
+    text16 = decodeURIComponent(text16);
   } catch {
   }
-  const m = text15.match(/urn:li:comment:\((?:urn:li:)?(activity|ugcPost|share):(\d+),(\d+)\)/);
+  const m = text16.match(/urn:li:comment:\((?:urn:li:)?(activity|ugcPost|share):(\d+),(\d+)\)/);
   if (m) {
     const threadUrn2 = `urn:li:${m[1]}:${m[2]}`;
     return { threadUrn: threadUrn2, commentUrn: `urn:li:comment:(${threadUrn2},${m[3]})` };
   }
-  const d = text15.match(/urn:li:fsd_comment:\((\d+),urn:li:(activity|ugcPost|share):(\d+)\)/);
+  const d = text16.match(/urn:li:fsd_comment:\((\d+),urn:li:(activity|ugcPost|share):(\d+)\)/);
   if (!d) return null;
   const threadUrn = `urn:li:${d[2]}:${d[3]}`;
   return { threadUrn, commentUrn: `urn:li:comment:(${threadUrn},${d[1]})` };
@@ -3785,9 +3785,9 @@ function toolsFor(agent) {
 }
 var WEBHOOK_TIMEOUT_MS = 3e4;
 var RECEIPT_MAX = 500;
-function parseReceipt(text15) {
+function parseReceipt(text16) {
   try {
-    const body = JSON.parse(text15);
+    const body = JSON.parse(text16);
     if (!body || typeof body !== "object") return void 0;
     const { ok, message } = body;
     return {
@@ -3886,10 +3886,10 @@ async function requireUser(request) {
   return { userId: user.id, orgId, label: label5, store: s };
 }
 async function readJson(request, maxBytes = 64e3) {
-  const text15 = await request.text();
-  if (text15.length > maxBytes) throw new HttpError(413, "Request too large");
+  const text16 = await request.text();
+  if (text16.length > maxBytes) throw new HttpError(413, "Request too large");
   try {
-    return JSON.parse(text15 || "{}");
+    return JSON.parse(text16 || "{}");
   } catch {
     throw new HttpError(400, "Invalid JSON");
   }
@@ -5581,10 +5581,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-11-30T03:15:18.152Z",
-  "files": 140,
-  "lines": 19410,
-  "tests": 209,
+  "builtAt": "2026-11-30T18:27:02.162Z",
+  "files": 142,
+  "lines": 20375,
+  "tests": 218,
   "e2e": 14,
   "rlsTables": 9,
   "cspHeader": true,
@@ -5596,9 +5596,9 @@ var TIMEOUT_MS = 5e3;
 async function probe(url2, headers) {
   try {
     const res = await fetch(url2, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    const text15 = await res.text();
+    const text16 = await res.text();
     try {
-      return { ok: res.ok, body: JSON.parse(text15) };
+      return { ok: res.ok, body: JSON.parse(text16) };
     } catch {
       return { ok: res.ok, body: null };
     }
@@ -6280,11 +6280,11 @@ function parsePerson(p) {
 }
 async function apolloReason(res) {
   try {
-    const text15 = await res.text();
-    let msg = text15;
+    const text16 = await res.text();
+    let msg = text16;
     try {
-      const j = JSON.parse(text15);
-      msg = str5(j.error) || str5(j.message) || text15;
+      const j = JSON.parse(text16);
+      msg = str5(j.error) || str5(j.message) || text16;
     } catch {
     }
     msg = msg.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 200);
@@ -6351,7 +6351,7 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
   const crm = await loadCrm(store2, orgId);
   const contacts = crm.contacts.map((c) => ({ ...c }));
   const results = [];
-  const record9 = (action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+  const record10 = (action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
   const chosen = choices.deals && typeof choices.deals === "object" ? choices.deals : {};
   const fills = choices.fill && typeof choices.fill === "object" ? choices.fill : {};
   for (let n = 0; n < reports.length; n++) {
@@ -6393,7 +6393,7 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
         res.research = "same";
       } else {
         const report2 = { id: newId(), ...research, importKey: key };
-        await record9("crm.research", { contactId: c.id, research: report2, imported: true, summary: `${label5}: business research imported` });
+        await record10("crm.research", { contactId: c.id, research: report2, imported: true, summary: `${label5}: business research imported` });
         c.researchReport = { ...report2, at: nowIso(), by };
         res.research = "saved";
       }
@@ -6417,7 +6417,7 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
           notes.push("no proposal added because the deal is marked lost");
         } else {
           const draft3 = { id: newId(), ...proposal, importKey: key };
-          await record9("crm.proposal", { contactId: c.id, proposal: draft3, imported: true, summary: `${label5}: proposal draft imported` });
+          await record10("crm.proposal", { contactId: c.id, proposal: draft3, imported: true, summary: `${label5}: proposal draft imported` });
           c.proposal = { ...draft3, at: nowIso(), by, editedAt: null, editedBy: null, sentAt: null };
           res.proposal = "saved";
         }
@@ -6445,7 +6445,7 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
           await updateContactFields(store2, orgId, c, fields, by, `${label5}: ${labels.join(", ").toLowerCase()} filled from the research`);
           Object.assign(c, fields);
           for (const i of used) {
-            await record9("crm.research_used", { contactId: c.id, researchId: report.id, index: i, summary: `${label5}: ${FIELD_LABEL[report.found[i].field].toLowerCase()} added from the research` });
+            await record10("crm.research_used", { contactId: c.id, researchId: report.id, index: i, summary: `${label5}: ${FIELD_LABEL[report.found[i].field].toLowerCase()} added from the research` });
             report.found[i] = { ...report.found[i], usedAt: nowIso() };
           }
           res.filled = labels;
@@ -6537,6 +6537,7 @@ var TAKE_RATES = { sixxab: 0.25, partner: 0.2, member: 0.15 };
 var POOL_SHARES = { lead: 40, specialist: 25, associate: 25, pod: 10 };
 var MONTHLY_CREDIT_CAP = 500;
 var MATCH_APPROVAL_FLOOR_USD = 1e4;
+var LEAD_AUTO_ASSIGN_UNDER_USD = 1e4;
 var NETWORK_GATES = [
   { key: "network_activate", label: "Activate a network member", level: 2, risk: "external", approvalsToPromote: 30, maxLevel: 3 },
   { key: "network_match", label: "Approve a proposed team", level: 2, risk: "external", approvalsToPromote: 25, maxLevel: 3, spendCapMinor: MATCH_APPROVAL_FLOOR_USD * 100 },
@@ -6546,7 +6547,8 @@ var NETWORK_GATES = [
   { key: "network_credit_bonus", label: "Grant SIXXAB Credits", level: 2, risk: "internal", approvalsToPromote: 20, maxLevel: 3, spendCapMinor: MONTHLY_CREDIT_CAP },
   { key: "network_payout", label: "Approve a payout batch", level: 2, risk: "money", approvalsToPromote: 0, maxLevel: 2 },
   { key: "network_contract", label: "Contract terms with a client or member", level: 1, risk: "external", approvalsToPromote: 0, maxLevel: 1 },
-  { key: "network_venture", label: "Approve a partner business on sixxab.ai", level: 2, risk: "external", approvalsToPromote: 0, maxLevel: 2 }
+  { key: "network_venture", label: "Approve a partner business on sixxab.ai", level: 2, risk: "external", approvalsToPromote: 0, maxLevel: 2 },
+  { key: "network_lead_assign", label: "Assign a consulting lead", level: 2, risk: "external", approvalsToPromote: 25, maxLevel: 3, spendCapMinor: LEAD_AUTO_ASSIGN_UNDER_USD * 100 }
 ];
 var NON_SOLICIT_MONTHS = 12;
 var PARTNER_TERMS_VERSION = "2026-11-30";
@@ -7324,6 +7326,519 @@ function memberView(net, memberId) {
   };
 }
 
+// core/consulting.ts
+var LEAD_LANES = ["self", "agent", "pod"];
+var LANE_LABEL = { self: "Self-serve assessment", agent: "Agent-led, reviewed by a Practitioner", pod: "Pod partner-led" };
+var LANE_CERTIFICATION = { self: "none", agent: "practitioner", pod: "lead" };
+var LEAD_OBJECTIVES = ["problem", "opportunity", "cost", "automation"];
+var OBJECTIVE_LABEL = { problem: "Fix a problem", opportunity: "Grow an opportunity", cost: "Cut costs", automation: "Automate work" };
+var LEAD_CHANNELS = [...SOURCES, "member", "partner"];
+var LANE_LIMITS = { selfUnderUsd: 2500, podOverUsd: 15e3 };
+var REGULATED_INDUSTRIES = ["legal", "healthcare", "finance"];
+var LEAD_WEIGHTS = { industry: 30, response: 15, conversion: 15, certification: 15, region: 15, load: 10 };
+var LEAD_SLA = { acceptBusinessHours: 4, contactHours: 24, findingsBusinessDays: 5, missesToBench: 3, missWindowDays: 30, benchDays: 14 };
+var LEAD_REGIONS = ["US", "IN"];
+var BUSINESS_DAY = { start: 9, end: 18 };
+var ROTATION = 3;
+var ROUTER = "network-lead-router";
+var LEAD_EVENTS2 = ["network.lead", "network.lead_assign", "network.lead_reply", "network.lead_update", "network.lead_status"];
+var fmtCache = /* @__PURE__ */ new Map();
+function formatter(tz) {
+  const key = tz || "UTC";
+  let f = fmtCache.get(key);
+  if (!f) {
+    const opts = { weekday: "short", hour: "numeric", hourCycle: "h23" };
+    try {
+      f = new Intl.DateTimeFormat("en-US", { ...opts, timeZone: key });
+    } catch {
+      f = new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "UTC" });
+    }
+    fmtCache.set(key, f);
+  }
+  return f;
+}
+function isBusinessTime(ms, tz) {
+  const parts = formatter(tz).formatToParts(new Date(ms));
+  const day = parts.find((p) => p.type === "weekday")?.value ?? "";
+  const hour = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
+  return day !== "Sat" && day !== "Sun" && hour >= BUSINESS_DAY.start && hour < BUSINESS_DAY.end;
+}
+function addBusinessHours(startIso, hours, tz) {
+  const STEP = 15 * 60 * 1e3;
+  let t = Date.parse(startIso);
+  let left = Math.max(0, Math.round(hours * 4));
+  for (let guard = 0; left > 0 && guard < 4 * 24 * 60; guard++) {
+    if (isBusinessTime(t, tz)) left--;
+    t += STEP;
+  }
+  return new Date(t).toISOString();
+}
+var plusHours = (iso, h) => new Date(Date.parse(iso) + h * 36e5).toISOString();
+var DAY_MS = 24 * 36e5;
+var text12 = (v, max) => typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "";
+var longText2 = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
+var pick2 = (v, list4, dflt) => list4.includes(String(v)) ? v : dflt;
+var money3 = (usd) => `$${usd.toLocaleString("en-US")}`;
+var ord2 = (c) => CERTIFICATIONS.indexOf(c);
+var isRegulated = (industry) => REGULATED_INDUSTRIES.includes(industry);
+function routeLane(lead) {
+  const pod = [];
+  if (lead.budgetUsd > LANE_LIMITS.podOverUsd) pod.push(`budget over ${money3(LANE_LIMITS.podOverUsd)}`);
+  if (isRegulated(lead.industry)) pod.push(`${lead.industry} is a regulated industry`);
+  if (lead.multiSite) pod.push("more than one site");
+  if (lead.wantsPerson) pod.push("the client asked for a person");
+  if (pod.length) return { lane: "pod", reasons: pod };
+  if (lead.budgetUsd <= 0) return { lane: "agent", reasons: ["no budget yet, so a Practitioner sizes it with the assessment agent"] };
+  if (lead.budgetUsd < LANE_LIMITS.selfUnderUsd) return { lane: "self", reasons: [`budget under ${money3(LANE_LIMITS.selfUnderUsd)}, so the self-serve assessment fits`] };
+  return { lane: "agent", reasons: [`budget ${money3(LANE_LIMITS.selfUnderUsd)} to ${money3(LANE_LIMITS.podOverUsd)}, so the assessment agent drafts and a Practitioner reviews`] };
+}
+var smooth = (k, n, prior) => (k + 2 * prior) / (n + 2);
+var pct = (x) => `${Math.round(x * 100)}%`;
+var OPEN_WORK = ["offered", "accepted", "contacted"];
+function leadBlock(m, lead, cert, desk, now) {
+  if (m.status !== "active") return "not an active member";
+  if (!m.available || m.hoursPerWeek <= 0) return "not available";
+  if (desk.benched[m.id] && Date.parse(desk.benched[m.id]) > now) return "off the rotation after missed service levels";
+  if (lead.passed.includes(m.id)) return "already passed on this lead";
+  if (ord2(m.certification) < ord2(cert)) return `needs ${cert} certification`;
+  const client = lead.client.trim().toLowerCase();
+  if (client && m.conflicts.some((c) => {
+    const x = c.trim().toLowerCase();
+    return x && (client.includes(x) || x.includes(client));
+  })) return "declared a conflict with this client";
+  return null;
+}
+function recommendLead(lead, net, desk, now = Date.now(), lane = lead.lane) {
+  const laneReasons = lane === lead.lane ? lead.laneReasons : ["picked by a person"];
+  const certification = LANE_CERTIFICATION[lane];
+  if (lane === "self") return { lane, laneReasons, certification, ranked: [], pick: null, left: {} };
+  const engaged = workload(net);
+  const W = LEAD_WEIGHTS;
+  const ranked = [];
+  const left = {};
+  for (const m of net.members) {
+    const why = leadBlock(m, lead, certification, desk, now);
+    if (why) {
+      left[why] = (left[why] ?? 0) + 1;
+      continue;
+    }
+    const st = desk.stats[m.id] ?? { offered: 0, accepted: 0, declined: 0, lapsed: 0, converted: 0, recentOffers: 0 };
+    const industry = !lead.industry ? 0.5 : m.industries.includes(lead.industry) ? 1 : 0;
+    const response = smooth(st.accepted, st.offered, 0.6);
+    const conversion = smooth(st.converted, st.accepted, 0.5);
+    const certScore = ord2(m.certification) / (CERTIFICATIONS.length - 1);
+    const region = !lead.region ? 0.5 : m.country === lead.region ? 1 : 0;
+    const busy = desk.leads.filter((l) => l.id !== lead.id && OPEN_WORK.includes(l.status) && l.assignment?.memberId === m.id).length + (engaged[m.id] ?? 0);
+    const load = busy === 0 ? 1 : busy === 1 ? 0.6 : busy === 2 ? 0.3 : 0;
+    const score = Math.max(1, Math.min(100, Math.round(W.industry * industry + W.response * response + W.conversion * conversion + W.certification * certScore + W.region * region + W.load * load)));
+    const pinned = (lead.source === "member" || lead.source === "partner") && lead.sourcedBy === m.id;
+    const reasons = [];
+    if (pinned) reasons.push("brought this client in");
+    if (industry === 1) reasons.push(`${lead.industry} experience`);
+    reasons.push(`${m.certification} certified`);
+    if (region === 1) reasons.push(`based in ${lead.region}`);
+    reasons.push(st.offered ? `accepted ${st.accepted} of ${st.offered} leads` : "new to consulting leads");
+    if (st.accepted) reasons.push(`${pct(st.converted / st.accepted)} became projects`);
+    reasons.push(busy ? `already on ${busy} lead${busy === 1 ? "" : "s"} or engagement${busy === 1 ? "" : "s"}` : "free now");
+    ranked.push({ memberId: m.id, score, reasons, pinned });
+  }
+  ranked.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.score - a.score || a.memberId.localeCompare(b.memberId));
+  let pickId = null;
+  if (ranked[0]?.pinned) pickId = ranked[0].memberId;
+  else if (ranked.length) {
+    const top = ranked.slice(0, ROTATION);
+    const recent = (id) => desk.stats[id]?.recentOffers ?? 0;
+    pickId = [...top].sort((a, b) => recent(a.memberId) - recent(b.memberId) || b.score - a.score)[0].memberId;
+  }
+  return { lane, laneReasons, certification, ranked, pick: pickId, left };
+}
+var EMPTY_STATS = () => ({ offered: 0, accepted: 0, declined: 0, lapsed: 0, converted: 0, recentOffers: 0 });
+function computeLeadDesk(events, net, now = Date.now()) {
+  const leads = /* @__PURE__ */ new Map();
+  const misses = [];
+  const stats = {};
+  const st = (id) => stats[id] ??= EMPTY_STATS();
+  const tz = (id) => net.members.find((m) => m.id === id)?.timeZone || "UTC";
+  const lapsed = /* @__PURE__ */ new Set();
+  const settle = (l, at) => {
+    const a = l.assignment;
+    if (!a) return;
+    if (l.status === "offered" && Date.parse(a.acceptBy) < at) {
+      misses.push({ memberId: a.memberId, leadId: l.id, kind: "accept", at: a.acceptBy });
+      st(a.memberId).lapsed++;
+      lapsed.add(`${l.id}:${a.memberId}`);
+      leads.set(l.id, { ...l, status: "new", assignment: null, passed: [.../* @__PURE__ */ new Set([...l.passed, a.memberId])], updatedAt: a.acceptBy });
+      return;
+    }
+    const key = (k) => `${l.id}:${a.memberId}:${k}`;
+    if (l.status === "accepted" && l.contactBy && Date.parse(l.contactBy) < at && !lapsed.has(key("contact"))) {
+      lapsed.add(key("contact"));
+      misses.push({ memberId: a.memberId, leadId: l.id, kind: "contact", at: l.contactBy });
+    }
+    if ((l.status === "accepted" || l.status === "contacted") && l.findingsBy && Date.parse(l.findingsBy) < at && !lapsed.has(key("findings"))) {
+      lapsed.add(key("findings"));
+      misses.push({ memberId: a.memberId, leadId: l.id, kind: "findings", at: l.findingsBy });
+    }
+  };
+  for (const e of events) {
+    const d = e.detail;
+    const at = Date.parse(e.at);
+    if (e.action === "network.lead") {
+      leads.set(d.lead.id, { ...d.lead });
+      continue;
+    }
+    if (!LEAD_EVENTS2.includes(e.action)) continue;
+    const cur = leads.get(d.leadId);
+    if (!cur) continue;
+    settle(cur, at);
+    const l = leads.get(d.leadId);
+    switch (e.action) {
+      case "network.lead_assign": {
+        if (d.lane === "self") {
+          leads.set(l.id, { ...l, lane: "self", status: "selfserve", assignment: null, updatedAt: e.at });
+          break;
+        }
+        const a = d.assignment;
+        st(a.memberId).offered++;
+        if (now - Date.parse(a.offeredAt) <= LEAD_SLA.missWindowDays * DAY_MS) st(a.memberId).recentOffers++;
+        leads.set(l.id, {
+          ...l,
+          lane: pick2(d.lane, LEAD_LANES, l.lane),
+          status: "offered",
+          assignment: a,
+          acceptedAt: null,
+          contactBy: null,
+          contactedAt: null,
+          findingsBy: null,
+          findingsAt: null,
+          updatedAt: e.at
+        });
+        break;
+      }
+      case "network.lead_reply": {
+        const a = l.assignment;
+        if (l.status !== "offered" || !a || a.memberId !== d.memberId) break;
+        if (d.accept) {
+          st(a.memberId).accepted++;
+          leads.set(l.id, { ...l, status: "accepted", acceptedAt: e.at, contactBy: plusHours(e.at, LEAD_SLA.contactHours), findingsBy: addBusinessHours(e.at, LEAD_SLA.findingsBusinessDays * (BUSINESS_DAY.end - BUSINESS_DAY.start), tz(a.memberId)), updatedAt: e.at });
+        } else {
+          st(a.memberId).declined++;
+          leads.set(l.id, { ...l, status: "new", assignment: null, passed: [.../* @__PURE__ */ new Set([...l.passed, a.memberId])], updatedAt: e.at });
+        }
+        break;
+      }
+      case "network.lead_update": {
+        if (d.step === "contacted" && l.status === "accepted") leads.set(l.id, { ...l, status: "contacted", contactedAt: e.at, updatedAt: e.at });
+        if (d.step === "findings" && (l.status === "accepted" || l.status === "contacted")) leads.set(l.id, { ...l, status: "findings", contactedAt: l.contactedAt ?? e.at, findingsAt: e.at, findings: String(d.findings ?? ""), updatedAt: e.at });
+        break;
+      }
+      case "network.lead_status": {
+        if (d.status === "converted") {
+          if (l.assignment) st(l.assignment.memberId).converted++;
+          leads.set(l.id, { ...l, status: "converted", requestId: d.requestId ?? null, updatedAt: e.at });
+        } else if (d.status === "closed") {
+          leads.set(l.id, { ...l, status: "closed", closedReason: String(d.reason ?? ""), updatedAt: e.at });
+        }
+        break;
+      }
+    }
+  }
+  for (const l of [...leads.values()]) settle(l, now);
+  const benched = {};
+  const recent = misses.filter((m) => now - Date.parse(m.at) <= LEAD_SLA.missWindowDays * DAY_MS && Date.parse(m.at) <= now);
+  const byMember = /* @__PURE__ */ new Map();
+  for (const m of recent) byMember.set(m.memberId, [...byMember.get(m.memberId) ?? [], m]);
+  for (const [id, list4] of byMember) {
+    if (list4.length < LEAD_SLA.missesToBench) continue;
+    const until = Math.max(...list4.map((m) => Date.parse(m.at))) + LEAD_SLA.benchDays * DAY_MS;
+    if (until > now) benched[id] = new Date(until).toISOString();
+  }
+  return { leads: [...leads.values()], misses, stats, benched };
+}
+async function loadNetworkAndDesk(store2, orgId, now = Date.now()) {
+  const events = await store2.listAuditByActions(orgId, [...NETWORK_EVENTS, ...LEAD_EVENTS2]);
+  const net = computeNetwork(events);
+  return { net, desk: computeLeadDesk(events, net, now) };
+}
+var record7 = (store2, orgId, by, action, detail, now = Date.now()) => store2.audit({ id: newId(), orgId, at: new Date(now).toISOString(), actor: by, action, taskId: null, detail });
+var decide = (store2, orgId, by, outcome, summary, now) => record7(store2, orgId, by, "network.decision", { gate: "network_lead_assign", outcome, agentId: ROUTER, summary }, now);
+var OPEN_STATUSES = ["new", "offered", "accepted", "contacted", "findings", "selfserve"];
+function cleanLead(input, at) {
+  const client = text12(input.client, 120);
+  if (!client) throw new NetworkError("Add the client or company name");
+  const budgetUsd = Math.round(Math.max(0, Math.min(5e6, Number(input.budgetUsd) || 0)));
+  const industry = NETWORK_INDUSTRIES.includes(String(input.industry)) ? String(input.industry) : "";
+  const source = pick2(input.source, SOURCES2, "sixxab");
+  const base = { budgetUsd, industry, multiSite: input.multiSite === true, wantsPerson: input.wantsPerson === true };
+  const { lane, reasons } = routeLane(base);
+  const email = text12(input.contactEmail, 160);
+  const region = text12(input.region, 2).toUpperCase();
+  return {
+    id: newId(),
+    dealId: text12(input.dealId ?? "", 80) || null,
+    client,
+    contact: text12(input.contact, 120),
+    contactEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "",
+    contactPhone: text12(input.contactPhone, 40),
+    channel: pick2(input.channel, LEAD_CHANNELS, source === "member" ? "member" : source === "partner" ? "partner" : "other"),
+    objective: pick2(input.objective, LEAD_OBJECTIVES, "problem"),
+    summary: longText2(input.summary, 2e3),
+    ...base,
+    region: LEAD_REGIONS.includes(region) ? region : "",
+    source,
+    sourcedBy: source === "sixxab" ? null : text12(input.sourcedBy ?? "", 80) || null,
+    lane,
+    laneReasons: reasons,
+    status: "new",
+    assignment: null,
+    acceptedAt: null,
+    contactBy: null,
+    contactedAt: null,
+    findingsBy: null,
+    findingsAt: null,
+    findings: "",
+    passed: [],
+    requestId: null,
+    closedReason: "",
+    createdAt: at,
+    updatedAt: at
+  };
+}
+async function offer(store2, orgId, lead, member, lane, rec, by, auto, now) {
+  const offeredAt = new Date(now).toISOString();
+  const assignment = { memberId: member.id, offeredAt, acceptBy: addBusinessHours(offeredAt, LEAD_SLA.acceptBusinessHours, member.timeZone), by, auto, recommended: rec.pick === member.id && lane === lead.lane };
+  await record7(store2, orgId, by, "network.lead_assign", { leadId: lead.id, lane, assignment, summary: `${auto ? "Offered at L3" : "Offered"} the ${lead.client} consulting lead to ${member.name} (${LANE_LABEL[lane]})` }, now);
+  return assignment;
+}
+async function openLead(store2, orgId, input, by, now = Date.now()) {
+  const { net, desk } = await loadNetworkAndDesk(store2, orgId, now);
+  const lead = cleanLead(input, new Date(now).toISOString());
+  if (lead.dealId && desk.leads.some((l) => l.dealId === lead.dealId && OPEN_STATUSES.includes(l.status))) throw new NetworkError("This deal is already an open consulting lead");
+  if (lead.source !== "sixxab") {
+    const who = net.members.find((m) => m.id === lead.sourcedBy);
+    if (!who) throw new NetworkError("Pick the member or partner who brought this client in");
+    const hit = clientConflict(protectedClients(net, who.id), lead.client);
+    if (hit) throw new NetworkError(`${hit.client} came to ${who.name} through SIXXAB, so under the partner terms it stays SIXXAB-sourced until ${hit.until.slice(0, 10)}.`);
+  }
+  await record7(store2, orgId, by, "network.lead", { lead, summary: `Consulting lead: ${lead.client} via ${lead.channel} (${LANE_LABEL[lead.lane]})` }, now);
+  const gate = networkGate(net, "network_lead_assign");
+  const small = lead.budgetUsd > 0 && lead.budgetUsd < LEAD_AUTO_ASSIGN_UNDER_USD && !isRegulated(lead.industry);
+  if (small && lead.lane !== "self" && effectiveGate(gate, lead.budgetUsd * 100) === "auto_execute") {
+    const fresh = { ...desk, leads: [...desk.leads, lead] };
+    const rec = recommendLead(lead, net, fresh, now);
+    const m = net.members.find((x) => x.id === rec.pick);
+    if (m) return { ...lead, status: "offered", assignment: await offer(store2, orgId, lead, m, lead.lane, rec, ROUTER, true, now) };
+  }
+  return lead;
+}
+async function assignLead(store2, orgId, leadId, choice, by, now = Date.now()) {
+  const { net, desk } = await loadNetworkAndDesk(store2, orgId, now);
+  const lead = desk.leads.find((l) => l.id === leadId);
+  if (!lead) throw new NetworkError("Lead not found");
+  if (!["new", "offered", "accepted", "contacted", "selfserve"].includes(lead.status)) throw new NetworkError(`A ${lead.status} lead can't be assigned again`);
+  const lane = pick2(choice.lane, LEAD_LANES, lead.lane);
+  const rec = recommendLead(lead, net, desk, now, lane);
+  if (lane === "self") {
+    await record7(store2, orgId, by, "network.lead_assign", { leadId, lane: "self", summary: `${lead.client} sent to the self-serve assessment` }, now);
+    await decide(store2, orgId, by, lead.lane === "self" ? "approved" : "approved_with_edits", `${lead.client}: self-serve`, now);
+    return { ...lead, lane: "self", status: "selfserve", assignment: null };
+  }
+  const memberId = text12(choice.memberId ?? "", 80) || rec.pick || "";
+  const member = net.members.find((m) => m.id === memberId);
+  if (!member) throw new NetworkError(rec.ranked.length ? "Pick a member for this lead" : "Nobody fits this lead yet: check certifications and availability, or send it to self-serve");
+  if (lead.assignment?.memberId === member.id && lead.status !== "new") throw new NetworkError(`${member.name} already has this lead`);
+  const why = leadBlock(member, lead, rec.certification, desk, now);
+  if (why) throw new NetworkError(`${member.name} can't take this lead: ${why}`);
+  const assignment = await offer(store2, orgId, lead, member, lane, rec, by, false, now);
+  await decide(store2, orgId, by, assignment.recommended ? "approved" : "approved_with_edits", `${lead.client} offered to ${member.name}`, now);
+  return { ...lead, lane, status: "offered", assignment };
+}
+async function replyToLead(store2, orgId, memberId, leadId, accept, note = "", now = Date.now()) {
+  const { desk } = await loadNetworkAndDesk(store2, orgId, now);
+  const lead = desk.leads.find((l) => l.id === leadId);
+  if (!lead) throw new NetworkError("Lead not found");
+  if (lead.status !== "offered" || lead.assignment?.memberId !== memberId) {
+    if (desk.misses.some((m) => m.leadId === leadId && m.memberId === memberId && m.kind === "accept")) throw new NetworkError(`This lead moved on after ${LEAD_SLA.acceptBusinessHours} business hours without a reply`);
+    throw new NetworkError("This lead isn't waiting on you");
+  }
+  await record7(store2, orgId, memberId, "network.lead_reply", { leadId, memberId, accept: Boolean(accept), note: text12(note, 300), summary: `${lead.client} consulting lead ${accept ? "accepted" : "declined"}` }, now);
+}
+async function updateLead(store2, orgId, memberId, leadId, step, findings = "", now = Date.now()) {
+  const { desk } = await loadNetworkAndDesk(store2, orgId, now);
+  const lead = desk.leads.find((l) => l.id === leadId);
+  if (!lead || lead.assignment?.memberId !== memberId) throw new NetworkError("That lead is not yours");
+  if (step === "contacted") {
+    if (lead.status !== "accepted") throw new NetworkError("Accept the lead first");
+    await record7(store2, orgId, memberId, "network.lead_update", { leadId, step, summary: `Reached ${lead.client}` }, now);
+    return;
+  }
+  if (step !== "findings") throw new NetworkError("Unknown step");
+  if (lead.status !== "accepted" && lead.status !== "contacted") throw new NetworkError("Findings go in once you have the lead and before it closes");
+  const body = longText2(findings, 4e3);
+  if (body.length < 40) throw new NetworkError("Write the findings in a few sentences: the problem, what it costs today, and the options you see");
+  await record7(store2, orgId, memberId, "network.lead_update", { leadId, step, findings: body, summary: `Findings shared for ${lead.client}` }, now);
+}
+async function convertLead(store2, orgId, leadId, input, by, now = Date.now()) {
+  const { net, desk } = await loadNetworkAndDesk(store2, orgId, now);
+  const lead = desk.leads.find((l) => l.id === leadId);
+  if (!lead) throw new NetworkError("Lead not found");
+  if (!["accepted", "contacted", "findings", "selfserve"].includes(lead.status)) throw new NetworkError(lead.status === "converted" ? "This lead is already a staffing request" : "Someone has to accept the lead (or it goes self-serve) before it becomes a project");
+  const budgetUsd = Number(input.budgetUsd) || lead.budgetUsd;
+  const owner = lead.assignment ? net.members.find((m) => m.id === lead.assignment.memberId) : null;
+  const brief = [lead.summary, lead.findings ? `Findings${owner ? ` from ${owner.name}` : ""}:
+${lead.findings}` : ""].filter(Boolean).join("\n\n");
+  const req = await createRequest(store2, orgId, {
+    title: text12(input.title, 120) || `${OBJECTIVE_LABEL[lead.objective]} for ${lead.client}`.slice(0, 120),
+    brief,
+    client: lead.client,
+    dealId: lead.dealId,
+    industry: lead.industry,
+    budgetUsd,
+    weeks: input.weeks,
+    source: lead.source,
+    sourcedBy: lead.source === "member" ? lead.sourcedBy : null,
+    regions: lead.region ? [lead.region.toLowerCase()] : []
+  }, by);
+  await record7(store2, orgId, by, "network.lead_status", { leadId, status: "converted", requestId: req.id, summary: `${lead.client} became a staffing request` }, now);
+  return req;
+}
+async function closeLead(store2, orgId, leadId, reason, by, now = Date.now()) {
+  const { desk } = await loadNetworkAndDesk(store2, orgId, now);
+  const lead = desk.leads.find((l) => l.id === leadId);
+  if (!lead) throw new NetworkError("Lead not found");
+  if (!OPEN_STATUSES.includes(lead.status)) throw new NetworkError("This lead is already closed");
+  await record7(store2, orgId, by, "network.lead_status", { leadId, status: "closed", reason: text12(reason, 300), summary: `${lead.client} consulting lead closed` }, now);
+}
+async function submitMemberLead(store2, orgId, memberId, input, now = Date.now()) {
+  const { net } = await loadNetworkAndDesk(store2, orgId, now);
+  const me = net.members.find((m) => m.id === memberId);
+  if (!me || me.status !== "active") throw new NetworkError("Only active members can bring in a client");
+  const client = text12(input.client, 120);
+  if (!client) throw new NetworkError("Add the client or company name");
+  const crm = await loadCrm(store2, orgId, now);
+  const known = crm.contacts.find((c) => c.stage !== "lost" && sameClient(c.company || c.name, client));
+  if (known) throw new NetworkError(`SIXXAB is already talking to ${known.company || known.name}, so it stays SIXXAB-sourced. Ask the network team if you'd like to help on it.`);
+  const hit = clientConflict(protectedClients(net, memberId), client);
+  if (hit) throw new NetworkError(`${hit.client} came to you through SIXXAB, so under the partner terms it stays SIXXAB-sourced until ${hit.until.slice(0, 10)}.`);
+  const dealId = await addNewContact(store2, orgId, {
+    name: text12(input.contact, 120) || client,
+    company: client,
+    email: text12(input.contactEmail, 160),
+    phone: text12(input.contactPhone, 40),
+    source: "referral",
+    sourceDetail: `CxO Network member: ${me.name}`,
+    value: Math.max(0, Number(input.budgetUsd) || 0),
+    notes: longText2(input.summary, 2e3),
+    niche: String(input.industry ?? "")
+  }, memberId, `${me.name} brought in ${client} through the CxO Network`);
+  return openLead(store2, orgId, { ...input, client, dealId, source: "member", sourcedBy: memberId, channel: "member" }, memberId, now);
+}
+function leadDraftFromDeal(c) {
+  const blob = [c.niche, c.company, c.notes].join(" ").toLowerCase();
+  const industry = NETWORK_INDUSTRIES.find((i) => String(c.niche ?? "").toLowerCase().includes(i.replace("-", " "))) ?? "";
+  const where = [c.address, c.city, c.phone].join(" ").toLowerCase();
+  const region = /\+91|india|pune|mumbai|bengaluru|bangalore|delhi|hyderabad|chennai|kolkata/.test(where) ? "IN" : /\+1\b|\busa?\b|united states|, ?[a-z]{2}\b/.test(where) ? "US" : "";
+  const objective = /automat|ai receptionist|front desk|chatbot/.test(blob) ? "automation" : /cost|save|cheaper/.test(blob) ? "cost" : /grow|more (clients|customers|leads)/.test(blob) ? "opportunity" : "problem";
+  const summary = [c.painPoints, c.offer, c.nextStep, c.notes].map((s) => String(s ?? "").trim()).filter(Boolean).join("\n\n").slice(0, 2e3);
+  return {
+    dealId: c.id,
+    client: c.company || c.name,
+    contact: c.name,
+    contactEmail: c.email,
+    contactPhone: c.phone,
+    channel: LEAD_CHANNELS.includes(c.source) ? c.source : "other",
+    objective,
+    summary,
+    budgetUsd: Number(c.value) || 0,
+    industry,
+    region,
+    source: "sixxab",
+    sourcedBy: null
+  };
+}
+var QUEUE_STAGES = ["lead", "contacted", "qualified", "proposal"];
+function adminDesk(net, desk, crm, now = Date.now(), focusDealId = null) {
+  const opened = new Set(desk.leads.filter((l) => l.dealId).map((l) => l.dealId));
+  const queue = (crm?.contacts ?? []).filter((c) => !opened.has(c.id) && (QUEUE_STAGES.includes(c.stage) || c.id === focusDealId)).sort((a, b) => Number(b.id === focusDealId) - Number(a.id === focusDealId) || b.createdAt.localeCompare(a.createdAt)).slice(0, 100).map((c) => ({ dealId: c.id, name: c.name, company: c.company, channel: c.source, stage: c.stage, valueUsd: Number(c.value) || 0, createdAt: c.createdAt, draft: leadDraftFromDeal(c) }));
+  const order = { new: 0, offered: 1, accepted: 2, contacted: 3, findings: 4, selfserve: 5, converted: 6, closed: 7 };
+  const overdue = (l) => {
+    if (l.status === "accepted" && l.contactBy && Date.parse(l.contactBy) < now) return "contact";
+    if ((l.status === "accepted" || l.status === "contacted") && l.findingsBy && Date.parse(l.findingsBy) < now) return "findings";
+    return null;
+  };
+  const leads = [...desk.leads].sort((a, b) => order[a.status] - order[b.status] || b.createdAt.localeCompare(a.createdAt)).map((l) => ({ ...l, recommendation: ["new", "offered"].includes(l.status) ? recommendLead(l, net, desk, now) : null, overdue: overdue(l) }));
+  const channels = /* @__PURE__ */ new Map();
+  for (const l of desk.leads) {
+    const row = channels.get(l.channel) ?? { channel: l.channel, leads: 0, converted: 0 };
+    row.leads++;
+    if (l.status === "converted") row.converted++;
+    channels.set(l.channel, row);
+  }
+  const decided = desk.leads.filter((l) => l.status === "converted" || l.status === "closed");
+  const converted = desk.leads.filter((l) => l.status === "converted").length;
+  const recentMisses = (id) => desk.misses.filter((m) => m.memberId === id && now - Date.parse(m.at) <= LEAD_SLA.missWindowDays * DAY_MS).length;
+  return {
+    queue,
+    leads,
+    benched: Object.entries(desk.benched).map(([memberId, until]) => ({ memberId, until, misses: recentMisses(memberId) })),
+    metrics: {
+      open: desk.leads.filter((l) => OPEN_STATUSES.includes(l.status)).length,
+      toAssign: desk.leads.filter((l) => l.status === "new").length,
+      offered: desk.leads.filter((l) => l.status === "offered").length,
+      working: desk.leads.filter((l) => ["accepted", "contacted", "findings"].includes(l.status)).length,
+      overdue: leads.filter((l) => l.overdue).length,
+      converted,
+      conversionRate: decided.length ? Math.round(converted / decided.length * 100) / 100 : 0,
+      byChannel: [...channels.values()].sort((a, b) => b.leads - a.leads)
+    }
+  };
+}
+function memberLeads(net, desk, memberId) {
+  const view2 = (l) => {
+    const owner = l.assignment?.memberId === memberId && ["accepted", "contacted", "findings", "converted"].includes(l.status);
+    const brought = l.sourcedBy === memberId;
+    return {
+      id: l.id,
+      client: l.client,
+      channel: l.channel,
+      objective: l.objective,
+      summary: l.summary,
+      budgetUsd: l.budgetUsd,
+      industry: l.industry,
+      region: l.region,
+      lane: l.lane,
+      status: l.status,
+      acceptBy: l.status === "offered" ? l.assignment?.acceptBy ?? null : null,
+      contactBy: owner ? l.contactBy : null,
+      findingsBy: owner ? l.findingsBy : null,
+      findings: owner ? l.findings : "",
+      contact: owner || brought ? l.contact : "",
+      contactEmail: owner || brought ? l.contactEmail : "",
+      contactPhone: owner || brought ? l.contactPhone : "",
+      broughtIn: brought
+    };
+  };
+  const me = net.members.find((m) => m.id === memberId);
+  return {
+    offered: desk.leads.filter((l) => l.status === "offered" && l.assignment?.memberId === memberId).map(view2),
+    mine: desk.leads.filter((l) => l.assignment?.memberId === memberId && ["accepted", "contacted", "findings"].includes(l.status)).map(view2),
+    brought: desk.leads.filter((l) => l.sourcedBy === memberId).map(view2),
+    benchedUntil: desk.benched[memberId] ?? null,
+    canSubmit: me?.status === "active"
+  };
+}
+var LEAD_VOCAB = {
+  lanes: LEAD_LANES.map((id) => ({ id, label: LANE_LABEL[id] })),
+  objectives: LEAD_OBJECTIVES.map((id) => ({ id, label: OBJECTIVE_LABEL[id] })),
+  channels: LEAD_CHANNELS,
+  regions: LEAD_REGIONS,
+  regulated: REGULATED_INDUSTRIES,
+  weights: LEAD_WEIGHTS,
+  sla: LEAD_SLA,
+  limits: LANE_LIMITS,
+  autoAssignUnderUsd: LEAD_AUTO_ASSIGN_UNDER_USD
+};
+
 // server/routes/network.ts
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var cachedHome = null;
@@ -7359,25 +7874,28 @@ var vocab = {
   takeRates: TAKE_RATES,
   poolShares: POOL_SHARES,
   weights: MATCH_WEIGHTS,
-  monthlyCreditCap: MONTHLY_CREDIT_CAP
+  monthlyCreditCap: MONTHLY_CREDIT_CAP,
+  leads: LEAD_VOCAB
 };
 async function memberPayload(store2, home, userId, admin) {
-  if (!home) return { open: false, admin, vocab, me: null };
-  return { open: true, admin, vocab, me: memberView(await loadNetwork(store2, home), userId) };
+  if (!home) return { open: false, admin, vocab, me: null, leads: null };
+  const { net, desk } = await loadNetworkAndDesk(store2, home);
+  const me = memberView(net, userId);
+  return { open: true, admin, vocab, me, leads: me.member ? memberLeads(net, desk, userId) : null };
 }
-async function dealDraft(store2, home, dealId) {
-  const crm = await loadCrm(store2, home);
-  const c = crm.contacts.find((x) => x.id === dealId);
+function dealDraft(crm, dealId) {
+  const c = crm?.contacts.find((x) => x.id === dealId);
   if (!c) return null;
   const client = c.company || c.name;
   const brief = [c.offer, c.painPoints, c.nextStep].map((s) => String(s ?? "").trim()).filter(Boolean).join("\n\n").slice(0, 2e3);
   const industry = NETWORK_INDUSTRIES.find((i) => String(c.niche ?? "").toLowerCase().includes(i.replace("-", " "))) ?? "";
   return { title: `AI project for ${client}`.slice(0, 120), client, dealId: c.id, brief, industry, budgetUsd: Number(c.value) || 0, source: "sixxab" };
 }
-async function adminPayload(store2, home, deal) {
-  const network = await loadNetwork(store2, home);
-  const draft3 = deal ? await dealDraft(store2, home, deal).catch(() => null) : null;
-  return { open: true, admin: true, vocab, network, draft: draft3, inrPerUsd: journeyOptions().inrPerUsd ?? 85 };
+async function adminPayload(store2, home, deal, leadDeal = null) {
+  const { net: network, desk } = await loadNetworkAndDesk(store2, home);
+  const crm = await loadCrm(store2, home).catch(() => null);
+  const draft3 = deal ? dealDraft(crm, deal) : null;
+  return { open: true, admin: true, vocab, network, draft: draft3, desk: adminDesk(network, desk, crm, Date.now(), leadDeal), inrPerUsd: journeyOptions().inrPerUsd ?? 85 };
 }
 var GET6 = handle(async (request) => {
   const { userId, orgId, label: label5, store: store2 } = await requireUser(request);
@@ -7386,7 +7904,7 @@ var GET6 = handle(async (request) => {
   if (url2.searchParams.get("view") === "admin") {
     if (!admin) throw new HttpError(403, "Admins only");
     const home = await claimHome(store2, orgId, label5);
-    return json(await adminPayload(store2, home, url2.searchParams.get("deal")));
+    return json(await adminPayload(store2, home, url2.searchParams.get("deal"), url2.searchParams.get("lead")));
   }
   return json(await memberPayload(store2, await findHome(store2), userId, admin));
 });
@@ -7403,12 +7921,15 @@ async function write(request) {
   const admin = isAdmin(label5, process.env.ADMIN_EMAILS);
   const b = await readJson(request);
   const action = String(b.action ?? "");
-  if (["apply", "reply_offer", "venture_request", "venture_open"].includes(action)) {
+  if (["apply", "reply_offer", "venture_request", "venture_open", "lead_reply", "lead_update", "lead_submit"].includes(action)) {
     const home2 = await findHome(store2);
     if (!home2) throw new HttpError(503, "The CxO Network is not open for applications yet");
     if (action === "apply") await saveMember(store2, home2, userId, label5.includes("@") ? label5 : "", b.profile ?? {}, b.ref);
     else if (action === "reply_offer") await replyToOffer(store2, home2, userId, String(b.offerId ?? ""), Boolean(b.accept), String(b.note ?? ""));
     else if (action === "venture_request") await requestVenture(store2, home2, userId, { businessName: b.businessName, summary: b.summary, acceptTerms: b.acceptTerms === true });
+    else if (action === "lead_reply") await replyToLead(store2, home2, userId, String(b.leadId ?? ""), Boolean(b.accept), String(b.note ?? ""));
+    else if (action === "lead_update") await updateLead(store2, home2, userId, String(b.leadId ?? ""), String(b.step ?? ""), String(b.findings ?? ""));
+    else if (action === "lead_submit") await submitMemberLead(store2, home2, userId, b.lead ?? {});
     else {
       await linkVenture(store2, home2, userId, orgId);
       return json({ ...await memberPayload(store2, home2, userId, admin), open_url: "/app?journey=start" });
@@ -7465,6 +7986,18 @@ async function write(request) {
       break;
     case "venture_decision":
       await decideVenture(store2, home, s(b.ventureId), s(b.choice), s(b.note), label5);
+      break;
+    case "lead_open":
+      await openLead(store2, home, b.lead ?? {}, label5);
+      break;
+    case "lead_assign":
+      await assignLead(store2, home, s(b.leadId), { memberId: b.memberId, lane: b.lane }, label5);
+      break;
+    case "lead_convert":
+      await convertLead(store2, home, s(b.leadId), { title: b.title, budgetUsd: b.budgetUsd, weeks: b.weeks }, label5);
+      break;
+    case "lead_close":
+      await closeLead(store2, home, s(b.leadId), s(b.reason), label5);
       break;
     default:
       throw new HttpError(400, "Unknown action");
@@ -7639,13 +8172,13 @@ var PRIORITIES = ["low", "normal", "high", "urgent"];
 var CHANNELS2 = ["email", "whatsapp", "phone", "website", "walk-in"];
 var SUPPORT_EVENTS = ["support.ticket", "support.status", "support.note"];
 var SLA_ORDER = ["urgent", "high", "normal", "low"];
-var text12 = (v, max) => String(v ?? "").trim().slice(0, max);
+var text13 = (v, max) => String(v ?? "").trim().slice(0, max);
 var oneOf2 = (list4, v, fallback) => list4.includes(String(v)) ? String(v) : fallback;
-var record7 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var record8 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
 async function openTicket(store2, orgId, input, by) {
-  const subject = text12(input.subject, 160);
-  const customer = text12(input.customer, 120);
-  const message = text12(input.message, 4e3);
+  const subject = text13(input.subject, 160);
+  const customer = text13(input.customer, 120);
+  const message = text13(input.message, 4e3);
   if (!subject || !customer || !message) throw new Error("A ticket needs a subject, a customer and their message");
   const number = (await loadSupport(store2, orgId)).tickets.reduce((m, t) => Math.max(m, t.number), 1e3) + 1;
   const ticket = {
@@ -7653,27 +8186,27 @@ async function openTicket(store2, orgId, input, by) {
     number,
     subject,
     customer,
-    contact: text12(input.contact, 200),
+    contact: text13(input.contact, 200),
     channel: oneOf2(CHANNELS2, input.channel, "email"),
     priority: oneOf2(PRIORITIES, input.priority, "normal"),
     message
   };
-  await record7(store2, orgId, by, "support.ticket", { ticket, summary: `Ticket #${number} opened: ${subject}` });
+  await record8(store2, orgId, by, "support.ticket", { ticket, summary: `Ticket #${number} opened: ${subject}` });
   return loadSupport(store2, orgId);
 }
 async function setTicketStatus(store2, orgId, id, status, by) {
   if (!TICKET_STATUSES.includes(status)) throw new Error(`status must be one of: ${TICKET_STATUSES.join(", ")}`);
   const t = (await loadSupport(store2, orgId)).tickets.find((x) => x.id === id);
   if (!t) throw new Error("Ticket not found");
-  await record7(store2, orgId, by, "support.status", { ticketId: id, status, summary: `Ticket #${t.number} ${status}` });
+  await record8(store2, orgId, by, "support.status", { ticketId: id, status, summary: `Ticket #${t.number} ${status}` });
   return loadSupport(store2, orgId);
 }
 async function addTicketNote(store2, orgId, id, note, by) {
   const t = (await loadSupport(store2, orgId)).tickets.find((x) => x.id === id);
   if (!t) throw new Error("Ticket not found");
-  const body = text12(note, 4e3);
+  const body = text13(note, 4e3);
   if (!body) throw new Error("Write a note first");
-  await record7(store2, orgId, by, "support.note", { ticketId: id, text: body, summary: `Note on ticket #${t.number}` });
+  await record8(store2, orgId, by, "support.note", { ticketId: id, text: body, summary: `Note on ticket #${t.number}` });
   return loadSupport(store2, orgId);
 }
 async function loadSupport(store2, orgId) {
@@ -7782,7 +8315,7 @@ var VERTICALS = {
 var LIMITS2 = { answers: 40, question: 200, answer: 600, template: 320, promise: 80 };
 var HOURS_RE = /^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-4]):([0-5]\d)$/;
 var DEFAULT_TEMPLATE = "Sorry we missed your call at {business}. Reply here and we will get back to you{booking}.";
-var text13 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+var text14 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 function defaultSettings(profile) {
   const india = /india|bharat/i.test(`${profile?.location ?? ""} ${profile?.markets ?? ""} ${profile?.currency ?? ""}`) || /inr|₹/i.test(profile?.currency ?? "");
   return {
@@ -7860,23 +8393,23 @@ function cleanSettings(input, base) {
   const rawHours = input.hours && typeof input.hours === "object" ? input.hours : base.hours;
   const hours = Object.fromEntries(DAYS.map((d) => [d, cleanHours(rawHours[d], d)]));
   const tb = input.textBack && typeof input.textBack === "object" ? input.textBack : base.textBack;
-  const template = text13(tb.template, LIMITS2.template) || DEFAULT_TEMPLATE;
+  const template = text14(tb.template, LIMITS2.template) || DEFAULT_TEMPLATE;
   if (/https?:\/\//i.test(template)) throw new Error("Put the booking link in the booking field; the text uses it through {booking}");
   const rawAnswers = Array.isArray(input.answers) ? input.answers : base.answers;
-  const answers = rawAnswers.map((x) => ({ q: text13(x?.q, LIMITS2.question), a: text13(x?.a, LIMITS2.answer) })).filter((x) => x.q && x.a);
+  const answers = rawAnswers.map((x) => ({ q: text14(x?.q, LIMITS2.question), a: text14(x?.a, LIMITS2.answer) })).filter((x) => x.q && x.a);
   if (answers.length > LIMITS2.answers) throw new Error(`Keep it to ${LIMITS2.answers} approved answers`);
-  const pick2 = (k) => input[k] === void 0 ? base[k] : input[k];
+  const pick3 = (k) => input[k] === void 0 ? base[k] : input[k];
   return {
-    on: pick2("on") === true,
+    on: pick3("on") === true,
     vertical,
     languages,
     timezone,
     hours,
-    transferNumber: cleanPhone(pick2("transferNumber"), "The transfer number"),
-    onCallNumber: cleanPhone(pick2("onCallNumber"), "The on-call number"),
-    callbackOpen: text13(pick2("callbackOpen"), LIMITS2.promise) || base.callbackOpen,
-    callbackClosed: text13(pick2("callbackClosed"), LIMITS2.promise) || base.callbackClosed,
-    bookingUrl: cleanUrl(pick2("bookingUrl")),
+    transferNumber: cleanPhone(pick3("transferNumber"), "The transfer number"),
+    onCallNumber: cleanPhone(pick3("onCallNumber"), "The on-call number"),
+    callbackOpen: text14(pick3("callbackOpen"), LIMITS2.promise) || base.callbackOpen,
+    callbackClosed: text14(pick3("callbackClosed"), LIMITS2.promise) || base.callbackClosed,
+    bookingUrl: cleanUrl(pick3("bookingUrl")),
     textBack: { on: tb.on === true, template },
     answers
   };
@@ -8069,18 +8602,18 @@ var ACCOUNT_EVENTS = ["acct.entry", "acct.removed"];
 var DATE_RE2 = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 var MAX_AMOUNT = 1e11;
 var round2 = (n) => Math.round(n * 100) / 100;
-var text14 = (v, max) => String(v ?? "").trim().slice(0, max);
-var record8 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var text15 = (v, max) => String(v ?? "").trim().slice(0, max);
+var record9 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
 async function addEntry(store2, orgId, input, by, currency = "USD") {
   if (input.kind !== "income" && input.kind !== "expense") throw new Error("kind must be income or expense");
-  const date = text14(input.date, 10);
+  const date = text15(input.date, 10);
   if (!DATE_RE2.test(date)) throw new Error("date must look like 2026-11-04");
   const amount = Number(String(input.amount).replace(/[,$₹\s]/g, ""));
   if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT) throw new Error("amount must be more than zero");
   const cats = input.kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
   const category = cats.includes(input.category) ? input.category : input.kind === "income" ? "other income" : "other";
-  const entry = { id: newId(), kind: input.kind, date, amount: round2(amount), category, party: text14(input.party, 120), note: text14(input.note, 300) };
-  await record8(store2, orgId, by, "acct.entry", { entry, summary: `${input.kind === "income" ? "Income" : "Expense"} recorded: ${entry.amount} ${currency} (${category})` });
+  const entry = { id: newId(), kind: input.kind, date, amount: round2(amount), category, party: text15(input.party, 120), note: text15(input.note, 300) };
+  await record9(store2, orgId, by, "acct.entry", { entry, summary: `${input.kind === "income" ? "Income" : "Expense"} recorded: ${entry.amount} ${currency} (${category})` });
   return loadAccounts(store2, orgId, currency);
 }
 var RULES = [
@@ -8124,13 +8657,13 @@ async function importStatement(store2, orgId, csv, by, currency = "USD") {
     const category = categorize(description, kind);
     if (category === "other" || category === "other income") uncategorized++;
     const entry = { id: newId(), kind, date, amount, category, party: "", note: description };
-    await record8(store2, orgId, by, "acct.entry", { entry, source: "statement", summary: `Imported ${kind}: ${amount} ${currency} (${category})` });
+    await record9(store2, orgId, by, "acct.entry", { entry, source: "statement", summary: `Imported ${kind}: ${amount} ${currency} (${category})` });
     added++;
   }
   return { added, skipped, uncategorized };
 }
 async function removeEntry(store2, orgId, id, by, currency = "USD") {
-  await record8(store2, orgId, by, "acct.removed", { entryId: id, summary: "Ledger entry removed" });
+  await record9(store2, orgId, by, "acct.removed", { entryId: id, summary: "Ledger entry removed" });
   return loadAccounts(store2, orgId, currency);
 }
 async function loadAccounts(store2, orgId, currency = "USD", today = /* @__PURE__ */ new Date()) {
@@ -8247,7 +8780,7 @@ function marketingFlow(i, now = Date.now()) {
   else if (!i.leadForm.on) add({ key: "lead_form", stage: "capture", kind: "open", target: "mk-leadform", title: "Turn your lead form back on", why: 'It is off, so links in your posts and ads show "not available".', priority: 6 });
   else if (!d.leads30 && sent === 0) add({ key: "share_form", stage: "capture", kind: "open", target: "mk-leadform", title: "Share your lead form link", why: "Put it in your bios, on your website and on a printed QR code, so enquiries land in the CRM with their source.", priority: 30 });
   if (d.cpl !== null && d.ceiling !== null && d.cpl > d.ceiling && i.goals.cmo) add({ key: "replan", stage: "measure", kind: "agent", agentId: "cmo", goal: "cmo", title: "Cost per lead is over the ceiling: re-plan", why: `Each lead cost ${Math.round(d.cpl)} ${d.currency} this month against a ceiling of ${Math.round(d.ceiling)}. The CMO agent re-plans toward the sources that win.`, priority: 11 });
-  const pct = (n, of) => of ? `${Math.round(n / of * 100)}%` : "\u2014";
+  const pct2 = (n, of) => of ? `${Math.round(n / of * 100)}%` : "\u2014";
   const stats = {
     assess: { value: `${m.readiness.score}/100`, note: m.validation ? "checked online" : "readiness" },
     plan: { value: sub ? sub.planName : "\u2014", note: sub ? m.tailored ? "plan tailored" : "plan active" : "no plan yet" },
@@ -8255,7 +8788,7 @@ function marketingFlow(i, now = Date.now()) {
     publish: { value: String(sent), note: drafts ? `${drafts} to publish` : "posts published" },
     promote: { value: i.adsPlan ? String(i.adsPlan.campaigns.length) : "\u2014", note: i.adsPlan ? "campaigns planned" : "no ads plan" },
     capture: { value: String(d.leads30), note: "leads in 30 days" },
-    respond: { value: String(waitingList.length), note: waitingList.length ? "to answer" : `${pct(handedOff, inbound.length)} handed to sales` },
+    respond: { value: String(waitingList.length), note: waitingList.length ? "to answer" : `${pct2(handedOff, inbound.length)} handed to sales` },
     measure: { value: d.cpl === null ? "\u2014" : String(Math.round(d.cpl)), note: d.cpl === null ? "cost per lead" : `${d.currency} per lead` }
   };
   return { stats, actions: actions.sort((a, b) => a.priority - b.priority), origin: pipelineByOrigin(i.contacts, now), waiting: waitingList.length };

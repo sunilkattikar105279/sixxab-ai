@@ -100,22 +100,92 @@
       "industry": 5,
       "fairness": 5
     },
-    "monthlyCreditCap": 500
+    "monthlyCreditCap": 500,
+    "leads": {
+      "lanes": [
+        {
+          "id": "self",
+          "label": "Self-serve assessment"
+        },
+        {
+          "id": "agent",
+          "label": "Agent-led, reviewed by a Practitioner"
+        },
+        {
+          "id": "pod",
+          "label": "Pod partner-led"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "problem",
+          "label": "Fix a problem"
+        },
+        {
+          "id": "opportunity",
+          "label": "Grow an opportunity"
+        },
+        {
+          "id": "cost",
+          "label": "Cut costs"
+        },
+        {
+          "id": "automation",
+          "label": "Automate work"
+        }
+      ],
+      "channels": [
+        "website",
+        "referral",
+        "linkedin",
+        "whatsapp",
+        "walk-in",
+        "event",
+        "apollo",
+        "web-search",
+        "social",
+        "ads",
+        "phone",
+        "email",
+        "other",
+        "member",
+        "partner"
+      ],
+      "regions": [
+        "US",
+        "IN"
+      ],
+      "regulated": [
+        "legal",
+        "healthcare",
+        "finance"
+      ],
+      "weights": {
+        "industry": 30,
+        "response": 15,
+        "conversion": 15,
+        "certification": 15,
+        "region": 15,
+        "load": 10
+      },
+      "sla": {
+        "acceptBusinessHours": 4,
+        "contactHours": 24,
+        "findingsBusinessDays": 5,
+        "missesToBench": 3,
+        "missWindowDays": 30,
+        "benchDays": 14
+      },
+      "limits": {
+        "selfUnderUsd": 2500,
+        "podOverUsd": 15000
+      },
+      "autoAssignUnderUsd": 10000
+    }
   },
   "me": {
     "member": null,
     "offers": [],
-    "credits": {
-      "balance": 0,
-      "entries": [],
-      "monthlyCap": 500
-    },
-    "earnings": {
-      "pendingUsd": 0,
-      "approvedUsd": 0,
-      "paidUsd": 0,
-      "lines": []
-    },
     "venture": {
       "eligibility": {
         "eligible": false,
@@ -148,6 +218,18 @@
       ],
       "termsVersion": "2026-11-30",
       "nonSolicitMonths": 12
+    },
+    "credits": {
+      "balance": 0,
+      "entries": [],
+      "monthlyCap": 500
+    },
+    "earnings": {
+      "pendingUsd": 0,
+      "approvedUsd": 0,
+      "paidUsd": 0,
+      "lines": []
     }
-  }
+  },
+  "leads": null
 }

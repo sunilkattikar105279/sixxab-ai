@@ -11,10 +11,12 @@ import { CxoAdmin } from './CxoAdmin';
 import CxoLanding from './CxoLanding';
 import CxoApplyPage from './CxoApply';
 import type { Member, MemberView } from '../../core/network';
+import type { MemberLeads } from '../../core/consulting';
+import { MemberLeadsPanel } from './CxoLeads';
 import { nice, type Vocab } from './cxoShared';
 import { hasPartnerIntent, pageFromPath, rememberVisit, setPartnerIntent, storedRef } from './cxoShare';
 
-interface MemberPayload { open: boolean; admin: boolean; vocab: Vocab; me: MemberView | null }
+interface MemberPayload { open: boolean; admin: boolean; vocab: Vocab; me: MemberView | null; leads: MemberLeads | null }
 
 export default function CxoApp() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -48,23 +50,24 @@ function Welcome() {
   return <CxoLanding />;
 }
 
-type Tab = 'offers' | 'profile' | 'business' | 'credits' | 'earnings' | 'admin';
-const TABS: Tab[] = ['offers', 'profile', 'business', 'credits', 'earnings', 'admin'];
+type Tab = 'offers' | 'leads' | 'profile' | 'business' | 'credits' | 'earnings' | 'admin';
+const TABS: Tab[] = ['offers', 'leads', 'profile', 'business', 'credits', 'earnings', 'admin'];
 
 function Signed({ session }: { session: Session }) {
   const { data, error, reload } = useLoad<MemberPayload>('/api/network');
   const q = new URLSearchParams(location.search);
   const asked = q.get('tab') as Tab | null;
-  const [tab, setTab] = useState<Tab>(q.has('deal') ? 'admin' : asked && TABS.includes(asked) ? asked : 'offers');
+  const [tab, setTab] = useState<Tab>(q.has('deal') || q.has('lead') ? 'admin' : asked && TABS.includes(asked) ? asked : 'offers');
   useEffect(() => { if (q.get('partner') === '1') setPartnerIntent(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const who = session.user.email ?? session.user.phone ?? undefined;
   if (error) return <div className="app"><Top who={who} /><main className="app-main"><p className="error">{error}</p></main></div>;
   if (!data) return <div className="center-page"><Spinner label="Opening the CxO Network…" /></div>;
   const me = data.me;
   const member = me?.member ?? null;
-  const tabs: Tab[] = [...(member ? (['offers', 'profile', 'business', 'credits', 'earnings'] as Tab[]) : []), ...(data.admin ? (['admin'] as Tab[]) : [])];
+  const tabs: Tab[] = [...(member ? (['offers', 'leads', 'profile', 'business', 'credits', 'earnings'] as Tab[]) : []), ...(data.admin ? (['admin'] as Tab[]) : [])];
+  const leadsWaiting = data.leads?.offered.length ?? 0;
   const show: Tab = tabs.includes(tab) ? tab : member ? 'offers' : data.admin ? 'admin' : 'profile';
-  const label = (t: Tab) => (t === 'offers' ? `Offers${me?.offers.some((o) => o.status === 'sent') ? ` (${me.offers.filter((o) => o.status === 'sent').length})` : ''}` : t === 'profile' ? 'Profile' : t === 'business' ? 'Your business' : t === 'credits' ? 'Credits' : t === 'earnings' ? 'Earnings' : 'Network admin');
+  const label = (t: Tab) => (t === 'offers' ? `Offers${me?.offers.some((o) => o.status === 'sent') ? ` (${me.offers.filter((o) => o.status === 'sent').length})` : ''}` : t === 'leads' ? `Leads${leadsWaiting ? ` (${leadsWaiting})` : ''}` : t === 'profile' ? 'Profile' : t === 'business' ? 'Your business' : t === 'credits' ? 'Credits' : t === 'earnings' ? 'Earnings' : 'Network admin');
 
   return (
     <div className="app">
@@ -75,13 +78,14 @@ function Signed({ session }: { session: Session }) {
         </nav>
       )}
       <main className="app-main stack">
-        {show === 'admin' && data.admin ? <CxoAdmin vocab={data.vocab} dealId={q.get('deal')} />
+        {show === 'admin' && data.admin ? <CxoAdmin vocab={data.vocab} dealId={q.get('deal')} leadDealId={q.get('lead')} />
           : !data.open ? <section className="panel glass-card"><h2>The network opens soon</h2><p className="muted">The CxO Network isn't taking applications yet. Please check back shortly.</p></section>
           : !member ? <Apply vocab={data.vocab} reload={reload} first />
           : (
             <>
               <Status member={member} />
               {show === 'offers' && <Offers me={me!} reload={reload} />}
+              {show === 'leads' && data.leads && <MemberLeadsPanel leads={data.leads} vocab={data.vocab} reload={reload} />}
               {show === 'profile' && <Apply vocab={data.vocab} reload={reload} member={member} />}
               {show === 'business' && <Business me={me!} reload={reload} />}
               {show === 'credits' && <Credits me={me!} />}
