@@ -351,3 +351,16 @@ test('share links: short tagged URLs per platform, and the channel an applicant 
     assert.ok(!/layoff|laid off|guarantee/i.test(`${p.title} ${p.description} ${p.text}`), `${key}: no layoff words or earnings promises`);
   }
 });
+
+test('cxo.sixxab.com short links rewrite to real pages (with cleanUrls, a destination must not end in .html)', async () => {
+  const fs = await import('node:fs');
+  const cfg = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.equal(cfg.cleanUrls, true);
+  const cxo = cfg.rewrites.filter((r: { source: string; destination: string }) => r.destination.startsWith('/cxo'));
+  const by = Object.fromEntries(cxo.map((r: { source: string; destination: string }) => [r.source, r.destination]));
+  assert.deepEqual(by, { '/apply': '/cxo/apply', '/partners': '/cxo/partners', '/cxo/:path*': '/cxo' });
+  for (const r of cxo) {
+    assert.ok(!r.destination.endsWith('.html'), `${r.source}: Vercel 404s a .html destination when cleanUrls is on`);
+    assert.ok(fs.existsSync(new URL(`../dist${r.destination}/index.html`, import.meta.url)), `${r.destination} is a built page`);
+  }
+});

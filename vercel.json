@@ -11,9 +11,9 @@
     { "source": "/l/:form([A-Za-z0-9_-]+)", "destination": "/api/platform?route=leads&form=:form" },
     { "source": "/app/:path*", "destination": "/app/index.html" },
     { "source": "/marketing/:path*", "destination": "/marketing/index.html" },
-    { "source": "/apply", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo/apply/index.html" },
-    { "source": "/partners", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo/partners/index.html" },
-    { "source": "/cxo/:path*", "destination": "/cxo/index.html" }
+    { "source": "/apply", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo/apply" },
+    { "source": "/partners", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo/partners" },
+    { "source": "/cxo/:path*", "destination": "/cxo" }
   ],
   "redirects": [
     { "source": "/", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo", "permanent": false }
