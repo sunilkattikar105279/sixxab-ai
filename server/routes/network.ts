@@ -8,19 +8,24 @@
 //                                    draft prefilled from that deal ("Staff this deal" in the CRM).
 // POST /api/network { action: 'apply', profile }                  → apply, or edit your own profile (status stays as set)
 // POST /api/network { action: 'reply_offer', offerId, accept, note } → accept or decline your own offer
+// POST /api/network { action: 'venture_request', businessName, summary, acceptTerms } → a certified member who has delivered
+//   a project asks to run their own business on sixxab.ai, accepting the partner terms (non-solicit included)
+// POST /api/network { action: 'venture_open' } → an approved partner business is linked to the member's own workspace
+//   (the org they already have on sixxab.ai) and the answer carries where to open it
 // Admin only (a person; each click is that gate's approval):
 //   member_status { memberId, status?, certification?, seniority?, podId? } · pod { pod } · request { request } (the
 //   matcher proposes a team at once) · rematch { requestId } · match_decision { matchId, approve, team? } ·
 //   send_offers { matchId } (offers show in the member app; nothing is emailed) · request_status { requestId, status } ·
 //   rating { requestId, memberId, score, note } · credit { memberId, amount, kind, note } ·
 //   payout_prepare { requestId } · payout_decision { batchId, approve } · payout_paid { batchId, reference } (after paying
-//   outside SIXXAB) · gate { key, level }.
+//   outside SIXXAB) · gate { key, level } · venture_decision { ventureId, choice: approve | decline | pause, note }.
 import { isAdmin } from '../../core/automation.js';
 import { loadCrm } from '../../core/crm.js';
 import {
   NetworkError, CERTIFICATIONS, CREDIT_KINDS, MATCH_WEIGHTS, MONTHLY_CREDIT_CAP, NETWORK_INDUSTRIES, NETWORK_SKILLS, POOL_SHARES, ROLES, ROLE_LABEL, SENIORITIES, SENIORITY_LABEL, TAKE_RATES,
-  createRequest, decideMatch, decidePayout, grantCredits, loadNetwork, markPayoutPaid, memberView, preparePayout, proposeMatch, rateMember, replyToOffer,
-  saveMember, savePod, sendOffers, setGateLevel, setMemberStatus, setRequestStatus,
+  VENTURE_EVENTS, clientConflict, computeNetwork, createRequest, decideMatch, decidePayout, decideVenture, grantCredits, linkVenture, loadNetwork, markPayoutPaid,
+  memberView, preparePayout, proposeMatch, protectedClients, rateMember, replyToOffer, requestVenture, saveMember, savePod, sendOffers, setGateLevel,
+  setMemberStatus, setRequestStatus, type ProtectedClient,
   type Certification, type CreditKind, type MemberStatus, type RequestInput, type RequestStatus, type Role, type Seniority,
 } from '../../core/network.js';
 import { newId, nowIso } from '../../core/store.js';
@@ -47,6 +52,19 @@ async function claimHome(store: SupabaseStore, orgId: string, by: string): Promi
   await store.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: 'network.home', taskId: null, detail: { summary: 'This workspace is the CxO Network home' } });
   cachedHome = null;
   return (await findHome(store)) ?? orgId;
+}
+
+/**
+ * The non-solicit check for a partner's own workspace: when this org is a linked partner business, the clients its
+ * owner met through SIXXAB can't be added to its CRM. Returns null for every other org (one small read).
+ */
+export async function ventureGuard(store: SupabaseStore, orgId: string): Promise<((company: string) => ProtectedClient | null) | null> {
+  const home = await findHome(store);
+  if (!home || home === orgId) return null;
+  const links = computeNetwork(await store.listAuditByActions(home, VENTURE_EVENTS)).ventures.find((v) => v.orgId === orgId && (v.status === 'approved' || v.status === 'paused'));
+  if (!links) return null;
+  const list = protectedClients(await loadNetwork(store, home), links.memberId);
+  return list.length ? (company: string) => clientConflict(list, company) : null;
 }
 
 const vocab = {
@@ -95,6 +113,7 @@ interface Body {
   pod?: { id?: string; name?: string; ownerId?: string; memberIds?: string[] }; request?: RequestInput; requestId?: string;
   matchId?: string; approve?: boolean; team?: { memberId: string; role: Role; hoursPerWeek?: number }[];
   score?: number; amount?: number; kind?: string; batchId?: string; reference?: string; key?: string; level?: number;
+  ref?: unknown; businessName?: string; summary?: string; acceptTerms?: boolean; ventureId?: string; choice?: string;
 }
 
 export const POST = handle(async (request) => {
@@ -113,11 +132,16 @@ async function write(request: Request): Promise<Response> {
   const action = String(b.action ?? '');
 
   // ---- Member actions ----
-  if (action === 'apply' || action === 'reply_offer') {
+  if (['apply', 'reply_offer', 'venture_request', 'venture_open'].includes(action)) {
     const home = await findHome(store);
     if (!home) throw new HttpError(503, 'The CxO Network is not open for applications yet');
-    if (action === 'apply') await saveMember(store, home, userId, label.includes('@') ? label : '', b.profile ?? {});
-    else await replyToOffer(store, home, userId, String(b.offerId ?? ''), Boolean(b.accept), String(b.note ?? ''));
+    if (action === 'apply') await saveMember(store, home, userId, label.includes('@') ? label : '', b.profile ?? {}, b.ref);
+    else if (action === 'reply_offer') await replyToOffer(store, home, userId, String(b.offerId ?? ''), Boolean(b.accept), String(b.note ?? ''));
+    else if (action === 'venture_request') await requestVenture(store, home, userId, { businessName: b.businessName, summary: b.summary, acceptTerms: b.acceptTerms === true });
+    else {
+      await linkVenture(store, home, userId, orgId);
+      return json({ ...(await memberPayload(store, home, userId, admin)), open_url: '/app?journey=start' });
+    }
     return json(await memberPayload(store, home, userId, admin));
   }
 
@@ -169,6 +193,9 @@ async function write(request: Request): Promise<Response> {
       break;
     case 'gate':
       await setGateLevel(store, home, s(b.key), Number(b.level) as AutonomyLevel, label);
+      break;
+    case 'venture_decision':
+      await decideVenture(store, home, s(b.ventureId), s(b.choice) as 'approve' | 'decline' | 'pause', s(b.note), label);
       break;
     default:
       throw new HttpError(400, 'Unknown action');

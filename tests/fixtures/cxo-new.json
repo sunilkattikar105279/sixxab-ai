@@ -115,6 +115,39 @@
       "approvedUsd": 0,
       "paidUsd": 0,
       "lines": []
+    },
+    "venture": {
+      "eligibility": {
+        "eligible": false,
+        "steps": [
+          {
+            "key": "active",
+            "label": "Be an active member of the network",
+            "done": false
+          },
+          {
+            "key": "certified",
+            "label": "Hold a SIXXAB certification (Foundation or higher)",
+            "done": false
+          },
+          {
+            "key": "delivered",
+            "label": "Deliver your first project with the network",
+            "done": false
+          }
+        ]
+      },
+      "current": null,
+      "protectedClients": [],
+      "terms": [
+        "You can start and run your own business on sixxab.ai once you hold a SIXXAB certification and have delivered your first project with the network. A person at SIXXAB approves each partner business.",
+        "Clients you meet through SIXXAB stay SIXXAB's clients for 12 months after your last engagement with them. You don't sell to them directly or through your own business; if they want more work, it comes through SIXXAB and you still earn your share.",
+        "Clients you already had, or win yourself, are yours. When you deliver them with the network, SIXXAB keeps the member-sourced share.",
+        "Your business on sixxab.ai follows the same rules as every workspace: a person approves anything that spends money or speaks for you.",
+        "SIXXAB can pause the link to your business if these terms are broken."
+      ],
+      "termsVersion": "2026-11-30",
+      "nonSolicitMonths": 12
     }
   }
 }

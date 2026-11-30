@@ -133,7 +133,9 @@
         "appliedAt": "2026-11-30T02:09:10.857Z",
         "podId": null,
         "ratings": 0,
-        "rating": null
+        "rating": null,
+        "partnerInterest": false,
+        "ref": null
       },
       {
         "id": "m2",
@@ -164,7 +166,14 @@
         "appliedAt": "2026-11-30T02:09:10.858Z",
         "podId": null,
         "ratings": 0,
-        "rating": null
+        "rating": null,
+        "partnerInterest": true,
+        "ref": {
+          "source": "linkedin",
+          "medium": "social",
+          "campaign": "cxo_pilot",
+          "page": "partners"
+        }
       },
       {
         "id": "m3",
@@ -195,7 +204,14 @@
         "appliedAt": "2026-11-30T02:09:10.858Z",
         "podId": null,
         "ratings": 0,
-        "rating": null
+        "rating": null,
+        "partnerInterest": false,
+        "ref": {
+          "source": "whatsapp",
+          "medium": "share",
+          "campaign": "cxo_pilot",
+          "page": "apply"
+        }
       },
       {
         "id": "m4",
@@ -226,7 +242,9 @@
         "appliedAt": "2026-11-30T02:09:10.858Z",
         "podId": null,
         "ratings": 0,
-        "rating": null
+        "rating": null,
+        "partnerInterest": false,
+        "ref": null
       },
       {
         "id": "m5",
@@ -255,7 +273,14 @@
         "appliedAt": "2026-11-30T02:09:10.858Z",
         "podId": null,
         "ratings": 0,
-        "rating": null
+        "rating": null,
+        "partnerInterest": true,
+        "ref": {
+          "source": "linkedin",
+          "medium": "social",
+          "campaign": "cxo_pilot",
+          "page": "apply"
+        }
       }
     ],
     "pods": [],
@@ -296,7 +321,8 @@
         "regions": [],
         "startBy": "",
         "status": "delivered",
-        "createdAt": "2026-11-30T02:09:10.859Z"
+        "createdAt": "2026-11-30T02:09:10.859Z",
+        "updatedAt": "2026-11-20T00:00:00.000Z"
       },
       {
         "id": "1d9aee2a-152b-4a86-8795-c8582a614e78",
@@ -896,7 +922,23 @@
           "at": "2026-11-30T02:09:10.871Z"
         }
       ]
-    }
+    },
+    "ventures": [
+      {
+        "id": "v-ortiz",
+        "memberId": "m2",
+        "businessName": "Ortiz AI Studio",
+        "summary": "AI automation for dental and clinic front offices in Texas.",
+        "termsVersion": "2026-11-30",
+        "status": "requested",
+        "requestedAt": "2026-11-29T15:00:00.000Z",
+        "decidedBy": null,
+        "decidedAt": null,
+        "note": "",
+        "orgId": null,
+        "linkedAt": null
+      }
+    ]
   },
   "draft": null,
   "inrPerUsd": 85

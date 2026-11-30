@@ -181,8 +181,8 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
     setImporting(true);
     setImportMsg(null);
     try {
-      const r = await api<{ added: number; skipped: number; duplicates?: number; updated?: number }>('/api/crm', { method: 'POST', body: JSON.stringify({ action: 'import', csv: text }) });
-      const summary = `Added ${r.added} contact${r.added === 1 ? '' : 's'}${r.updated ? `, filled in details for ${r.updated}` : ''}${r.duplicates ? `, ${r.duplicates} already in the CRM` : ''}${r.skipped ? `, ${r.skipped} row${r.skipped === 1 ? '' : 's'} skipped` : ''}.`;
+      const r = await api<{ added: number; skipped: number; duplicates?: number; updated?: number; held?: number }>('/api/crm', { method: 'POST', body: JSON.stringify({ action: 'import', csv: text }) });
+      const summary = `Added ${r.added} contact${r.added === 1 ? '' : 's'}${r.updated ? `, filled in details for ${r.updated}` : ''}${r.duplicates ? `, ${r.duplicates} already in the CRM` : ''}${r.skipped ? `, ${r.skipped} row${r.skipped === 1 ? '' : 's'} skipped` : ''}${r.held ? `, ${r.held} left out because they came to you through SIXXAB (your partner terms)` : ''}.`;
       setImportMsg({ ok: r.added > 0 || !!r.duplicates || !!r.updated, text: r.added === 0 && !r.duplicates && !r.updated ? `${summary} No row had a name or business we could read. Check the first row holds the column headers.` : summary });
       reload();
       return r.added > 0 || !!r.duplicates || !!r.updated;

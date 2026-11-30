@@ -288,7 +288,7 @@ const dupKey = (name: string, company: string) => `${name.toLowerCase().trim()}|
  * "name,company,email,phone,source,value[,nextStep,notes]". Fields may be double-quoted. Bad rows, and
  * contacts already in the CRM (same name and company), are skipped.
  */
-export async function importContacts(store: Store, orgId: string, csv: string, by: string): Promise<{ added: number; skipped: number; duplicates: number; updated: number }> {
+export async function importContacts(store: Store, orgId: string, csv: string, by: string, protectedClient?: (company: string, name: string) => boolean): Promise<{ added: number; skipped: number; duplicates: number; updated: number; held?: number }> {
   const lines = String(csv ?? '').replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
   // Rows copied straight out of Excel or Google Sheets arrive tab-separated.
   const tabbed = !!lines[0]?.includes('\t');
@@ -300,9 +300,12 @@ export async function importContacts(store: Store, orgId: string, csv: string, b
   let skipped = 0;
   let duplicates = 0;
   let updated = 0;
+  let held = 0;
   for (const cells of rows.slice(0, 500)) {
     try {
       const c = clean(rowToInput(cells, map ?? POSITIONAL));
+      // A partner's own workspace: clients its owner met through SIXXAB stay out (the CxO Network non-solicit rule).
+      if (protectedClient?.(String(c.company ?? ''), c.name)) { held++; continue; }
       const key = dupKey(c.name, c.company);
       const prev = have.get(key);
       if (prev) {
@@ -327,7 +330,7 @@ export async function importContacts(store: Store, orgId: string, csv: string, b
       skipped++;
     }
   }
-  return { added, skipped, duplicates, updated };
+  return protectedClient ? { added, skipped, duplicates, updated, held } : { added, skipped, duplicates, updated };
 }
 
 export async function loadCrm(store: Store, orgId: string, now = Date.now()): Promise<CrmState> {

@@ -15,6 +15,23 @@ import { advanceResearched, importResearch } from '../../core/research-import.js
 import type { NextAction } from '../../core/salesflow-state.js';
 import { newId, nowIso, type Store } from '../../core/store.js';
 import { handle, HttpError, json, readJson, requireUser } from '../context.js';
+import { ventureGuard } from './network.js';
+import type { SupabaseStore } from '../../core/supabase-store.js';
+
+/** A partner's own workspace can't add a client its owner met through SIXXAB (the CxO Network non-solicit rule). */
+async function checkNonSolicit(store: SupabaseStore, orgId: string, contact: ContactInput | undefined): Promise<void> {
+  const guard = await ventureGuard(store, orgId).catch(() => null);
+  if (!guard || !contact) return;
+  const names = [contact.company, contact.name].map((x) => String(x ?? '').trim()).filter(Boolean);
+  if (contact.id) {
+    const prev = (await loadCrm(store, orgId)).contacts.find((c) => c.id === contact.id);
+    if (prev && String(prev.company ?? '') === String(contact.company ?? prev.company ?? '') && prev.name === (contact.name ?? prev.name)) return;
+  }
+  for (const n of names) {
+    const hit = guard(n);
+    if (hit) throw new HttpError(409, `${hit.client} came to you through SIXXAB, so under your partner terms it stays SIXXAB's client until ${hit.until.slice(0, 10)}. If they want more work, it comes through SIXXAB and you still earn your share.`);
+  }
+}
 
 /** Apollo uses SIXXAB's own key and credits, so only admins can search or reveal emails. */
 const apolloFor = (label: string) => (isAdmin(label, process.env.ADMIN_EMAILS) && process.env.APOLLO_API_KEY?.trim()) || '';
@@ -64,7 +81,7 @@ export const POST = handle(async (request) => {
   const id = String(b.contactId ?? '');
   try {
     switch (b.action) {
-      case 'contact': return json({ crm: await upsertContact(store, orgId, b.contact ?? ({} as ContactInput), label) });
+      case 'contact': await checkNonSolicit(store, orgId, b.contact); return json({ crm: await upsertContact(store, orgId, b.contact ?? ({} as ContactInput), label) });
       case 'stage': return json({ crm: await setDealStage(store, orgId, id, b.stage as DealStage, label) });
       case 'touch': await logTouch(store, orgId, id, String(b.note ?? ''), label, b.kind); return json({ crm: await crmView(store, orgId) });
       case 'inbound': {
@@ -97,7 +114,11 @@ export const POST = handle(async (request) => {
         if (!r.email) return json({ crm: await loadCrm(store, orgId), found: false, status: r.status });
         return json({ crm: await setContactEmail(store, orgId, id, r.email, label), found: true, status: r.status });
       }
-      case 'import': return json({ ...(await importContacts(store, orgId, String(b.csv ?? ''), label)), crm: await loadCrm(store, orgId) });
+      case 'import': {
+        const guard = await ventureGuard(store, orgId).catch(() => null);
+        const held = guard ? (company: string, name: string) => Boolean(guard(company) || guard(name)) : undefined;
+        return json({ ...(await importContacts(store, orgId, String(b.csv ?? ''), label, held)), crm: await loadCrm(store, orgId) });
+      }
       // Lead generation: the owner's side of the agents' work. Nothing here contacts anyone.
       case 'icp_notes': await saveIcpNotes(store, orgId, String(b.notes ?? ''), label); return json({ crm: await loadCrm(store, orgId) });
       case 'icp_save': await saveIcp(store, orgId, b.icp ?? {}, label); return json({ crm: await loadCrm(store, orgId) });

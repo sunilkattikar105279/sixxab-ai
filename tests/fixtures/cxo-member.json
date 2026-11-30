@@ -132,7 +132,9 @@
       "appliedAt": "2026-11-30T02:09:10.857Z",
       "podId": null,
       "ratings": 0,
-      "rating": null
+      "rating": null,
+      "partnerInterest": false,
+      "ref": null
     },
     "offers": [
       {
@@ -193,6 +195,45 @@
           "status": "prepared"
         }
       ]
+    },
+    "venture": {
+      "eligibility": {
+        "eligible": true,
+        "steps": [
+          {
+            "key": "active",
+            "label": "Be an active member of the network",
+            "done": true
+          },
+          {
+            "key": "certified",
+            "label": "Hold a SIXXAB certification (Foundation or higher)",
+            "done": true
+          },
+          {
+            "key": "delivered",
+            "label": "Deliver your first project with the network",
+            "done": true
+          }
+        ]
+      },
+      "current": null,
+      "protectedClients": [
+        {
+          "client": "Northwind Dental",
+          "until": "2027-11-20T06:43:12.000Z",
+          "requestId": "8501bd34-ddc0-4d63-b188-22764dd70eff"
+        }
+      ],
+      "terms": [
+        "You can start and run your own business on sixxab.ai once you hold a SIXXAB certification and have delivered your first project with the network. A person at SIXXAB approves each partner business.",
+        "Clients you meet through SIXXAB stay SIXXAB's clients for 12 months after your last engagement with them. You don't sell to them directly or through your own business; if they want more work, it comes through SIXXAB and you still earn your share.",
+        "Clients you already had, or win yourself, are yours. When you deliver them with the network, SIXXAB keeps the member-sourced share.",
+        "Your business on sixxab.ai follows the same rules as every workspace: a person approves anything that spends money or speaks for you.",
+        "SIXXAB can pause the link to your business if these terms are broken."
+      ],
+      "termsVersion": "2026-11-30",
+      "nonSolicitMonths": 12
     }
   }
 }

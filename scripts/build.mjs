@@ -54,20 +54,28 @@ const { render } = await import(pathToFileURL(ssrFile).href + `?t=${Date.now()}`
 const landingHtml = render();
 fs.rmSync(ssrFile);
 
-const head = ({ title = TITLE, desc = DESC, pathName = '/', css, manifest = '/manifest.webmanifest', appName = 'SIXXAB' }) => `<meta charset="utf-8">
+// SIXXAB family SX mark (viewBox 0 0 50 42), gold on navy.
+const SX_PATH = 'M16,0 L49.4,0 L49,1.6 L36.4,19.6 L48.8,40.3 Q49.2,41.8 47.7,41.8 L32.8,41.8 Q30.6,41.7 31.4,40.4 L33.4,37.7 Q34,37.1 35,37.1 L38.3,37.1 L28.2,19.8 L21.8,11.2 Q21.1,9.2 23,9.1 L27,9.2 L32,15.9 L38.9,8.2 L40.3,5.8 Q40.5,5 39.4,5 L16.4,5 Q13.6,5.4 13.9,8.4 L14.3,10.3 L22.4,20.1 C28.5,26 29.5,31 27.6,35.8 C26.1,39.4 23.5,41.6 20.2,41.7 L1.4,41.8 Q0,41.7 0.4,40.2 L1.6,37.6 L6.4,30.9 L10.3,30.9 Q11.2,31.3 10.8,32.2 L9.2,35.4 Q9,36.8 10.3,36.8 L19.8,36.6 C22.8,35.5 23.6,32 21.9,29 L9.3,14.4 C7.6,12 7.4,6.5 9.5,3.5 C11,1.5 13,0.3 16,0 Z';
+const SX_GRAD = '<linearGradient id="sx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D27A"/><stop offset="1" stop-color="#C8962F"/></linearGradient>';
+const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const head = ({ title = TITLE, desc = DESC, pathName = '/', css, manifest = '/manifest.webmanifest', appName = 'SIXXAB', site = SITE, image = `${SITE}/og.png`, imageAlt = '' }) => `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${title}</title>
-<meta name="description" content="${desc}">
-<link rel="canonical" href="${SITE}${pathName}">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${site}${pathName}">
 <meta name="theme-color" content="#071426">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SIXXAB AI">
-<meta property="og:title" content="${title}">
-<meta property="og:description" content="${desc}">
-<meta property="og:url" content="${SITE}${pathName}">
-<meta property="og:image" content="${SITE}/og.png">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${site}${pathName}">
+<meta property="og:image" content="${image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">${imageAlt ? `\n<meta property="og:image:alt" content="${esc(imageAlt)}">` : ''}
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="${SITE}/og.png">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${image}">
 <link rel="icon" href="/icons/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="${manifest}">
@@ -99,14 +107,39 @@ fs.writeFileSync(path.join(dist, 'app', 'index.html'), page({ title: 'Workspace 
 // The marketing app: the AI marketing agency on its own, installable as its own phone app (own manifest and start page).
 fs.mkdirSync(path.join(dist, 'marketing'), { recursive: true });
 fs.writeFileSync(path.join(dist, 'marketing', 'index.html'), page({ title: 'Marketing | SIXXAB AI', desc: 'Your AI marketing agency: ads, posts, leads and results in one place.', pathName: '/marketing', body: '', script: asset('src/entries/marketing.tsx'), css: acName, manifest: '/marketing.webmanifest', appName: 'Marketing' }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
-// The CxO Network (cxo.sixxab.com): experienced leaders and emerging talent who deliver SIXXAB's AI projects.
-fs.mkdirSync(path.join(dist, 'cxo'), { recursive: true });
-fs.writeFileSync(path.join(dist, 'cxo', 'index.html'), page({ title: 'CxO Network | SIXXAB AI', desc: 'Join the SIXXAB CxO Network: experienced leaders and emerging talent delivering AI projects for small businesses.', pathName: '/cxo', body: '', script: asset('src/entries/cxo.tsx'), css: acName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
+// The CxO Network (cxo.sixxab.com): experienced leaders and emerging talent who deliver SIXXAB's AI projects. Its three
+// shareable pages (the landing page, /apply and /partners) each get their own social preview card: title, description
+// and a 1200x630 picture made from SIXXAB's own images. They stay out of search (noindex) until the public launch;
+// link previews on LinkedIn, WhatsApp, X and Facebook still work.
+{
+  const shareFile = path.join(root, '.cxo-share.mjs');
+  await esbuild.build({ ...common, minify: false, entryPoints: ['src/app/cxoShare.ts'], outfile: shareFile, format: 'esm', platform: 'node', absWorkingDir: root });
+  const { SHARE_PAGES, CXO_SITE } = await import(pathToFileURL(shareFile).href + `?t=${Date.now()}`);
+  fs.rmSync(shareFile);
+  fs.mkdirSync(path.join(dist, 'og'), { recursive: true });
+  const wrap = (s, max) => s.split(' ').reduce((lines, w) => { const last = lines[lines.length - 1]; if (last && (last + ' ' + w).length <= max) lines[lines.length - 1] = last + ' ' + w; else lines.push(w); return lines; }, []);
+  for (const [key, p] of Object.entries(SHARE_PAGES)) {
+    const titleLines = wrap(p.cardTitle, 20).slice(0, 3);
+    const lineLines = wrap(p.cardLine, 44).slice(0, 2);
+    const ty = 236;
+    const card = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><defs>${SX_GRAD}<linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#071426" stop-opacity=".97"/><stop offset=".46" stop-color="#071426" stop-opacity=".88"/><stop offset=".72" stop-color="#071426" stop-opacity=".25"/><stop offset="1" stop-color="#071426" stop-opacity="0"/></linearGradient></defs>`
+      + `<rect width="1200" height="630" fill="url(#fade)"/><g transform="translate(64 58) scale(1.05)"><path fill="url(#sx)" d="${SX_PATH}"/></g>`
+      + `<text x="132" y="92" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" font-weight="bold" letter-spacing="6" fill="#E7C766">SIXXAB <tspan fill="#9fb0c8" font-weight="normal" letter-spacing="4">CxO NETWORK</tspan></text>`
+      + titleLines.map((l, i) => `<text x="64" y="${ty + i * 70}" font-family="DejaVu Serif, Georgia, serif" font-size="60" font-weight="bold" fill="#F3EBD8">${esc(l)}</text>`).join('')
+      + lineLines.map((l, i) => `<text x="64" y="${ty + titleLines.length * 70 + 22 + i * 38}" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" fill="#c9d4e5">${esc(l)}</text>`).join('')
+      + `<rect x="64" y="540" width="56" height="3" fill="#E7C766"/><text x="64" y="586" font-family="DejaVu Sans, Arial, sans-serif" font-size="28" font-weight="bold" fill="#E7C766">cxo.sixxab.com${key === 'network' ? '' : esc(p.path)}</text></svg>`;
+    const bg = await sharp(path.join(root, 'content', 'media', p.image)).resize(1200, 630, { fit: 'cover', position: key === 'apply' ? 'top' : 'centre' }).toBuffer();
+    await sharp(bg).composite([{ input: Buffer.from(card) }]).jpeg({ quality: 84, mozjpeg: true }).toFile(path.join(dist, p.og.slice(1)));
+    const dir = path.join(dist, p.file.slice(1));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.html'), page({
+      title: p.title, desc: p.description, pathName: key === 'network' ? '/cxo' : p.path, site: CXO_SITE, image: `${CXO_SITE}${p.og}`, imageAlt: `${p.cardTitle}: SIXXAB CxO Network`,
+      body: '', script: asset('src/entries/cxo.tsx'), css: acName,
+    }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
+  }
+}
 
 // 4. Legal pages
-// SIXXAB family SX mark (viewBox 0 0 50 42), gold on navy.
-const SX_PATH = 'M16,0 L49.4,0 L49,1.6 L36.4,19.6 L48.8,40.3 Q49.2,41.8 47.7,41.8 L32.8,41.8 Q30.6,41.7 31.4,40.4 L33.4,37.7 Q34,37.1 35,37.1 L38.3,37.1 L28.2,19.8 L21.8,11.2 Q21.1,9.2 23,9.1 L27,9.2 L32,15.9 L38.9,8.2 L40.3,5.8 Q40.5,5 39.4,5 L16.4,5 Q13.6,5.4 13.9,8.4 L14.3,10.3 L22.4,20.1 C28.5,26 29.5,31 27.6,35.8 C26.1,39.4 23.5,41.6 20.2,41.7 L1.4,41.8 Q0,41.7 0.4,40.2 L1.6,37.6 L6.4,30.9 L10.3,30.9 Q11.2,31.3 10.8,32.2 L9.2,35.4 Q9,36.8 10.3,36.8 L19.8,36.6 C22.8,35.5 23.6,32 21.9,29 L9.3,14.4 C7.6,12 7.4,6.5 9.5,3.5 C11,1.5 13,0.3 16,0 Z';
-const SX_GRAD = '<linearGradient id="sx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D27A"/><stop offset="1" stop-color="#C8962F"/></linearGradient>';
 const legalSrc = JSON.parse(fs.readFileSync('content/legal.json', 'utf8'));
 for (const [slug, doc] of Object.entries(legalSrc)) {
   const body = `<main class="legal"><p style="margin:0 0 28px"><a href="/" class="brand" aria-label="SIXXAB AI home"><svg viewBox="0 0 50 42" width="40" height="34" aria-hidden="true" style="display:block"><defs>${SX_GRAD}</defs><path fill="url(#sx)" d="${SX_PATH}"/></svg><span class="brand-wm"><span class="brand-word">SIXXAB</span><span class="brand-ai"><i></i>AI<i></i></span></span></a></p><h1>${doc.title}</h1><p class="muted">Effective ${doc.effective}</p>${doc.sections.map((s) => `<h2>${s.h}</h2>${s.p.map((x) => `<p>${x}</p>`).join('')}`).join('')}</main>`;
@@ -160,7 +193,9 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
 });
 `);
-fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /marketing\nDisallow: /cxo\nSitemap: ${SITE}/sitemap.xml\n`);
+// Search engines stay out of the CxO Network until launch; link-preview bots may read its pages so shared links unfurl.
+const PREVIEW_BOTS = ['LinkedInBot', 'Twitterbot', 'facebookexternalhit', 'Facebot', 'WhatsApp', 'Slackbot-LinksExpanding', 'TelegramBot', 'Discordbot'];
+fs.writeFileSync(path.join(dist, 'robots.txt'), `${PREVIEW_BOTS.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /cxo\nAllow: /apply\nAllow: /partners\nAllow: /og/\nAllow: /media/\nDisallow: /app\nDisallow: /marketing\n\nUser-agent: *\nAllow: /\nDisallow: /app\nDisallow: /marketing\nDisallow: /cxo\nDisallow: /apply\nDisallow: /partners\nSitemap: ${SITE}/sitemap.xml\n`);
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/investors', '/login', '/privacy', '/terms'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
 
 // 5b. Build info for the admin Governance tab: code size, tests, security config (no secrets).

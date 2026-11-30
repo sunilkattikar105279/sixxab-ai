@@ -6,10 +6,11 @@ import { useLoad } from './useLoad';
 import { money, usePost } from './AgentRun';
 import { Spinner } from './ui';
 import { nice, type Vocab } from './cxoShared';
-import type { Match, Member, NetworkState, RequestInput, RoleNeed, StaffingRequest } from '../../core/network';
+import { protectedClients, ventureEligibility, type Match, type Member, type NetworkState, type RequestInput, type RoleNeed, type StaffingRequest, type Venture } from '../../core/network';
+import { PLATFORMS, PLATFORM_LABEL, SHARE_PAGES, SHARE_PAGE_KEYS, applicantsByChannel, channelLabel, taggedUrl } from './cxoShare';
 
 interface AdminPayload { network: NetworkState; draft: RequestInput | null; inrPerUsd: number; vocab: Vocab }
-type Sub = 'overview' | 'members' | 'requests' | 'payouts' | 'credits' | 'gates';
+type Sub = 'overview' | 'members' | 'requests' | 'partners' | 'payouts' | 'credits' | 'gates' | 'share';
 
 export function CxoAdmin({ vocab, dealId }: { vocab: Vocab; dealId: string | null }) {
   const path = `/api/network?view=admin${dealId ? `&deal=${encodeURIComponent(dealId)}` : ''}`;
@@ -21,7 +22,8 @@ export function CxoAdmin({ vocab, dealId }: { vocab: Vocab; dealId: string | nul
   const net = data.network;
   const name = (id: string | null) => net.members.find((m) => m.id === id)?.name || 'Unknown member';
   const ctx = { net, vocab, busy, post, name, inr: data.inrPerUsd };
-  const SUBS: [Sub, string][] = [['overview', 'Overview'], ['members', `Members (${net.members.length})`], ['requests', `Requests (${net.requests.length})`], ['payouts', 'Payouts'], ['credits', 'Credits'], ['gates', 'Approval gates']];
+  const asking = (net.ventures ?? []).filter((v) => v.status === 'requested').length;
+  const SUBS: [Sub, string][] = [['overview', 'Overview'], ['members', `Members (${net.members.length})`], ['requests', `Requests (${net.requests.length})`], ['partners', `Partner businesses${asking ? ` (${asking})` : ''}`], ['payouts', 'Payouts'], ['credits', 'Credits'], ['gates', 'Approval gates'], ['share', 'Share links']];
   return (
     <div className="stack">
       <nav className="app-tabs" aria-label="Network admin" style={{ padding: 0 }}>
@@ -34,6 +36,8 @@ export function CxoAdmin({ vocab, dealId }: { vocab: Vocab; dealId: string | nul
       {sub === 'payouts' && <Payouts {...ctx} />}
       {sub === 'credits' && <CreditsAdmin {...ctx} />}
       {sub === 'gates' && <Gates {...ctx} />}
+      {sub === 'partners' && <Ventures {...ctx} />}
+      {sub === 'share' && <ShareLinks />}
     </div>
   );
 }
@@ -47,7 +51,9 @@ function Overview({ net, vocab, go }: Ctx & { go: (s: Sub) => void }) {
     ['approved teams without offers', net.matches.filter((m) => m.status === 'approved' && !m.offersSent).length, 'requests'],
     ['delivered engagements to pay', net.requests.filter((r) => r.status === 'delivered' && !net.payouts.some((p) => p.requestId === r.id && p.status !== 'rejected')).length, 'payouts'],
     ['payout batches to approve', net.payouts.filter((p) => p.status === 'prepared').length, 'payouts'],
+    ['partner businesses to review', (net.ventures ?? []).filter((v) => v.status === 'requested').length, 'partners'],
   ];
+  const channels = applicantsByChannel(net.members);
   const m = net.metrics;
   return (
     <>
@@ -62,6 +68,14 @@ function Overview({ net, vocab, go }: Ctx & { go: (s: Sub) => void }) {
       <section className="panel glass-card">
         <h2>What waits for you</h2>
         <ul className="plain">{waiting.map(([l, n, s]) => <li key={l} className="row-between"><span>{n} {l}</span>{n > 0 && <button type="button" className="btn-mini" onClick={() => go(s)}>Open</button>}</li>)}</ul>
+      </section>
+      <section className="panel glass-card">
+        <div className="row-between"><h2>Where applicants came from</h2><button type="button" className="btn-mini" onClick={() => go('share')}>Share links</button></div>
+        {channels.length ? (
+          <div className="table-wrap"><table><thead><tr><th>Channel</th><th>Applicants</th><th>Want to be partners</th></tr></thead><tbody>
+            {channels.map((c) => <tr key={c.source}><td>{channelLabel(c.source)}</td><td>{c.count}</td><td>{c.partners}</td></tr>)}
+          </tbody></table></div>
+        ) : <p className="muted">No applications yet. Each share link carries its channel, so this table fills in as people apply.</p>}
       </section>
       <section className="panel glass-card">
         <h2>How the money splits</h2>
@@ -87,7 +101,7 @@ function Members({ net, vocab, busy, post }: Ctx) {
           {list.map((m) => (
             <li key={m.id}>
               <div className="row-between">
-                <div className="stack-xs"><strong>{m.name}</strong><span className="small muted">{m.email} · {m.headline || nice(m.seniority)} · {m.yearsExperience} yrs · {m.country} · {m.hoursPerWeek} h/wk{m.hourlyRateUsd ? ` · asks $${m.hourlyRateUsd}/h` : ''}{m.rating ? ` · rated ${m.rating}` : ''}</span></div>
+                <div className="stack-xs"><strong>{m.name}</strong><span className="small muted">{m.email} · {m.headline || nice(m.seniority)} · {m.yearsExperience} yrs · {m.country} · {m.hoursPerWeek} h/wk{m.hourlyRateUsd ? ` · asks $${m.hourlyRateUsd}/h` : ''}{m.rating ? ` · rated ${m.rating}` : ''}{m.ref ? ` · via ${channelLabel(m.ref.source)}` : ''}{m.partnerInterest ? ' · wants to be a partner' : ''}</span></div>
                 <span className={`pill ${m.status === 'active' ? 'pill-done' : m.status === 'applied' ? 'pill-awaiting_approval' : 'pill-rejected'}`}>{nice(m.status)}</span>
               </div>
               <p className="small">{m.skills.map(nice).join(', ')}{m.industries.length ? ` · ${m.industries.map(nice).join(', ')}` : ''}</p>
@@ -305,6 +319,82 @@ function Gates({ net, busy, post }: Ctx) {
           </tr>
         ))}
       </tbody></table></div>
+    </section>
+  );
+}
+
+/** Partner businesses: approve, decline or pause a member's own business on sixxab.ai. Each click is a person's decision. */
+function Ventures({ net, busy, post, name }: Ctx) {
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const order: Record<Venture['status'], number> = { requested: 0, approved: 1, paused: 2, declined: 3 };
+  const list = [...(net.ventures ?? [])].sort((a, b) => order[a.status] - order[b.status] || b.requestedAt.localeCompare(a.requestedAt));
+  const hopefuls = net.members.filter((m) => m.partnerInterest && !(net.ventures ?? []).some((v) => v.memberId === m.id));
+  const decide = (v: Venture, choice: 'approve' | 'decline' | 'pause') => post(`v-${v.id}`, { action: 'venture_decision', ventureId: v.id, choice, note: notes[v.id] ?? '' });
+  return (
+    <>
+      <section className="panel glass-card">
+        <h2>Partner businesses</h2>
+        <p className="muted small">A member can ask to run their own business on sixxab.ai once they're active, certified and have delivered a project. They accept the partner terms when they ask, including the non-solicit rule: clients they met through SIXXAB can't be booked as their own work here or added to their own workspace's CRM.</p>
+        {!list.length && <p className="muted">No requests yet.</p>}
+        <ul className="sequence">
+          {list.map((v) => {
+            const el = ventureEligibility(net, v.memberId);
+            const prot = protectedClients(net, v.memberId);
+            return (
+              <li key={v.id}>
+                <div className="row-between"><strong>{v.businessName}</strong><span className={`pill ${v.status === 'approved' ? 'pill-done' : v.status === 'requested' ? 'pill-awaiting_approval' : 'pill-rejected'}`}>{nice(v.status)}</span></div>
+                <p className="small muted">{name(v.memberId)} · asked {v.requestedAt.slice(0, 10)} · terms {v.termsVersion}{v.orgId ? ` · opened on sixxab.ai ${v.linkedAt?.slice(0, 10) ?? ''}` : ''}</p>
+                {v.summary && <p className="small prewrap">{v.summary}</p>}
+                <p className="small">{el.steps.map((st) => `${st.done ? '✓' : '✗'} ${st.label}`).join(' · ')}</p>
+                {prot.length > 0 && <p className="small">Protected clients: {prot.map((c) => `${c.client} (until ${c.until.slice(0, 10)})`).join(', ')}</p>}
+                {v.note && <p className="small muted">Note: {v.note}</p>}
+                {v.status !== 'declined' && (
+                  <div className="row-wrap" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
+                    <input className="small" placeholder="Note to the member (optional)" value={notes[v.id] ?? ''} onChange={(e) => setNotes({ ...notes, [v.id]: e.target.value })} maxLength={300} style={{ minWidth: 220 }} />
+                    {(v.status === 'requested' || v.status === 'paused') && <button type="button" className="btn-mini" disabled={!!busy || !el.eligible} onClick={() => void decide(v, 'approve')}>{v.status === 'paused' ? 'Resume' : 'Approve'}</button>}
+                    {v.status === 'requested' && <button type="button" className="btn-mini" disabled={!!busy} onClick={() => void decide(v, 'decline')}>Decline</button>}
+                    {v.status === 'approved' && <button type="button" className="btn-mini" disabled={!!busy} onClick={() => void decide(v, 'pause')}>Pause the link</button>}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      {hopefuls.length > 0 && (
+        <section className="panel glass-card">
+          <h2>Members who want to be partners</h2>
+          <ul className="plain">{hopefuls.map((m) => { const el = ventureEligibility(net, m.id); return <li key={m.id} className="row-between"><span>{m.name || m.email}</span><span className="small muted">{el.steps.filter((x) => x.done).length} of 3 steps done</span></li>; })}</ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+/** Ready-to-post links for each public page and platform, each tagged with its channel so applications show where they came from. */
+function ShareLinks() {
+  const [copied, setCopied] = useState('');
+  const copy = async (url: string) => {
+    try { await navigator.clipboard.writeText(url); } catch { window.prompt('Copy this link', url); }
+    setCopied(url);
+    setTimeout(() => setCopied(''), 2000);
+  };
+  return (
+    <section className="panel glass-card">
+      <h2>Share links</h2>
+      <p className="muted small">Post these on your own accounts. Each one tells the network which channel an applicant came from (Overview shows the count). People who share from the pages' own buttons are counted separately, as shares.</p>
+      {SHARE_PAGE_KEYS.map((k) => (
+        <div key={k} style={{ marginTop: 18 }}>
+          <h3>{SHARE_PAGES[k].label}</h3>
+          <p className="small muted">{SHARE_PAGES[k].title}</p>
+          <ul className="plain">
+            {[...PLATFORMS, 'email' as const].map((p) => {
+              const url = taggedUrl(k, p);
+              return <li key={p} className="row-between" style={{ gap: 8 }}><span className="small"><strong>{PLATFORM_LABEL[p]}</strong> <span className="muted" style={{ wordBreak: 'break-all' }}>{url}</span></span><button type="button" className="btn-mini" onClick={() => void copy(url)}>{copied === url ? 'Copied' : 'Copy'}</button></li>;
+            })}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }

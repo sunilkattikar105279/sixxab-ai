@@ -3,10 +3,10 @@
 // so the page can never promise a different number than an offer would show. Kept out of search until launch.
 import React, { useMemo, useState } from 'react';
 import { Brand } from './ui';
-import { MONTHLY_CREDIT_CAP, POOL_SHARES, TAKE_RATES, computeSplit, type Source } from '../../core/network';
+import { MONTHLY_CREDIT_CAP, NON_SOLICIT_MONTHS, POOL_SHARES, TAKE_RATES, computeSplit, type Source } from '../../core/network';
+import { ShareBar } from './CxoShareBar';
 
 const APPLY = '/login?next=cxo';
-const PARTNER_MAIL = 'mailto:support@sunilkattikar.com?subject=SIXXAB%20CxO%20Network%20partner%20program';
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 
@@ -280,8 +280,9 @@ function Partners() {
           <figcaption>Grow from a single seat to a pod that delivers for many clients.</figcaption>
         </figure>
       </div>
+      <p className="cxl-note cxl-note-center">Certified partners who have delivered a project with the network can run their own business on sixxab.ai. Clients you meet through SIXXAB stay SIXXAB's for {NON_SOLICIT_MONTHS} months after your last engagement with them.</p>
       <div className="cxl-actions cxl-center">
-        <a className="btn-ghost cxl-ghost" href={PARTNER_MAIL}>Ask about the partner program</a>
+        <a className="btn-ghost cxl-ghost" href="/cxo/partners">See the partner program and terms</a>
       </div>
     </Section>
   );
@@ -354,6 +355,8 @@ function Faq() {
     ['When do I get paid?', 'After the client accepts the delivery and a person at SIXXAB approves the payout batch.'],
     ['What are SIXXAB Credits?', `Rewards for certifications, referrals and great work, up to ${MONTHLY_CREDIT_CAP} a month, used inside SIXXAB. They have no cash value and can't be transferred or cashed out.`],
     ['How big is the pilot?', 'Ten members: five experienced leaders and five emerging talent, delivering the first SIXXAB projects.'],
+    ['Can I run my own business on sixxab.ai?', 'Yes, as a partner. Once you hold a SIXXAB certification and have delivered your first project with the network, you can ask to start your own business on sixxab.ai. A person at SIXXAB approves each one.'],
+    ['Can I work directly with a client I met through SIXXAB?', `Not for ${NON_SOLICIT_MONTHS} months after your last engagement with them. If they want more work, it comes through SIXXAB and you still earn your share. Clients you already had, or win yourself, are yours.`],
   ];
   return (
     <Section id="faq" eyebrow="Questions" title="Good to know">
@@ -380,6 +383,7 @@ function Closing() {
           <a className="btn-primary" href={APPLY}>Apply to join</a>
           <a className="btn-ghost cxl-ghost" href={APPLY}>I already applied</a>
         </div>
+        <ShareBar page="network" label="Know someone who fits? Share the network" center />
       </div>
     </section>
   );

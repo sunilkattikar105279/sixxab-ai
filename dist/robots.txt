@@ -1,6 +1,24 @@
+User-agent: LinkedInBot
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: WhatsApp
+User-agent: Slackbot-LinksExpanding
+User-agent: TelegramBot
+User-agent: Discordbot
+Allow: /cxo
+Allow: /apply
+Allow: /partners
+Allow: /og/
+Allow: /media/
+Disallow: /app
+Disallow: /marketing
+
 User-agent: *
 Allow: /
 Disallow: /app
 Disallow: /marketing
 Disallow: /cxo
+Disallow: /apply
+Disallow: /partners
 Sitemap: https://sixxab.ai/sitemap.xml

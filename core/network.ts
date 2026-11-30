@@ -11,6 +11,10 @@
 //   (network_payout is money: never above L2). Nothing here moves money.
 // - SIXXAB Credits are a closed-loop ledger: whole Credits, a monthly cap on what a member can earn, no negative
 //   balances, no member-to-member transfers and no cash-out. 1 Credit has a reference value of $1 inside SIXXAB.
+// - Partner businesses: a certified member who has delivered a project can ask to run their own business on sixxab.ai.
+//   A person approves each one (network_venture, never above L2). Clients a member met through SIXXAB stay SIXXAB's
+//   for NON_SOLICIT_MONTHS (the non-solicit rule): they can't be booked as the member's own work here or added to the
+//   member's own workspace CRM.
 import { newId, nowIso, type Store } from './store.js';
 import { cleanStreak, effectiveGate } from './policy.js';
 import type { AuditEvent, AutonomyLevel, Feedback, PromotionProposal, TaskType } from './types.js';
@@ -62,6 +66,19 @@ export const NETWORK_GATES: TaskType[] = [
   { key: 'network_credit_bonus', label: 'Grant SIXXAB Credits', level: 2, risk: 'internal', approvalsToPromote: 20, maxLevel: 3, spendCapMinor: MONTHLY_CREDIT_CAP },
   { key: 'network_payout', label: 'Approve a payout batch', level: 2, risk: 'money', approvalsToPromote: 0, maxLevel: 2 },
   { key: 'network_contract', label: 'Contract terms with a client or member', level: 1, risk: 'external', approvalsToPromote: 0, maxLevel: 1 },
+  { key: 'network_venture', label: 'Approve a partner business on sixxab.ai', level: 2, risk: 'external', approvalsToPromote: 0, maxLevel: 2 },
+];
+
+/** How long a client a member met through SIXXAB stays SIXXAB's after the member's last engagement with them. */
+export const NON_SOLICIT_MONTHS = 12;
+export const PARTNER_TERMS_VERSION = '2026-11-30';
+/** The partner terms in plain words, shown on the public pages and in the member app. The signed partner agreement governs. */
+export const PARTNER_TERMS: string[] = [
+  'You can start and run your own business on sixxab.ai once you hold a SIXXAB certification and have delivered your first project with the network. A person at SIXXAB approves each partner business.',
+  `Clients you meet through SIXXAB stay SIXXAB's clients for ${NON_SOLICIT_MONTHS} months after your last engagement with them. You don't sell to them directly or through your own business; if they want more work, it comes through SIXXAB and you still earn your share.`,
+  'Clients you already had, or win yourself, are yours. When you deliver them with the network, SIXXAB keeps the member-sourced share.',
+  'Your business on sixxab.ai follows the same rules as every workspace: a person approves anything that spends money or speaks for you.',
+  'SIXXAB can pause the link to your business if these terms are broken.',
 ];
 
 // ---------- Records ----------
@@ -88,9 +105,36 @@ export interface Member {
   certification: Certification;
   appliedAt: string;
   podId: string | null;
+  /** Wants to be a partner: bring clients, lead a pod, and later run their own business on sixxab.ai. */
+  partnerInterest: boolean;
+  /** Where the application came from (the share link's channel), kept from the first application. */
+  ref: Referral | null;
   rating?: number | null;
   ratings?: number;
 }
+
+export interface Referral { source: string; medium: string; campaign: string; page: string }
+
+export type VentureStatus = 'requested' | 'approved' | 'declined' | 'paused';
+
+/** A member's own business on sixxab.ai, linked to their network membership. */
+export interface Venture {
+  id: string;
+  memberId: string;
+  businessName: string;
+  summary: string;
+  termsVersion: string;
+  status: VentureStatus;
+  requestedAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  note: string;
+  /** The member's own sixxab.ai workspace, once they open it from the network. */
+  orgId: string | null;
+  linkedAt: string | null;
+}
+
+export interface ProtectedClient { client: string; until: string; requestId: string }
 
 export interface Pod { id: string; name: string; ownerId: string; memberIds: string[]; createdAt: string }
 
@@ -117,6 +161,8 @@ export interface StaffingRequest {
   startBy: string;
   status: RequestStatus;
   createdAt: string;
+  /** When the status last changed (from the audit log). */
+  updatedAt?: string;
 }
 
 export interface Seat { memberId: string; role: Role; hoursPerWeek: number; score: number; reasons: string[] }
@@ -155,6 +201,7 @@ export interface NetworkState {
   ratings: Rating[];
   ledger: LedgerEntry[];
   payouts: PayoutBatch[];
+  ventures: Venture[];
   gates: GateState[];
   metrics: NetworkMetrics;
   /** Decisions per gate, oldest first, for promotion proposals. */
@@ -165,7 +212,9 @@ export const NETWORK_EVENTS = [
   'network.home', 'network.member', 'network.member_status', 'network.pod', 'network.request', 'network.request_status',
   'network.match', 'network.match_decision', 'network.offer', 'network.offer_reply', 'network.rating', 'network.credit',
   'network.payout', 'network.payout_decision', 'network.payout_paid', 'network.gate', 'network.decision',
+  'network.venture', 'network.venture_decision', 'network.venture_link',
 ];
+export const VENTURE_EVENTS = ['network.venture', 'network.venture_decision', 'network.venture_link'];
 
 // ---------- Input cleaning ----------
 
@@ -207,7 +256,17 @@ export function cleanProfile(input: Record<string, unknown>) {
     available: input.available !== false,
     conflicts: list(input.conflicts, undefined, 30),
     payoutCurrency: input.payoutCurrency === 'INR' ? 'INR' as const : 'USD' as const,
+    partnerInterest: input.partnerInterest === true,
   };
+}
+
+const slug = (v: unknown, max = 40) => (typeof v === 'string' ? v.trim().toLowerCase().replace(/[^a-z0-9_.-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, max) : '');
+
+/** The share link's channel (utm_source and friends), cleaned to short slugs. Nothing else from the browser is kept. */
+export function cleanReferral(v: unknown): Referral | null {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const ref: Referral = { source: slug(o.source), medium: slug(o.medium), campaign: slug(o.campaign), page: slug(o.page, 20) };
+  return ref.source ? ref : null;
 }
 
 function cleanRoles(v: unknown): RoleNeed[] {
@@ -226,6 +285,7 @@ function cleanRoles(v: unknown): RoleNeed[] {
 const EMPTY_MEMBER = (id: string, email: string, at: string): Member => ({
   id, name: '', email, headline: '', bio: '', linkedin: '', seniority: 'specialist', skills: [], industries: [], yearsExperience: 0, hourlyRateUsd: 0,
   country: 'US', timeZone: '', hoursPerWeek: 10, available: true, conflicts: [], payoutCurrency: 'USD', status: 'applied', certification: 'none', appliedAt: at, podId: null,
+  partnerInterest: false, ref: null,
 });
 
 export function computeNetwork(events: AuditEvent[]): NetworkState {
@@ -237,6 +297,7 @@ export function computeNetwork(events: AuditEvent[]): NetworkState {
   const ratings: Rating[] = [];
   const ledger: LedgerEntry[] = [];
   const payouts = new Map<string, PayoutBatch>();
+  const ventures = new Map<string, Venture>();
   const levels: Record<string, AutonomyLevel> = {};
   const decisions: Record<string, Feedback[]> = {};
 
@@ -245,7 +306,7 @@ export function computeNetwork(events: AuditEvent[]): NetworkState {
     switch (e.action) {
       case 'network.member': {
         const cur = members.get(d.memberId) ?? EMPTY_MEMBER(d.memberId, d.email ?? '', e.at);
-        members.set(d.memberId, { ...cur, ...d.profile, email: d.email || cur.email });
+        members.set(d.memberId, { ...cur, ...d.profile, email: d.email || cur.email, ref: cur.ref ?? d.ref ?? null });
         break;
       }
       case 'network.member_status': {
@@ -268,7 +329,7 @@ export function computeNetwork(events: AuditEvent[]): NetworkState {
         break;
       case 'network.request_status': {
         const r = requests.get(d.requestId);
-        if (r) requests.set(r.id, { ...r, status: d.status });
+        if (r) requests.set(r.id, { ...r, status: d.status, updatedAt: e.at });
         break;
       }
       case 'network.match': {
@@ -321,6 +382,21 @@ export function computeNetwork(events: AuditEvent[]): NetworkState {
         if (b && b.status === 'approved') payouts.set(b.id, { ...b, status: 'paid', paidRef: d.reference ?? '' });
         break;
       }
+      case 'network.venture':
+        ventures.set(d.venture.id, { ...d.venture });
+        break;
+      case 'network.venture_decision': {
+        const v = ventures.get(d.ventureId);
+        if (!v) break;
+        const status: VentureStatus = d.choice === 'approve' ? 'approved' : d.choice === 'pause' ? 'paused' : 'declined';
+        ventures.set(v.id, { ...v, status, decidedBy: e.actor, decidedAt: e.at, note: d.note ?? v.note });
+        break;
+      }
+      case 'network.venture_link': {
+        const v = ventures.get(d.ventureId);
+        if (v && !v.orgId) ventures.set(v.id, { ...v, orgId: d.orgId, linkedAt: e.at });
+        break;
+      }
       case 'network.gate':
         levels[d.key] = d.level;
         break;
@@ -365,7 +441,7 @@ export function computeNetwork(events: AuditEvent[]): NetworkState {
 
   return {
     members: [...members.values()], pods: [...pods.values()], requests: reqs, matches: [...matches.values()], offers: [...offers.values()],
-    ratings, ledger, payouts: pays, gates, metrics, decisions,
+    ratings, ledger, payouts: pays, ventures: [...ventures.values()], gates, metrics, decisions,
   };
 }
 
@@ -513,13 +589,14 @@ const decision = (store: Store, orgId: string, by: string, gate: string, outcome
   record(store, orgId, by, 'network.decision', { gate, outcome, agentId, summary });
 
 /** A member applies or edits their own profile. Status, certification and pod stay as a person set them. */
-export async function saveMember(store: Store, orgId: string, memberId: string, email: string, input: Record<string, unknown>): Promise<Member> {
+export async function saveMember(store: Store, orgId: string, memberId: string, email: string, input: Record<string, unknown>, referral?: unknown): Promise<Member> {
   const profile = cleanProfile(input);
   if (!profile.name) throw new NetworkError('Add your name');
   if (!profile.skills.length) throw new NetworkError('Pick at least one skill');
   const net = await loadNetwork(store, orgId);
   const isNew = !net.members.some((m) => m.id === memberId);
-  await record(store, orgId, memberId, 'network.member', { memberId, email: text(email, 120), profile, summary: isNew ? `${profile.name} applied to the CxO Network` : `${profile.name} updated their network profile` });
+  const ref = isNew ? cleanReferral(referral) : null;
+  await record(store, orgId, memberId, 'network.member', { memberId, email: text(email, 120), profile, ...(ref ? { ref } : {}), summary: isNew ? `${profile.name} applied to the CxO Network${ref ? ` (via ${ref.source})` : ''}` : `${profile.name} updated their network profile` });
   return memberView(await loadNetwork(store, orgId), memberId).member!;
 }
 
@@ -575,6 +652,13 @@ export async function createRequest(store: Store, orgId: string, input: RequestI
   const source = pick(input.source, SOURCES, 'sixxab');
   const sourcedBy = source === 'member' ? text(input.sourcedBy, 80) || null : null;
   if (source === 'member' && (!sourcedBy || !net.members.some((m) => m.id === sourcedBy))) throw new NetworkError('Pick the member who brought this work in');
+  if (source === 'member' && sourcedBy) {
+    const hit = clientConflict(protectedClients(net, sourcedBy), text(input.client, 120));
+    if (hit) {
+      const who = net.members.find((m) => m.id === sourcedBy)?.name || 'This member';
+      throw new NetworkError(`${hit.client} came to ${who} through SIXXAB, so under the partner terms it stays SIXXAB-sourced until ${hit.until.slice(0, 10)}. Set who brought it in to SIXXAB.`);
+    }
+  }
   const podId = input.podId && net.pods.some((p) => p.id === input.podId) ? input.podId : null;
   const req: StaffingRequest = {
     id: newId(), title, brief: longText(input.brief, 2000), client: text(input.client, 120), dealId: text(input.dealId, 80) || null,
@@ -772,6 +856,121 @@ export async function markPayoutPaid(store: Store, orgId: string, batchId: strin
   await record(store, orgId, by, 'network.payout_paid', { batchId, reference: text(reference, 120), summary: 'Payout batch marked paid' });
 }
 
+// ---------- Partner businesses and the non-solicit rule ----------
+
+const MONTH_MS = 30.44 * 24 * 3600 * 1000;
+const CLIENT_NOISE = new Set(['the', 'inc', 'llc', 'llp', 'ltd', 'pllc', 'pc', 'pa', 'co', 'corp', 'corporation', 'company', 'limited', 'pvt', 'private']);
+
+/** "The Barber Law Firm, PLLC" and "barber law firm" are the same client. */
+export function normalizeClient(name: string): string {
+  return String(name ?? '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w && !CLIENT_NOISE.has(w)).join(' ');
+}
+
+export function sameClient(a: string, b: string): boolean {
+  const x = normalizeClient(a);
+  const y = normalizeClient(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+  return short.length >= 5 && ` ${long} `.includes(` ${short} `);
+}
+
+/**
+ * The clients a member met through SIXXAB: engagements they accepted that got staffed, which SIXXAB or a partner
+ * brought in (not the member themselves). Each stays protected while the work runs and for NON_SOLICIT_MONTHS after
+ * the engagement's last change.
+ */
+export function protectedClients(net: Pick<NetworkState, 'requests' | 'offers'>, memberId: string, now = Date.now()): ProtectedClient[] {
+  const out = new Map<string, ProtectedClient>();
+  const reqs = new Map(net.requests.map((r) => [r.id, r]));
+  for (const o of net.offers) {
+    if (o.memberId !== memberId || o.status !== 'accepted') continue;
+    const r = reqs.get(o.requestId);
+    if (!r || !r.client.trim() || !['staffed', 'active', 'delivered', 'closed'].includes(r.status)) continue;
+    if (r.source === 'member' && r.sourcedBy === memberId) continue;
+    const from = ['delivered', 'closed'].includes(r.status) ? Date.parse(r.updatedAt ?? r.createdAt) : now;
+    const until = new Date((Number.isFinite(from) ? from : now) + NON_SOLICIT_MONTHS * MONTH_MS).toISOString();
+    if (Date.parse(until) <= now) continue;
+    const key = normalizeClient(r.client);
+    const prev = out.get(key);
+    if (!prev || prev.until < until) out.set(key, { client: r.client.trim(), until, requestId: r.id });
+  }
+  return [...out.values()];
+}
+
+/** The protected client a company name matches, if any. */
+export function clientConflict(list: ProtectedClient[], company: string): ProtectedClient | null {
+  return company ? list.find((p) => sameClient(p.client, company)) ?? null : null;
+}
+
+export interface VentureEligibility { eligible: boolean; steps: { key: 'active' | 'certified' | 'delivered'; label: string; done: boolean }[] }
+
+/** What a member needs before they can ask to run their own business on sixxab.ai. */
+export function ventureEligibility(net: Pick<NetworkState, 'members' | 'requests' | 'offers'>, memberId: string): VentureEligibility {
+  const m = net.members.find((x) => x.id === memberId);
+  const reqs = new Map(net.requests.map((r) => [r.id, r]));
+  const delivered = net.offers.some((o) => o.memberId === memberId && o.status === 'accepted' && ['delivered', 'closed'].includes(reqs.get(o.requestId)?.status ?? ''));
+  const steps: VentureEligibility['steps'] = [
+    { key: 'active', label: 'Be an active member of the network', done: m?.status === 'active' },
+    { key: 'certified', label: 'Hold a SIXXAB certification (Foundation or higher)', done: !!m && ord(m.certification) >= ord('foundation') },
+    { key: 'delivered', label: 'Deliver your first project with the network', done: delivered },
+  ];
+  return { eligible: steps.every((x) => x.done), steps };
+}
+
+/** The member's newest partner business, if they have asked for one. */
+export function currentVenture(net: Pick<NetworkState, 'ventures'>, memberId: string): Venture | null {
+  const mine = net.ventures.filter((v) => v.memberId === memberId);
+  return mine.length ? mine[mine.length - 1] : null;
+}
+
+/** A member asks to run their own business on sixxab.ai and accepts the partner terms. A person decides. */
+export async function requestVenture(store: Store, orgId: string, memberId: string, input: { businessName?: unknown; summary?: unknown; acceptTerms?: unknown }): Promise<Venture> {
+  const net = await loadNetwork(store, orgId);
+  const el = ventureEligibility(net, memberId);
+  if (!el.eligible) throw new NetworkError(`Before you can start your own business on sixxab.ai: ${el.steps.filter((x) => !x.done).map((x) => x.label.toLowerCase()).join('; ')}.`);
+  const cur = currentVenture(net, memberId);
+  if (cur && cur.status !== 'declined') throw new NetworkError(cur.status === 'requested' ? 'Your request is already with SIXXAB' : 'You already have a partner business linked');
+  const businessName = text(input.businessName, 80);
+  if (!businessName) throw new NetworkError('Name your business');
+  if (input.acceptTerms !== true) throw new NetworkError('Accept the partner terms to send your request');
+  const venture: Venture = {
+    id: newId(), memberId, businessName, summary: longText(input.summary, 600), termsVersion: PARTNER_TERMS_VERSION, status: 'requested',
+    requestedAt: nowIso(), decidedBy: null, decidedAt: null, note: '', orgId: null, linkedAt: null,
+  };
+  const name = net.members.find((m) => m.id === memberId)?.name || 'A member';
+  await record(store, orgId, memberId, 'network.venture', { venture, summary: `${name} asked to run ${businessName} on sixxab.ai and accepted the partner terms (${PARTNER_TERMS_VERSION})` });
+  return venture;
+}
+
+/** A person approves, declines or pauses a partner business. Approving checks the member still qualifies. */
+export async function decideVenture(store: Store, orgId: string, ventureId: string, choice: 'approve' | 'decline' | 'pause', note: string, by: string): Promise<void> {
+  const net = await loadNetwork(store, orgId);
+  const v = net.ventures.find((x) => x.id === ventureId);
+  if (!v) throw new NetworkError('Partner business not found');
+  if (!['approve', 'decline', 'pause'].includes(choice)) throw new NetworkError('Approve, decline or pause');
+  if (choice === 'pause' && v.status !== 'approved') throw new NetworkError('Only an approved partner business can be paused');
+  if (choice === 'decline' && v.status !== 'requested') throw new NetworkError('This request was already decided');
+  if (choice === 'approve') {
+    if (!['requested', 'paused'].includes(v.status)) throw new NetworkError('This request was already decided');
+    if (!ventureEligibility(net, v.memberId).eligible) throw new NetworkError('This member no longer meets the conditions (active, certified, a delivered project)');
+  }
+  const verb = choice === 'approve' ? (v.status === 'paused' ? 'resumed' : 'approved') : choice === 'pause' ? 'paused' : 'declined';
+  await record(store, orgId, by, 'network.venture_decision', { ventureId, choice, note: text(note, 300), summary: `Partner business ${v.businessName}: ${verb}` });
+  if (v.status === 'requested') await decision(store, orgId, by, 'network_venture', choice === 'approve' ? 'approved' : 'rejected', 'network-recruiter', `${v.businessName}: ${verb}`);
+}
+
+/** Links an approved partner business to the member's own sixxab.ai workspace the first time they open it. */
+export async function linkVenture(store: Store, homeOrgId: string, memberId: string, workspaceOrgId: string): Promise<Venture> {
+  const net = await loadNetwork(store, homeOrgId);
+  const v = currentVenture(net, memberId);
+  if (!v || v.status !== 'approved') throw new NetworkError(v?.status === 'paused' ? 'Your partner business is paused. Contact SIXXAB.' : 'Your partner business is not approved yet');
+  if (workspaceOrgId === homeOrgId) throw new NetworkError('This account runs the network. Sign in with your own account to start your business.');
+  if (v.orgId && v.orgId !== workspaceOrgId) throw new NetworkError('Your partner business is already linked to another workspace');
+  if (!v.orgId) await record(store, homeOrgId, memberId, 'network.venture_link', { ventureId: v.id, orgId: workspaceOrgId, summary: `${v.businessName} opened on sixxab.ai` });
+  return { ...v, orgId: workspaceOrgId };
+}
+
 // ---------- Gates ----------
 
 /** Only a person changes a gate's level; money and contract gates have hard ceilings. */
@@ -787,9 +986,12 @@ export async function setGateLevel(store: Store, orgId: string, key: string, lev
 
 export interface MemberOffer { id: string; requestId: string; title: string; brief: string; role: Role; hoursPerWeek: number; weeks: number; payUsd: number; startBy: string; status: Offer['status']; client?: string; engagement: RequestStatus }
 
+export interface MemberVenture { eligibility: VentureEligibility; current: Venture | null; protectedClients: ProtectedClient[]; terms: string[]; termsVersion: string; nonSolicitMonths: number }
+
 export interface MemberView {
   member: Member | null;
   offers: MemberOffer[];
+  venture: MemberVenture;
   credits: { balance: number; entries: LedgerEntry[]; monthlyCap: number };
   earnings: { pendingUsd: number; approvedUsd: number; paidUsd: number; lines: { title: string; usd: number; currency: string; localAmount: number; status: PayoutBatch['status'] }[] };
 }
@@ -821,6 +1023,10 @@ export function memberView(net: NetworkState, memberId: string): MemberView {
   return {
     member,
     offers,
+    venture: {
+      eligibility: ventureEligibility(net, memberId), current: currentVenture(net, memberId), protectedClients: protectedClients(net, memberId),
+      terms: PARTNER_TERMS, termsVersion: PARTNER_TERMS_VERSION, nonSolicitMonths: NON_SOLICIT_MONTHS,
+    },
     credits: { balance: creditBalance(net.ledger, memberId), entries, monthlyCap: MONTHLY_CREDIT_CAP },
     earnings: { ...sum, lines: lines.reverse() },
   };

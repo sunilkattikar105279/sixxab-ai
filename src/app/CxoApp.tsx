@@ -3,24 +3,30 @@
 // network console. Same sign-in and rules as the workspace: a person activates members, approves teams and approves
 // every payout; nothing here pays, emails or texts anyone.
 import React, { useEffect, useState } from 'react';
-import { getSession, sessionFromRedirect, signOut, type Session } from '../lib/auth';
+import { api, getSession, sessionFromRedirect, signOut, type Session } from '../lib/auth';
 import { Brand, Spinner } from './ui';
 import { useLoad } from './useLoad';
 import { money, usePost } from './AgentRun';
 import { CxoAdmin } from './CxoAdmin';
 import CxoLanding from './CxoLanding';
+import CxoApplyPage from './CxoApply';
 import type { Member, MemberView } from '../../core/network';
 import { nice, type Vocab } from './cxoShared';
+import { hasPartnerIntent, pageFromPath, rememberVisit, setPartnerIntent, storedRef } from './cxoShare';
 
 interface MemberPayload { open: boolean; admin: boolean; vocab: Vocab; me: MemberView | null }
 
 export default function CxoApp() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const page = pageFromPath(location.pathname);
   useEffect(() => {
+    rememberVisit();
     (async () => setSession((await sessionFromRedirect()) ?? (await getSession())))();
   }, []);
   if (session === undefined) return <div className="center-page"><Spinner label="Opening the CxO Network…" /></div>;
-  if (!session) return <Welcome />;
+  // The partner program page is public information, so it shows signed in or out; its button opens the profile when signed in.
+  if (page === 'partners') return <CxoApplyPage kind="partners" signedIn={!!session} />;
+  if (!session) return page === 'apply' ? <CxoApplyPage kind="apply" signedIn={false} /> : <Welcome />;
   return <Signed session={session} />;
 }
 
@@ -42,20 +48,23 @@ function Welcome() {
   return <CxoLanding />;
 }
 
-type Tab = 'offers' | 'profile' | 'credits' | 'earnings' | 'admin';
+type Tab = 'offers' | 'profile' | 'business' | 'credits' | 'earnings' | 'admin';
+const TABS: Tab[] = ['offers', 'profile', 'business', 'credits', 'earnings', 'admin'];
 
 function Signed({ session }: { session: Session }) {
   const { data, error, reload } = useLoad<MemberPayload>('/api/network');
   const q = new URLSearchParams(location.search);
-  const [tab, setTab] = useState<Tab>(q.has('deal') || q.get('tab') === 'admin' ? 'admin' : 'offers');
+  const asked = q.get('tab') as Tab | null;
+  const [tab, setTab] = useState<Tab>(q.has('deal') ? 'admin' : asked && TABS.includes(asked) ? asked : 'offers');
+  useEffect(() => { if (q.get('partner') === '1') setPartnerIntent(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const who = session.user.email ?? session.user.phone ?? undefined;
   if (error) return <div className="app"><Top who={who} /><main className="app-main"><p className="error">{error}</p></main></div>;
   if (!data) return <div className="center-page"><Spinner label="Opening the CxO Network…" /></div>;
   const me = data.me;
   const member = me?.member ?? null;
-  const tabs: Tab[] = [...(member ? (['offers', 'profile', 'credits', 'earnings'] as Tab[]) : []), ...(data.admin ? (['admin'] as Tab[]) : [])];
+  const tabs: Tab[] = [...(member ? (['offers', 'profile', 'business', 'credits', 'earnings'] as Tab[]) : []), ...(data.admin ? (['admin'] as Tab[]) : [])];
   const show: Tab = tabs.includes(tab) ? tab : member ? 'offers' : data.admin ? 'admin' : 'profile';
-  const label = (t: Tab) => (t === 'offers' ? `Offers${me?.offers.some((o) => o.status === 'sent') ? ` (${me.offers.filter((o) => o.status === 'sent').length})` : ''}` : t === 'profile' ? 'Profile' : t === 'credits' ? 'Credits' : t === 'earnings' ? 'Earnings' : 'Network admin');
+  const label = (t: Tab) => (t === 'offers' ? `Offers${me?.offers.some((o) => o.status === 'sent') ? ` (${me.offers.filter((o) => o.status === 'sent').length})` : ''}` : t === 'profile' ? 'Profile' : t === 'business' ? 'Your business' : t === 'credits' ? 'Credits' : t === 'earnings' ? 'Earnings' : 'Network admin');
 
   return (
     <div className="app">
@@ -74,6 +83,7 @@ function Signed({ session }: { session: Session }) {
               <Status member={member} />
               {show === 'offers' && <Offers me={me!} reload={reload} />}
               {show === 'profile' && <Apply vocab={data.vocab} reload={reload} member={member} />}
+              {show === 'business' && <Business me={me!} reload={reload} />}
               {show === 'credits' && <Credits me={me!} />}
               {show === 'earnings' && <Earnings me={me!} />}
             </>
@@ -105,7 +115,7 @@ function Chips({ all, value, onChange }: { all: string[]; value: string[]; onCha
 const ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Asia/Kolkata', 'Europe/London', 'Asia/Dubai', 'Asia/Singapore'];
 
 function Apply({ vocab, reload, member, first }: { vocab: Vocab; reload: () => void; member?: Member; first?: boolean }) {
-  const blank = { name: '', headline: '', bio: '', linkedin: '', seniority: 'specialist', skills: [] as string[], industries: [] as string[], yearsExperience: 0, hourlyRateUsd: 0, country: 'US', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || '', hoursPerWeek: 10, available: true, conflicts: '', payoutCurrency: 'USD' };
+  const blank = { name: '', headline: '', bio: '', linkedin: '', seniority: 'specialist', skills: [] as string[], industries: [] as string[], yearsExperience: 0, hourlyRateUsd: 0, country: 'US', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || '', hoursPerWeek: 10, available: true, conflicts: '', payoutCurrency: 'USD', partnerInterest: !member && hasPartnerIntent() };
   const from = (m?: Member) => (m ? { ...blank, ...m, conflicts: m.conflicts.join(', ') } : blank);
   const [f, setF] = useState(from(member));
   useEffect(() => setF(from(member)), [member]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -116,7 +126,7 @@ function Apply({ vocab, reload, member, first }: { vocab: Vocab; reload: () => v
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSaved(false);
-    if (await post('apply', { action: 'apply', profile: { ...f, conflicts: f.conflicts } })) setSaved(true);
+    if (await post('apply', { action: 'apply', profile: { ...f, conflicts: f.conflicts }, ...(first ? { ref: storedRef() } : {}) })) setSaved(true);
   }
 
   return (
@@ -152,11 +162,82 @@ function Apply({ vocab, reload, member, first }: { vocab: Vocab; reload: () => v
         <label className="field"><span>About you: the outcomes you've delivered</span><textarea rows={4} value={f.bio} onChange={(e) => set('bio', e.target.value)} maxLength={1500} /></label>
         <label className="field"><span>Companies you can't work with (conflicts), separated by commas</span><input value={f.conflicts} onChange={(e) => set('conflicts', e.target.value)} /></label>
         <label className="check"><input type="checkbox" checked={f.available} onChange={(e) => set('available', e.target.checked)} /> I'm available for new projects</label>
+        <label className="check"><input type="checkbox" checked={f.partnerInterest} onChange={(e) => set('partnerInterest', e.target.checked)} /> I'd like to be a partner: bring clients, lead a pod, and later run my own business on sixxab.ai (<a href="/cxo/partners" target="_blank" rel="noopener">partner program</a>)</label>
         {msg && <p className="error">{msg}</p>}
         {saved && <p className="notice">{first ? 'Application sent. A person at SIXXAB will review it.' : 'Profile saved.'}</p>}
         <div className="row-end"><button className="btn-primary" disabled={busy === 'apply'}>{busy === 'apply' ? 'Saving…' : first ? 'Send my application' : 'Save profile'}</button></div>
       </form>
     </section>
+  );
+}
+
+/** Partner businesses: a certified member who has delivered a project can ask to run their own business on sixxab.ai. */
+function Business({ me, reload }: { me: MemberView; reload: () => void }) {
+  const v = me.venture;
+  const { busy, msg, post } = usePost('/api/network', reload);
+  const [form, setForm] = useState({ businessName: '', summary: '', acceptTerms: false });
+  const [openMsg, setOpenMsg] = useState<string | null>(null);
+  const cur = v.current;
+  const canAsk = v.eligibility.eligible && (!cur || cur.status === 'declined');
+
+  async function open() {
+    setOpenMsg(null);
+    try {
+      const r = await api<{ open_url?: string }>('/api/network', { method: 'POST', body: JSON.stringify({ action: 'venture_open' }) });
+      location.assign(r.open_url || '/app');
+    } catch (e) {
+      setOpenMsg(e instanceof Error ? e.message : 'Could not open your business.');
+    }
+  }
+
+  return (
+    <>
+      <section className="panel glass-card">
+        <p className="eyebrow">Partner business</p>
+        <h2>{cur?.status === 'approved' ? cur.businessName : 'Start your own business on sixxab.ai'}</h2>
+        {cur?.status === 'approved' ? (
+          <>
+            <p className="muted small">Approved{cur.decidedAt ? ` on ${cur.decidedAt.slice(0, 10)}` : ''}. Your business runs in your own sixxab.ai workspace, with the same AI agents and the same rule: a person approves anything that spends money or speaks for you.</p>
+            {openMsg && <p className="error">{openMsg}</p>}
+            <div className="row-end"><button type="button" className="btn-primary" onClick={() => void open()}>{cur.orgId ? 'Open your business' : 'Start your business on sixxab.ai'}</button></div>
+          </>
+        ) : cur?.status === 'requested' ? (
+          <p className="notice">Your request for {cur.businessName} is with SIXXAB. A person reviews every partner business.</p>
+        ) : cur?.status === 'paused' ? (
+          <p className="notice">The link to {cur.businessName} is paused{cur.note ? `: ${cur.note}` : ''}. Contact SIXXAB to talk it through.</p>
+        ) : (
+          <>
+            <p className="muted small">Partners can run their own business on sixxab.ai once these are done.{cur?.status === 'declined' ? ` Your last request wasn't approved${cur.note ? `: ${cur.note}` : ''}. You can ask again.` : ''}</p>
+            <ul className="cxo-steps-check">
+              {v.eligibility.steps.map((st) => <li key={st.key}><span className={`tick${st.done ? ' on' : ''}`} aria-hidden="true">{st.done ? '✓' : ''}</span><span>{st.label}{st.done ? '' : ' (not yet)'}</span></li>)}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <section className="panel glass-card">
+        <h2>Partner terms</h2>
+        <ol className="small">{v.terms.map((t) => <li key={t} style={{ marginBottom: 8 }}>{t}</li>)}</ol>
+        <p className="fine">Pilot terms, version {v.termsVersion}, in plain words. The signed partner agreement governs.</p>
+        {canAsk && (
+          <form className="form" onSubmit={async (e) => { e.preventDefault(); if (await post('venture', { action: 'venture_request', ...form })) setForm({ businessName: '', summary: '', acceptTerms: false }); }}>
+            <label className="field"><span>Your business name</span><input value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} required maxLength={80} /></label>
+            <label className="field"><span>What it will do, and for whom</span><textarea rows={3} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} maxLength={600} /></label>
+            <label className="check"><input type="checkbox" checked={form.acceptTerms} onChange={(e) => setForm({ ...form, acceptTerms: e.target.checked })} required /> I accept the partner terms above, including that clients I meet through SIXXAB stay SIXXAB's for {v.nonSolicitMonths} months after my last engagement with them</label>
+            {msg && <p className="error">{msg}</p>}
+            <div className="row-end"><button className="btn-primary" disabled={busy === 'venture' || !form.acceptTerms}>{busy === 'venture' ? 'Sending…' : 'Ask to start my business'}</button></div>
+          </form>
+        )}
+      </section>
+
+      {v.protectedClients.length > 0 && (
+        <section className="panel glass-card">
+          <h2>Clients that stay with SIXXAB</h2>
+          <p className="muted small">You met these clients through SIXXAB. If they want more work, it comes through SIXXAB and you still earn your share.</p>
+          <ul className="plain">{v.protectedClients.map((c) => <li key={c.requestId} className="row-between"><span>{c.client}</span><span className="small muted">until {c.until.slice(0, 10)}</span></li>)}</ul>
+        </section>
+      )}
+    </>
   );
 }
 
