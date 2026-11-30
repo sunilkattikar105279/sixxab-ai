@@ -612,8 +612,12 @@ await check('CxO Network: welcome page signed out, apply, accept an offer, and t
   // Signed out: the public page, with apply links that come back here after sign-in, and no talk of layoffs.
   const out = await ctx.newPage();
   await out.goto(BASE + '/cxo', { waitUntil: 'networkidle' });
-  await out.getByRole('heading', { name: 'Lead AI projects for growing businesses' }).waitFor();
-  assert.equal(await out.getByRole('link', { name: 'Apply to join' }).getAttribute('href'), '/login?next=cxo');
+  await out.getByRole('heading', { name: /Leadership on demand/ }).waitFor();
+  assert.equal(await out.getByRole('link', { name: 'Apply to join' }).first().getAttribute('href'), '/login?next=cxo');
+  // The pay example follows the platform's split: SIXXAB-sold $10,000 leaves $7,500 for the team; member-sourced leaves $8,500.
+  await out.getByText('Team pool: $7,500 of $10,000').waitFor();
+  await out.getByRole('button', { name: /^You/ }).click();
+  await out.getByText('Team pool: $8,500 of $10,000').waitFor();
   assert.ok(!/layoff|laid off/i.test(await out.locator('body').innerText()), 'no mention of layoffs');
   assert.equal(await out.locator('meta[name="robots"]').getAttribute('content'), 'noindex', 'kept out of search until launch');
   const overflow = await out.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

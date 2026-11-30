@@ -8,6 +8,7 @@ import { Brand, Spinner } from './ui';
 import { useLoad } from './useLoad';
 import { money, usePost } from './AgentRun';
 import { CxoAdmin } from './CxoAdmin';
+import CxoLanding from './CxoLanding';
 import type { Member, MemberView } from '../../core/network';
 import { nice, type Vocab } from './cxoShared';
 
@@ -38,44 +39,7 @@ function Top({ who }: { who?: string }) {
 }
 
 function Welcome() {
-  return (
-    <div className="app">
-      <Top />
-      <main className="app-main stack">
-        <section className="panel glass-card">
-          <p className="eyebrow">SIXXAB CxO Network · pilot</p>
-          <h1 style={{ margin: '0 0 12px', fontWeight: 500 }}>Lead AI projects for growing businesses</h1>
-          <p className="lead">
-            The CxO Network brings together experienced leaders and emerging talent to deliver AI projects for small and mid-sized businesses.
-            SIXXAB brings in the work, matches you on your skills, and pays you for what you deliver, in US dollars or Indian rupees.
-          </p>
-          <div className="row-start" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <a className="btn-primary" href="/login?next=cxo">Apply to join</a>
-            <a className="btn-ghost" href="/login?next=cxo">I already applied</a>
-          </div>
-        </section>
-        <section className="panel glass-card">
-          <h2>How it works</h2>
-          <ol className="steps">
-            <li><strong>Apply</strong> with your skills, industries and the hours you can give each week.</li>
-            <li><strong>A person at SIXXAB reviews</strong> every application and activates the people the pilot needs.</li>
-            <li><strong>Get matched</strong> to projects that fit: hybrid teams of an engagement lead, specialists and associates.</li>
-            <li><strong>Deliver with SIXXAB's AI agents</strong>, get rated by the client, and get paid for the work you deliver.</li>
-          </ol>
-        </section>
-        <section className="panel glass-card">
-          <h2>What members get</h2>
-          <ul className="plain">
-            <li>Work you don't have to sell: SIXXAB finds, contracts and bills the client.</li>
-            <li>Your own SIXXAB workspace with AI agents for research, proposals, delivery and follow-up.</li>
-            <li>A SIXXAB certification path, from foundation to engagement lead.</li>
-            <li>SIXXAB Credits for certifications and great work, to use inside SIXXAB. Credits have no cash value and can't be transferred.</li>
-          </ul>
-          <p className="fine">The pilot opens to a small first group. Client names stay private until an engagement starts.</p>
-        </section>
-      </main>
-    </div>
-  );
+  return <CxoLanding />;
 }
 
 type Tab = 'offers' | 'profile' | 'credits' | 'earnings' | 'admin';
