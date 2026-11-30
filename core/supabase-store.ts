@@ -175,6 +175,12 @@ export class SupabaseStore implements Store {
   async listOrgIds(): Promise<string[]> {
     return (await this.req('orgs?select=id')).map((r) => String(r.id));
   }
+  /** The org that recorded an action first, across the platform (the CxO Network's home org, for one). */
+  async firstOrgWithAction(action: string): Promise<string | null> {
+    if (!/^[a-z_.]+$/.test(action)) throw new Error('Invalid action');
+    const rows = await this.req(`audit_log?select=org_id&action=eq.${encodeURIComponent(action)}&order=at.asc,id.asc&limit=1`);
+    return rows[0] ? String(rows[0].org_id) : null;
+  }
 }
 
 /** Verifies a user's access token with Supabase Auth and returns the user id. */

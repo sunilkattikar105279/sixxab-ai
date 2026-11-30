@@ -203,7 +203,7 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
     window.scrollTo?.({ top: 0 });
     if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   };
-  if (customer) return <CustomerPage key={customer.id} c={customer} busy={!!busy} msg={msg} post={post} back={() => setCustomerId(null)} goApprovals={goApprovals} reload={reload} actions={(crm.nextActions ?? []).filter((a) => a.contactId === customer.id)} />;
+  if (customer) return <CustomerPage key={customer.id} c={customer} busy={!!busy} msg={msg} post={post} back={() => setCustomerId(null)} goApprovals={goApprovals} reload={reload} admin={!!data.admin} actions={(crm.nextActions ?? []).filter((a) => a.contactId === customer.id)} />;
   const shown = crm.contacts.filter((c) => (filter === 'open' ? !['won', 'lost'].includes(c.stage) : filter === 'all' ? true : filter === 'researched' ? !!c.researchReport : c.stage === filter));
   const impact = researchImpact(crm.contacts);
 
@@ -346,7 +346,7 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
                     <button type="button" className="btn-mini" disabled={!!busy} onClick={() => post(c.id, { action: 'remove', contactId: c.id })}>Remove</button>
                   </td>
                 </tr>
-                {openId === c.id && <tr><td colSpan={7}><LeadDetails c={c} /><DealPanel c={c} busy={!!busy} post={post} goApprovals={goApprovals} reload={reload} /></td></tr>}
+                {openId === c.id && <tr><td colSpan={7}><LeadDetails c={c} /><DealPanel c={c} busy={!!busy} post={post} goApprovals={goApprovals} reload={reload} admin={!!data.admin} /></td></tr>}
                 </React.Fragment>
               ))}</tbody>
             </table>

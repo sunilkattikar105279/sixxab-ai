@@ -7,10 +7,14 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/api/:route(me|admin|governance|billing|raise|crm|support|accounts|marketing|payments|inbound)", "destination": "/api/platform?route=:route" },
+    { "source": "/api/:route(me|admin|governance|billing|raise|crm|support|accounts|marketing|payments|inbound|network)", "destination": "/api/platform?route=:route" },
     { "source": "/l/:form([A-Za-z0-9_-]+)", "destination": "/api/platform?route=leads&form=:form" },
     { "source": "/app/:path*", "destination": "/app/index.html" },
-    { "source": "/marketing/:path*", "destination": "/marketing/index.html" }
+    { "source": "/marketing/:path*", "destination": "/marketing/index.html" },
+    { "source": "/cxo/:path*", "destination": "/cxo/index.html" }
+  ],
+  "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo", "permanent": false }
   ],
   "functions": {
     "api/agents.js": { "maxDuration": 300 },

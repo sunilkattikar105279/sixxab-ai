@@ -11,7 +11,7 @@ export interface DealContact extends DealContext { id: string; meddic: Meddic | 
 
 const LABEL: Record<string, string> = { unknown: 'Unknown', partial: 'Partly', confirmed: 'Confirmed' };
 
-export function DealPanel({ c, busy, post, goApprovals, reload }: { c: DealContact; busy: boolean; post: (k: string, b: Record<string, unknown>) => Promise<boolean>; goApprovals: () => void; reload?: () => void }) {
+export function DealPanel({ c, busy, post, goApprovals, reload, admin = false }: { c: DealContact; busy: boolean; post: (k: string, b: Record<string, unknown>) => Promise<boolean>; goApprovals: () => void; reload?: () => void; admin?: boolean }) {
   const [m, setM] = useState<Meddic>({ ...EMPTY_MEDDIC, ...(c.meddic ?? {}) });
   const [notes, setNotes] = useState(c.callNotes ?? '');
   const [objection, setObjection] = useState('');
@@ -55,6 +55,9 @@ export function DealPanel({ c, busy, post, goApprovals, reload }: { c: DealConta
         </div>
         <div className="stack-sm"><span className="muted small">Proposal · Proposal Writer</span><AgentRun agentId="proposal-writer" goal={proposalDraftGoal(c.id)} label="Draft the proposal" emptyText="" {...run} /><span className="muted small">Saved in Research and proposal above, with the ROI.</span></div>
         <div className="stack-sm"><span className="muted small">Won or lost · Win-Loss Analyst</span><AgentRun agentId="win-loss" goal={c.stage === 'won' || c.stage === 'lost' ? winLossGoal(deal) : ''} label="Review this deal" emptyText="Available once the deal is won or lost." {...run} /></div>
+        {admin && ['qualified', 'proposal', 'won'].includes(c.stage) && (
+          <div className="stack-sm"><span className="muted small">Delivery team · CxO Network</span><a className="btn-ghost" href={`/cxo?deal=${encodeURIComponent(c.id)}`}>Staff this deal</a><span className="muted small">Opens a staffing request with this deal's details; the matcher proposes a team for your approval.</span></div>
+        )}
       </div>
       {plays.length > 0 && (
         <div className="stack-sm">

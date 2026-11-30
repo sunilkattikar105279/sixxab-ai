@@ -46,9 +46,10 @@ export default function Dashboard() {
         location.replace('/login');
         return;
       }
-      // An emailed sign-in link from the marketing app lands here first (?go=marketing): carry on to the app.
-      if (new URLSearchParams(location.search).get('go') === 'marketing') {
-        location.replace('/marketing');
+      // An emailed sign-in link from the marketing app or the CxO Network lands here first (?go=marketing|cxo): carry on there.
+      const go = new URLSearchParams(location.search).get('go');
+      if (go === 'marketing' || go === 'cxo') {
+        location.replace(`/${go}`);
         return;
       }
       setSession(s);

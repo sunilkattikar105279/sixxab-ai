@@ -177,11 +177,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 const JOURNEY_HEADS = ['start', 'scale', 'run'] as const;
 
-/** Where to go after sign-in. Only the three journey heads and the marketing app are honoured, so ?next can never
- * redirect off-site. */
+/** Where to go after sign-in. Only the three journey heads, the marketing app and the CxO Network are honoured, so
+ * ?next can never redirect off-site. */
 export function afterSignInPath(search: string): string {
   const next = new URLSearchParams(search).get('next');
   if (next === 'marketing') return '/marketing';
+  if (next === 'cxo') return '/cxo';
   return next && (JOURNEY_HEADS as readonly string[]).includes(next) ? `/app?journey=${next}` : '/app';
 }
 
@@ -189,5 +190,5 @@ export function afterSignInPath(search: string): string {
  * workspace then forwards ?go=marketing to the marketing app. */
 export function magicLinkPath(search: string): string {
   const path = afterSignInPath(search);
-  return path === '/marketing' ? '/app?go=marketing' : path;
+  return path === '/marketing' ? '/app?go=marketing' : path === '/cxo' ? '/app?go=cxo' : path;
 }

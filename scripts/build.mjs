@@ -25,7 +25,7 @@ const common = { bundle: true, minify: true, sourcemap: false, target: ['es2020'
 // 1. Client bundles
 await esbuild.build({
   ...common,
-  entryPoints: { landing: 'src/entries/landing.tsx', login: 'src/entries/login.tsx', app: 'src/entries/app.tsx', marketing: 'src/entries/marketing.tsx' },
+  entryPoints: { landing: 'src/entries/landing.tsx', login: 'src/entries/login.tsx', app: 'src/entries/app.tsx', marketing: 'src/entries/marketing.tsx', cxo: 'src/entries/cxo.tsx' },
   outdir: path.join(dist, 'assets'),
   format: 'esm',
   splitting: true,
@@ -99,6 +99,9 @@ fs.writeFileSync(path.join(dist, 'app', 'index.html'), page({ title: 'Workspace 
 // The marketing app: the AI marketing agency on its own, installable as its own phone app (own manifest and start page).
 fs.mkdirSync(path.join(dist, 'marketing'), { recursive: true });
 fs.writeFileSync(path.join(dist, 'marketing', 'index.html'), page({ title: 'Marketing | SIXXAB AI', desc: 'Your AI marketing agency: ads, posts, leads and results in one place.', pathName: '/marketing', body: '', script: asset('src/entries/marketing.tsx'), css: acName, manifest: '/marketing.webmanifest', appName: 'Marketing' }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
+// The CxO Network (cxo.sixxab.com): experienced leaders and emerging talent who deliver SIXXAB's AI projects.
+fs.mkdirSync(path.join(dist, 'cxo'), { recursive: true });
+fs.writeFileSync(path.join(dist, 'cxo', 'index.html'), page({ title: 'CxO Network | SIXXAB AI', desc: 'Join the SIXXAB CxO Network: experienced leaders and emerging talent delivering AI projects for small businesses.', pathName: '/cxo', body: '', script: asset('src/entries/cxo.tsx'), css: acName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 
 // 4. Legal pages
 // SIXXAB family SX mark (viewBox 0 0 50 42), gold on navy.
@@ -140,7 +143,7 @@ fs.writeFileSync(path.join(dist, 'marketing.webmanifest'), JSON.stringify({
   ],
 }, null, 2));
 
-const precache = ['/', '/login', '/app', '/marketing', lcName, acName, ...Object.keys(outputs).filter((k) => k.endsWith('.js')).map((k) => '/' + path.relative(dist, path.join(root, k)))];
+const precache = ['/', '/login', '/app', '/marketing', '/cxo', lcName, acName, ...Object.keys(outputs).filter((k) => k.endsWith('.js')).map((k) => '/' + path.relative(dist, path.join(root, k)))];
 const version = hash(precache.join('|') + landingHtml.length);
 fs.writeFileSync(path.join(dist, 'sw.js'), `// SIXXAB AI service worker: offline shell, never caches API calls.
 const CACHE = 'sixxab-${version}';
@@ -151,13 +154,13 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request).then((r) => r || caches.match(url.pathname.startsWith('/app') ? '/app' : url.pathname.startsWith('/marketing') ? '/marketing' : '/'))));
+    e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request).then((r) => r || caches.match(url.pathname.startsWith('/app') ? '/app' : url.pathname.startsWith('/marketing') ? '/marketing' : url.pathname.startsWith('/cxo') ? '/cxo' : '/'))));
     return;
   }
   e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
 });
 `);
-fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /marketing\nSitemap: ${SITE}/sitemap.xml\n`);
+fs.writeFileSync(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /marketing\nDisallow: /cxo\nSitemap: ${SITE}/sitemap.xml\n`);
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/investors', '/login', '/privacy', '/terms'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
 
 // 5b. Build info for the admin Governance tab: code size, tests, security config (no secrets).

@@ -604,6 +604,95 @@ await check('marketing app: /marketing is the agency on its own; an Indian busin
   await ctx.close();
 });
 
+await check('CxO Network: welcome page signed out, apply, accept an offer, and the admin approves a team and a payout', async () => {
+  const fixture = (name) => JSON.parse(fs.readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const state = { otp: [], decisions: [], pending: [], profile: { name: 'Asha' }, admin: [] };
+  await mockServices(ctx, state);
+  // Signed out: the public page, with apply links that come back here after sign-in, and no talk of layoffs.
+  const out = await ctx.newPage();
+  await out.goto(BASE + '/cxo', { waitUntil: 'networkidle' });
+  await out.getByRole('heading', { name: 'Lead AI projects for growing businesses' }).waitFor();
+  assert.equal(await out.getByRole('link', { name: 'Apply to join' }).getAttribute('href'), '/login?next=cxo');
+  assert.ok(!/layoff|laid off/i.test(await out.locator('body').innerText()), 'no mention of layoffs');
+  assert.equal(await out.locator('meta[name="robots"]').getAttribute('content'), 'noindex', 'kept out of search until launch');
+  const overflow = await out.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(overflow <= 1, `horizontal overflow ${overflow}px`);
+  await out.screenshot({ path: `${SHOTS}/cxo-welcome.png`, fullPage: true });
+  await out.close();
+
+  // Signed in as someone new: the application form, then their offer.
+  let payload = fixture('cxo-new');
+  const posts = [];
+  await ctx.route(/\/api\/network$/, async (route) => {
+    if (route.request().method() === 'POST') {
+      const b = JSON.parse(route.request().postData() || '{}');
+      posts.push(b);
+      if (b.action === 'apply') { payload = fixture('cxo-member'); payload.me.member.status = 'applied'; }
+      if (b.action === 'reply_offer') payload.me.offers = payload.me.offers.map((o) => (o.id === b.offerId ? { ...o, status: b.accept ? 'accepted' : 'declined' } : o));
+    }
+    return route.fulfill({ json: payload });
+  });
+  await ctx.addInitScript(() => localStorage.setItem('sixxab.session', JSON.stringify({ accessToken: 'at', refreshToken: 'rt', expiresAt: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'asha@example.com' } })));
+  const page = await ctx.newPage();
+  await page.goto(BASE + '/cxo');
+  await page.getByRole('heading', { name: 'Join the CxO Network' }).waitFor();
+  await page.getByLabel('Full name').fill('Asha Rao');
+  await page.getByRole('button', { name: 'AI strategy' }).click();
+  await page.getByRole('button', { name: 'Send my application' }).click();
+  await page.getByText('A person at SIXXAB reviews every application').waitFor();
+  assert.equal(posts[0].action, 'apply');
+  assert.equal(posts[0].profile.name, 'Asha Rao');
+  assert.deepEqual(posts[0].profile.skills, ['ai-strategy']);
+  assert.ok(!('status' in posts[0].profile) && !('certification' in posts[0].profile), 'a member never sets their own status');
+  const offer = page.locator('.sequence li', { hasText: 'AI front desk rollout' });
+  await offer.getByText('Waiting for you').waitFor();
+  assert.ok(!/client:/.test(await offer.innerText()), 'the client stays private until the work starts');
+  await page.screenshot({ path: `${SHOTS}/cxo-offer.png`, fullPage: true });
+  await offer.getByRole('button', { name: 'Accept' }).click();
+  await offer.getByText('Accepted').waitFor();
+  assert.deepEqual(posts[1], { action: 'reply_offer', offerId: payload.me.offers[0].id, accept: true });
+  await page.getByRole('button', { name: 'Credits' }).click();
+  await page.getByRole('heading', { name: '50 Credits' }).waitFor();
+  await page.getByText('no cash value').waitFor();
+  await page.getByRole('button', { name: 'Earnings' }).click();
+  await page.getByRole('cell', { name: 'Patient intake automation' }).waitFor();
+  await page.close();
+
+  // An admin: the console shows what waits, and each approval is a person's click.
+  const admin = fixture('cxo-admin');
+  const adminPosts = [];
+  await ctx.unroute(/\/api\/network$/);
+  await ctx.route(/\/api\/network(\?.*)?$/, async (route) => {
+    const url = route.request().url();
+    if (route.request().method() === 'POST') { adminPosts.push(JSON.parse(route.request().postData() || '{}')); return route.fulfill({ json: admin }); }
+    if (url.includes('view=admin')) return route.fulfill({ json: admin });
+    return route.fulfill({ json: { ...fixture('cxo-new'), admin: true } });
+  });
+  const desk = await ctx.newPage();
+  await desk.goto(BASE + '/cxo');
+  await desk.getByRole('heading', { name: 'What waits for you' }).waitFor();
+  await desk.getByText('1 proposed teams to approve').waitFor();
+  await desk.getByText('1 payout batches to approve').waitFor();
+  await desk.screenshot({ path: `${SHOTS}/cxo-admin.png`, fullPage: true });
+  await desk.getByRole('button', { name: 'Requests (3)' }).click();
+  const proposed = admin.network.matches.find((m) => m.status === 'proposed');
+  const approved = desk.waitForRequest((r) => r.url().endsWith('/api/network') && r.method() === 'POST');
+  await desk.getByRole('button', { name: 'Approve team' }).click();
+  await approved;
+  await desk.getByRole('button', { name: 'Payouts' }).click();
+  const paidOut = desk.waitForRequest((r) => r.url().endsWith('/api/network') && r.method() === 'POST');
+  await desk.getByRole('button', { name: 'Approve batch' }).click();
+  await paidOut;
+  await desk.getByRole('button', { name: 'Approval gates' }).click();
+  const payoutRow = desk.locator('tr', { hasText: 'Approve a payout batch' });
+  await payoutRow.waitFor();
+  assert.equal(await payoutRow.getByRole('button', { name: 'Set L3' }).count(), 0, 'payouts can never run on their own');
+  assert.deepEqual(adminPosts[0], { action: 'match_decision', matchId: proposed.id, approve: true });
+  assert.deepEqual(adminPosts[1], { action: 'payout_decision', batchId: admin.network.payouts[0].id, approve: true });
+  await ctx.close();
+});
+
 await browser.close();
 for (const r of results) console.log(r.join('  '));
 const failed = results.filter((r) => r[0] === 'FAIL').length;

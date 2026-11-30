@@ -1,0 +1,198 @@
+{
+  "open": true,
+  "admin": false,
+  "vocab": {
+    "skills": [
+      "ai-strategy",
+      "llm-apps",
+      "automation",
+      "data-engineering",
+      "analytics",
+      "crm",
+      "sales-ops",
+      "marketing-ai",
+      "voice-agents",
+      "cloud-devops",
+      "security",
+      "product",
+      "project-management",
+      "change-management",
+      "finance",
+      "legal-ops",
+      "hr-ops",
+      "customer-support"
+    ],
+    "industries": [
+      "legal",
+      "healthcare",
+      "real-estate",
+      "home-services",
+      "retail",
+      "manufacturing",
+      "finance",
+      "hospitality",
+      "education",
+      "professional-services",
+      "other"
+    ],
+    "seniorities": [
+      {
+        "id": "cxo",
+        "label": "CxO / executive"
+      },
+      {
+        "id": "senior",
+        "label": "Senior leader"
+      },
+      {
+        "id": "specialist",
+        "label": "Specialist"
+      },
+      {
+        "id": "associate",
+        "label": "Emerging talent"
+      }
+    ],
+    "roles": [
+      {
+        "id": "lead",
+        "label": "Engagement lead"
+      },
+      {
+        "id": "specialist",
+        "label": "Specialist"
+      },
+      {
+        "id": "associate",
+        "label": "Associate"
+      }
+    ],
+    "certifications": [
+      "none",
+      "foundation",
+      "practitioner",
+      "lead"
+    ],
+    "creditKinds": [
+      "bonus",
+      "certification",
+      "referral",
+      "redeem",
+      "adjust"
+    ],
+    "takeRates": {
+      "sixxab": 0.25,
+      "partner": 0.2,
+      "member": 0.15
+    },
+    "poolShares": {
+      "lead": 40,
+      "specialist": 25,
+      "associate": 25,
+      "pod": 10
+    },
+    "weights": {
+      "skill": 35,
+      "outcomes": 20,
+      "seniority": 15,
+      "availability": 10,
+      "cost": 10,
+      "industry": 5,
+      "fairness": 5
+    },
+    "monthlyCreditCap": 500
+  },
+  "me": {
+    "member": {
+      "id": "u1",
+      "name": "Asha Rao",
+      "email": "u1@example.com",
+      "headline": "",
+      "bio": "",
+      "linkedin": "",
+      "seniority": "cxo",
+      "skills": [
+        "ai-strategy",
+        "automation",
+        "crm"
+      ],
+      "industries": [
+        "healthcare"
+      ],
+      "yearsExperience": 0,
+      "hourlyRateUsd": 40,
+      "country": "US",
+      "timeZone": "",
+      "hoursPerWeek": 25,
+      "available": true,
+      "conflicts": [],
+      "payoutCurrency": "USD",
+      "status": "active",
+      "certification": "foundation",
+      "appliedAt": "2026-11-30T02:09:10.857Z",
+      "podId": null,
+      "ratings": 0,
+      "rating": null
+    },
+    "offers": [
+      {
+        "id": "4485674d-bf60-4e27-8b8c-715f19f0390a",
+        "requestId": "1d9aee2a-152b-4a86-8795-c8582a614e78",
+        "title": "AI front desk rollout",
+        "brief": "Roll out a 24/7 AI receptionist and CRM.",
+        "role": "lead",
+        "hoursPerWeek": 10,
+        "weeks": 4,
+        "payUsd": 1666.68,
+        "startBy": "",
+        "status": "sent",
+        "engagement": "offered"
+      },
+      {
+        "id": "7dd93f86-30bd-41f5-bb82-c7626b6011b5",
+        "requestId": "8501bd34-ddc0-4d63-b188-22764dd70eff",
+        "title": "Patient intake automation",
+        "brief": "Automate intake forms and reminders.",
+        "role": "lead",
+        "hoursPerWeek": 10,
+        "weeks": 3,
+        "payUsd": 1333.35,
+        "startBy": "",
+        "status": "accepted",
+        "engagement": "delivered",
+        "client": "Northwind Dental"
+      }
+    ],
+    "credits": {
+      "balance": 50,
+      "entries": [
+        {
+          "id": "dadd2725-8dad-497a-babd-1e6a9885ebbc",
+          "at": "2026-11-20T12:00:00Z",
+          "kind": "certification",
+          "amount": 50,
+          "memberId": "u1",
+          "note": "Foundation certificate",
+          "by": "owner@example.com",
+          "debit": "sixxab:rewards",
+          "credit": "member:u1"
+        }
+      ],
+      "monthlyCap": 500
+    },
+    "earnings": {
+      "pendingUsd": 1333.35,
+      "approvedUsd": 0,
+      "paidUsd": 0,
+      "lines": [
+        {
+          "title": "Patient intake automation",
+          "usd": 1333.35,
+          "currency": "USD",
+          "localAmount": 1333.35,
+          "status": "prepared"
+        }
+      ]
+    }
+  }
+}

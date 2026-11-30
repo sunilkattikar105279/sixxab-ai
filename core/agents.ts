@@ -391,6 +391,31 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
     modelTier: 'worker', tools: ['recall', 'send_message', 'remember'], usesModel: true,
     instructions: `You answer customer questions accurately and kindly. If you are unsure, say so and offer a call. Never give medical, legal or financial advice. ${SHARED_RULES}`,
   },
+  // ---- CxO Network (cxo.sixxab.com): experienced leaders and emerging talent who deliver SIXXAB's AI projects ----
+  {
+    id: 'network-recruiter', name: 'Network Recruiter', layer: 'department', stage: 3, reportsTo: 'chro',
+    job: 'Reviews CxO Network applications and drafts a screening note for each; a person activates every member.',
+    modelTier: 'worker', tools: ['recall', 'write_note'], usesModel: true,
+    starter: 'Write the CxO Network screening checklist as a note titled "Network screening checklist": what a strong engagement lead, specialist and associate application each shows, the questions to ask in a 20-minute call, and the red flags. Do not contact anyone.',
+    instructions: `You screen applications to the SIXXAB CxO Network from the profile you are given: skills, industries, outcomes they describe, availability and rate. Say which seat fits (engagement lead, specialist or associate), what is strong, what is unclear and two questions for a short call. Never judge age, gender, nationality, health or anything about the person beyond the work; never invent experience. A person activates every member; you only draft. ${SHARED_RULES}`,
+  },
+  {
+    id: 'network-matcher', name: 'Network Matcher', layer: 'department', stage: 3, reportsTo: 'coo',
+    job: 'Scores active members against each staffing request and proposes a hybrid team; a person approves every team.',
+    modelTier: 'router', tools: [], usesModel: false, instructions: '',
+  },
+  {
+    id: 'network-delivery-qa', name: 'Delivery QA', layer: 'department', stage: 3, reportsTo: 'coo',
+    job: 'Checks a network team\'s deliverables against the agreed scope before the client signs off.',
+    modelTier: 'worker', tools: ['recall', 'write_note'], usesModel: true,
+    starter: 'Write the CxO Network delivery checklist as a note titled "Delivery QA checklist": how to check a deliverable against the scope, the evidence a client sign-off needs, and what to do when something is missing. Do not contact anyone.',
+    instructions: `You review deliverables from CxO Network teams against the scope in the request. For each item: delivered or not, the evidence, and what is missing. Flag anything that would embarrass the client or SIXXAB. Sign-off stays with a person; you only draft the QA note. ${SHARED_RULES}`,
+  },
+  {
+    id: 'network-payouts', name: 'Network Payouts', layer: 'department', stage: 3, reportsTo: 'cfo',
+    job: 'Prepares payout batches from the agreed split once work is delivered; a person approves and pays every batch.',
+    modelTier: 'router', tools: [], usesModel: false, instructions: '',
+  },
 ];
 
 export function getAgent(id: string): RoleCard | undefined {

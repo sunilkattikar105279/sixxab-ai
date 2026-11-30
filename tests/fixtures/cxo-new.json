@@ -1,0 +1,120 @@
+{
+  "open": true,
+  "admin": false,
+  "vocab": {
+    "skills": [
+      "ai-strategy",
+      "llm-apps",
+      "automation",
+      "data-engineering",
+      "analytics",
+      "crm",
+      "sales-ops",
+      "marketing-ai",
+      "voice-agents",
+      "cloud-devops",
+      "security",
+      "product",
+      "project-management",
+      "change-management",
+      "finance",
+      "legal-ops",
+      "hr-ops",
+      "customer-support"
+    ],
+    "industries": [
+      "legal",
+      "healthcare",
+      "real-estate",
+      "home-services",
+      "retail",
+      "manufacturing",
+      "finance",
+      "hospitality",
+      "education",
+      "professional-services",
+      "other"
+    ],
+    "seniorities": [
+      {
+        "id": "cxo",
+        "label": "CxO / executive"
+      },
+      {
+        "id": "senior",
+        "label": "Senior leader"
+      },
+      {
+        "id": "specialist",
+        "label": "Specialist"
+      },
+      {
+        "id": "associate",
+        "label": "Emerging talent"
+      }
+    ],
+    "roles": [
+      {
+        "id": "lead",
+        "label": "Engagement lead"
+      },
+      {
+        "id": "specialist",
+        "label": "Specialist"
+      },
+      {
+        "id": "associate",
+        "label": "Associate"
+      }
+    ],
+    "certifications": [
+      "none",
+      "foundation",
+      "practitioner",
+      "lead"
+    ],
+    "creditKinds": [
+      "bonus",
+      "certification",
+      "referral",
+      "redeem",
+      "adjust"
+    ],
+    "takeRates": {
+      "sixxab": 0.25,
+      "partner": 0.2,
+      "member": 0.15
+    },
+    "poolShares": {
+      "lead": 40,
+      "specialist": 25,
+      "associate": 25,
+      "pod": 10
+    },
+    "weights": {
+      "skill": 35,
+      "outcomes": 20,
+      "seniority": 15,
+      "availability": 10,
+      "cost": 10,
+      "industry": 5,
+      "fairness": 5
+    },
+    "monthlyCreditCap": 500
+  },
+  "me": {
+    "member": null,
+    "offers": [],
+    "credits": {
+      "balance": 0,
+      "entries": [],
+      "monthlyCap": 500
+    },
+    "earnings": {
+      "pendingUsd": 0,
+      "approvedUsd": 0,
+      "paidUsd": 0,
+      "lines": []
+    }
+  }
+}

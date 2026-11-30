@@ -176,6 +176,12 @@ var SupabaseStore = class {
   async listOrgIds() {
     return (await this.req("orgs?select=id")).map((r) => String(r.id));
   }
+  /** The org that recorded an action first, across the platform (the CxO Network's home org, for one). */
+  async firstOrgWithAction(action) {
+    if (!/^[a-z_.]+$/.test(action)) throw new Error("Invalid action");
+    const rows = await this.req(`audit_log?select=org_id&action=eq.${encodeURIComponent(action)}&order=at.asc,id.asc&limit=1`);
+    return rows[0] ? String(rows[0].org_id) : null;
+  }
 };
 async function verifyUser(url2, anonKey, accessToken, fetchImpl = fetch) {
   if (!accessToken) return null;

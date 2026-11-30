@@ -57,7 +57,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <div><dt>{label}</dt><dd>{children}</dd></div>;
 }
 
-export function CustomerPage({ c, busy, msg, post, back, goApprovals, reload, actions = [] }: { c: Contact; busy: boolean; msg: string | null; post: Post; back: () => void; goApprovals: () => void; reload: () => void; actions?: NextAction[] }) {
+export function CustomerPage({ c, busy, msg, post, back, goApprovals, reload, actions = [], admin = false }: { c: Contact; busy: boolean; msg: string | null; post: Post; back: () => void; goApprovals: () => void; reload: () => void; actions?: NextAction[]; admin?: boolean }) {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<Form>(() => toForm(c));
   const [kind, setKind] = useState('note');
@@ -203,7 +203,7 @@ export function CustomerPage({ c, busy, msg, post, back, goApprovals, reload, ac
 
       <section className="panel glass-card">
         <h3>Sell</h3>
-        <DealPanel c={c} busy={busy} post={post} goApprovals={goApprovals} reload={reload} />
+        <DealPanel c={c} busy={busy} post={post} goApprovals={goApprovals} reload={reload} admin={admin} />
       </section>
     </div>
   );
