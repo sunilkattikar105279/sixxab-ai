@@ -10,9 +10,11 @@ import { protectedClients, ventureEligibility, type Match, type Member, type Net
 import { PLATFORMS, PLATFORM_LABEL, SHARE_PAGES, SHARE_PAGE_KEYS, applicantsByChannel, channelLabel, taggedUrl } from './cxoShare';
 import { LeadDeskAdmin } from './CxoLeads';
 import type { AdminDesk } from '../../core/consulting';
+import type { EngineDesk } from '../../core/engine';
+import { DeliveryAdmin, EngineNumbers, LeagueAdmin, ProposalsAdmin, SchoolAdmin, ScoresAdmin, engineWaiting, type AdminLeague } from './CxoEngine';
 
-interface AdminPayload { network: NetworkState; draft: RequestInput | null; desk: AdminDesk; inrPerUsd: number; vocab: Vocab }
-type Sub = 'overview' | 'leads' | 'members' | 'requests' | 'partners' | 'payouts' | 'credits' | 'gates' | 'share';
+interface AdminPayload { network: NetworkState; draft: RequestInput | null; desk: AdminDesk; inrPerUsd: number; vocab: Vocab; engine?: EngineDesk; league?: AdminLeague }
+type Sub = 'overview' | 'leads' | 'proposals' | 'delivery' | 'members' | 'requests' | 'scores' | 'school' | 'league' | 'partners' | 'payouts' | 'credits' | 'gates' | 'share';
 
 export function CxoAdmin({ vocab, dealId, leadDealId = null }: { vocab: Vocab; dealId: string | null; leadDealId?: string | null }) {
   const path = `/api/network?view=admin${dealId ? `&deal=${encodeURIComponent(dealId)}` : ''}${leadDealId ? `&lead=${encodeURIComponent(leadDealId)}` : ''}`;
@@ -26,14 +28,29 @@ export function CxoAdmin({ vocab, dealId, leadDealId = null }: { vocab: Vocab; d
   const ctx = { net, vocab, busy, post, name, inr: data.inrPerUsd };
   const asking = (net.ventures ?? []).filter((v) => v.status === 'requested').length;
   const toAssign = data.desk?.metrics.toAssign ?? 0;
-  const SUBS: [Sub, string][] = [['overview', 'Overview'], ['leads', `Consulting leads${toAssign ? ` (${toAssign})` : ''}`], ['members', `Members (${net.members.length})`], ['requests', `Requests (${net.requests.length})`], ['partners', `Partner businesses${asking ? ` (${asking})` : ''}`], ['payouts', 'Payouts'], ['credits', 'Credits'], ['gates', 'Approval gates'], ['share', 'Share links']];
+  const eng = data.engine && data.league ? { ...ctx, engine: data.engine, league: data.league } : null;
+  const wait = eng ? engineWaiting(eng.engine, eng.league) : [];
+  const waitFor = (s: Sub) => { const n = wait.filter((w) => w[2] === s).reduce((t, w) => t + w[1], 0); return n ? ` (${n})` : ''; };
+  const SUBS: [Sub, string][] = [
+    ['overview', 'Overview'], ['leads', `Consulting leads${toAssign ? ` (${toAssign})` : ''}`],
+    ...(eng ? [['proposals', `Proposals${waitFor('proposals')}`], ['delivery', `Delivery${waitFor('delivery')}`]] as [Sub, string][] : []),
+    ['members', `Members (${net.members.length})`], ['requests', `Requests (${net.requests.length})`],
+    ...(eng ? [['scores', `Scores${waitFor('scores')}`], ['school', `School${waitFor('school')}`], ['league', `League${waitFor('league')}`]] as [Sub, string][] : []),
+    ['partners', `Partner businesses${asking ? ` (${asking})` : ''}`], ['payouts', 'Payouts'], ['credits', 'Credits'], ['gates', 'Approval gates'], ['share', 'Share links'],
+  ];
   return (
     <div className="stack">
       <nav className="app-tabs" aria-label="Network admin" style={{ padding: 0 }}>
         {SUBS.map(([k, l]) => <button key={k} type="button" className={sub === k ? 'app-tab on' : 'app-tab'} onClick={() => setSub(k)}>{l}</button>)}
       </nav>
       {msg && <p className="error">{msg}</p>}
-      {sub === 'overview' && <Overview {...ctx} go={setSub} toAssign={toAssign} queued={data.desk?.queue.length ?? 0} />}
+      {sub === 'overview' && <Overview {...ctx} go={setSub} toAssign={toAssign} queued={data.desk?.queue.length ?? 0} engineWait={wait as [string, number, Sub][]} />}
+      {sub === 'overview' && eng && <EngineNumbers numbers={eng.league.numbers} />}
+      {sub === 'proposals' && eng && <ProposalsAdmin {...eng} />}
+      {sub === 'delivery' && eng && <DeliveryAdmin {...eng} />}
+      {sub === 'scores' && eng && <ScoresAdmin {...eng} />}
+      {sub === 'school' && eng && <SchoolAdmin {...eng} />}
+      {sub === 'league' && eng && <LeagueAdmin {...eng} />}
       {sub === 'leads' && data.desk && <LeadDeskAdmin desk={data.desk} net={net} vocab={vocab} busy={busy} post={post} name={name} focusDealId={leadDealId} />}
       {sub === 'members' && <Members {...ctx} />}
       {sub === 'requests' && <Requests {...ctx} draft={data.draft} />}
@@ -48,7 +65,7 @@ export function CxoAdmin({ vocab, dealId, leadDealId = null }: { vocab: Vocab; d
 
 interface Ctx { net: NetworkState; vocab: Vocab; busy: string | null; post: (key: string, body: Record<string, unknown>) => Promise<boolean>; name: (id: string | null) => string; inr: number }
 
-function Overview({ net, vocab, go, toAssign = 0, queued = 0 }: Ctx & { go: (s: Sub) => void; toAssign?: number; queued?: number }) {
+function Overview({ net, vocab, go, toAssign = 0, queued = 0, engineWait = [] }: Ctx & { go: (s: Sub) => void; toAssign?: number; queued?: number; engineWait?: [string, number, Sub][] }) {
   const waiting: [string, number, Sub][] = [
     ['consulting leads to assign', toAssign, 'leads'],
     ['new CRM deals not yet opened as consulting leads', queued, 'leads'],
@@ -58,6 +75,7 @@ function Overview({ net, vocab, go, toAssign = 0, queued = 0 }: Ctx & { go: (s: 
     ['delivered engagements to pay', net.requests.filter((r) => r.status === 'delivered' && !net.payouts.some((p) => p.requestId === r.id && p.status !== 'rejected')).length, 'payouts'],
     ['payout batches to approve', net.payouts.filter((p) => p.status === 'prepared').length, 'payouts'],
     ['partner businesses to review', (net.ventures ?? []).filter((v) => v.status === 'requested').length, 'partners'],
+    ...engineWait.filter((w) => w[1] > 0),
   ];
   const channels = applicantsByChannel(net.members);
   const m = net.metrics;

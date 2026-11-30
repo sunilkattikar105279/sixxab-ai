@@ -181,6 +181,184 @@
         "podOverUsd": 15000
       },
       "autoAssignUnderUsd": 10000
+    },
+    "engine": {
+      "areas": [
+        {
+          "id": "business",
+          "label": "Business: goals, customers, what is changing"
+        },
+        {
+          "id": "technology",
+          "label": "Technology: the tools and systems in use today"
+        },
+        {
+          "id": "spending",
+          "label": "Spending: what they pay for tools, people and outside help"
+        },
+        {
+          "id": "process",
+          "label": "Process: the workflows that are slow, manual or error-prone"
+        },
+        {
+          "id": "people",
+          "label": "People: who does the work, skills and appetite for change"
+        }
+      ],
+      "fee": {
+        "USD": 1500,
+        "INR": 25000
+      },
+      "options": [
+        {
+          "id": "lean",
+          "label": "Lean",
+          "scope": "Fix the single biggest gap with one AI agent, set up and handed over in three weeks."
+        },
+        {
+          "id": "balanced",
+          "label": "Balanced",
+          "scope": "Automate the top three workflows with AI agents connected to your CRM, with training for the team."
+        },
+        {
+          "id": "transform",
+          "label": "Transform",
+          "scope": "Redesign the process end to end: agents in each department, tools consolidated, dashboards and a change plan for your people."
+        }
+      ],
+      "milestones": {
+        "standard": [
+          40,
+          40,
+          20
+        ],
+        "small": [
+          50,
+          50
+        ],
+        "smallUnderUsd": 5000
+      },
+      "outcomeAtRisk": 0.2,
+      "retainer": {
+        "share": 0.06,
+        "minUsd": 300,
+        "minInr": 10000,
+        "podShare": 0.3
+      },
+      "rates": {
+        "lead": 150,
+        "specialist": 110,
+        "associate": 45
+      },
+      "inPriceFactor": 0.35
+    },
+    "league": {
+      "tiers": [
+        {
+          "id": "platinum",
+          "label": "Platinum",
+          "min": 90,
+          "unlocks": "First pick on large deals, mentoring other pods, partner business eligibility"
+        },
+        {
+          "id": "gold",
+          "label": "Gold",
+          "min": 75,
+          "unlocks": "All leads, teaching at school, a 500-Credit quarterly award"
+        },
+        {
+          "id": "silver",
+          "label": "Silver",
+          "min": 60,
+          "unlocks": "Pod partner-led leads up to $15,000"
+        },
+        {
+          "id": "bronze",
+          "label": "Bronze",
+          "min": 0,
+          "unlocks": "Agent-led leads, a coach and a full improvement plan"
+        }
+      ],
+      "tracks": [
+        {
+          "id": "foundation",
+          "label": "Foundation",
+          "usd": 299,
+          "inr": 9999,
+          "credits": 100,
+          "needs": "none",
+          "who": "Every new member, emerging talent first",
+          "taughtBy": "Recorded course plus a Tutor agent"
+        },
+        {
+          "id": "practitioner",
+          "label": "Practitioner",
+          "usd": 799,
+          "inr": 24999,
+          "credits": 250,
+          "needs": "foundation",
+          "who": "Members who review agent work and run agent-led leads",
+          "taughtBy": "Gold pods, live cohort"
+        },
+        {
+          "id": "lead",
+          "label": "Lead",
+          "usd": 1999,
+          "inr": 59999,
+          "credits": 500,
+          "needs": "practitioner",
+          "who": "Engagement leads and pod partners",
+          "taughtBy": "Platinum pods and SIXXAB"
+        },
+        {
+          "id": "recert",
+          "label": "Recertification",
+          "usd": 199,
+          "inr": 6999,
+          "credits": 50,
+          "needs": "any",
+          "who": "Every certified member, every 12 months",
+          "taughtBy": "Exam plus a review of the last year's scores"
+        }
+      ],
+      "cohort": {
+        "usd": 399,
+        "inr": 14999
+      },
+      "league": {
+        "qualityFloor": 0.7,
+        "collabPointsPerMember": 2,
+        "collabMaxPoints": 5,
+        "awardCredits": 500,
+        "awardMinScore": 75
+      },
+      "weights": {
+        "person": {
+          "ratings": 35,
+          "qa": 25,
+          "onTime": 15,
+          "certification": 15,
+          "helping": 10
+        },
+        "pod": {
+          "outcome": 35,
+          "qa": 25,
+          "onTime": 15,
+          "cost": 15,
+          "renewals": 10
+        },
+        "agent": {
+          "noRework": 30,
+          "approval": 25,
+          "volume": 20,
+          "cost": 15,
+          "qa": 10
+        }
+      },
+      "royalty": 25,
+      "teaching": 100,
+      "creditShareMax": 0.5,
+      "creditInr": 85
     }
   },
   "me": {
@@ -210,17 +388,31 @@
       "payoutCurrency": "USD",
       "status": "active",
       "certification": "practitioner",
-      "appliedAt": "2026-11-30T18:26:46.627Z",
+      "appliedAt": "2026-11-30T19:50:43.748Z",
       "podId": null,
       "partnerInterest": false,
       "ref": null,
+      "certifiedAt": "2026-11-30T19:50:43.763Z",
       "ratings": 0,
       "rating": null
     },
     "offers": [
       {
-        "id": "e24bf77b-0d35-4756-b817-21b74de34201",
-        "requestId": "20b25a00-52f6-43c7-9d13-8fd8480c009c",
+        "id": "427fb8ad-6895-46e3-a253-03cfdf84813b",
+        "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+        "title": "Balanced: Automate work for Oak Plumbing",
+        "brief": "Automate the top three workflows with AI agents connected to your CRM, with training for the team.\n\nAutomate work: Answer every call, day and night.",
+        "role": "lead",
+        "hoursPerWeek": 5,
+        "weeks": 5,
+        "payUsd": 7615.39,
+        "startBy": "",
+        "status": "accepted",
+        "engagement": "staffed"
+      },
+      {
+        "id": "82415ba8-9265-4800-99b2-547406a71468",
+        "requestId": "891ab101-50c3-4bc6-aaf8-4f1828dfd2d2",
         "title": "AI front desk rollout",
         "brief": "Roll out a 24/7 AI receptionist and CRM.",
         "role": "lead",
@@ -232,8 +424,8 @@
         "engagement": "offered"
       },
       {
-        "id": "9a5136c0-3101-474a-a0c8-422c244bbd73",
-        "requestId": "e9d404cf-ee49-4846-8a16-7a3feb5daeff",
+        "id": "a0ba76ea-db16-4a94-a01b-93c94c9beb0f",
+        "requestId": "8f2337e3-9e57-45a1-8e0d-8473be67725b",
         "title": "Patient intake automation",
         "brief": "Automate intake forms and reminders.",
         "role": "lead",
@@ -271,8 +463,13 @@
       "protectedClients": [
         {
           "client": "Northwind Dental",
-          "until": "2027-12-01T01:09:58.640Z",
-          "requestId": "e9d404cf-ee49-4846-8a16-7a3feb5daeff"
+          "until": "2027-12-01T02:33:55.762Z",
+          "requestId": "8f2337e3-9e57-45a1-8e0d-8473be67725b"
+        },
+        {
+          "client": "Oak Plumbing",
+          "until": "2027-12-01T02:33:55.806Z",
+          "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612"
         }
       ],
       "terms": [
@@ -286,10 +483,21 @@
       "nonSolicitMonths": 12
     },
     "credits": {
-      "balance": 50,
+      "balance": 30,
       "entries": [
         {
-          "id": "0093732d-50c7-4ef3-9f24-74ff191355f9",
+          "id": "6c90612e-2330-458f-9e4d-8eb9a1979eff",
+          "at": "2026-11-30T19:50:43.799Z",
+          "kind": "redeem",
+          "amount": 20,
+          "memberId": "u1",
+          "note": "Lead course",
+          "by": "u1",
+          "debit": "member:u1",
+          "credit": "sixxab:redemptions"
+        },
+        {
+          "id": "d1c5cb14-f609-438f-8738-371658d29bb9",
           "at": "2026-11-20T12:00:00Z",
           "kind": "certification",
           "amount": 50,
@@ -303,10 +511,17 @@
       "monthlyCap": 500
     },
     "earnings": {
-      "pendingUsd": 1333.35,
+      "pendingUsd": 4379.51,
       "approvedUsd": 0,
       "paidUsd": 0,
       "lines": [
+        {
+          "title": "Balanced: Automate work for Oak Plumbing: Kickoff (40%)",
+          "usd": 3046.16,
+          "currency": "USD",
+          "localAmount": 3046.16,
+          "status": "prepared"
+        },
         {
           "title": "Patient intake automation",
           "usd": 1333.35,
@@ -320,7 +535,7 @@
   "leads": {
     "offered": [
       {
-        "id": "66a6022f-55d8-437f-aaed-39cdf4ed110b",
+        "id": "e9509e84-c549-4779-bb73-95d06b06c062",
         "client": "Corner Bakery",
         "channel": "whatsapp",
         "objective": "problem",
@@ -330,7 +545,7 @@
         "region": "US",
         "lane": "agent",
         "status": "offered",
-        "acceptBy": "2026-12-01T13:11:46.646Z",
+        "acceptBy": "2026-12-01T13:05:43.767Z",
         "contactBy": null,
         "findingsBy": null,
         "findings": "",
@@ -344,5 +559,346 @@
     "brought": [],
     "benchedUntil": null,
     "canSubmit": true
+  },
+  "work": {
+    "assessments": [],
+    "milestones": [
+      {
+        "id": "94267bae-788c-4542-a37d-190b9b8e4eab",
+        "proposalId": "d7326893-1a6c-43c9-bcf6-3c7cba233999",
+        "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+        "seq": 1,
+        "kind": "project",
+        "label": "Kickoff (40%)",
+        "amount": 6600,
+        "currency": "USD",
+        "usd": 6600,
+        "dueBy": "2026-12-07",
+        "note": "Call flows mapped and approved.",
+        "payment": "paid",
+        "invoice": null,
+        "paidAt": "2026-11-30T19:50:43.789Z",
+        "paidRef": "",
+        "paidMode": "recorded",
+        "work": "accepted",
+        "deliveredAt": "2026-11-30T19:50:43.790Z",
+        "deliveredBy": "owner@example.com",
+        "reworks": 0,
+        "qa": {
+          "accept": true,
+          "by": "owner@example.com",
+          "at": "2026-11-30T19:50:43.791Z",
+          "note": "Clean hand-off",
+          "overrunPct": 0
+        },
+        "client": null,
+        "outcomeMet": null,
+        "acceptedAt": "2026-11-30T19:50:43.791Z",
+        "title": "Balanced: Automate work for Oak Plumbing"
+      },
+      {
+        "id": "136777f4-c8ce-4994-876f-cf5de99b0a82",
+        "proposalId": "d7326893-1a6c-43c9-bcf6-3c7cba233999",
+        "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+        "seq": 2,
+        "kind": "project",
+        "label": "Midpoint delivery (40%)",
+        "amount": 6600,
+        "currency": "USD",
+        "usd": 6600,
+        "dueBy": "2026-12-25",
+        "note": "",
+        "payment": "planned",
+        "invoice": null,
+        "paidAt": null,
+        "paidRef": "",
+        "paidMode": "",
+        "work": "pending",
+        "deliveredAt": null,
+        "deliveredBy": null,
+        "reworks": 0,
+        "qa": null,
+        "client": null,
+        "outcomeMet": null,
+        "acceptedAt": null,
+        "title": "Balanced: Automate work for Oak Plumbing"
+      },
+      {
+        "id": "80b46cb9-7073-4641-9d2d-de50cc74c8da",
+        "proposalId": "d7326893-1a6c-43c9-bcf6-3c7cba233999",
+        "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+        "seq": 3,
+        "kind": "project",
+        "label": "Final acceptance (20%)",
+        "amount": 3300,
+        "currency": "USD",
+        "usd": 3300,
+        "dueBy": "2027-01-11",
+        "note": "",
+        "payment": "planned",
+        "invoice": null,
+        "paidAt": null,
+        "paidRef": "",
+        "paidMode": "",
+        "work": "pending",
+        "deliveredAt": null,
+        "deliveredBy": null,
+        "reworks": 0,
+        "qa": null,
+        "client": null,
+        "outcomeMet": null,
+        "acceptedAt": null,
+        "title": "Balanced: Automate work for Oak Plumbing"
+      }
+    ]
+  },
+  "league": {
+    "score": {
+      "score": 80,
+      "tier": "gold",
+      "factors": [
+        {
+          "key": "ratings",
+          "label": "Client and peer ratings",
+          "weight": 35,
+          "value": null,
+          "detail": "No ratings yet"
+        },
+        {
+          "key": "qa",
+          "label": "QA pass rate",
+          "weight": 25,
+          "value": 1,
+          "detail": "1 of 1 milestones"
+        },
+        {
+          "key": "onTime",
+          "label": "Milestones on time",
+          "weight": 15,
+          "value": 1,
+          "detail": "1 of 1 on or before the due date"
+        },
+        {
+          "key": "certification",
+          "label": "Certification",
+          "weight": 15,
+          "value": 0.8,
+          "detail": "Practitioner"
+        },
+        {
+          "key": "helping",
+          "label": "Helping others",
+          "weight": 10,
+          "value": 0,
+          "detail": "Teach a session, write a case or help another pod"
+        }
+      ]
+    },
+    "pod": null,
+    "rank": 2,
+    "of": 4,
+    "quarter": "2026-Q4",
+    "plans": [
+      {
+        "id": "e1cfc779-7974-46c2-9eab-fada990c47e7",
+        "subject": "member",
+        "subjectId": "u1",
+        "reason": "Faster first drafts for proposals",
+        "trigger": "asked",
+        "scoreAtStart": 80,
+        "target": 90,
+        "steps": [
+          {
+            "days": 30,
+            "text": "Write one anonymized case from work you delivered."
+          },
+          {
+            "days": 60,
+            "text": "Help another pod on one engagement."
+          },
+          {
+            "days": 90,
+            "text": "Teach one school session."
+          }
+        ],
+        "status": "draft",
+        "createdAt": "2026-11-30T19:50:43.795Z",
+        "agreedAt": null,
+        "agreedBy": null,
+        "closedAt": null,
+        "note": ""
+      }
+    ],
+    "appeals": [
+      {
+        "id": "cab00575-801e-43ae-bffe-ee439b493576",
+        "memberId": "u1",
+        "about": "Rating on the intake project",
+        "note": "The client rated the wrong milestone.",
+        "status": "open",
+        "createdAt": "2026-11-30T19:50:43.797Z",
+        "decidedAt": null,
+        "decidedBy": null,
+        "answer": ""
+      }
+    ],
+    "school": {
+      "options": [
+        {
+          "id": "foundation",
+          "label": "Foundation",
+          "usd": 299,
+          "inr": 9999,
+          "credits": 100,
+          "needs": "none",
+          "who": "Every new member, emerging talent first",
+          "taughtBy": "Recorded course plus a Tutor agent",
+          "open": false,
+          "why": "Finish your current course first",
+          "fastTrack": false,
+          "dueAt": null
+        },
+        {
+          "id": "practitioner",
+          "label": "Practitioner",
+          "usd": 799,
+          "inr": 24999,
+          "credits": 250,
+          "needs": "foundation",
+          "who": "Members who review agent work and run agent-led leads",
+          "taughtBy": "Gold pods, live cohort",
+          "open": false,
+          "why": "Finish your current course first",
+          "fastTrack": false,
+          "dueAt": null
+        },
+        {
+          "id": "lead",
+          "label": "Lead",
+          "usd": 1999,
+          "inr": 59999,
+          "credits": 500,
+          "needs": "practitioner",
+          "who": "Engagement leads and pod partners",
+          "taughtBy": "Platinum pods and SIXXAB",
+          "open": false,
+          "why": "Finish your current course first",
+          "fastTrack": false,
+          "dueAt": null
+        },
+        {
+          "id": "recert",
+          "label": "Recertification",
+          "usd": 199,
+          "inr": 6999,
+          "credits": 50,
+          "needs": "any",
+          "who": "Every certified member, every 12 months",
+          "taughtBy": "Exam plus a review of the last year's scores",
+          "open": false,
+          "why": "Finish your current course first",
+          "fastTrack": true,
+          "dueAt": "2027-11-30T19:50:43.763Z"
+        }
+      ],
+      "enrollments": [
+        {
+          "id": "d083f98e-6ed9-4ec2-b28a-f743f51bb4fa",
+          "memberId": "u1",
+          "track": "lead",
+          "certification": "lead",
+          "currency": "USD",
+          "price": 1999,
+          "creditsUsed": 20,
+          "cashDue": 1979,
+          "fastTrack": false,
+          "status": "enrolled",
+          "enrolledAt": "2026-11-30T19:50:43.799Z",
+          "paidAt": null,
+          "paidRef": "",
+          "resultAt": null,
+          "examScore": null,
+          "resultNote": "",
+          "creditsEarned": 0
+        }
+      ],
+      "certification": "practitioner",
+      "dueAt": "2027-11-30T19:50:43.763Z"
+    },
+    "money": {
+      "paidUsd": 0,
+      "approvedUsd": 0,
+      "preparedUsd": 4379.51,
+      "quarterUsd": 4379.51,
+      "setAsidePct": 0,
+      "setAsideUsd": 0,
+      "credits": 30,
+      "creditsThisMonth": 50,
+      "creditCap": 500,
+      "ledger": [
+        {
+          "id": "6c90612e-2330-458f-9e4d-8eb9a1979eff",
+          "at": "2026-11-30T19:50:43.799Z",
+          "kind": "redeem",
+          "amount": 20,
+          "memberId": "u1",
+          "note": "Lead course",
+          "by": "u1",
+          "debit": "member:u1",
+          "credit": "sixxab:redemptions"
+        },
+        {
+          "id": "d1c5cb14-f609-438f-8738-371658d29bb9",
+          "at": "2026-11-20T12:00:00Z",
+          "kind": "certification",
+          "amount": 50,
+          "memberId": "u1",
+          "note": "Foundation certificate",
+          "by": "owner@example.com",
+          "debit": "sixxab:rewards",
+          "credit": "member:u1"
+        }
+      ]
+    },
+    "listings": [
+      {
+        "id": "10b6f4d5-387a-4a20-aa5d-872ac2e58fed",
+        "memberId": "u1",
+        "name": "Dental intake checker",
+        "summary": "Checks new-patient forms for missing insurance details before the visit.",
+        "status": "requested",
+        "createdAt": "2026-11-30T19:50:43.798Z",
+        "decidedAt": null,
+        "decidedBy": null,
+        "uses": 0,
+        "royalties": 0
+      }
+    ],
+    "tiers": [
+      {
+        "id": "platinum",
+        "label": "Platinum",
+        "min": 90,
+        "unlocks": "First pick on large deals, mentoring other pods, partner business eligibility"
+      },
+      {
+        "id": "gold",
+        "label": "Gold",
+        "min": 75,
+        "unlocks": "All leads, teaching at school, a 500-Credit quarterly award"
+      },
+      {
+        "id": "silver",
+        "label": "Silver",
+        "min": 60,
+        "unlocks": "Pod partner-led leads up to $15,000"
+      },
+      {
+        "id": "bronze",
+        "label": "Bronze",
+        "min": 0,
+        "unlocks": "Agent-led leads, a coach and a full improvement plan"
+      }
+    ]
   }
 }

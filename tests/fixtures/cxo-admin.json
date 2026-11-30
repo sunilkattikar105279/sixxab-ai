@@ -181,6 +181,184 @@
         "podOverUsd": 15000
       },
       "autoAssignUnderUsd": 10000
+    },
+    "engine": {
+      "areas": [
+        {
+          "id": "business",
+          "label": "Business: goals, customers, what is changing"
+        },
+        {
+          "id": "technology",
+          "label": "Technology: the tools and systems in use today"
+        },
+        {
+          "id": "spending",
+          "label": "Spending: what they pay for tools, people and outside help"
+        },
+        {
+          "id": "process",
+          "label": "Process: the workflows that are slow, manual or error-prone"
+        },
+        {
+          "id": "people",
+          "label": "People: who does the work, skills and appetite for change"
+        }
+      ],
+      "fee": {
+        "USD": 1500,
+        "INR": 25000
+      },
+      "options": [
+        {
+          "id": "lean",
+          "label": "Lean",
+          "scope": "Fix the single biggest gap with one AI agent, set up and handed over in three weeks."
+        },
+        {
+          "id": "balanced",
+          "label": "Balanced",
+          "scope": "Automate the top three workflows with AI agents connected to your CRM, with training for the team."
+        },
+        {
+          "id": "transform",
+          "label": "Transform",
+          "scope": "Redesign the process end to end: agents in each department, tools consolidated, dashboards and a change plan for your people."
+        }
+      ],
+      "milestones": {
+        "standard": [
+          40,
+          40,
+          20
+        ],
+        "small": [
+          50,
+          50
+        ],
+        "smallUnderUsd": 5000
+      },
+      "outcomeAtRisk": 0.2,
+      "retainer": {
+        "share": 0.06,
+        "minUsd": 300,
+        "minInr": 10000,
+        "podShare": 0.3
+      },
+      "rates": {
+        "lead": 150,
+        "specialist": 110,
+        "associate": 45
+      },
+      "inPriceFactor": 0.35
+    },
+    "league": {
+      "tiers": [
+        {
+          "id": "platinum",
+          "label": "Platinum",
+          "min": 90,
+          "unlocks": "First pick on large deals, mentoring other pods, partner business eligibility"
+        },
+        {
+          "id": "gold",
+          "label": "Gold",
+          "min": 75,
+          "unlocks": "All leads, teaching at school, a 500-Credit quarterly award"
+        },
+        {
+          "id": "silver",
+          "label": "Silver",
+          "min": 60,
+          "unlocks": "Pod partner-led leads up to $15,000"
+        },
+        {
+          "id": "bronze",
+          "label": "Bronze",
+          "min": 0,
+          "unlocks": "Agent-led leads, a coach and a full improvement plan"
+        }
+      ],
+      "tracks": [
+        {
+          "id": "foundation",
+          "label": "Foundation",
+          "usd": 299,
+          "inr": 9999,
+          "credits": 100,
+          "needs": "none",
+          "who": "Every new member, emerging talent first",
+          "taughtBy": "Recorded course plus a Tutor agent"
+        },
+        {
+          "id": "practitioner",
+          "label": "Practitioner",
+          "usd": 799,
+          "inr": 24999,
+          "credits": 250,
+          "needs": "foundation",
+          "who": "Members who review agent work and run agent-led leads",
+          "taughtBy": "Gold pods, live cohort"
+        },
+        {
+          "id": "lead",
+          "label": "Lead",
+          "usd": 1999,
+          "inr": 59999,
+          "credits": 500,
+          "needs": "practitioner",
+          "who": "Engagement leads and pod partners",
+          "taughtBy": "Platinum pods and SIXXAB"
+        },
+        {
+          "id": "recert",
+          "label": "Recertification",
+          "usd": 199,
+          "inr": 6999,
+          "credits": 50,
+          "needs": "any",
+          "who": "Every certified member, every 12 months",
+          "taughtBy": "Exam plus a review of the last year's scores"
+        }
+      ],
+      "cohort": {
+        "usd": 399,
+        "inr": 14999
+      },
+      "league": {
+        "qualityFloor": 0.7,
+        "collabPointsPerMember": 2,
+        "collabMaxPoints": 5,
+        "awardCredits": 500,
+        "awardMinScore": 75
+      },
+      "weights": {
+        "person": {
+          "ratings": 35,
+          "qa": 25,
+          "onTime": 15,
+          "certification": 15,
+          "helping": 10
+        },
+        "pod": {
+          "outcome": 35,
+          "qa": 25,
+          "onTime": 15,
+          "cost": 15,
+          "renewals": 10
+        },
+        "agent": {
+          "noRework": 30,
+          "approval": 25,
+          "volume": 20,
+          "cost": 15,
+          "qa": 10
+        }
+      },
+      "royalty": 25,
+      "teaching": 100,
+      "creditShareMax": 0.5,
+      "creditInr": 85
     }
   },
   "network": {
@@ -211,10 +389,11 @@
         "payoutCurrency": "USD",
         "status": "active",
         "certification": "practitioner",
-        "appliedAt": "2026-11-30T18:26:46.627Z",
+        "appliedAt": "2026-11-30T19:50:43.748Z",
         "podId": null,
         "partnerInterest": false,
         "ref": null,
+        "certifiedAt": "2026-11-30T19:50:43.763Z",
         "ratings": 0,
         "rating": null
       },
@@ -244,7 +423,7 @@
         "payoutCurrency": "USD",
         "status": "active",
         "certification": "foundation",
-        "appliedAt": "2026-11-30T18:26:46.628Z",
+        "appliedAt": "2026-11-30T19:50:43.749Z",
         "podId": null,
         "partnerInterest": true,
         "ref": {
@@ -253,6 +432,7 @@
           "campaign": "cxo_pilot",
           "page": "partners"
         },
+        "certifiedAt": "2026-11-30T19:50:43.749Z",
         "ratings": 0,
         "rating": null
       },
@@ -282,7 +462,7 @@
         "payoutCurrency": "INR",
         "status": "active",
         "certification": "foundation",
-        "appliedAt": "2026-11-30T18:26:46.628Z",
+        "appliedAt": "2026-11-30T19:50:43.749Z",
         "podId": null,
         "partnerInterest": false,
         "ref": {
@@ -291,6 +471,7 @@
           "campaign": "cxo_pilot",
           "page": "apply"
         },
+        "certifiedAt": "2026-11-30T19:50:43.749Z",
         "ratings": 0,
         "rating": null
       },
@@ -320,10 +501,11 @@
         "payoutCurrency": "INR",
         "status": "active",
         "certification": "foundation",
-        "appliedAt": "2026-11-30T18:26:46.629Z",
+        "appliedAt": "2026-11-30T19:50:43.749Z",
         "podId": null,
         "partnerInterest": false,
         "ref": null,
+        "certifiedAt": "2026-11-30T19:50:43.750Z",
         "ratings": 0,
         "rating": null
       },
@@ -351,7 +533,7 @@
         "payoutCurrency": "USD",
         "status": "applied",
         "certification": "none",
-        "appliedAt": "2026-11-30T18:26:46.629Z",
+        "appliedAt": "2026-11-30T19:50:43.750Z",
         "podId": null,
         "partnerInterest": true,
         "ref": {
@@ -360,6 +542,7 @@
           "campaign": "cxo_pilot",
           "page": "apply"
         },
+        "certifiedAt": null,
         "ratings": 0,
         "rating": null
       }
@@ -367,7 +550,7 @@
     "pods": [],
     "requests": [
       {
-        "id": "e9d404cf-ee49-4846-8a16-7a3feb5daeff",
+        "id": "8f2337e3-9e57-45a1-8e0d-8473be67725b",
         "title": "Patient intake automation",
         "brief": "Automate intake forms and reminders.",
         "client": "Northwind Dental",
@@ -402,11 +585,11 @@
         "regions": [],
         "startBy": "",
         "status": "delivered",
-        "createdAt": "2026-11-30T18:26:46.629Z",
-        "updatedAt": "2026-11-30T18:26:46.640Z"
+        "createdAt": "2026-11-30T19:50:43.750Z",
+        "updatedAt": "2026-11-30T19:50:43.762Z"
       },
       {
-        "id": "20b25a00-52f6-43c7-9d13-8fd8480c009c",
+        "id": "891ab101-50c3-4bc6-aaf8-4f1828dfd2d2",
         "title": "AI front desk rollout",
         "brief": "Roll out a 24/7 AI receptionist and CRM.",
         "client": "Lakeview Clinic",
@@ -442,10 +625,10 @@
         "regions": [],
         "startBy": "",
         "status": "offered",
-        "createdAt": "2026-11-30T18:26:46.640Z"
+        "createdAt": "2026-11-30T19:50:43.762Z"
       },
       {
-        "id": "6a214437-e6c7-41fd-9d81-7197fb19ddcf",
+        "id": "b1f384c7-1736-459e-b4aa-022a39d09f52",
         "title": "Sales agent pilot",
         "brief": "Qualify inbound leads with an AI agent.",
         "client": "Harbor Fitness",
@@ -470,13 +653,51 @@
         "regions": [],
         "startBy": "",
         "status": "proposed",
-        "createdAt": "2026-11-30T18:26:46.641Z"
+        "createdAt": "2026-11-30T19:50:43.763Z"
+      },
+      {
+        "id": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+        "title": "Balanced: Automate work for Oak Plumbing",
+        "brief": "Automate the top three workflows with AI agents connected to your CRM, with training for the team.\n\nAutomate work: Answer every call, day and night.",
+        "client": "Oak Plumbing",
+        "dealId": null,
+        "skills": [],
+        "industry": "home-services",
+        "roles": [
+          {
+            "role": "lead",
+            "count": 1,
+            "hoursPerWeek": 5
+          },
+          {
+            "role": "specialist",
+            "count": 1,
+            "hoursPerWeek": 10
+          },
+          {
+            "role": "associate",
+            "count": 1,
+            "hoursPerWeek": 15
+          }
+        ],
+        "budgetUsd": 16500,
+        "weeks": 5,
+        "source": "sixxab",
+        "sourcedBy": null,
+        "podId": null,
+        "requiredCertification": "none",
+        "regions": [
+          "US"
+        ],
+        "startBy": "",
+        "status": "staffed",
+        "createdAt": "2026-11-30T19:50:43.786Z"
       }
     ],
     "matches": [
       {
-        "id": "17e46da9-72e7-4668-ab1e-1259001ba0ed",
-        "requestId": "e9d404cf-ee49-4846-8a16-7a3feb5daeff",
+        "id": "6764ee90-e102-4a57-bbaf-10a6f5444fe3",
+        "requestId": "8f2337e3-9e57-45a1-8e0d-8473be67725b",
         "team": [
           {
             "memberId": "u1",
@@ -532,14 +753,14 @@
         ],
         "gaps": [],
         "status": "approved",
-        "proposedAt": "2026-11-30T18:26:46.639Z",
+        "proposedAt": "2026-11-30T19:50:43.761Z",
         "decidedBy": "owner@example.com",
-        "decidedAt": "2026-11-30T18:26:46.640Z",
+        "decidedAt": "2026-11-30T19:50:43.761Z",
         "offersSent": true
       },
       {
-        "id": "3b366771-a940-4cdc-867c-4b93d19c1528",
-        "requestId": "20b25a00-52f6-43c7-9d13-8fd8480c009c",
+        "id": "00fee1c1-8222-4d70-b8b1-ea0798d5a965",
+        "requestId": "891ab101-50c3-4bc6-aaf8-4f1828dfd2d2",
         "team": [
           {
             "memberId": "u1",
@@ -595,14 +816,14 @@
         ],
         "gaps": [],
         "status": "approved",
-        "proposedAt": "2026-11-30T18:26:46.641Z",
+        "proposedAt": "2026-11-30T19:50:43.763Z",
         "decidedBy": "owner@example.com",
-        "decidedAt": "2026-11-30T18:26:46.641Z",
+        "decidedAt": "2026-11-30T19:50:43.763Z",
         "offersSent": true
       },
       {
-        "id": "ef07265e-5369-4ec2-860c-d6992f0a39c9",
-        "requestId": "6a214437-e6c7-41fd-9d81-7197fb19ddcf",
+        "id": "7b08e611-b749-448c-a5c6-66a234ed6a6b",
+        "requestId": "b1f384c7-1736-459e-b4aa-022a39d09f52",
         "team": [
           {
             "memberId": "u1",
@@ -620,122 +841,186 @@
         ],
         "gaps": [],
         "status": "proposed",
-        "proposedAt": "2026-11-30T18:26:46.641Z",
+        "proposedAt": "2026-11-30T19:50:43.763Z",
         "decidedBy": null,
         "decidedAt": null,
         "offersSent": false
+      },
+      {
+        "id": "b48f416b-cb59-41c1-af95-a387a1c89d6b",
+        "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+        "team": [
+          {
+            "memberId": "u1",
+            "role": "lead",
+            "hoursPerWeek": 5,
+            "score": 68,
+            "reasons": [
+              "no specific skills asked",
+              "CxO / executive",
+              "new to the network",
+              "already on 1 engagement"
+            ]
+          },
+          {
+            "memberId": "m2",
+            "role": "specialist",
+            "hoursPerWeek": 10,
+            "score": 66,
+            "reasons": [
+              "no specific skills asked",
+              "Senior leader",
+              "new to the network",
+              "already on 1 engagement"
+            ]
+          }
+        ],
+        "gaps": [
+          "No eligible member for a associate seat (associate)"
+        ],
+        "status": "approved",
+        "proposedAt": "2026-11-30T19:50:43.786Z",
+        "decidedBy": "owner@example.com",
+        "decidedAt": "2026-11-30T19:50:43.786Z",
+        "offersSent": true
       }
     ],
     "offers": [
       {
-        "id": "9a5136c0-3101-474a-a0c8-422c244bbd73",
-        "requestId": "e9d404cf-ee49-4846-8a16-7a3feb5daeff",
-        "matchId": "17e46da9-72e7-4668-ab1e-1259001ba0ed",
+        "id": "a0ba76ea-db16-4a94-a01b-93c94c9beb0f",
+        "requestId": "8f2337e3-9e57-45a1-8e0d-8473be67725b",
+        "matchId": "6764ee90-e102-4a57-bbaf-10a6f5444fe3",
         "memberId": "u1",
         "role": "lead",
         "hoursPerWeek": 10,
         "payUsd": 1333.35,
         "status": "accepted",
-        "sentAt": "2026-11-30T18:26:46.640Z",
-        "repliedAt": "2026-11-30T18:26:46.640Z",
+        "sentAt": "2026-11-30T19:50:43.762Z",
+        "repliedAt": "2026-11-30T19:50:43.762Z",
         "note": ""
       },
       {
-        "id": "ae176ae6-5029-447c-be1e-dad3dbe80b2d",
-        "requestId": "e9d404cf-ee49-4846-8a16-7a3feb5daeff",
-        "matchId": "17e46da9-72e7-4668-ab1e-1259001ba0ed",
+        "id": "59ab3f41-24d3-406d-8e87-eb45eb953694",
+        "requestId": "8f2337e3-9e57-45a1-8e0d-8473be67725b",
+        "matchId": "6764ee90-e102-4a57-bbaf-10a6f5444fe3",
         "memberId": "m2",
         "role": "specialist",
         "hoursPerWeek": 15,
         "payUsd": 833.33,
         "status": "accepted",
-        "sentAt": "2026-11-30T18:26:46.640Z",
-        "repliedAt": "2026-11-30T18:26:46.640Z",
+        "sentAt": "2026-11-30T19:50:43.762Z",
+        "repliedAt": "2026-11-30T19:50:43.762Z",
         "note": ""
       },
       {
-        "id": "8e4b5c06-acbf-40a4-b62f-8ba227a8997a",
-        "requestId": "e9d404cf-ee49-4846-8a16-7a3feb5daeff",
-        "matchId": "17e46da9-72e7-4668-ab1e-1259001ba0ed",
+        "id": "70c50773-5114-41b2-93ee-34cf2f3e1507",
+        "requestId": "8f2337e3-9e57-45a1-8e0d-8473be67725b",
+        "matchId": "6764ee90-e102-4a57-bbaf-10a6f5444fe3",
         "memberId": "m3",
         "role": "associate",
         "hoursPerWeek": 20,
         "payUsd": 416.66,
         "status": "accepted",
-        "sentAt": "2026-11-30T18:26:46.640Z",
-        "repliedAt": "2026-11-30T18:26:46.640Z",
+        "sentAt": "2026-11-30T19:50:43.762Z",
+        "repliedAt": "2026-11-30T19:50:43.762Z",
         "note": ""
       },
       {
-        "id": "71f7488d-c7bf-4c4e-9b82-37ad00c515b2",
-        "requestId": "e9d404cf-ee49-4846-8a16-7a3feb5daeff",
-        "matchId": "17e46da9-72e7-4668-ab1e-1259001ba0ed",
+        "id": "e99cae3e-7150-4e77-a8f1-23802dfc2465",
+        "requestId": "8f2337e3-9e57-45a1-8e0d-8473be67725b",
+        "matchId": "6764ee90-e102-4a57-bbaf-10a6f5444fe3",
         "memberId": "m4",
         "role": "associate",
         "hoursPerWeek": 20,
         "payUsd": 416.66,
         "status": "accepted",
-        "sentAt": "2026-11-30T18:26:46.640Z",
-        "repliedAt": "2026-11-30T18:26:46.640Z",
+        "sentAt": "2026-11-30T19:50:43.762Z",
+        "repliedAt": "2026-11-30T19:50:43.762Z",
         "note": ""
       },
       {
-        "id": "e24bf77b-0d35-4756-b817-21b74de34201",
-        "requestId": "20b25a00-52f6-43c7-9d13-8fd8480c009c",
-        "matchId": "3b366771-a940-4cdc-867c-4b93d19c1528",
+        "id": "82415ba8-9265-4800-99b2-547406a71468",
+        "requestId": "891ab101-50c3-4bc6-aaf8-4f1828dfd2d2",
+        "matchId": "00fee1c1-8222-4d70-b8b1-ea0798d5a965",
         "memberId": "u1",
         "role": "lead",
         "hoursPerWeek": 10,
         "payUsd": 1666.68,
         "status": "sent",
-        "sentAt": "2026-11-30T18:26:46.641Z",
+        "sentAt": "2026-11-30T19:50:43.763Z",
         "repliedAt": null,
         "note": ""
       },
       {
-        "id": "ce9a69ae-f45d-4d2b-8552-5e7d0b1d80ab",
-        "requestId": "20b25a00-52f6-43c7-9d13-8fd8480c009c",
-        "matchId": "3b366771-a940-4cdc-867c-4b93d19c1528",
+        "id": "9191cd03-85fa-4bb6-a608-83fabf636dec",
+        "requestId": "891ab101-50c3-4bc6-aaf8-4f1828dfd2d2",
+        "matchId": "00fee1c1-8222-4d70-b8b1-ea0798d5a965",
         "memberId": "m2",
         "role": "specialist",
         "hoursPerWeek": 15,
         "payUsd": 1041.66,
         "status": "sent",
-        "sentAt": "2026-11-30T18:26:46.641Z",
+        "sentAt": "2026-11-30T19:50:43.763Z",
         "repliedAt": null,
         "note": ""
       },
       {
-        "id": "40eb2e3a-c25d-4b75-b1fe-61f8b39db908",
-        "requestId": "20b25a00-52f6-43c7-9d13-8fd8480c009c",
-        "matchId": "3b366771-a940-4cdc-867c-4b93d19c1528",
+        "id": "ba107e1e-a269-4479-a0ad-72666b54a828",
+        "requestId": "891ab101-50c3-4bc6-aaf8-4f1828dfd2d2",
+        "matchId": "00fee1c1-8222-4d70-b8b1-ea0798d5a965",
         "memberId": "m3",
         "role": "associate",
         "hoursPerWeek": 20,
         "payUsd": 520.83,
         "status": "sent",
-        "sentAt": "2026-11-30T18:26:46.641Z",
+        "sentAt": "2026-11-30T19:50:43.763Z",
         "repliedAt": null,
         "note": ""
       },
       {
-        "id": "4aad07bc-d5d6-47c6-9e0f-b47ef9698e1b",
-        "requestId": "20b25a00-52f6-43c7-9d13-8fd8480c009c",
-        "matchId": "3b366771-a940-4cdc-867c-4b93d19c1528",
+        "id": "365796d5-5210-4112-93cf-8f26b04721d6",
+        "requestId": "891ab101-50c3-4bc6-aaf8-4f1828dfd2d2",
+        "matchId": "00fee1c1-8222-4d70-b8b1-ea0798d5a965",
         "memberId": "m4",
         "role": "associate",
         "hoursPerWeek": 20,
         "payUsd": 520.83,
         "status": "sent",
-        "sentAt": "2026-11-30T18:26:46.641Z",
+        "sentAt": "2026-11-30T19:50:43.763Z",
         "repliedAt": null,
+        "note": ""
+      },
+      {
+        "id": "427fb8ad-6895-46e3-a253-03cfdf84813b",
+        "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+        "matchId": "b48f416b-cb59-41c1-af95-a387a1c89d6b",
+        "memberId": "u1",
+        "role": "lead",
+        "hoursPerWeek": 5,
+        "payUsd": 7615.39,
+        "status": "accepted",
+        "sentAt": "2026-11-30T19:50:43.786Z",
+        "repliedAt": "2026-11-30T19:50:43.786Z",
+        "note": ""
+      },
+      {
+        "id": "4479f669-907d-41f1-b91d-b3367fa05fb1",
+        "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+        "matchId": "b48f416b-cb59-41c1-af95-a387a1c89d6b",
+        "memberId": "m2",
+        "role": "specialist",
+        "hoursPerWeek": 10,
+        "payUsd": 4759.61,
+        "status": "accepted",
+        "sentAt": "2026-11-30T19:50:43.786Z",
+        "repliedAt": "2026-11-30T19:50:43.786Z",
         "note": ""
       }
     ],
     "ratings": [],
     "ledger": [
       {
-        "id": "0093732d-50c7-4ef3-9f24-74ff191355f9",
+        "id": "d1c5cb14-f609-438f-8738-371658d29bb9",
         "at": "2026-11-20T12:00:00Z",
         "kind": "certification",
         "amount": 50,
@@ -744,12 +1029,23 @@
         "by": "owner@example.com",
         "debit": "sixxab:rewards",
         "credit": "member:u1"
+      },
+      {
+        "id": "6c90612e-2330-458f-9e4d-8eb9a1979eff",
+        "at": "2026-11-30T19:50:43.799Z",
+        "kind": "redeem",
+        "amount": 20,
+        "memberId": "u1",
+        "note": "Lead course",
+        "by": "u1",
+        "debit": "member:u1",
+        "credit": "sixxab:redemptions"
       }
     ],
     "payouts": [
       {
-        "id": "5ee81fdf-e429-403f-8bc0-69ec39eb1f8d",
-        "requestId": "e9d404cf-ee49-4846-8a16-7a3feb5daeff",
+        "id": "1990242c-04b7-4c4f-926a-9804a1d3081c",
+        "requestId": "8f2337e3-9e57-45a1-8e0d-8473be67725b",
         "lines": [
           {
             "memberId": "u1",
@@ -783,20 +1079,48 @@
         "takeCents": 100000,
         "inrPerUsd": 85,
         "status": "prepared",
-        "preparedAt": "2026-11-30T18:26:46.640Z",
+        "preparedAt": "2026-11-30T19:50:43.762Z",
+        "decidedBy": null,
+        "paidRef": ""
+      },
+      {
+        "id": "311727ad-ebb2-4be2-8e32-2d9f27b8f36e",
+        "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+        "milestoneId": "94267bae-788c-4542-a37d-190b9b8e4eab",
+        "label": "Kickoff (40%)",
+        "lines": [
+          {
+            "memberId": "u1",
+            "role": "lead",
+            "cents": 304616,
+            "currency": "USD",
+            "localAmount": 3046.16
+          },
+          {
+            "memberId": "m2",
+            "role": "specialist",
+            "cents": 190384,
+            "currency": "USD",
+            "localAmount": 1903.84
+          }
+        ],
+        "takeCents": 165000,
+        "inrPerUsd": 85,
+        "status": "prepared",
+        "preparedAt": "2026-11-30T19:50:43.792Z",
         "decidedBy": null,
         "paidRef": ""
       }
     ],
     "ventures": [
       {
-        "id": "4a7a1a21-bb48-4e58-9c85-b9d5eb8e2cca",
+        "id": "9bdc19e4-fefc-40fc-aa22-258c6d3e2b51",
         "memberId": "m2",
         "businessName": "Ortiz AI Studio",
         "summary": "AI automation for dental and clinic front offices in Texas.",
         "termsVersion": "2026-11-30",
         "status": "requested",
-        "requestedAt": "2026-11-30T18:26:46.641Z",
+        "requestedAt": "2026-11-30T19:50:43.763Z",
         "decidedBy": null,
         "decidedAt": null,
         "note": "",
@@ -823,7 +1147,7 @@
         "approvalsToPromote": 25,
         "maxLevel": 3,
         "spendCapMinor": 1000000,
-        "streak": 2,
+        "streak": 3,
         "proposal": null
       },
       {
@@ -833,7 +1157,7 @@
         "risk": "external",
         "approvalsToPromote": 20,
         "maxLevel": 3,
-        "streak": 2,
+        "streak": 3,
         "proposal": null
       },
       {
@@ -853,7 +1177,7 @@
         "risk": "external",
         "approvalsToPromote": 0,
         "maxLevel": 2,
-        "streak": 1,
+        "streak": 2,
         "proposal": null
       },
       {
@@ -884,7 +1208,7 @@
         "risk": "external",
         "approvalsToPromote": 0,
         "maxLevel": 1,
-        "streak": 0,
+        "streak": 1,
         "proposal": null
       },
       {
@@ -905,6 +1229,26 @@
         "approvalsToPromote": 25,
         "maxLevel": 3,
         "spendCapMinor": 1000000,
+        "streak": 2,
+        "proposal": null
+      },
+      {
+        "key": "network_proposal",
+        "label": "Share a proposal with a client",
+        "level": 2,
+        "risk": "external",
+        "approvalsToPromote": 0,
+        "maxLevel": 2,
+        "streak": 1,
+        "proposal": null
+      },
+      {
+        "key": "network_invoice",
+        "label": "Send a milestone invoice",
+        "level": 2,
+        "risk": "money",
+        "approvalsToPromote": 0,
+        "maxLevel": 2,
         "streak": 1,
         "proposal": null
       }
@@ -912,17 +1256,17 @@
     "metrics": {
       "members": 5,
       "active": 4,
-      "requests": 3,
-      "staffed": 1,
-      "fillRate": 0.33,
-      "gmvUsd": 4000,
-      "takeUsd": 1000,
+      "requests": 4,
+      "staffed": 2,
+      "fillRate": 0.5,
+      "gmvUsd": 20500,
+      "takeUsd": 5125,
       "paidUsd": 0
     },
     "decisions": {
       "network_activate": [
         {
-          "id": "5bc8812e-0ded-4af1-aaac-d62640c98d39",
+          "id": "b03edf81-42f9-49d8-b628-b6180c3beda2",
           "orgId": "org-network",
           "taskType": "network_activate",
           "agentId": "network-recruiter",
@@ -930,10 +1274,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-11-30T18:26:46.628Z"
+          "at": "2026-11-30T19:50:43.749Z"
         },
         {
-          "id": "b78c57eb-a3ca-4fa6-bc88-d7b79f1d493a",
+          "id": "66050283-97d4-493b-8b8c-d1a26479c530",
           "orgId": "org-network",
           "taskType": "network_activate",
           "agentId": "network-recruiter",
@@ -941,10 +1285,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-11-30T18:26:46.628Z"
+          "at": "2026-11-30T19:50:43.749Z"
         },
         {
-          "id": "2e616902-2b97-4395-8d2e-b4be8a01d50d",
+          "id": "df503cc5-bc84-4e76-bed9-d58da6e25b38",
           "orgId": "org-network",
           "taskType": "network_activate",
           "agentId": "network-recruiter",
@@ -952,10 +1296,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-11-30T18:26:46.628Z"
+          "at": "2026-11-30T19:50:43.749Z"
         },
         {
-          "id": "acae1bb1-4348-4594-97b3-f4bc07bf35df",
+          "id": "f53b3c5a-c45a-4984-a08b-a1e3487aa861",
           "orgId": "org-network",
           "taskType": "network_activate",
           "agentId": "network-recruiter",
@@ -963,12 +1307,12 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-11-30T18:26:46.629Z"
+          "at": "2026-11-30T19:50:43.750Z"
         }
       ],
       "network_credit_bonus": [
         {
-          "id": "209eed89-5acf-47e4-9a47-7c5c47387ec5",
+          "id": "cecf9819-389d-4ec0-b2e7-de746fc324fc",
           "orgId": "org-network",
           "taskType": "network_credit_bonus",
           "agentId": "network-payouts",
@@ -976,12 +1320,12 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-11-30T18:26:46.629Z"
+          "at": "2026-11-30T19:50:43.750Z"
         }
       ],
       "network_match": [
         {
-          "id": "b37208a1-4b16-4414-9d66-d92015032e63",
+          "id": "488bbc3f-157e-41a5-8823-061efbfa1d0c",
           "orgId": "org-network",
           "taskType": "network_match",
           "agentId": "network-matcher",
@@ -989,10 +1333,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-11-30T18:26:46.640Z"
+          "at": "2026-11-30T19:50:43.761Z"
         },
         {
-          "id": "b861cd5e-955a-4e8b-b3ba-41309dd5201b",
+          "id": "0da416f6-d8db-4481-8a15-214781808907",
           "orgId": "org-network",
           "taskType": "network_match",
           "agentId": "network-matcher",
@@ -1000,12 +1344,23 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-11-30T18:26:46.641Z"
+          "at": "2026-11-30T19:50:43.763Z"
+        },
+        {
+          "id": "c3304ac6-542e-4ade-a647-508b922a8f61",
+          "orgId": "org-network",
+          "taskType": "network_match",
+          "agentId": "network-matcher",
+          "outcome": "approved",
+          "reason": null,
+          "proposed": {},
+          "final": null,
+          "at": "2026-11-30T19:50:43.786Z"
         }
       ],
       "network_offer": [
         {
-          "id": "1c796cd3-13fc-494f-9753-69c854655eae",
+          "id": "c59c98dc-f56a-4156-986a-1b946e6934e1",
           "orgId": "org-network",
           "taskType": "network_offer",
           "agentId": "network-matcher",
@@ -1013,10 +1368,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-11-30T18:26:46.640Z"
+          "at": "2026-11-30T19:50:43.762Z"
         },
         {
-          "id": "f155f4de-b236-4894-b851-a052573420f3",
+          "id": "33f13ef4-3218-4e34-a347-71b0a091b22b",
           "orgId": "org-network",
           "taskType": "network_offer",
           "agentId": "network-matcher",
@@ -1024,12 +1379,23 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-11-30T18:26:46.641Z"
+          "at": "2026-11-30T19:50:43.763Z"
+        },
+        {
+          "id": "d18a16ad-0b86-4e19-9ae5-c39a5a0eca16",
+          "orgId": "org-network",
+          "taskType": "network_offer",
+          "agentId": "network-matcher",
+          "outcome": "approved",
+          "reason": null,
+          "proposed": {},
+          "final": null,
+          "at": "2026-11-30T19:50:43.786Z"
         }
       ],
       "network_qa": [
         {
-          "id": "539a01e5-90e2-48eb-9c7f-e54dbb034a06",
+          "id": "ee082db3-8261-4cc2-8745-4eef8157fc64",
           "orgId": "org-network",
           "taskType": "network_qa",
           "agentId": "network-delivery-qa",
@@ -1037,12 +1403,23 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-11-30T18:26:46.640Z"
+          "at": "2026-11-30T19:50:43.762Z"
+        },
+        {
+          "id": "18502923-ca07-4330-bdbc-9af420eab923",
+          "orgId": "org-network",
+          "taskType": "network_qa",
+          "agentId": "network-delivery-qa",
+          "outcome": "approved",
+          "reason": null,
+          "proposed": {},
+          "final": null,
+          "at": "2026-11-30T19:50:43.791Z"
         }
       ],
       "network_lead_assign": [
         {
-          "id": "7d2f521e-0568-4dd0-abdf-1d5a39f123b6",
+          "id": "3de6448e-e7d2-4f4a-bc64-5ded3ce55aba",
           "orgId": "org-network",
           "taskType": "network_lead_assign",
           "agentId": "network-lead-router",
@@ -1050,7 +1427,57 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-11-30T18:26:46.646Z"
+          "at": "2026-11-30T19:50:43.767Z"
+        },
+        {
+          "id": "5f0939fc-b842-4456-b48e-61c8d0a7f070",
+          "orgId": "org-network",
+          "taskType": "network_lead_assign",
+          "agentId": "network-lead-router",
+          "outcome": "approved",
+          "reason": null,
+          "proposed": {},
+          "final": null,
+          "at": "2026-11-30T19:50:43.773Z"
+        }
+      ],
+      "network_proposal": [
+        {
+          "id": "deb3fcf0-41c7-4bac-93af-9d2354fcdaa6",
+          "orgId": "org-network",
+          "taskType": "network_proposal",
+          "agentId": "network-solution-architect",
+          "outcome": "approved",
+          "reason": null,
+          "proposed": {},
+          "final": null,
+          "at": "2026-11-30T19:50:43.780Z"
+        }
+      ],
+      "network_contract": [
+        {
+          "id": "e4623a1c-9c28-4192-94fe-a5185bac25fa",
+          "orgId": "org-network",
+          "taskType": "network_contract",
+          "agentId": "network-contract-drafter",
+          "outcome": "approved",
+          "reason": null,
+          "proposed": {},
+          "final": null,
+          "at": "2026-11-30T19:50:43.784Z"
+        }
+      ],
+      "network_invoice": [
+        {
+          "id": "7283ed26-3981-45ff-97f5-52267be22db4",
+          "orgId": "org-network",
+          "taskType": "network_invoice",
+          "agentId": "network-billing",
+          "outcome": "approved",
+          "reason": null,
+          "proposed": {},
+          "final": null,
+          "at": "2026-11-30T19:50:43.787Z"
         }
       ]
     }
@@ -1059,15 +1486,15 @@
   "desk": {
     "queue": [
       {
-        "dealId": "0da35ec1-e23a-47bd-8a56-76fe8467718e",
+        "dealId": "fac22e5c-c66c-4322-883e-385d4d047a81",
         "name": "Sam Lee",
         "company": "Lone Star Law",
         "channel": "phone",
         "stage": "lead",
         "valueUsd": 20000,
-        "createdAt": "2026-11-30T18:26:46.644Z",
+        "createdAt": "2026-11-30T19:50:43.765Z",
         "draft": {
-          "dealId": "0da35ec1-e23a-47bd-8a56-76fe8467718e",
+          "dealId": "fac22e5c-c66c-4322-883e-385d4d047a81",
           "client": "Lone Star Law",
           "contact": "Sam Lee",
           "contactEmail": "sam@example.com",
@@ -1085,8 +1512,8 @@
     ],
     "leads": [
       {
-        "id": "e32a3483-0a10-453e-9882-6b9fa5139288",
-        "dealId": "a6c3d2ca-6eb6-4f5e-b9d5-5b920f9ddb95",
+        "id": "00099691-724c-439e-8f4f-e7db0871b493",
+        "dealId": "a774ff2a-ad7f-4953-9f6a-37ba565e9a18",
         "client": "Pune Bakers",
         "contact": "Anil",
         "contactEmail": "anil@example.com",
@@ -1116,8 +1543,8 @@
         "passed": [],
         "requestId": null,
         "closedReason": "",
-        "createdAt": "2026-11-30T18:26:46.649Z",
-        "updatedAt": "2026-11-30T18:26:46.649Z",
+        "createdAt": "2026-11-30T19:50:43.771Z",
+        "updatedAt": "2026-11-30T19:50:43.771Z",
         "recommendation": {
           "lane": "agent",
           "laneReasons": [
@@ -1127,11 +1554,12 @@
           "ranked": [
             {
               "memberId": "u1",
-              "score": 27,
+              "score": 28,
               "reasons": [
                 "practitioner certified",
-                "accepted 0 of 1 leads",
-                "already on 2 leads or engagements"
+                "accepted 1 of 2 leads",
+                "100% became projects",
+                "already on 3 leads or engagements"
               ],
               "pinned": false
             }
@@ -1145,8 +1573,8 @@
         "overdue": null
       },
       {
-        "id": "66a6022f-55d8-437f-aaed-39cdf4ed110b",
-        "dealId": "ad83ee81-d3ae-418e-955c-332f47179e6e",
+        "id": "e9509e84-c549-4779-bb73-95d06b06c062",
+        "dealId": "2063d7e8-9fc7-4db0-bdb3-f88c2828d5ad",
         "client": "Corner Bakery",
         "contact": "Maria Lopez",
         "contactEmail": "maria@example.com",
@@ -1168,8 +1596,8 @@
         "status": "offered",
         "assignment": {
           "memberId": "u1",
-          "offeredAt": "2026-11-30T18:26:46.646Z",
-          "acceptBy": "2026-12-01T13:11:46.646Z",
+          "offeredAt": "2026-11-30T19:50:43.767Z",
+          "acceptBy": "2026-12-01T13:05:43.767Z",
           "by": "owner@example.com",
           "auto": false,
           "recommended": true
@@ -1183,8 +1611,8 @@
         "passed": [],
         "requestId": null,
         "closedReason": "",
-        "createdAt": "2026-11-30T18:26:46.645Z",
-        "updatedAt": "2026-11-30T18:26:46.646Z",
+        "createdAt": "2026-11-30T19:50:43.767Z",
+        "updatedAt": "2026-11-30T19:50:43.767Z",
         "recommendation": {
           "lane": "agent",
           "laneReasons": [
@@ -1194,12 +1622,13 @@
           "ranked": [
             {
               "memberId": "u1",
-              "score": 45,
+              "score": 46,
               "reasons": [
                 "practitioner certified",
                 "based in US",
-                "accepted 0 of 1 leads",
-                "already on 1 lead or engagement"
+                "accepted 1 of 2 leads",
+                "100% became projects",
+                "already on 2 leads or engagements"
               ],
               "pinned": false
             }
@@ -1211,6 +1640,50 @@
           }
         },
         "overdue": null
+      },
+      {
+        "id": "7de2bc3c-0aee-42bc-85c6-dd1e2082636f",
+        "dealId": null,
+        "client": "Oak Plumbing",
+        "contact": "Jane Oak",
+        "contactEmail": "oak@example.com",
+        "contactPhone": "",
+        "channel": "website",
+        "objective": "automation",
+        "summary": "Missed calls after hours.",
+        "budgetUsd": 8000,
+        "industry": "home-services",
+        "multiSite": false,
+        "wantsPerson": false,
+        "region": "US",
+        "source": "sixxab",
+        "sourcedBy": null,
+        "lane": "agent",
+        "laneReasons": [
+          "budget $2,500 to $15,000, so the assessment agent drafts and a Practitioner reviews"
+        ],
+        "status": "converted",
+        "assignment": {
+          "memberId": "u1",
+          "offeredAt": "2026-11-30T19:50:43.773Z",
+          "acceptBy": "2026-12-01T13:05:43.773Z",
+          "by": "owner@example.com",
+          "auto": false,
+          "recommended": true
+        },
+        "acceptedAt": "2026-11-30T19:50:43.773Z",
+        "contactBy": "2026-12-01T19:50:43.773Z",
+        "contactedAt": "2026-11-30T19:50:43.773Z",
+        "findingsBy": "2026-12-07T18:05:43.773Z",
+        "findingsAt": null,
+        "findings": "",
+        "passed": [],
+        "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+        "closedReason": "",
+        "createdAt": "2026-11-30T19:50:43.773Z",
+        "updatedAt": "2026-11-30T19:50:43.784Z",
+        "recommendation": null,
+        "overdue": null
       }
     ],
     "benched": [],
@@ -1220,8 +1693,8 @@
       "offered": 1,
       "working": 0,
       "overdue": 0,
-      "converted": 0,
-      "conversionRate": 0,
+      "converted": 1,
+      "conversionRate": 1,
       "byChannel": [
         {
           "channel": "whatsapp",
@@ -1232,9 +1705,932 @@
           "channel": "member",
           "leads": 1,
           "converted": 0
+        },
+        {
+          "channel": "website",
+          "leads": 1,
+          "converted": 1
         }
       ]
     }
   },
-  "inrPerUsd": 85
+  "inrPerUsd": 85,
+  "engine": {
+    "assessments": [
+      {
+        "id": "851e2d99-07a8-4341-82e0-b73909624a59",
+        "leadId": null,
+        "dealId": null,
+        "client": "Nashik Store",
+        "contact": "Priya",
+        "region": "IN",
+        "currency": "INR",
+        "industry": "retail",
+        "objective": "cost",
+        "goal": "",
+        "areas": {
+          "business": "A plumbing company with three crews in Dallas, growing by referrals.",
+          "technology": "A booking system, Google Workspace and a phone line with voicemail.",
+          "spending": "About $1,000 a month on software and a part-time answering service.",
+          "process": "Dispatchers call back missed calls the next morning by hand.",
+          "people": "Two dispatchers, open to new tools if training is short."
+        },
+        "numbers": {
+          "manualHoursPerWeek": 30,
+          "hourlyCost": 500,
+          "monthlyToolSpend": 20000,
+          "teamSize": 6,
+          "sites": 1
+        },
+        "fee": {
+          "amount": 25000,
+          "status": "quoted",
+          "reference": ""
+        },
+        "source": "sixxab",
+        "sourcedBy": null,
+        "runBy": null,
+        "submittedBy": "owner@example.com",
+        "submittedAt": "2026-11-30T19:50:43.794Z",
+        "updatedAt": "2026-11-30T19:50:43.794Z",
+        "leadStatus": null,
+        "runByName": "SIXXAB",
+        "proposalId": null
+      },
+      {
+        "id": "8dfa943d-5ab8-44f4-8451-7f22dd008071",
+        "leadId": "7de2bc3c-0aee-42bc-85c6-dd1e2082636f",
+        "dealId": null,
+        "client": "Oak Plumbing",
+        "contact": "Jane Oak",
+        "region": "US",
+        "currency": "USD",
+        "industry": "home-services",
+        "objective": "automation",
+        "goal": "Answer every call, day and night.",
+        "areas": {
+          "business": "A plumbing company with three crews in Dallas, growing by referrals.",
+          "technology": "A booking system, Google Workspace and a phone line with voicemail.",
+          "spending": "About $1,000 a month on software and a part-time answering service.",
+          "process": "Dispatchers call back missed calls the next morning by hand.",
+          "people": "Two dispatchers, open to new tools if training is short."
+        },
+        "numbers": {
+          "manualHoursPerWeek": 40,
+          "hourlyCost": 35,
+          "monthlyToolSpend": 1000,
+          "teamSize": 8,
+          "sites": 3
+        },
+        "fee": {
+          "amount": 1500,
+          "status": "quoted",
+          "reference": ""
+        },
+        "source": "sixxab",
+        "sourcedBy": null,
+        "runBy": "u1",
+        "submittedBy": "u1",
+        "submittedAt": "2026-11-30T19:50:43.776Z",
+        "updatedAt": "2026-11-30T19:50:43.776Z",
+        "leadStatus": "converted",
+        "runByName": "Asha Rao",
+        "proposalId": "d7326893-1a6c-43c9-bcf6-3c7cba233999"
+      }
+    ],
+    "proposals": [
+      {
+        "id": "d7326893-1a6c-43c9-bcf6-3c7cba233999",
+        "token": "5a2427a91a70341093f2fdcb5ac30d29",
+        "assessmentId": "8dfa943d-5ab8-44f4-8451-7f22dd008071",
+        "leadId": "7de2bc3c-0aee-42bc-85c6-dd1e2082636f",
+        "dealId": null,
+        "client": "Oak Plumbing",
+        "contact": "Jane Oak",
+        "region": "US",
+        "currency": "USD",
+        "inrPerUsd": 85,
+        "industry": "home-services",
+        "objective": "automation",
+        "summary": "Automate work: Answer every call, day and night.",
+        "options": [
+          {
+            "id": "lean",
+            "label": "Lean",
+            "scope": "Fix the single biggest gap with one AI agent, set up and handed over in three weeks.",
+            "weeks": 3,
+            "roles": [
+              {
+                "role": "lead",
+                "count": 1,
+                "hoursPerWeek": 6
+              },
+              {
+                "role": "associate",
+                "count": 1,
+                "hoursPerWeek": 15
+              }
+            ],
+            "price": 6250,
+            "monthlySaving": 1919,
+            "paybackMonths": 3.3,
+            "retainerMonthly": 400
+          },
+          {
+            "id": "balanced",
+            "label": "Balanced",
+            "scope": "Automate the top three workflows with AI agents connected to your CRM, with training for the team.",
+            "weeks": 5,
+            "roles": [
+              {
+                "role": "lead",
+                "count": 1,
+                "hoursPerWeek": 5
+              },
+              {
+                "role": "specialist",
+                "count": 1,
+                "hoursPerWeek": 10
+              },
+              {
+                "role": "associate",
+                "count": 1,
+                "hoursPerWeek": 15
+              }
+            ],
+            "price": 16500,
+            "monthlySaving": 3534,
+            "paybackMonths": 4.7,
+            "retainerMonthly": 1000
+          },
+          {
+            "id": "transform",
+            "label": "Transform",
+            "scope": "Redesign the process end to end: agents in each department, tools consolidated, dashboards and a change plan for your people.",
+            "weeks": 8,
+            "roles": [
+              {
+                "role": "lead",
+                "count": 1,
+                "hoursPerWeek": 6
+              },
+              {
+                "role": "specialist",
+                "count": 2,
+                "hoursPerWeek": 10
+              },
+              {
+                "role": "associate",
+                "count": 2,
+                "hoursPerWeek": 12
+              }
+            ],
+            "price": 43500,
+            "monthlySaving": 5150,
+            "paybackMonths": 8.4,
+            "retainerMonthly": 2600
+          }
+        ],
+        "recommended": "lean",
+        "outcomeAllowed": true,
+        "feeCredit": 0,
+        "source": "sixxab",
+        "sourcedBy": null,
+        "status": "countersigned",
+        "edited": false,
+        "createdAt": "2026-11-30T19:50:43.778Z",
+        "sentAt": "2026-11-30T19:50:43.780Z",
+        "sentBy": "owner@example.com",
+        "signature": {
+          "optionId": "balanced",
+          "retainer": true,
+          "outcome": false,
+          "name": "Jane Oak",
+          "title": "Owner",
+          "email": "oak@example.com",
+          "termsVersion": "2026-11-30-pilot",
+          "at": "2026-11-30T19:50:43.782Z"
+        },
+        "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+        "countersignedAt": "2026-11-30T19:50:43.784Z",
+        "countersignedBy": "owner@example.com",
+        "closedReason": "",
+        "link": "/cxo/p/5a2427a91a70341093f2fdcb5ac30d29",
+        "option": {
+          "id": "balanced",
+          "label": "Balanced",
+          "scope": "Automate the top three workflows with AI agents connected to your CRM, with training for the team.",
+          "weeks": 5,
+          "roles": [
+            {
+              "role": "lead",
+              "count": 1,
+              "hoursPerWeek": 5
+            },
+            {
+              "role": "specialist",
+              "count": 1,
+              "hoursPerWeek": 10
+            },
+            {
+              "role": "associate",
+              "count": 1,
+              "hoursPerWeek": 15
+            }
+          ],
+          "price": 16500,
+          "monthlySaving": 3534,
+          "paybackMonths": 4.7,
+          "retainerMonthly": 1000
+        },
+        "milestones": [
+          {
+            "id": "94267bae-788c-4542-a37d-190b9b8e4eab",
+            "proposalId": "d7326893-1a6c-43c9-bcf6-3c7cba233999",
+            "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+            "seq": 1,
+            "kind": "project",
+            "label": "Kickoff (40%)",
+            "amount": 6600,
+            "currency": "USD",
+            "usd": 6600,
+            "dueBy": "2026-12-07",
+            "note": "Call flows mapped and approved.",
+            "payment": "paid",
+            "invoice": {
+              "provider": "manual",
+              "url": "",
+              "ref": "",
+              "mode": "manual",
+              "at": "2026-11-30T19:50:43.787Z"
+            },
+            "paidAt": "2026-11-30T19:50:43.789Z",
+            "paidRef": "WIRE-1001",
+            "paidMode": "recorded",
+            "work": "accepted",
+            "deliveredAt": "2026-11-30T19:50:43.790Z",
+            "deliveredBy": "owner@example.com",
+            "reworks": 0,
+            "qa": {
+              "accept": true,
+              "by": "owner@example.com",
+              "at": "2026-11-30T19:50:43.791Z",
+              "note": "Clean hand-off",
+              "overrunPct": 0
+            },
+            "client": null,
+            "outcomeMet": null,
+            "acceptedAt": "2026-11-30T19:50:43.791Z"
+          },
+          {
+            "id": "136777f4-c8ce-4994-876f-cf5de99b0a82",
+            "proposalId": "d7326893-1a6c-43c9-bcf6-3c7cba233999",
+            "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+            "seq": 2,
+            "kind": "project",
+            "label": "Midpoint delivery (40%)",
+            "amount": 6600,
+            "currency": "USD",
+            "usd": 6600,
+            "dueBy": "2026-12-25",
+            "note": "",
+            "payment": "planned",
+            "invoice": null,
+            "paidAt": null,
+            "paidRef": "",
+            "paidMode": "",
+            "work": "pending",
+            "deliveredAt": null,
+            "deliveredBy": null,
+            "reworks": 0,
+            "qa": null,
+            "client": null,
+            "outcomeMet": null,
+            "acceptedAt": null
+          },
+          {
+            "id": "80b46cb9-7073-4641-9d2d-de50cc74c8da",
+            "proposalId": "d7326893-1a6c-43c9-bcf6-3c7cba233999",
+            "requestId": "fb377e5e-3022-40a8-ab7f-aaccb72f0612",
+            "seq": 3,
+            "kind": "project",
+            "label": "Final acceptance (20%)",
+            "amount": 3300,
+            "currency": "USD",
+            "usd": 3300,
+            "dueBy": "2027-01-11",
+            "note": "",
+            "payment": "planned",
+            "invoice": null,
+            "paidAt": null,
+            "paidRef": "",
+            "paidMode": "",
+            "work": "pending",
+            "deliveredAt": null,
+            "deliveredBy": null,
+            "reworks": 0,
+            "qa": null,
+            "client": null,
+            "outcomeMet": null,
+            "acceptedAt": null
+          }
+        ]
+      }
+    ],
+    "needAssessment": [],
+    "billing": {
+      "stripe": false,
+      "razorpay": false,
+      "note": "No test payment keys yet. You can still record a payment made outside SIXXAB with its reference."
+    },
+    "waiting": {
+      "toDraft": 1,
+      "toSend": 0,
+      "toCountersign": 0,
+      "toInvoice": 2,
+      "toReview": 0,
+      "toPay": 0
+    },
+    "terms": [
+      "SIXXAB delivers the option you pick, with the scope, timeline and price shown here. Any change to scope is agreed in writing first.",
+      "You pay by milestone, as listed after you sign. Each invoice is due within 7 days.",
+      "You review each delivered milestone. If something is not right, tell us what to change and we fix it before you accept it.",
+      "If you choose outcome-based pricing, 20% of the fee is due only if the saving we agree with you up front is measured.",
+      "A Run retainer, if you choose one, starts after the final milestone and can be cancelled with 30 days' notice.",
+      "Your data stays yours. SIXXAB and the people on your project keep it confidential and use it only for this work.",
+      "Typing your name below is your signature. SIXXAB countersigns, and the countersigned agreement governs."
+    ],
+    "termsVersion": "2026-11-30-pilot",
+    "fee": {
+      "USD": 1500,
+      "INR": 25000
+    }
+  },
+  "league": {
+    "standings": {
+      "quarter": "2026-Q4",
+      "pods": [],
+      "people": [
+        {
+          "memberId": "m2",
+          "name": "Ben Ortiz",
+          "score": 81,
+          "tier": "gold"
+        },
+        {
+          "memberId": "u1",
+          "name": "Asha Rao",
+          "score": 80,
+          "tier": "gold"
+        },
+        {
+          "memberId": "m3",
+          "name": "Chitra Nair",
+          "score": null,
+          "tier": null
+        },
+        {
+          "memberId": "m4",
+          "name": "Dev Mehta",
+          "score": null,
+          "tier": null
+        }
+      ],
+      "agents": [
+        {
+          "score": 81,
+          "tier": "gold",
+          "factors": [
+            {
+              "key": "noRework",
+              "label": "Finished without edits",
+              "weight": 30,
+              "value": 1,
+              "detail": "6 of 6 approved as drafted"
+            },
+            {
+              "key": "approval",
+              "label": "Approval rate at its gate",
+              "weight": 25,
+              "value": 1,
+              "detail": "6 of 6 approved"
+            },
+            {
+              "key": "volume",
+              "label": "Work handled",
+              "weight": 20,
+              "value": 0.3,
+              "detail": "6 decisions in six months"
+            },
+            {
+              "key": "cost",
+              "label": "Cost per task",
+              "weight": 15,
+              "value": null,
+              "detail": "Not measured until run costs are recorded"
+            },
+            {
+              "key": "qa",
+              "label": "Errors caught at QA",
+              "weight": 10,
+              "value": null,
+              "detail": "Not measured yet"
+            }
+          ],
+          "agentId": "network-matcher",
+          "decisions": 6,
+          "approval": 1,
+          "demote": false
+        },
+        {
+          "score": 79,
+          "tier": "gold",
+          "factors": [
+            {
+              "key": "noRework",
+              "label": "Finished without edits",
+              "weight": 30,
+              "value": 1,
+              "detail": "4 of 4 approved as drafted"
+            },
+            {
+              "key": "approval",
+              "label": "Approval rate at its gate",
+              "weight": 25,
+              "value": 1,
+              "detail": "4 of 4 approved"
+            },
+            {
+              "key": "volume",
+              "label": "Work handled",
+              "weight": 20,
+              "value": 0.2,
+              "detail": "4 decisions in six months"
+            },
+            {
+              "key": "cost",
+              "label": "Cost per task",
+              "weight": 15,
+              "value": null,
+              "detail": "Not measured until run costs are recorded"
+            },
+            {
+              "key": "qa",
+              "label": "Errors caught at QA",
+              "weight": 10,
+              "value": null,
+              "detail": "Not measured yet"
+            }
+          ],
+          "agentId": "network-recruiter",
+          "decisions": 4,
+          "approval": 1,
+          "demote": false
+        },
+        {
+          "score": 76,
+          "tier": "gold",
+          "factors": [
+            {
+              "key": "noRework",
+              "label": "Finished without edits",
+              "weight": 30,
+              "value": 1,
+              "detail": "2 of 2 approved as drafted"
+            },
+            {
+              "key": "approval",
+              "label": "Approval rate at its gate",
+              "weight": 25,
+              "value": 1,
+              "detail": "2 of 2 approved"
+            },
+            {
+              "key": "volume",
+              "label": "Work handled",
+              "weight": 20,
+              "value": 0.1,
+              "detail": "2 decisions in six months"
+            },
+            {
+              "key": "cost",
+              "label": "Cost per task",
+              "weight": 15,
+              "value": null,
+              "detail": "Not measured until run costs are recorded"
+            },
+            {
+              "key": "qa",
+              "label": "Errors caught at QA",
+              "weight": 10,
+              "value": null,
+              "detail": "Not measured yet"
+            }
+          ],
+          "agentId": "network-delivery-qa",
+          "decisions": 2,
+          "approval": 1,
+          "demote": false
+        },
+        {
+          "score": 76,
+          "tier": "gold",
+          "factors": [
+            {
+              "key": "noRework",
+              "label": "Finished without edits",
+              "weight": 30,
+              "value": 1,
+              "detail": "2 of 2 approved as drafted"
+            },
+            {
+              "key": "approval",
+              "label": "Approval rate at its gate",
+              "weight": 25,
+              "value": 1,
+              "detail": "2 of 2 approved"
+            },
+            {
+              "key": "volume",
+              "label": "Work handled",
+              "weight": 20,
+              "value": 0.1,
+              "detail": "2 decisions in six months"
+            },
+            {
+              "key": "cost",
+              "label": "Cost per task",
+              "weight": 15,
+              "value": null,
+              "detail": "Not measured until run costs are recorded"
+            },
+            {
+              "key": "qa",
+              "label": "Errors caught at QA",
+              "weight": 10,
+              "value": null,
+              "detail": "Not measured yet"
+            }
+          ],
+          "agentId": "network-lead-router",
+          "decisions": 2,
+          "approval": 1,
+          "demote": false
+        },
+        {
+          "score": 75,
+          "tier": "gold",
+          "factors": [
+            {
+              "key": "noRework",
+              "label": "Finished without edits",
+              "weight": 30,
+              "value": 1,
+              "detail": "1 of 1 approved as drafted"
+            },
+            {
+              "key": "approval",
+              "label": "Approval rate at its gate",
+              "weight": 25,
+              "value": 1,
+              "detail": "1 of 1 approved"
+            },
+            {
+              "key": "volume",
+              "label": "Work handled",
+              "weight": 20,
+              "value": 0.05,
+              "detail": "1 decision in six months"
+            },
+            {
+              "key": "cost",
+              "label": "Cost per task",
+              "weight": 15,
+              "value": null,
+              "detail": "Not measured until run costs are recorded"
+            },
+            {
+              "key": "qa",
+              "label": "Errors caught at QA",
+              "weight": 10,
+              "value": null,
+              "detail": "Not measured yet"
+            }
+          ],
+          "agentId": "network-payouts",
+          "decisions": 1,
+          "approval": 1,
+          "demote": false
+        },
+        {
+          "score": 75,
+          "tier": "gold",
+          "factors": [
+            {
+              "key": "noRework",
+              "label": "Finished without edits",
+              "weight": 30,
+              "value": 1,
+              "detail": "1 of 1 approved as drafted"
+            },
+            {
+              "key": "approval",
+              "label": "Approval rate at its gate",
+              "weight": 25,
+              "value": 1,
+              "detail": "1 of 1 approved"
+            },
+            {
+              "key": "volume",
+              "label": "Work handled",
+              "weight": 20,
+              "value": 0.05,
+              "detail": "1 decision in six months"
+            },
+            {
+              "key": "cost",
+              "label": "Cost per task",
+              "weight": 15,
+              "value": null,
+              "detail": "Not measured until run costs are recorded"
+            },
+            {
+              "key": "qa",
+              "label": "Errors caught at QA",
+              "weight": 10,
+              "value": null,
+              "detail": "Not measured yet"
+            }
+          ],
+          "agentId": "network-solution-architect",
+          "decisions": 1,
+          "approval": 1,
+          "demote": false
+        },
+        {
+          "score": 75,
+          "tier": "gold",
+          "factors": [
+            {
+              "key": "noRework",
+              "label": "Finished without edits",
+              "weight": 30,
+              "value": 1,
+              "detail": "1 of 1 approved as drafted"
+            },
+            {
+              "key": "approval",
+              "label": "Approval rate at its gate",
+              "weight": 25,
+              "value": 1,
+              "detail": "1 of 1 approved"
+            },
+            {
+              "key": "volume",
+              "label": "Work handled",
+              "weight": 20,
+              "value": 0.05,
+              "detail": "1 decision in six months"
+            },
+            {
+              "key": "cost",
+              "label": "Cost per task",
+              "weight": 15,
+              "value": null,
+              "detail": "Not measured until run costs are recorded"
+            },
+            {
+              "key": "qa",
+              "label": "Errors caught at QA",
+              "weight": 10,
+              "value": null,
+              "detail": "Not measured yet"
+            }
+          ],
+          "agentId": "network-contract-drafter",
+          "decisions": 1,
+          "approval": 1,
+          "demote": false
+        },
+        {
+          "score": 75,
+          "tier": "gold",
+          "factors": [
+            {
+              "key": "noRework",
+              "label": "Finished without edits",
+              "weight": 30,
+              "value": 1,
+              "detail": "1 of 1 approved as drafted"
+            },
+            {
+              "key": "approval",
+              "label": "Approval rate at its gate",
+              "weight": 25,
+              "value": 1,
+              "detail": "1 of 1 approved"
+            },
+            {
+              "key": "volume",
+              "label": "Work handled",
+              "weight": 20,
+              "value": 0.05,
+              "detail": "1 decision in six months"
+            },
+            {
+              "key": "cost",
+              "label": "Cost per task",
+              "weight": 15,
+              "value": null,
+              "detail": "Not measured until run costs are recorded"
+            },
+            {
+              "key": "qa",
+              "label": "Errors caught at QA",
+              "weight": 10,
+              "value": null,
+              "detail": "Not measured yet"
+            }
+          ],
+          "agentId": "network-billing",
+          "decisions": 1,
+          "approval": 1,
+          "demote": false
+        }
+      ]
+    },
+    "numbers": [
+      {
+        "key": "response",
+        "label": "Lead response time",
+        "value": 0,
+        "unit": "hours",
+        "detail": "Median from a lead arriving to someone accepting it, 1 lead"
+      },
+      {
+        "key": "leadToAssessment",
+        "label": "Lead to assessment",
+        "value": 0.3333333333333333,
+        "unit": "pct",
+        "detail": "1 of 3 leads assessed"
+      },
+      {
+        "key": "assessmentToWin",
+        "label": "Assessment to win",
+        "value": 0.5,
+        "unit": "pct",
+        "detail": "1 countersigned from 2 assessments"
+      },
+      {
+        "key": "take",
+        "label": "SIXXAB take per project",
+        "value": 1325,
+        "unit": "usd",
+        "detail": "From 2 payout batches on 2 projects"
+      },
+      {
+        "key": "retainer",
+        "label": "Run retainer attach rate",
+        "value": 1,
+        "unit": "pct",
+        "detail": "1 of 1 won projects"
+      },
+      {
+        "key": "utilisation",
+        "label": "Member utilisation",
+        "value": 0.5,
+        "unit": "pct",
+        "detail": "2 of 4 active members on an engagement"
+      },
+      {
+        "key": "satisfaction",
+        "label": "Client satisfaction",
+        "value": null,
+        "unit": "score",
+        "detail": "0 milestone reviews, out of 5"
+      },
+      {
+        "key": "passRate",
+        "label": "Certification pass rate",
+        "value": null,
+        "unit": "pct",
+        "detail": "0 of 0 exams"
+      }
+    ],
+    "plans": [
+      {
+        "id": "e1cfc779-7974-46c2-9eab-fada990c47e7",
+        "subject": "member",
+        "subjectId": "u1",
+        "reason": "Faster first drafts for proposals",
+        "trigger": "asked",
+        "scoreAtStart": 80,
+        "target": 90,
+        "steps": [
+          {
+            "days": 30,
+            "text": "Write one anonymized case from work you delivered."
+          },
+          {
+            "days": 60,
+            "text": "Help another pod on one engagement."
+          },
+          {
+            "days": 90,
+            "text": "Teach one school session."
+          }
+        ],
+        "status": "draft",
+        "createdAt": "2026-11-30T19:50:43.795Z",
+        "agreedAt": null,
+        "agreedBy": null,
+        "closedAt": null,
+        "note": "",
+        "name": "Asha Rao"
+      }
+    ],
+    "appeals": [
+      {
+        "id": "cab00575-801e-43ae-bffe-ee439b493576",
+        "memberId": "u1",
+        "about": "Rating on the intake project",
+        "note": "The client rated the wrong milestone.",
+        "status": "open",
+        "createdAt": "2026-11-30T19:50:43.797Z",
+        "decidedAt": null,
+        "decidedBy": null,
+        "answer": "",
+        "name": "Asha Rao"
+      }
+    ],
+    "enrollments": [
+      {
+        "id": "d083f98e-6ed9-4ec2-b28a-f743f51bb4fa",
+        "memberId": "u1",
+        "track": "lead",
+        "certification": "lead",
+        "currency": "USD",
+        "price": 1999,
+        "creditsUsed": 20,
+        "cashDue": 1979,
+        "fastTrack": false,
+        "status": "enrolled",
+        "enrolledAt": "2026-11-30T19:50:43.799Z",
+        "paidAt": null,
+        "paidRef": "",
+        "resultAt": null,
+        "examScore": null,
+        "resultNote": "",
+        "creditsEarned": 0,
+        "name": "Asha Rao"
+      }
+    ],
+    "cohorts": [],
+    "cases": [
+      {
+        "id": "36bd0044-cd77-484b-8738-1e5ec4a26ab3",
+        "requestId": "8f2337e3-9e57-45a1-8e0d-8473be67725b",
+        "industry": "healthcare",
+        "title": "Intake forms without the back-and-forth",
+        "problem": "A clinic lost hours a week chasing incomplete intake forms.",
+        "approach": "An agent checks each form and asks the patient for what is missing.",
+        "result": "Forms arrive complete before the visit.",
+        "authorId": "m2",
+        "at": "2026-11-30T19:50:43.802Z",
+        "by": "owner@example.com"
+      }
+    ],
+    "teaching": [],
+    "awards": [],
+    "listings": [
+      {
+        "id": "10b6f4d5-387a-4a20-aa5d-872ac2e58fed",
+        "memberId": "u1",
+        "name": "Dental intake checker",
+        "summary": "Checks new-patient forms for missing insurance details before the visit.",
+        "status": "requested",
+        "createdAt": "2026-11-30T19:50:43.798Z",
+        "decidedAt": null,
+        "decidedBy": null,
+        "uses": 0,
+        "royalties": 0,
+        "owner": "Asha Rao"
+      }
+    ],
+    "delivered": [
+      {
+        "id": "8f2337e3-9e57-45a1-8e0d-8473be67725b",
+        "title": "Patient intake automation"
+      }
+    ],
+    "waiting": {
+      "plans": 1,
+      "appeals": 1,
+      "fees": 1,
+      "exams": 0,
+      "listings": 1,
+      "awards": 0,
+      "demotions": 0
+    }
+  }
 }

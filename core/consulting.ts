@@ -24,7 +24,7 @@ import { effectiveGate } from './policy.js';
 import { addNewContact, loadCrm, SOURCES as CRM_SOURCES, type Contact, type CrmState } from './crm.js';
 import {
   CERTIFICATIONS, LEAD_AUTO_ASSIGN_UNDER_USD, NETWORK_EVENTS, NETWORK_INDUSTRIES, NetworkError, SOURCES, clientConflict, computeNetwork,
-  createRequest, networkGate, protectedClients, sameClient, workload,
+  createRequest, effectiveCertification, networkGate, protectedClients, sameClient, workload,
   type Certification, type Member, type NetworkState, type Source, type StaffingRequest,
 } from './network.js';
 import type { AuditEvent, Feedback } from './types.js';
@@ -191,7 +191,7 @@ function leadBlock(m: Member, lead: ConsultingLead, cert: Certification, desk: L
   if (!m.available || m.hoursPerWeek <= 0) return 'not available';
   if (desk.benched[m.id] && Date.parse(desk.benched[m.id]) > now) return 'off the rotation after missed service levels';
   if (lead.passed.includes(m.id)) return 'already passed on this lead';
-  if (ord(m.certification) < ord(cert)) return `needs ${cert} certification`;
+  if (ord(effectiveCertification(m, now)) < ord(cert)) return m.certification !== 'none' && effectiveCertification(m, now) === 'none' ? 'recertification overdue' : `needs ${cert} certification`;
   const client = lead.client.trim().toLowerCase();
   if (client && m.conflicts.some((c) => { const x = c.trim().toLowerCase(); return x && (client.includes(x) || x.includes(client)); })) return 'declared a conflict with this client';
   return null;
@@ -213,7 +213,8 @@ export function recommendLead(lead: ConsultingLead, net: Pick<NetworkState, 'mem
     const industry = !lead.industry ? 0.5 : m.industries.includes(lead.industry) ? 1 : 0;
     const response = smooth(st.accepted, st.offered, 0.6);
     const conversion = smooth(st.converted, st.accepted, 0.5);
-    const certScore = ord(m.certification) / (CERTIFICATIONS.length - 1);
+    const cert = effectiveCertification(m, now);
+    const certScore = ord(cert) / (CERTIFICATIONS.length - 1);
     const region = !lead.region ? 0.5 : m.country === lead.region ? 1 : 0;
     const busy = desk.leads.filter((l) => l.id !== lead.id && OPEN_WORK.includes(l.status) && l.assignment?.memberId === m.id).length + (engaged[m.id] ?? 0);
     const load = busy === 0 ? 1 : busy === 1 ? 0.6 : busy === 2 ? 0.3 : 0;
@@ -222,7 +223,7 @@ export function recommendLead(lead: ConsultingLead, net: Pick<NetworkState, 'mem
     const reasons: string[] = [];
     if (pinned) reasons.push('brought this client in');
     if (industry === 1) reasons.push(`${lead.industry} experience`);
-    reasons.push(`${m.certification} certified`);
+    reasons.push(cert === 'none' ? 'not certified yet' : `${cert} certified`);
     if (region === 1) reasons.push(`based in ${lead.region}`);
     reasons.push(st.offered ? `accepted ${st.accepted} of ${st.offered} leads` : 'new to consulting leads');
     if (st.accepted) reasons.push(`${pct(st.converted / st.accepted)} became projects`);

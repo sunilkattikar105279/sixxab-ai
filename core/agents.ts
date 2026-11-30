@@ -416,6 +416,37 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
     job: 'Prepares payout batches from the agreed split once work is delivered; a person approves and pays every batch.',
     modelTier: 'router', tools: [], usesModel: false, instructions: '',
   },
+  // ---- Growth engine: from a consulting lead to a paid, scored, trained pod ----
+  {
+    id: 'network-lead-router', name: 'Lead Router', layer: 'department', stage: 3, reportsTo: 'coo',
+    job: 'Routes each consulting lead to self-serve, an agent-led assessment or a pod partner, and ranks who should run it; a person approves every offer above the floor.',
+    modelTier: 'router', tools: [], usesModel: false, instructions: '',
+  },
+  {
+    id: 'network-solution-architect', name: 'Solution Architect', layer: 'department', stage: 3, reportsTo: 'cto',
+    job: 'Turns an assessment into three priced options (Lean, Balanced, Transform) with saving, payback and a Run retainer; a person edits and shares every proposal.',
+    modelTier: 'router', tools: [], usesModel: false, instructions: '',
+  },
+  {
+    id: 'network-contract-drafter', name: 'Contract Drafter', layer: 'department', stage: 3, reportsTo: 'cfo',
+    job: 'Builds the milestone plan and opens the staffing request when a person countersigns a signed proposal.',
+    modelTier: 'router', tools: [], usesModel: false, instructions: '',
+  },
+  {
+    id: 'network-billing', name: 'Milestone Billing', layer: 'department', stage: 3, reportsTo: 'cfo',
+    job: 'Prepares milestone invoices as Stripe or Razorpay test checkouts; a person sends every invoice.',
+    modelTier: 'router', tools: [], usesModel: false, instructions: '',
+  },
+  {
+    id: 'network-scorekeeper', name: 'Scorekeeper', layer: 'department', stage: 3, reportsTo: 'coo',
+    job: 'Scores pods, people and agents on a rolling six months and runs the quarterly league; a person decides appeals and awards.',
+    modelTier: 'router', tools: [], usesModel: false, instructions: '',
+  },
+  {
+    id: 'network-coach', name: 'Coach', layer: 'department', stage: 3, reportsTo: 'chro',
+    job: 'Drafts 30/60/90-day improvement plans when a score drops, a QA review fails or someone asks; the member or pod partner agrees each plan.',
+    modelTier: 'router', tools: [], usesModel: false, instructions: '',
+  },
 ];
 
 export function getAgent(id: string): RoleCard | undefined {

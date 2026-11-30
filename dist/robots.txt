@@ -11,6 +11,8 @@ Allow: /apply
 Allow: /partners
 Allow: /og/
 Allow: /media/
+Disallow: /cxo/p/
+Disallow: /p/
 Disallow: /app
 Disallow: /marketing
 
@@ -19,6 +21,7 @@ Allow: /
 Disallow: /app
 Disallow: /marketing
 Disallow: /cxo
+Disallow: /p/
 Disallow: /apply
 Disallow: /partners
 Sitemap: https://sixxab.ai/sitemap.xml

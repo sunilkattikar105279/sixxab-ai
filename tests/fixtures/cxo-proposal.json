@@ -1,0 +1,156 @@
+{
+  "proposal": {
+    "client": "Oak Plumbing",
+    "contact": "Jane Oak",
+    "currency": "USD",
+    "summary": "Automate work: Answer every call, day and night.",
+    "options": [
+      {
+        "id": "lean",
+        "label": "Lean",
+        "scope": "Fix the single biggest gap with one AI agent, set up and handed over in three weeks.",
+        "weeks": 3,
+        "roles": [
+          {
+            "role": "lead",
+            "count": 1,
+            "hoursPerWeek": 6
+          },
+          {
+            "role": "associate",
+            "count": 1,
+            "hoursPerWeek": 15
+          }
+        ],
+        "price": 6250,
+        "monthlySaving": 1919,
+        "paybackMonths": 3.3,
+        "retainerMonthly": 400
+      },
+      {
+        "id": "balanced",
+        "label": "Balanced",
+        "scope": "Automate the top three workflows with AI agents connected to your CRM, with training for the team.",
+        "weeks": 5,
+        "roles": [
+          {
+            "role": "lead",
+            "count": 1,
+            "hoursPerWeek": 5
+          },
+          {
+            "role": "specialist",
+            "count": 1,
+            "hoursPerWeek": 10
+          },
+          {
+            "role": "associate",
+            "count": 1,
+            "hoursPerWeek": 15
+          }
+        ],
+        "price": 16500,
+        "monthlySaving": 3534,
+        "paybackMonths": 4.7,
+        "retainerMonthly": 1000
+      },
+      {
+        "id": "transform",
+        "label": "Transform",
+        "scope": "Redesign the process end to end: agents in each department, tools consolidated, dashboards and a change plan for your people.",
+        "weeks": 8,
+        "roles": [
+          {
+            "role": "lead",
+            "count": 1,
+            "hoursPerWeek": 6
+          },
+          {
+            "role": "specialist",
+            "count": 2,
+            "hoursPerWeek": 10
+          },
+          {
+            "role": "associate",
+            "count": 2,
+            "hoursPerWeek": 12
+          }
+        ],
+        "price": 43500,
+        "monthlySaving": 5150,
+        "paybackMonths": 8.4,
+        "retainerMonthly": 2600
+      }
+    ],
+    "recommended": "lean",
+    "outcomeAllowed": true,
+    "outcomeShare": 0.2,
+    "feeCredit": 0,
+    "status": "countersigned",
+    "signature": {
+      "optionId": "balanced",
+      "retainer": true,
+      "outcome": false,
+      "name": "Jane Oak",
+      "title": "Owner",
+      "email": "oak@example.com",
+      "termsVersion": "2026-11-30-pilot",
+      "at": "2026-11-30T19:50:43.782Z"
+    },
+    "terms": [
+      "SIXXAB delivers the option you pick, with the scope, timeline and price shown here. Any change to scope is agreed in writing first.",
+      "You pay by milestone, as listed after you sign. Each invoice is due within 7 days.",
+      "You review each delivered milestone. If something is not right, tell us what to change and we fix it before you accept it.",
+      "If you choose outcome-based pricing, 20% of the fee is due only if the saving we agree with you up front is measured.",
+      "A Run retainer, if you choose one, starts after the final milestone and can be cancelled with 30 days' notice.",
+      "Your data stays yours. SIXXAB and the people on your project keep it confidential and use it only for this work.",
+      "Typing your name below is your signature. SIXXAB countersigns, and the countersigned agreement governs."
+    ],
+    "termsVersion": "2026-11-30-pilot",
+    "milestones": [
+      {
+        "id": "94267bae-788c-4542-a37d-190b9b8e4eab",
+        "seq": 1,
+        "kind": "project",
+        "label": "Kickoff (40%)",
+        "amount": 6600,
+        "dueBy": "2026-12-07",
+        "note": "Call flows mapped and approved.",
+        "payment": "paid",
+        "payUrl": "",
+        "work": "accepted",
+        "review": null,
+        "canReview": "score"
+      },
+      {
+        "id": "136777f4-c8ce-4994-876f-cf5de99b0a82",
+        "seq": 2,
+        "kind": "project",
+        "label": "Midpoint delivery (40%)",
+        "amount": 6600,
+        "dueBy": "2026-12-25",
+        "note": "",
+        "payment": "planned",
+        "payUrl": "",
+        "work": "pending",
+        "review": null,
+        "canReview": null
+      },
+      {
+        "id": "80b46cb9-7073-4641-9d2d-de50cc74c8da",
+        "seq": 3,
+        "kind": "project",
+        "label": "Final acceptance (20%)",
+        "amount": 3300,
+        "dueBy": "2027-01-11",
+        "note": "",
+        "payment": "planned",
+        "payUrl": "",
+        "work": "pending",
+        "review": null,
+        "canReview": null
+      }
+    ],
+    "testMode": false
+  }
+}

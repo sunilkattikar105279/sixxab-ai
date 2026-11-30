@@ -181,6 +181,184 @@
         "podOverUsd": 15000
       },
       "autoAssignUnderUsd": 10000
+    },
+    "engine": {
+      "areas": [
+        {
+          "id": "business",
+          "label": "Business: goals, customers, what is changing"
+        },
+        {
+          "id": "technology",
+          "label": "Technology: the tools and systems in use today"
+        },
+        {
+          "id": "spending",
+          "label": "Spending: what they pay for tools, people and outside help"
+        },
+        {
+          "id": "process",
+          "label": "Process: the workflows that are slow, manual or error-prone"
+        },
+        {
+          "id": "people",
+          "label": "People: who does the work, skills and appetite for change"
+        }
+      ],
+      "fee": {
+        "USD": 1500,
+        "INR": 25000
+      },
+      "options": [
+        {
+          "id": "lean",
+          "label": "Lean",
+          "scope": "Fix the single biggest gap with one AI agent, set up and handed over in three weeks."
+        },
+        {
+          "id": "balanced",
+          "label": "Balanced",
+          "scope": "Automate the top three workflows with AI agents connected to your CRM, with training for the team."
+        },
+        {
+          "id": "transform",
+          "label": "Transform",
+          "scope": "Redesign the process end to end: agents in each department, tools consolidated, dashboards and a change plan for your people."
+        }
+      ],
+      "milestones": {
+        "standard": [
+          40,
+          40,
+          20
+        ],
+        "small": [
+          50,
+          50
+        ],
+        "smallUnderUsd": 5000
+      },
+      "outcomeAtRisk": 0.2,
+      "retainer": {
+        "share": 0.06,
+        "minUsd": 300,
+        "minInr": 10000,
+        "podShare": 0.3
+      },
+      "rates": {
+        "lead": 150,
+        "specialist": 110,
+        "associate": 45
+      },
+      "inPriceFactor": 0.35
+    },
+    "league": {
+      "tiers": [
+        {
+          "id": "platinum",
+          "label": "Platinum",
+          "min": 90,
+          "unlocks": "First pick on large deals, mentoring other pods, partner business eligibility"
+        },
+        {
+          "id": "gold",
+          "label": "Gold",
+          "min": 75,
+          "unlocks": "All leads, teaching at school, a 500-Credit quarterly award"
+        },
+        {
+          "id": "silver",
+          "label": "Silver",
+          "min": 60,
+          "unlocks": "Pod partner-led leads up to $15,000"
+        },
+        {
+          "id": "bronze",
+          "label": "Bronze",
+          "min": 0,
+          "unlocks": "Agent-led leads, a coach and a full improvement plan"
+        }
+      ],
+      "tracks": [
+        {
+          "id": "foundation",
+          "label": "Foundation",
+          "usd": 299,
+          "inr": 9999,
+          "credits": 100,
+          "needs": "none",
+          "who": "Every new member, emerging talent first",
+          "taughtBy": "Recorded course plus a Tutor agent"
+        },
+        {
+          "id": "practitioner",
+          "label": "Practitioner",
+          "usd": 799,
+          "inr": 24999,
+          "credits": 250,
+          "needs": "foundation",
+          "who": "Members who review agent work and run agent-led leads",
+          "taughtBy": "Gold pods, live cohort"
+        },
+        {
+          "id": "lead",
+          "label": "Lead",
+          "usd": 1999,
+          "inr": 59999,
+          "credits": 500,
+          "needs": "practitioner",
+          "who": "Engagement leads and pod partners",
+          "taughtBy": "Platinum pods and SIXXAB"
+        },
+        {
+          "id": "recert",
+          "label": "Recertification",
+          "usd": 199,
+          "inr": 6999,
+          "credits": 50,
+          "needs": "any",
+          "who": "Every certified member, every 12 months",
+          "taughtBy": "Exam plus a review of the last year's scores"
+        }
+      ],
+      "cohort": {
+        "usd": 399,
+        "inr": 14999
+      },
+      "league": {
+        "qualityFloor": 0.7,
+        "collabPointsPerMember": 2,
+        "collabMaxPoints": 5,
+        "awardCredits": 500,
+        "awardMinScore": 75
+      },
+      "weights": {
+        "person": {
+          "ratings": 35,
+          "qa": 25,
+          "onTime": 15,
+          "certification": 15,
+          "helping": 10
+        },
+        "pod": {
+          "outcome": 35,
+          "qa": 25,
+          "onTime": 15,
+          "cost": 15,
+          "renewals": 10
+        },
+        "agent": {
+          "noRework": 30,
+          "approval": 25,
+          "volume": 20,
+          "cost": 15,
+          "qa": 10
+        }
+      },
+      "royalty": 25,
+      "teaching": 100,
+      "creditShareMax": 0.5,
+      "creditInr": 85
     }
   },
   "me": {
@@ -231,5 +409,7 @@
       "lines": []
     }
   },
-  "leads": null
+  "leads": null,
+  "work": null,
+  "league": null
 }

@@ -358,7 +358,13 @@ test('cxo.sixxab.com short links rewrite to real pages (with cleanUrls, a destin
   assert.equal(cfg.cleanUrls, true);
   const cxo = cfg.rewrites.filter((r: { source: string; destination: string }) => r.destination.startsWith('/cxo'));
   const by = Object.fromEntries(cxo.map((r: { source: string; destination: string }) => [r.source, r.destination]));
-  assert.deepEqual(by, { '/apply': '/cxo/apply', '/partners': '/cxo/partners', '/cxo/:path*': '/cxo' });
+  assert.deepEqual(by, { '/apply': '/cxo/apply', '/partners': '/cxo/partners', '/p/:token([0-9a-f]{32})': '/cxo', '/cxo/:path*': '/cxo' });
+  // A client's proposal link is only the 32-character token, and only on cxo.sixxab.com; it comes before the catch-all.
+  const p = cfg.rewrites.findIndex((r: { source: string }) => r.source.startsWith('/p/'));
+  assert.equal(cfg.rewrites[p].has[0].value, 'cxo.sixxab.com');
+  assert.ok(p < cfg.rewrites.findIndex((r: { source: string }) => r.source === '/cxo/:path*'));
+  const robots = fs.readFileSync(new URL('../dist/robots.txt', import.meta.url), 'utf8');
+  assert.ok(robots.includes('Disallow: /cxo/p/') && robots.includes('Disallow: /p/'), 'proposal links stay out of search');
   for (const r of cxo) {
     assert.ok(!r.destination.endsWith('.html'), `${r.source}: Vercel 404s a .html destination when cleanUrls is on`);
     assert.ok(fs.existsSync(new URL(`../dist${r.destination}/index.html`, import.meta.url)), `${r.destination} is a built page`);

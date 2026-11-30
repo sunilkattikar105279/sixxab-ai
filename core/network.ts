@@ -54,6 +54,18 @@ export const TAKE_RATES: Record<Source, number> = { sixxab: 0.25, partner: 0.2, 
 export const POOL_SHARES = { lead: 40, specialist: 25, associate: 25, pod: 10 } as const;
 /** The most Credits a member can earn in one calendar month (bonuses, certifications and referrals together). */
 export const MONTHLY_CREDIT_CAP = 500;
+/** Certification lasts 12 months from when a person (or a passed exam) last set it; after that it counts as none for routing. */
+export const RECERT_DAYS = 365;
+export function certDueAt(m: Pick<Member, 'certification' | 'certifiedAt' | 'appliedAt'>): string | null {
+  if (m.certification === 'none') return null;
+  const from = Date.parse(m.certifiedAt || m.appliedAt || '');
+  return Number.isFinite(from) ? new Date(from + RECERT_DAYS * 24 * 3600 * 1000).toISOString() : null;
+}
+/** The certification that counts today: none once recertification is overdue. */
+export function effectiveCertification(m: Pick<Member, 'certification' | 'certifiedAt' | 'appliedAt'>, now = Date.now()): Certification {
+  const due = certDueAt(m);
+  return due && Date.parse(due) < now ? 'none' : m.certification;
+}
 /** Matches above this contract value always wait for a person. */
 export const MATCH_APPROVAL_FLOOR_USD = 10_000;
 /** Consulting leads at or above this budget (and every regulated one) always wait for a person to assign them. */
@@ -70,6 +82,8 @@ export const NETWORK_GATES: TaskType[] = [
   { key: 'network_contract', label: 'Contract terms with a client or member', level: 1, risk: 'external', approvalsToPromote: 0, maxLevel: 1 },
   { key: 'network_venture', label: 'Approve a partner business on sixxab.ai', level: 2, risk: 'external', approvalsToPromote: 0, maxLevel: 2 },
   { key: 'network_lead_assign', label: 'Assign a consulting lead', level: 2, risk: 'external', approvalsToPromote: 25, maxLevel: 3, spendCapMinor: LEAD_AUTO_ASSIGN_UNDER_USD * 100 },
+  { key: 'network_proposal', label: 'Share a proposal with a client', level: 2, risk: 'external', approvalsToPromote: 0, maxLevel: 2 },
+  { key: 'network_invoice', label: 'Send a milestone invoice', level: 2, risk: 'money', approvalsToPromote: 0, maxLevel: 2 },
 ];
 
 /** How long a client a member met through SIXXAB stays SIXXAB's after the member's last engagement with them. */
@@ -112,6 +126,8 @@ export interface Member {
   partnerInterest: boolean;
   /** Where the application came from (the share link's channel), kept from the first application. */
   ref: Referral | null;
+  /** When a person (or a passed school exam) last set a certification above none; recertification is due 12 months later. */
+  certifiedAt?: string | null;
   rating?: number | null;
   ratings?: number;
 }
@@ -188,6 +204,8 @@ export interface PayoutLine { memberId: string | null; role: Role | 'pod'; cents
 
 export interface PayoutBatch {
   id: string; requestId: string; lines: PayoutLine[]; takeCents: number; inrPerUsd: number;
+  /** Set when the batch pays one accepted milestone (growth engine phase 3) rather than the whole engagement. */
+  milestoneId?: string; label?: string;
   status: 'prepared' | 'approved' | 'rejected' | 'paid'; preparedAt: string; decidedBy: string | null; paidRef: string;
 }
 
@@ -288,7 +306,7 @@ function cleanRoles(v: unknown): RoleNeed[] {
 const EMPTY_MEMBER = (id: string, email: string, at: string): Member => ({
   id, name: '', email, headline: '', bio: '', linkedin: '', seniority: 'specialist', skills: [], industries: [], yearsExperience: 0, hourlyRateUsd: 0,
   country: 'US', timeZone: '', hoursPerWeek: 10, available: true, conflicts: [], payoutCurrency: 'USD', status: 'applied', certification: 'none', appliedAt: at, podId: null,
-  partnerInterest: false, ref: null,
+  partnerInterest: false, ref: null, certifiedAt: null,
 });
 
 export function computeNetwork(events: AuditEvent[]): NetworkState {
@@ -319,6 +337,7 @@ export function computeNetwork(events: AuditEvent[]): NetworkState {
           ...cur,
           status: d.status ?? cur.status,
           certification: d.certification ?? cur.certification,
+          certifiedAt: d.certification === undefined ? cur.certifiedAt ?? null : d.certification === 'none' ? null : e.at,
           seniority: d.seniority ?? cur.seniority,
           podId: d.podId === undefined ? cur.podId : d.podId,
         });
@@ -473,9 +492,9 @@ export interface Split { takeRate: number; takeCents: number; poolCents: number;
  * Roles with nobody in them (and the pod share with no pod owner) spread across the roles that are there, by weight.
  * Every cent is accounted for: rounding remainders go to the engagement lead (or the first seat).
  */
-export function computeSplit(budgetUsd: number, source: Source, team: { memberId: string; role: Role }[], podOwnerId?: string | null): Split {
+export function computeSplit(budgetUsd: number, source: Source, team: { memberId: string; role: Role }[], podOwnerId?: string | null, takeRateOverride?: number): Split {
   const total = Math.max(0, cents(budgetUsd));
-  const takeRate = TAKE_RATES[source] ?? TAKE_RATES.sixxab;
+  const takeRate = takeRateOverride ?? TAKE_RATES[source] ?? TAKE_RATES.sixxab;
   const takeCents = Math.round(total * takeRate);
   const poolCents = total - takeCents;
   const groups: { key: Role | 'pod'; share: number; seats: (string | null)[] }[] = [];
@@ -1017,7 +1036,8 @@ export function memberView(net: NetworkState, memberId: string): MemberView {
     if (b.status === 'rejected') continue;
     for (const l of b.lines.filter((x) => x.memberId === memberId)) {
       const usd = l.cents / 100;
-      lines.push({ title: reqs.get(b.requestId)?.title ?? 'Engagement', usd, currency: l.currency, localAmount: l.localAmount, status: b.status });
+      const title = reqs.get(b.requestId)?.title ?? 'Engagement';
+      lines.push({ title: b.label ? `${title}: ${b.label}` : title, usd, currency: l.currency, localAmount: l.localAmount, status: b.status });
       if (b.status === 'paid') sum.paidUsd += usd;
       else if (b.status === 'approved') sum.approvedUsd += usd;
       else sum.pendingUsd += usd;

@@ -10,13 +10,16 @@ import { money, usePost } from './AgentRun';
 import { CxoAdmin } from './CxoAdmin';
 import CxoLanding from './CxoLanding';
 import CxoApplyPage from './CxoApply';
+import CxoProposal from './CxoProposal';
+import { MoneyTab, SchoolTab, ScoresTab, WorkTab, type MemberLeague } from './CxoMember';
 import type { Member, MemberView } from '../../core/network';
 import type { MemberLeads } from '../../core/consulting';
+import type { MemberWork } from '../../core/engine';
 import { MemberLeadsPanel } from './CxoLeads';
 import { nice, type Vocab } from './cxoShared';
 import { hasPartnerIntent, pageFromPath, rememberVisit, setPartnerIntent, storedRef } from './cxoShare';
 
-interface MemberPayload { open: boolean; admin: boolean; vocab: Vocab; me: MemberView | null; leads: MemberLeads | null }
+interface MemberPayload { open: boolean; admin: boolean; vocab: Vocab; me: MemberView | null; leads: MemberLeads | null; work: MemberWork | null; league: MemberLeague | null }
 
 export default function CxoApp() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -25,6 +28,9 @@ export default function CxoApp() {
     rememberVisit();
     (async () => setSession((await sessionFromRedirect()) ?? (await getSession())))();
   }, []);
+  // A client's proposal link needs no account: the 128-bit token in the address is the key.
+  const proposal = location.pathname.match(/^(?:\/cxo)?\/p\/([0-9a-f]{32})\/?$/)?.[1];
+  if (proposal) return <CxoProposal token={proposal} />;
   if (session === undefined) return <div className="center-page"><Spinner label="Opening the CxO Network…" /></div>;
   // The partner program page is public information, so it shows signed in or out; its button opens the profile when signed in.
   if (page === 'partners') return <CxoApplyPage kind="partners" signedIn={!!session} />;
@@ -50,13 +56,15 @@ function Welcome() {
   return <CxoLanding />;
 }
 
-type Tab = 'offers' | 'leads' | 'profile' | 'business' | 'credits' | 'earnings' | 'admin';
-const TABS: Tab[] = ['offers', 'leads', 'profile', 'business', 'credits', 'earnings', 'admin'];
+type Tab = 'offers' | 'leads' | 'work' | 'scores' | 'school' | 'money' | 'profile' | 'business' | 'admin';
+const TABS: Tab[] = ['offers', 'leads', 'work', 'scores', 'school', 'money', 'profile', 'business', 'admin'];
+/** Older links: the Credits and Earnings tabs became Money. */
+const OLD_TABS: Record<string, Tab> = { credits: 'money', earnings: 'money' };
 
 function Signed({ session }: { session: Session }) {
   const { data, error, reload } = useLoad<MemberPayload>('/api/network');
   const q = new URLSearchParams(location.search);
-  const asked = q.get('tab') as Tab | null;
+  const asked = (OLD_TABS[q.get('tab') ?? ''] ?? q.get('tab')) as Tab | null;
   const [tab, setTab] = useState<Tab>(q.has('deal') || q.has('lead') ? 'admin' : asked && TABS.includes(asked) ? asked : 'offers');
   useEffect(() => { if (q.get('partner') === '1') setPartnerIntent(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const who = session.user.email ?? session.user.phone ?? undefined;
@@ -64,10 +72,16 @@ function Signed({ session }: { session: Session }) {
   if (!data) return <div className="center-page"><Spinner label="Opening the CxO Network…" /></div>;
   const me = data.me;
   const member = me?.member ?? null;
-  const tabs: Tab[] = [...(member ? (['offers', 'leads', 'profile', 'business', 'credits', 'earnings'] as Tab[]) : []), ...(data.admin ? (['admin'] as Tab[]) : [])];
+  // Active members get the growth-engine tabs; anyone else keeps their Credits and payouts under Money.
+  const engine: Tab[] = data.work && data.league ? ['work', 'scores', 'school', 'money'] : ['money'];
+  const tabs: Tab[] = [...(member ? (['offers', 'leads', ...engine, 'profile', 'business'] as Tab[]) : []), ...(data.admin ? (['admin'] as Tab[]) : [])];
   const leadsWaiting = data.leads?.offered.length ?? 0;
+  const workWaiting = (data.work?.assessments.filter((a) => !a.assessment).length ?? 0) + (data.work?.milestones.filter((m) => m.work === 'pending' || m.work === 'rework').length ?? 0);
+  const plansWaiting = data.league?.plans.filter((p) => p.status === 'draft').length ?? 0;
+  const count = (n: number) => (n ? ` (${n})` : '');
+  const LABEL: Record<Tab, string> = { offers: 'Offers', leads: 'Leads', work: 'Work', scores: 'Scores', school: 'School', money: 'Money', profile: 'Profile', business: 'Your business', admin: 'Network admin' };
   const show: Tab = tabs.includes(tab) ? tab : member ? 'offers' : data.admin ? 'admin' : 'profile';
-  const label = (t: Tab) => (t === 'offers' ? `Offers${me?.offers.some((o) => o.status === 'sent') ? ` (${me.offers.filter((o) => o.status === 'sent').length})` : ''}` : t === 'leads' ? `Leads${leadsWaiting ? ` (${leadsWaiting})` : ''}` : t === 'profile' ? 'Profile' : t === 'business' ? 'Your business' : t === 'credits' ? 'Credits' : t === 'earnings' ? 'Earnings' : 'Network admin');
+  const label = (t: Tab) => LABEL[t] + (t === 'offers' ? count(me?.offers.filter((o) => o.status === 'sent').length ?? 0) : t === 'leads' ? count(leadsWaiting) : t === 'work' ? count(workWaiting) : t === 'scores' ? count(plansWaiting) : '');
 
   return (
     <div className="app">
@@ -88,8 +102,10 @@ function Signed({ session }: { session: Session }) {
               {show === 'leads' && data.leads && <MemberLeadsPanel leads={data.leads} vocab={data.vocab} reload={reload} />}
               {show === 'profile' && <Apply vocab={data.vocab} reload={reload} member={member} />}
               {show === 'business' && <Business me={me!} reload={reload} />}
-              {show === 'credits' && <Credits me={me!} />}
-              {show === 'earnings' && <Earnings me={me!} />}
+              {show === 'work' && data.work && <WorkTab work={data.work} vocab={data.vocab} reload={reload} />}
+              {show === 'scores' && data.league && <ScoresTab league={data.league} vocab={data.vocab} reload={reload} />}
+              {show === 'school' && data.league && <SchoolTab league={data.league} vocab={data.vocab} reload={reload} credits={data.league.money.credits} currency={member.payoutCurrency === 'INR' ? 'INR' : 'USD'} />}
+              {show === 'money' && (data.league ? <MoneyTab league={data.league} me={me!} reload={reload} /> : <><Earnings me={me!} /><Credits me={me!} /></>)}
             </>
           )}
       </main>

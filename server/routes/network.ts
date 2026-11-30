@@ -27,6 +27,24 @@
 //   outside SIXXAB) · gate { key, level } · venture_decision { ventureId, choice: approve | decline | pause, note } ·
 //   lead_open { lead } · lead_assign { leadId, memberId?, lane? } · lead_convert { leadId, title?, budgetUsd?, weeks? } ·
 //   lead_close { leadId, reason }.
+//
+// Growth engine (phases 2 to 6). Public, no sign-in (the 128-bit link is the key):
+// GET  /api/network?proposal=<token> → the client's proposal page: options, terms, milestones and pay links
+// GET  /api/network?feed=school      → school.sixxab.com feed: tracks, cohort price and anonymized cases
+// POST { action: 'client_sign', token, optionId, retainer, outcome, name, title, email, agree } · client_decline { token, reason } ·
+//   client_review { token, milestoneId, accept, score, note }
+// Member: assessment_submit { assessment } (a lead you run) · milestone_delivered { milestoneId, note } (you lead it) ·
+//   plan_request { note } · plan_agree { planId } · appeal { about, note } · school_enroll { track, credits } ·
+//   set_tax_setaside { pct } · agent_list { name, summary }
+// Admin: assessment_submit · assessment_fee { assessmentId, status, reference } · proposal_build { assessmentId } ·
+//   proposal_save { proposalId, edit } · proposal_send { proposalId } (answers the client link) · proposal_countersign ·
+//   proposal_withdraw { proposalId, reason } · milestone_invoice { milestoneId, provider } (test mode only) ·
+//   milestone_check · milestone_paid { milestoneId, reference } · milestone_delivered · milestone_review { milestoneId, accept,
+//   note, overrunPct } · milestone_outcome { milestoneId, met, note } · milestone_payout { milestoneId } · retainer_month
+//   { proposalId } · coach_run · plan_status { planId, status, note } · appeal_decision { appealId, upheld, answer } ·
+//   school_paid { enrollmentId, status, reference } · school_result { enrollmentId, pass, score, note } · school_cohort
+//   { cohort } · case_publish { caseStudy } · teaching { memberId, title } · award_grant { podId, splits? } ·
+//   agent_listing_decision { listingId, approve } · agent_use { listingId, usedBy, note }
 import { isAdmin } from '../../core/automation.js';
 import { loadCrm, type CrmState } from '../../core/crm.js';
 import {
@@ -40,10 +58,21 @@ import {
   setMemberStatus, setRequestStatus, type ProtectedClient,
   type Certification, type CreditKind, type MemberStatus, type RequestInput, type RequestStatus, type Role, type Seniority,
 } from '../../core/network.js';
+import {
+  ENGINE_VOCAB, buildProposal, checkMilestonePayment, clientProposal, clientReview, countersignProposal, declineProposal, deliverMilestone, engineDesk,
+  invoiceMilestone, memberWork, prepareEngagementPayout, prepareMilestonePayout, recordMilestonePayment, recordOutcome, reviewMilestone, saveProposal,
+  sendProposal, setAssessmentFee, signProposal, startRetainerMonth, submitAssessment, withdrawProposal, type AssessmentInput, type BillingDeps, type ProposalEdit,
+  type SignInput,
+} from '../../core/engine.js';
+import {
+  LEAGUE_VOCAB, adminLeague, agreePlan, closePlan, decideAgentListing, decideAppeal, enrollSchool, fileAppeal, grantAward, listAgent, loadEverything,
+  memberLeague, publishCase, recordAgentUse, recordCohort, recordExam, recordTeaching, requestPlan, runCoach, schoolFeed, setTaxSetAside, settleEnrollment,
+} from '../../core/league.js';
+import type { PayEnv } from '../../core/payments.js';
 import { newId, nowIso } from '../../core/store.js';
 import type { SupabaseStore } from '../../core/supabase-store.js';
 import type { AutonomyLevel } from '../../core/types.js';
-import { handle, HttpError, journeyOptions, json, readJson, requireUser } from '../context.js';
+import { handle, HttpError, journeyOptions, json, readJson, requireUser, store as openStore } from '../context.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let cachedHome: string | null = null;
@@ -83,13 +112,22 @@ const vocab = {
   skills: NETWORK_SKILLS, industries: NETWORK_INDUSTRIES, seniorities: SENIORITIES.map((id) => ({ id, label: SENIORITY_LABEL[id] })),
   roles: ROLES.map((id) => ({ id, label: ROLE_LABEL[id] })), certifications: CERTIFICATIONS, creditKinds: CREDIT_KINDS,
   takeRates: TAKE_RATES, poolShares: POOL_SHARES, weights: MATCH_WEIGHTS, monthlyCreditCap: MONTHLY_CREDIT_CAP, leads: LEAD_VOCAB,
+  engine: ENGINE_VOCAB, league: LEAGUE_VOCAB,
 };
 
+const inr = () => journeyOptions().inrPerUsd ?? 85;
+const billing = (request: Request): BillingDeps => ({ env: process.env as PayEnv, origin: new URL(request.url).origin });
+
 async function memberPayload(store: SupabaseStore, home: string | null, userId: string, admin: boolean) {
-  if (!home) return { open: false, admin, vocab, me: null, leads: null };
-  const { net, desk } = await loadNetworkAndDesk(store, home);
+  if (!home) return { open: false, admin, vocab, me: null, leads: null, work: null, league: null };
+  const all = await loadEverything(store, home);
+  const { net, desk, engine } = all;
   const me = memberView(net, userId);
-  return { open: true, admin, vocab, me, leads: me.member ? memberLeads(net, desk, userId) : null };
+  const active = me.member?.status === 'active';
+  return {
+    open: true, admin, vocab, me, leads: me.member ? memberLeads(net, desk, userId) : null,
+    work: active ? memberWork(net, desk, engine, userId) : null, league: active ? memberLeague(all, userId) : null,
+  };
 }
 
 /** A staffing-request draft from a CRM deal: client, title and a brief from what the deal already says. */
@@ -102,14 +140,51 @@ function dealDraft(crm: CrmState | null, dealId: string): RequestInput | null {
   return { title: `AI project for ${client}`.slice(0, 120), client, dealId: c.id, brief, industry, budgetUsd: Number(c.value) || 0, source: 'sixxab' };
 }
 
-async function adminPayload(store: SupabaseStore, home: string, deal: string | null, leadDeal: string | null = null) {
-  const { net: network, desk } = await loadNetworkAndDesk(store, home);
+async function adminPayload(store: SupabaseStore, home: string, deal: string | null, leadDeal: string | null = null, extra: Record<string, unknown> = {}) {
+  const all = await loadEverything(store, home);
+  const { net: network, desk, engine } = all;
   const crm = await loadCrm(store, home).catch(() => null);
   const draft = deal ? dealDraft(crm, deal) : null;
-  return { open: true, admin: true, vocab, network, draft, desk: adminDesk(network, desk, crm, Date.now(), leadDeal), inrPerUsd: journeyOptions().inrPerUsd ?? 85 };
+  return {
+    open: true, admin: true, vocab, network, draft, desk: adminDesk(network, desk, crm, Date.now(), leadDeal), inrPerUsd: inr(),
+    engine: engineDesk(network, desk, engine, process.env as PayEnv), league: adminLeague(all), ...extra,
+  };
+}
+
+const TOKEN = /^[0-9a-f]{32}$/;
+
+/** The client's proposal page and the school feed need no sign-in. */
+async function publicGet(url: URL): Promise<Response | null> {
+  const tok = url.searchParams.get('proposal');
+  const feed = url.searchParams.get('feed');
+  if (tok === null && feed !== 'school') return null;
+  const s = openStore();
+  const home = await findHome(s);
+  if (feed === 'school') return json(home ? schoolFeed((await loadEverything(s, home)).league) : { tracks: [], cohort: null, cases: [] });
+  if (!home || !TOKEN.test(tok ?? '')) throw new HttpError(404, 'This proposal link is not valid');
+  const view = clientProposal((await loadEverything(s, home)).engine, tok!);
+  if (!view) throw new HttpError(404, 'This proposal link is not valid');
+  return json({ proposal: view });
+}
+
+interface ClientBody extends SignInput { action?: string; token?: string; reason?: string; milestoneId?: string; accept?: boolean; score?: number; note?: string }
+
+/** The client signs, declines or reviews a milestone from their link. */
+async function publicPost(b: ClientBody): Promise<Response> {
+  const tok = String(b.token ?? '');
+  if (!TOKEN.test(tok)) throw new HttpError(404, 'This proposal link is not valid');
+  const s = openStore();
+  const home = await findHome(s);
+  if (!home) throw new HttpError(404, 'This proposal link is not valid');
+  if (b.action === 'client_sign') await signProposal(s, home, tok, b);
+  else if (b.action === 'client_decline') await declineProposal(s, home, tok, String(b.reason ?? ''));
+  else await clientReview(s, home, tok, String(b.milestoneId ?? ''), { accept: b.accept, score: b.score, note: b.note });
+  return json({ proposal: clientProposal((await loadEverything(s, home)).engine, tok) });
 }
 
 export const GET = handle(async (request) => {
+  const pub = await publicGet(new URL(request.url));
+  if (pub) return pub;
   const { userId, orgId, label, store } = await requireUser(request);
   const admin = isAdmin(label, process.env.ADMIN_EMAILS);
   const url = new URL(request.url);
@@ -129,7 +204,18 @@ interface Body {
   score?: number; amount?: number; kind?: string; batchId?: string; reference?: string; key?: string; level?: number;
   ref?: unknown; businessName?: string; summary?: string; acceptTerms?: boolean; ventureId?: string; choice?: string;
   lead?: LeadInput; leadId?: string; lane?: string; step?: string; findings?: string; title?: string; budgetUsd?: number; weeks?: number; reason?: string;
+  assessment?: AssessmentInput; asMember?: boolean; assessmentId?: string; proposalId?: string; edit?: ProposalEdit; milestoneId?: string; provider?: string;
+  overrunPct?: number; met?: boolean; planId?: string; about?: string; appealId?: string; upheld?: boolean; answer?: string; track?: string; credits?: number;
+  pct?: number; name?: string; enrollmentId?: string; pass?: boolean; cohort?: Record<string, unknown>; caseStudy?: Record<string, unknown>;
+  splits?: { memberId: string; credits: number }[]; listingId?: string; usedBy?: string; token?: string;
 }
+
+const PUBLIC_ACTIONS = ['client_sign', 'client_decline', 'client_review'];
+const MEMBER_ACTIONS = [
+  'apply', 'reply_offer', 'venture_request', 'venture_open', 'lead_reply', 'lead_update', 'lead_submit',
+  'assessment_submit', 'milestone_delivered', 'plan_request', 'plan_agree', 'appeal', 'school_enroll', 'set_tax_setaside', 'agent_list',
+];
+const ADMIN_TOO = ['assessment_submit', 'milestone_delivered'];
 
 export const POST = handle(async (request) => {
   try {
@@ -141,13 +227,14 @@ export const POST = handle(async (request) => {
 });
 
 async function write(request: Request): Promise<Response> {
-  const { userId, orgId, label, store } = await requireUser(request);
-  const admin = isAdmin(label, process.env.ADMIN_EMAILS);
   const b = await readJson<Body>(request);
   const action = String(b.action ?? '');
+  if (PUBLIC_ACTIONS.includes(action)) return publicPost(b as ClientBody);
+  const { userId, orgId, label, store } = await requireUser(request);
+  const admin = isAdmin(label, process.env.ADMIN_EMAILS);
 
-  // ---- Member actions ----
-  if (['apply', 'reply_offer', 'venture_request', 'venture_open', 'lead_reply', 'lead_update', 'lead_submit'].includes(action)) {
+  // ---- Member actions (an admin running a lead or delivery as SIXXAB uses the admin path) ----
+  if (MEMBER_ACTIONS.includes(action) && !(admin && ADMIN_TOO.includes(action) && b.asMember !== true)) {
     const home = await findHome(store);
     if (!home) throw new HttpError(503, 'The CxO Network is not open for applications yet');
     if (action === 'apply') await saveMember(store, home, userId, label.includes('@') ? label : '', b.profile ?? {}, b.ref);
@@ -156,6 +243,14 @@ async function write(request: Request): Promise<Response> {
     else if (action === 'lead_reply') await replyToLead(store, home, userId, String(b.leadId ?? ''), Boolean(b.accept), String(b.note ?? ''));
     else if (action === 'lead_update') await updateLead(store, home, userId, String(b.leadId ?? ''), String(b.step ?? ''), String(b.findings ?? ''));
     else if (action === 'lead_submit') await submitMemberLead(store, home, userId, b.lead ?? {});
+    else if (action === 'assessment_submit') await submitAssessment(store, home, b.assessment ?? {}, userId, userId);
+    else if (action === 'milestone_delivered') await deliverMilestone(store, home, String(b.milestoneId ?? ''), String(b.note ?? ''), userId, userId);
+    else if (action === 'plan_request') await requestPlan(store, home, userId, String(b.note ?? ''));
+    else if (action === 'plan_agree') await agreePlan(store, home, String(b.planId ?? ''), userId);
+    else if (action === 'appeal') await fileAppeal(store, home, userId, String(b.about ?? ''), String(b.note ?? ''));
+    else if (action === 'school_enroll') await enrollSchool(store, home, userId, String(b.track ?? ''), Number(b.credits ?? 0));
+    else if (action === 'set_tax_setaside') await setTaxSetAside(store, home, userId, Number(b.pct));
+    else if (action === 'agent_list') await listAgent(store, home, userId, { name: b.name, summary: b.summary });
     else {
       await linkVenture(store, home, userId, orgId);
       return json({ ...(await memberPayload(store, home, userId, admin)), open_url: '/app?journey=start' });
@@ -201,7 +296,7 @@ async function write(request: Request): Promise<Response> {
       await grantCredits(store, home, s(b.memberId), Number(b.amount), s(b.kind) as CreditKind, s(b.note), label);
       break;
     case 'payout_prepare':
-      await preparePayout(store, home, s(b.requestId), label, journeyOptions().inrPerUsd ?? 85);
+      await prepareEngagementPayout(store, home, s(b.requestId), label, inr());
       break;
     case 'payout_decision':
       await decidePayout(store, home, s(b.batchId), Boolean(b.approve), label);
@@ -226,6 +321,87 @@ async function write(request: Request): Promise<Response> {
       break;
     case 'lead_close':
       await closeLead(store, home, s(b.leadId), s(b.reason), label);
+      break;
+    // ---- Growth engine: assessment, proposal, contract, milestones ----
+    case 'assessment_submit':
+      await submitAssessment(store, home, b.assessment ?? {}, label, null);
+      break;
+    case 'assessment_fee':
+      await setAssessmentFee(store, home, s(b.assessmentId), s(b.status) as 'paid' | 'waived', s(b.reference), label);
+      break;
+    case 'proposal_build':
+      await buildProposal(store, home, s(b.assessmentId), label, inr());
+      break;
+    case 'proposal_save':
+      await saveProposal(store, home, s(b.proposalId), b.edit ?? {}, label);
+      break;
+    case 'proposal_send':
+      return json(await adminPayload(store, home, null, null, { link: await sendProposal(store, home, s(b.proposalId), label) }));
+    case 'proposal_countersign':
+      await countersignProposal(store, home, s(b.proposalId), label);
+      break;
+    case 'proposal_withdraw':
+      await withdrawProposal(store, home, s(b.proposalId), s(b.reason), label);
+      break;
+    case 'milestone_invoice':
+      await invoiceMilestone(store, home, s(b.milestoneId), s(b.provider), label, billing(request));
+      break;
+    case 'milestone_check': {
+      const paid = await checkMilestonePayment(store, home, s(b.milestoneId), label, billing(request));
+      return json(await adminPayload(store, home, null, null, { checked: paid ? 'Paid in test mode' : 'Not paid yet' }));
+    }
+    case 'milestone_paid':
+      await recordMilestonePayment(store, home, s(b.milestoneId), s(b.reference), label);
+      break;
+    case 'milestone_delivered':
+      await deliverMilestone(store, home, s(b.milestoneId), s(b.note), label, null);
+      break;
+    case 'milestone_review':
+      await reviewMilestone(store, home, s(b.milestoneId), { accept: b.accept, note: b.note, overrunPct: b.overrunPct }, label);
+      break;
+    case 'milestone_outcome':
+      await recordOutcome(store, home, s(b.milestoneId), b.met === true, s(b.note), label);
+      break;
+    case 'milestone_payout':
+      await prepareMilestonePayout(store, home, s(b.milestoneId), label, inr());
+      break;
+    case 'retainer_month':
+      await startRetainerMonth(store, home, s(b.proposalId), label);
+      break;
+    // ---- Scores, plans, school and league ----
+    case 'coach_run': {
+      const r = await runCoach(store, home, label);
+      return json(await adminPayload(store, home, null, null, { coached: `${r.drafted.length} plan${r.drafted.length === 1 ? '' : 's'} drafted` }));
+    }
+    case 'plan_status':
+      await closePlan(store, home, s(b.planId), s(b.status) as 'done' | 'dropped', s(b.note), label);
+      break;
+    case 'appeal_decision':
+      await decideAppeal(store, home, s(b.appealId), b.upheld === true, s(b.answer), label);
+      break;
+    case 'school_paid':
+      await settleEnrollment(store, home, s(b.enrollmentId), s(b.status) === 'cancelled' ? 'cancelled' : 'paid', s(b.reference), label);
+      break;
+    case 'school_result':
+      await recordExam(store, home, s(b.enrollmentId), b.pass === true, Number(b.score ?? 0), s(b.note), label);
+      break;
+    case 'school_cohort':
+      await recordCohort(store, home, b.cohort ?? {}, label);
+      break;
+    case 'case_publish':
+      await publishCase(store, home, b.caseStudy ?? {}, label);
+      break;
+    case 'teaching':
+      await recordTeaching(store, home, s(b.memberId), s(b.title), label);
+      break;
+    case 'award_grant':
+      await grantAward(store, home, s(b.podId), Array.isArray(b.splits) ? b.splits : undefined, label);
+      break;
+    case 'agent_listing_decision':
+      await decideAgentListing(store, home, s(b.listingId), b.approve === true, label);
+      break;
+    case 'agent_use':
+      await recordAgentUse(store, home, s(b.listingId), s(b.usedBy), s(b.note), label);
       break;
     default:
       throw new HttpError(400, 'Unknown action');
