@@ -388,18 +388,18 @@
       "payoutCurrency": "USD",
       "status": "active",
       "certification": "practitioner",
-      "appliedAt": "2026-12-01T02:27:13.822Z",
+      "appliedAt": "2026-12-01T15:03:35.407Z",
       "podId": null,
       "partnerInterest": false,
       "ref": null,
-      "certifiedAt": "2026-12-01T02:27:13.840Z",
+      "certifiedAt": "2026-12-01T15:03:35.421Z",
       "ratings": 0,
       "rating": null
     },
     "offers": [
       {
-        "id": "2453204d-c2a0-4d76-ad3a-93ce2b06396c",
-        "requestId": "e32b3393-a933-43ce-8248-200974fcaad5",
+        "id": "bf6804c5-9a2e-4292-9e19-701295be84b9",
+        "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
         "title": "Balanced: Automate work for Oak Plumbing",
         "brief": "Automate the top three workflows with AI agents connected to your CRM, with training for the team.\n\nAutomate work: Answer every call, day and night.",
         "role": "lead",
@@ -411,8 +411,8 @@
         "engagement": "staffed"
       },
       {
-        "id": "262cd660-9fcf-42e7-9022-ac23c8d77e90",
-        "requestId": "78656cac-b841-479b-be24-f505daa5b149",
+        "id": "6bc39a90-a2f2-474d-b5e7-891dd1316c43",
+        "requestId": "9124098a-c620-46e5-b27d-8f1f1ae86d33",
         "title": "AI front desk rollout",
         "brief": "Roll out a 24/7 AI receptionist and CRM.",
         "role": "lead",
@@ -424,8 +424,8 @@
         "engagement": "offered"
       },
       {
-        "id": "376ce227-302b-40ce-a6d2-19d693f23021",
-        "requestId": "823982b0-253c-4684-abf3-01a9ae1563e1",
+        "id": "136f1515-be31-4553-aa2b-9501ac293204",
+        "requestId": "901ad97c-b78e-4a5a-858e-90f797225ad2",
         "title": "Patient intake automation",
         "brief": "Automate intake forms and reminders.",
         "role": "lead",
@@ -463,13 +463,13 @@
       "protectedClients": [
         {
           "client": "Northwind Dental",
-          "until": "2027-12-01T09:10:25.838Z",
-          "requestId": "823982b0-253c-4684-abf3-01a9ae1563e1"
+          "until": "2027-12-01T21:46:47.420Z",
+          "requestId": "901ad97c-b78e-4a5a-858e-90f797225ad2"
         },
         {
           "client": "Oak Plumbing",
-          "until": "2027-12-01T09:10:25.888Z",
-          "requestId": "e32b3393-a933-43ce-8248-200974fcaad5"
+          "until": "2027-12-01T21:46:47.460Z",
+          "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781"
         }
       ],
       "terms": [
@@ -486,8 +486,8 @@
       "balance": 30,
       "entries": [
         {
-          "id": "782767e1-501b-4437-8ebd-3a69b007a6d9",
-          "at": "2026-12-01T02:27:13.881Z",
+          "id": "da50e7eb-15de-4055-a3bd-4e0712cee8ac",
+          "at": "2026-12-01T15:03:35.455Z",
           "kind": "redeem",
           "amount": 20,
           "memberId": "u1",
@@ -497,7 +497,7 @@
           "credit": "sixxab:redemptions"
         },
         {
-          "id": "2d6debb8-9ebe-4204-adad-277c367b1928",
+          "id": "06e52fc9-7d29-421c-acc1-eb61f37413ef",
           "at": "2026-11-20T12:00:00Z",
           "kind": "certification",
           "amount": 50,
@@ -535,7 +535,7 @@
   "leads": {
     "offered": [
       {
-        "id": "5bd2d986-95b2-4b2d-aed0-38a2f7792476",
+        "id": "83a34407-5d0b-445c-b2e8-fa0cea956826",
         "client": "Corner Bakery",
         "channel": "whatsapp",
         "objective": "problem",
@@ -545,7 +545,7 @@
         "region": "US",
         "lane": "agent",
         "status": "offered",
-        "acceptBy": "2026-12-01T13:12:13.844Z",
+        "acceptBy": "2026-12-02T10:03:35.425Z",
         "contactBy": null,
         "findingsBy": null,
         "findings": "",
@@ -564,9 +564,9 @@
     "assessments": [],
     "milestones": [
       {
-        "id": "fb37ef93-8da1-4706-9468-6bbce92cff4d",
-        "proposalId": "6ab67bc7-6f53-43bd-a368-9afe71719ee8",
-        "requestId": "e32b3393-a933-43ce-8248-200974fcaad5",
+        "id": "4618fdb4-04fb-4e06-a8ca-a820494b01a7",
+        "proposalId": "e4d6f2b3-2db1-4314-a9f7-bdbeec4e6f99",
+        "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
         "seq": 1,
         "kind": "project",
         "label": "Kickoff (40%)",
@@ -577,29 +577,29 @@
         "note": "Call flows mapped and approved.",
         "payment": "paid",
         "invoice": null,
-        "paidAt": "2026-12-01T02:27:13.867Z",
+        "paidAt": "2026-12-01T15:03:35.444Z",
         "paidRef": "",
         "paidMode": "recorded",
         "work": "accepted",
-        "deliveredAt": "2026-12-01T02:27:13.869Z",
+        "deliveredAt": "2026-12-01T15:03:35.446Z",
         "deliveredBy": "owner@example.com",
         "reworks": 0,
         "qa": {
           "accept": true,
           "by": "owner@example.com",
-          "at": "2026-12-01T02:27:13.870Z",
+          "at": "2026-12-01T15:03:35.447Z",
           "note": "Clean hand-off",
           "overrunPct": 0
         },
         "client": null,
         "outcomeMet": null,
-        "acceptedAt": "2026-12-01T02:27:13.870Z",
+        "acceptedAt": "2026-12-01T15:03:35.447Z",
         "title": "Balanced: Automate work for Oak Plumbing"
       },
       {
-        "id": "b1d9bdb5-b3db-4d0d-af45-25d65a4a3f13",
-        "proposalId": "6ab67bc7-6f53-43bd-a368-9afe71719ee8",
-        "requestId": "e32b3393-a933-43ce-8248-200974fcaad5",
+        "id": "fc0a53c1-fa91-4f97-af5d-dd21d4611cde",
+        "proposalId": "e4d6f2b3-2db1-4314-a9f7-bdbeec4e6f99",
+        "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
         "seq": 2,
         "kind": "project",
         "label": "Midpoint delivery (40%)",
@@ -624,9 +624,9 @@
         "title": "Balanced: Automate work for Oak Plumbing"
       },
       {
-        "id": "79a291a8-c156-4259-90e7-df45bae7f21b",
-        "proposalId": "6ab67bc7-6f53-43bd-a368-9afe71719ee8",
-        "requestId": "e32b3393-a933-43ce-8248-200974fcaad5",
+        "id": "a9b5d78d-2028-47d8-a75e-94e6e6ed641a",
+        "proposalId": "e4d6f2b3-2db1-4314-a9f7-bdbeec4e6f99",
+        "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
         "seq": 3,
         "kind": "project",
         "label": "Final acceptance (20%)",
@@ -700,7 +700,7 @@
     "quarter": "2026-Q4",
     "plans": [
       {
-        "id": "f1afb050-062f-4baf-abd7-ea5fac7a26cc",
+        "id": "b7361626-d4fd-4870-8ef4-a801f4208305",
         "subject": "member",
         "subjectId": "u1",
         "reason": "Faster first drafts for proposals",
@@ -722,7 +722,7 @@
           }
         ],
         "status": "draft",
-        "createdAt": "2026-12-01T02:27:13.875Z",
+        "createdAt": "2026-12-01T15:03:35.450Z",
         "agreedAt": null,
         "agreedBy": null,
         "closedAt": null,
@@ -731,12 +731,12 @@
     ],
     "appeals": [
       {
-        "id": "2b38f53c-e0a3-45aa-b715-6dfa32dae683",
+        "id": "a64ca50e-d9ab-411b-912d-e527c1b54880",
         "memberId": "u1",
         "about": "Rating on the intake project",
         "note": "The client rated the wrong milestone.",
         "status": "open",
-        "createdAt": "2026-12-01T02:27:13.878Z",
+        "createdAt": "2026-12-01T15:03:35.452Z",
         "decidedAt": null,
         "decidedBy": null,
         "answer": ""
@@ -804,14 +804,14 @@
           "open": false,
           "why": "Finish your current course first",
           "fastTrack": true,
-          "dueAt": "2027-12-01T02:27:13.840Z",
+          "dueAt": "2027-12-01T15:03:35.421Z",
           "founding": false,
           "freeSeats": 0
         }
       ],
       "enrollments": [
         {
-          "id": "0ffd81f7-1720-488a-8d0a-856d45aa9027",
+          "id": "c76c2e73-ff56-4ccd-add0-d444b524c14d",
           "memberId": "u1",
           "track": "lead",
           "certification": "lead",
@@ -821,7 +821,7 @@
           "cashDue": 1979,
           "fastTrack": false,
           "status": "enrolled",
-          "enrolledAt": "2026-12-01T02:27:13.881Z",
+          "enrolledAt": "2026-12-01T15:03:35.455Z",
           "paidAt": null,
           "paidRef": "",
           "resultAt": null,
@@ -831,7 +831,7 @@
         }
       ],
       "certification": "practitioner",
-      "dueAt": "2027-12-01T02:27:13.840Z"
+      "dueAt": "2027-12-01T15:03:35.421Z"
     },
     "money": {
       "paidUsd": 0,
@@ -845,8 +845,8 @@
       "creditCap": 500,
       "ledger": [
         {
-          "id": "782767e1-501b-4437-8ebd-3a69b007a6d9",
-          "at": "2026-12-01T02:27:13.881Z",
+          "id": "da50e7eb-15de-4055-a3bd-4e0712cee8ac",
+          "at": "2026-12-01T15:03:35.455Z",
           "kind": "redeem",
           "amount": 20,
           "memberId": "u1",
@@ -856,7 +856,7 @@
           "credit": "sixxab:redemptions"
         },
         {
-          "id": "2d6debb8-9ebe-4204-adad-277c367b1928",
+          "id": "06e52fc9-7d29-421c-acc1-eb61f37413ef",
           "at": "2026-11-20T12:00:00Z",
           "kind": "certification",
           "amount": 50,
@@ -870,12 +870,12 @@
     },
     "listings": [
       {
-        "id": "2fe690a4-259e-4655-b8b7-3dd672fcfcd7",
+        "id": "77ff42a5-a98d-48e2-9df2-4d496b130142",
         "memberId": "u1",
         "name": "Dental intake checker",
         "summary": "Checks new-patient forms for missing insurance details before the visit.",
         "status": "requested",
-        "createdAt": "2026-12-01T02:27:13.879Z",
+        "createdAt": "2026-12-01T15:03:35.453Z",
         "decidedAt": null,
         "decidedBy": null,
         "uses": 0,

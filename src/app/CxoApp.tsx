@@ -16,7 +16,7 @@ import type { Member, MemberView } from '../../core/network';
 import type { MemberLeads } from '../../core/consulting';
 import type { MemberWork } from '../../core/engine';
 import { MemberLeadsPanel } from './CxoLeads';
-import { nice, type Vocab } from './cxoShared';
+import { RESUME_ACCEPT, RESUME_MAX, nice, openResume, uploadResume, type Vocab } from './cxoShared';
 import { hasPartnerIntent, pageFromPath, rememberVisit, setPartnerIntent, storedRef } from './cxoShare';
 
 interface MemberPayload { open: boolean; admin: boolean; vocab: Vocab; me: MemberView | null; leads: MemberLeads | null; work: MemberWork | null; league: MemberLeague | null }
@@ -142,10 +142,31 @@ function Apply({ vocab, reload, member, first }: { vocab: Vocab; reload: () => v
   const { busy, msg, post } = usePost('/api/network', reload);
   const set = (k: string, v: unknown) => setF({ ...f, [k]: v });
   const [saved, setSaved] = useState(false);
+  const [resume, setResume] = useState<File | null>(null);
+  const [fileMsg, setFileMsg] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  function pickResume(file: File | null) {
+    setFileMsg(file && file.size > RESUME_MAX ? 'Your resume must be 4 MB or smaller' : null);
+    setResume(file && file.size <= RESUME_MAX ? file : null);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSaved(false);
+    if (resume) {
+      // The resume goes first, so the application (and the email to SIXXAB) already has it.
+      setUploading(true);
+      try {
+        await uploadResume(resume);
+        setResume(null);
+      } catch (err) {
+        setFileMsg(err instanceof Error ? err.message : 'Could not upload your resume.');
+        return;
+      } finally {
+        setUploading(false);
+      }
+    }
     if (await post('apply', { action: 'apply', profile: { ...f, conflicts: f.conflicts }, ...(first ? { ref: storedRef() } : {}) })) setSaved(true);
   }
 
@@ -179,13 +200,18 @@ function Apply({ vocab, reload, member, first }: { vocab: Vocab; reload: () => v
           </label>
           <label className="field"><span>LinkedIn profile</span><input value={f.linkedin} onChange={(e) => set('linkedin', e.target.value)} placeholder="https://www.linkedin.com/in/…" /></label>
         </div>
+        <div className="field"><span>Resume (PDF or Word, up to 4 MB, optional)</span>
+          {member?.resume && <p className="small muted">On file: {member.resume.name} <button type="button" className="btn-mini" onClick={() => void openResume()}>View</button>{resume ? ' (the new file replaces it when you save)' : ''}</p>}
+          <input type="file" accept={RESUME_ACCEPT} onChange={(e) => pickResume(e.target.files?.[0] ?? null)} />
+          {fileMsg && <p className="error">{fileMsg}</p>}
+        </div>
         <label className="field"><span>About you: the outcomes you've delivered</span><textarea rows={4} value={f.bio} onChange={(e) => set('bio', e.target.value)} maxLength={1500} /></label>
         <label className="field"><span>Companies you can't work with (conflicts), separated by commas</span><input value={f.conflicts} onChange={(e) => set('conflicts', e.target.value)} /></label>
         <label className="check"><input type="checkbox" checked={f.available} onChange={(e) => set('available', e.target.checked)} /> I'm available for new projects</label>
         <label className="check"><input type="checkbox" checked={f.partnerInterest} onChange={(e) => set('partnerInterest', e.target.checked)} /> I'd like to be a partner: bring clients, lead a pod, and later run my own business on sixxab.ai (<a href="/cxo/partners" target="_blank" rel="noopener">partner program</a>)</label>
         {msg && <p className="error">{msg}</p>}
         {saved && <p className="notice">{first ? 'Application sent. A person at SIXXAB will review it.' : 'Profile saved.'}</p>}
-        <div className="row-end"><button className="btn-primary" disabled={busy === 'apply'}>{busy === 'apply' ? 'Saving…' : first ? 'Send my application' : 'Save profile'}</button></div>
+        <div className="row-end"><button className="btn-primary" disabled={busy === 'apply' || uploading}>{uploading ? 'Uploading your resume…' : busy === 'apply' ? 'Saving…' : first ? 'Send my application' : 'Save profile'}</button></div>
       </form>
     </section>
   );

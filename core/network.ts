@@ -130,7 +130,12 @@ export interface Member {
   certifiedAt?: string | null;
   rating?: number | null;
   ratings?: number;
+  /** The resume the member uploaded with their application (PDF or Word), kept in private storage. */
+  resume?: ResumeFile | null;
 }
+
+/** A resume in the private cxo-resumes storage bucket. Only the member and admins can open it, through a short-lived link. */
+export interface ResumeFile { path: string; name: string; size: number; type: string; uploadedAt: string }
 
 export interface Referral { source: string; medium: string; campaign: string; page: string }
 
@@ -233,7 +238,7 @@ export const NETWORK_EVENTS = [
   'network.home', 'network.member', 'network.member_status', 'network.pod', 'network.request', 'network.request_status',
   'network.match', 'network.match_decision', 'network.offer', 'network.offer_reply', 'network.rating', 'network.credit',
   'network.payout', 'network.payout_decision', 'network.payout_paid', 'network.gate', 'network.decision',
-  'network.venture', 'network.venture_decision', 'network.venture_link',
+  'network.venture', 'network.venture_decision', 'network.venture_link', 'network.resume',
 ];
 export const VENTURE_EVENTS = ['network.venture', 'network.venture_decision', 'network.venture_link'];
 
@@ -321,6 +326,7 @@ export function computeNetwork(events: AuditEvent[]): NetworkState {
   const ventures = new Map<string, Venture>();
   const levels: Record<string, AutonomyLevel> = {};
   const decisions: Record<string, Feedback[]> = {};
+  const resumes = new Map<string, ResumeFile>();
 
   for (const e of events) {
     const d = e.detail as Record<string, any>;
@@ -328,6 +334,11 @@ export function computeNetwork(events: AuditEvent[]): NetworkState {
       case 'network.member': {
         const cur = members.get(d.memberId) ?? EMPTY_MEMBER(d.memberId, d.email ?? '', e.at);
         members.set(d.memberId, { ...cur, ...d.profile, email: d.email || cur.email, ref: cur.ref ?? d.ref ?? null });
+        break;
+      }
+      case 'network.resume': {
+        // A resume can be uploaded just before the application itself is sent, so it is attached once all events are read.
+        if (d.memberId && d.path) resumes.set(d.memberId, { path: d.path, name: d.name ?? 'resume', size: Number(d.size) || 0, type: d.type ?? '', uploadedAt: e.at });
         break;
       }
       case 'network.member_status': {
@@ -462,7 +473,7 @@ export function computeNetwork(events: AuditEvent[]): NetworkState {
   };
 
   return {
-    members: [...members.values()], pods: [...pods.values()], requests: reqs, matches: [...matches.values()], offers: [...offers.values()],
+    members: [...members.values()].map((m) => (resumes.has(m.id) ? { ...m, resume: resumes.get(m.id)! } : m)), pods: [...pods.values()], requests: reqs, matches: [...matches.values()], offers: [...offers.values()],
     ratings, ledger, payouts: pays, ventures: [...ventures.values()], gates, metrics, decisions,
   };
 }
@@ -611,6 +622,40 @@ const decision = (store: Store, orgId: string, by: string, gate: string, outcome
   record(store, orgId, by, 'network.decision', { gate, outcome, agentId, summary });
 
 /** A member applies or edits their own profile. Status, certification and pod stay as a person set them. */
+// ---------- Resumes ----------
+
+/** Accepted resume formats, by the type the browser sends, with the first bytes each real file starts with. */
+export const RESUME_TYPES: Record<string, { ext: string; magic: number[] }> = {
+  'application/pdf': { ext: 'pdf', magic: [0x25, 0x50, 0x44, 0x46] }, // %PDF
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': { ext: 'docx', magic: [0x50, 0x4b, 0x03, 0x04] }, // zip
+  'application/msword': { ext: 'doc', magic: [0xd0, 0xcf, 0x11, 0xe0] }, // OLE
+};
+/** Under the 4.5 MB request limit of the API functions. */
+export const RESUME_MAX_BYTES = 4 * 1024 * 1024;
+export const RESUME_BUCKET = 'cxo-resumes';
+
+const EXT_TYPE: Record<string, string> = Object.fromEntries(Object.entries(RESUME_TYPES).map(([t, v]) => [v.ext, t]));
+
+/** Checks an uploaded resume: PDF or Word, not empty, within the size limit, and its bytes really are that format. */
+export function checkResume(bytes: Uint8Array, declaredType: string, fileName: string): { type: string; ext: string; name: string } {
+  const name = text(fileName.split(/[\\/]/).pop() ?? '', 120) || 'resume';
+  const byExt = EXT_TYPE[(name.split('.').pop() ?? '').toLowerCase()];
+  const type = RESUME_TYPES[declaredType] ? declaredType : byExt;
+  if (!type) throw new NetworkError('Upload your resume as a PDF or Word file');
+  if (!bytes.length) throw new NetworkError('That file is empty');
+  if (bytes.length > RESUME_MAX_BYTES) throw new NetworkError('Your resume must be 4 MB or smaller');
+  const { ext, magic } = RESUME_TYPES[type];
+  if (!magic.every((b, i) => bytes[i] === b)) throw new NetworkError('That file does not look like a PDF or Word document');
+  return { type, ext, name };
+}
+
+/** The storage path for a member's resume; a new upload replaces the old one of the same format. */
+export const resumePath = (memberId: string, ext: string) => `${memberId.replace(/[^a-zA-Z0-9-]/g, '')}/resume.${ext}`;
+
+export async function recordResume(store: Store, orgId: string, memberId: string, file: { path: string; name: string; size: number; type: string }): Promise<void> {
+  await record(store, orgId, memberId, 'network.resume', { memberId, path: file.path, name: text(file.name, 120), size: file.size, type: file.type, summary: `Resume uploaded (${text(file.name, 120)})` });
+}
+
 export async function saveMember(store: Store, orgId: string, memberId: string, email: string, input: Record<string, unknown>, referral?: unknown): Promise<Member> {
   const profile = cleanProfile(input);
   if (!profile.name) throw new NetworkError('Add your name');

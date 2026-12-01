@@ -5,6 +5,7 @@ import { webhookIntegrations } from '../core/tools.js';
 import { automationPath, defaultPath, isAdmin, webhookFor } from '../core/automation.js';
 import { loadBusinessProfile } from '../core/profile.js';
 import type { RuntimeDeps } from '../core/runtime.js';
+import { ObjectStore } from './storage.js';
 
 const env = (k: string): string | undefined => {
   const v = process.env[k];
@@ -47,6 +48,14 @@ export function publicConfig() {
     bookingUrl: env('BOOKING_URL') ?? null,
     contactEmail: env('CONTACT_EMAIL') ?? 'support@sunilkattikar.com',
   };
+}
+
+/** The project's private file storage (Supabase Storage), reached with the service key on the server only. */
+export function objectStore(): ObjectStore {
+  const url = supabaseUrl();
+  const key = env('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !key) throw new HttpError(503, 'File storage is not configured yet');
+  return new ObjectStore(url, key);
 }
 
 export function store(): SupabaseStore {

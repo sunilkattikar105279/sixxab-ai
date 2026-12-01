@@ -95,7 +95,7 @@
       "title": "Owner",
       "email": "oak@example.com",
       "termsVersion": "2026-11-30-pilot",
-      "at": "2026-12-01T02:27:13.860Z"
+      "at": "2026-12-01T15:03:35.438Z"
     },
     "terms": [
       "SIXXAB delivers the option you pick, with the scope, timeline and price shown here. Any change to scope is agreed in writing first.",
@@ -109,7 +109,7 @@
     "termsVersion": "2026-11-30-pilot",
     "milestones": [
       {
-        "id": "fb37ef93-8da1-4706-9468-6bbce92cff4d",
+        "id": "4618fdb4-04fb-4e06-a8ca-a820494b01a7",
         "seq": 1,
         "kind": "project",
         "label": "Kickoff (40%)",
@@ -123,7 +123,7 @@
         "canReview": "score"
       },
       {
-        "id": "b1d9bdb5-b3db-4d0d-af45-25d65a4a3f13",
+        "id": "fc0a53c1-fa91-4f97-af5d-dd21d4611cde",
         "seq": 2,
         "kind": "project",
         "label": "Midpoint delivery (40%)",
@@ -137,7 +137,7 @@
         "canReview": null
       },
       {
-        "id": "79a291a8-c156-4259-90e7-df45bae7f21b",
+        "id": "a9b5d78d-2028-47d8-a75e-94e6e6ed641a",
         "seq": 3,
         "kind": "project",
         "label": "Final acceptance (20%)",

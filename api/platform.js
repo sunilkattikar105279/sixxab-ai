@@ -141,12 +141,12 @@ function profileText(p) {
 }
 function parseProfile(text18) {
   const out = {};
-  for (const line2 of text18.split("\n").slice(1)) {
-    const i = line2.indexOf(": ");
+  for (const line3 of text18.split("\n").slice(1)) {
+    const i = line3.indexOf(": ");
     if (i < 0) continue;
-    const label5 = line2.slice(0, i);
+    const label5 = line3.slice(0, i);
     const field2 = PROFILE_FIELDS.find((f) => f.label === label5) ?? PROFILE_FIELDS.find((f) => f.aliases?.includes(label5));
-    if (field2) out[field2.key] = line2.slice(i + 2);
+    if (field2) out[field2.key] = line3.slice(i + 2);
   }
   return out;
 }
@@ -1349,14 +1349,14 @@ async function setContactEmail(store2, orgId, id, email, by) {
   if (!c) throw new Error("Contact not found");
   return upsertContact(store2, orgId, { ...c, email, value: c.value }, by);
 }
-function splitCsvLine(line2) {
+function splitCsvLine(line3) {
   const out = [];
   let cur = "";
   let quoted = false;
-  for (let i = 0; i < line2.length; i++) {
-    const ch = line2[i];
+  for (let i = 0; i < line3.length; i++) {
+    const ch = line3[i];
     if (quoted) {
-      if (ch === '"' && line2[i + 1] === '"') {
+      if (ch === '"' && line3[i + 1] === '"') {
         cur += '"';
         i++;
       } else if (ch === '"') quoted = false;
@@ -3816,6 +3816,67 @@ function webhookIntegrations(url2, secret, fetchImpl = fetch, business) {
   };
 }
 
+// server/storage.ts
+var SIGNED_LINK_SECONDS = 300;
+var StorageError = class extends Error {
+};
+var ObjectStore = class {
+  constructor(url2, serviceKey, fetchImpl = fetch) {
+    this.url = url2;
+    this.serviceKey = serviceKey;
+    this.fetchImpl = fetchImpl;
+  }
+  url;
+  serviceKey;
+  fetchImpl;
+  headers(extra = {}) {
+    return { authorization: `Bearer ${this.serviceKey}`, apikey: this.serviceKey, ...extra };
+  }
+  objectUrl(kind, bucket, path) {
+    return `${this.url}/storage/v1/${kind}/${encodeURIComponent(bucket)}/${path.split("/").map(encodeURIComponent).join("/")}`;
+  }
+  /** Creates the private bucket if it is missing. An existing bucket is left as it is. */
+  async ensureBucket(id, opts) {
+    const res = await this.fetchImpl(`${this.url}/storage/v1/bucket`, {
+      method: "POST",
+      headers: this.headers({ "content-type": "application/json" }),
+      body: JSON.stringify({ id, name: id, public: false, file_size_limit: opts.maxBytes, allowed_mime_types: opts.types })
+    });
+    if (res.ok) return;
+    const body = await res.text().catch(() => "");
+    if (/already exists|Duplicate/i.test(body)) return;
+    throw new StorageError(`Could not create storage bucket (${res.status})`);
+  }
+  /** Uploads (or replaces) one file. Creates the bucket on first use. */
+  async put(bucket, path, bytes, type, setup) {
+    const send = () => this.fetchImpl(this.objectUrl("object", bucket, path), {
+      method: "POST",
+      headers: this.headers({ "content-type": type, "x-upsert": "true", "cache-control": "no-store" }),
+      body: bytes
+    });
+    let res = await send();
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      if (!/bucket not found/i.test(body) && res.status !== 404) throw new StorageError(`Could not save the file (${res.status})`);
+      await this.ensureBucket(bucket, setup);
+      res = await send();
+      if (!res.ok) throw new StorageError(`Could not save the file (${res.status})`);
+    }
+  }
+  /** A link that opens the file for a few minutes. */
+  async signedUrl(bucket, path, seconds = SIGNED_LINK_SECONDS) {
+    const res = await this.fetchImpl(this.objectUrl("object/sign", bucket, path), {
+      method: "POST",
+      headers: this.headers({ "content-type": "application/json" }),
+      body: JSON.stringify({ expiresIn: seconds })
+    });
+    const data = await res.json().catch(() => ({}));
+    const signed = data.signedURL ?? data.signedUrl;
+    if (!res.ok || !signed) throw new StorageError(`Could not open the file (${res.status})`);
+    return signed.startsWith("http") ? signed : `${this.url}/storage/v1${signed.startsWith("/") ? "" : "/"}${signed}`;
+  }
+};
+
 // server/context.ts
 var env = (k) => {
   const v = process.env[k];
@@ -3843,6 +3904,12 @@ var HttpError = class extends Error {
   }
   status;
 };
+function objectStore() {
+  const url2 = supabaseUrl();
+  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url2 || !key) throw new HttpError(503, "File storage is not configured yet");
+  return new ObjectStore(url2, key);
+}
 function store() {
   const url2 = supabaseUrl();
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
@@ -5654,10 +5721,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-01T02:27:32.365Z",
-  "files": 149,
-  "lines": 23402,
-  "tests": 236,
+  "builtAt": "2026-12-01T15:03:18.822Z",
+  "files": 152,
+  "lines": 23722,
+  "tests": 251,
   "e2e": 14,
   "rlsTables": 9,
   "cspHeader": true,
@@ -6664,7 +6731,8 @@ var NETWORK_EVENTS = [
   "network.decision",
   "network.venture",
   "network.venture_decision",
-  "network.venture_link"
+  "network.venture_link",
+  "network.resume"
 ];
 var VENTURE_EVENTS = ["network.venture", "network.venture_decision", "network.venture_link"];
 var text11 = (v, max) => typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "";
@@ -6760,12 +6828,17 @@ function computeNetwork(events) {
   const ventures = /* @__PURE__ */ new Map();
   const levels = {};
   const decisions = {};
+  const resumes = /* @__PURE__ */ new Map();
   for (const e of events) {
     const d = e.detail;
     switch (e.action) {
       case "network.member": {
         const cur = members.get(d.memberId) ?? EMPTY_MEMBER(d.memberId, d.email ?? "", e.at);
         members.set(d.memberId, { ...cur, ...d.profile, email: d.email || cur.email, ref: cur.ref ?? d.ref ?? null });
+        break;
+      }
+      case "network.resume": {
+        if (d.memberId && d.path) resumes.set(d.memberId, { path: d.path, name: d.name ?? "resume", size: Number(d.size) || 0, type: d.type ?? "", uploadedAt: e.at });
         break;
       }
       case "network.member_status": {
@@ -6893,7 +6966,7 @@ function computeNetwork(events) {
     paidUsd: pays.filter((p) => p.status === "paid").reduce((n, p) => n + p.lines.reduce((s, l) => s + l.cents, 0), 0) / 100
   };
   return {
-    members: [...members.values()],
+    members: [...members.values()].map((m) => resumes.has(m.id) ? { ...m, resume: resumes.get(m.id) } : m),
     pods: [...pods.values()],
     requests: reqs,
     matches: [...matches.values()],
@@ -7012,6 +7085,32 @@ function matchTeam(members, req, load) {
 }
 var record6 = (store2, orgId, by, action, detail, at = nowIso()) => store2.audit({ id: newId(), orgId, at, actor: by, action, taskId: null, detail });
 var decision = (store2, orgId, by, gate, outcome, agentId, summary) => record6(store2, orgId, by, "network.decision", { gate, outcome, agentId, summary });
+var RESUME_TYPES = {
+  "application/pdf": { ext: "pdf", magic: [37, 80, 68, 70] },
+  // %PDF
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": { ext: "docx", magic: [80, 75, 3, 4] },
+  // zip
+  "application/msword": { ext: "doc", magic: [208, 207, 17, 224] }
+  // OLE
+};
+var RESUME_MAX_BYTES = 4 * 1024 * 1024;
+var RESUME_BUCKET = "cxo-resumes";
+var EXT_TYPE = Object.fromEntries(Object.entries(RESUME_TYPES).map(([t, v]) => [v.ext, t]));
+function checkResume(bytes, declaredType, fileName) {
+  const name = text11(fileName.split(/[\\/]/).pop() ?? "", 120) || "resume";
+  const byExt = EXT_TYPE[(name.split(".").pop() ?? "").toLowerCase()];
+  const type = RESUME_TYPES[declaredType] ? declaredType : byExt;
+  if (!type) throw new NetworkError("Upload your resume as a PDF or Word file");
+  if (!bytes.length) throw new NetworkError("That file is empty");
+  if (bytes.length > RESUME_MAX_BYTES) throw new NetworkError("Your resume must be 4 MB or smaller");
+  const { ext, magic } = RESUME_TYPES[type];
+  if (!magic.every((b, i) => bytes[i] === b)) throw new NetworkError("That file does not look like a PDF or Word document");
+  return { type, ext, name };
+}
+var resumePath = (memberId, ext) => `${memberId.replace(/[^a-zA-Z0-9-]/g, "")}/resume.${ext}`;
+async function recordResume(store2, orgId, memberId, file) {
+  await record6(store2, orgId, memberId, "network.resume", { memberId, path: file.path, name: text11(file.name, 120), size: file.size, type: file.type, summary: `Resume uploaded (${text11(file.name, 120)})` });
+}
 async function saveMember(store2, orgId, memberId, email, input, referral) {
   const profile = cleanProfile2(input);
   if (!profile.name) throw new NetworkError("Add your name");
@@ -9837,6 +9936,86 @@ var LEAGUE_VOCAB = {
   creditInr: CREDIT_INR
 };
 
+// server/mail.ts
+var RESEND_URL = "https://api.resend.com/emails";
+var DEFAULT_FROM = "SIXXAB CxO Network <onboarding@resend.dev>";
+var MAIL_TIMEOUT_MS = 5e3;
+function mailEnabled(env2) {
+  return Boolean(env2.RESEND_API_KEY?.trim());
+}
+async function sendMail(mail, env2 = process.env, fetchImpl = fetch) {
+  const key = env2.RESEND_API_KEY?.trim();
+  if (!key) return { sent: false, detail: "RESEND_API_KEY is not set, so no email was sent" };
+  if (!mail.to.length) return { sent: false, detail: "No recipients" };
+  try {
+    const res = await fetchImpl(RESEND_URL, {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: env2.MAIL_FROM?.trim() || DEFAULT_FROM, to: mail.to, subject: mail.subject, text: mail.text, ...mail.replyTo ? { reply_to: mail.replyTo } : {} }),
+      signal: AbortSignal.timeout(MAIL_TIMEOUT_MS)
+    });
+    const body = await res.text().catch(() => "");
+    if (!res.ok) return { sent: false, detail: `Resend ${res.status}: ${body.slice(0, 200)}` };
+    let id = "";
+    try {
+      id = String(JSON.parse(body).id ?? "");
+    } catch {
+    }
+    return { sent: true, detail: id ? `Resend ${id}` : "sent" };
+  } catch (e) {
+    return { sent: false, detail: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+// core/notify.ts
+var EMAIL3 = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[a-z]{2,}$/i;
+var MAX_RECIPIENTS = 5;
+function alertRecipients(env2) {
+  const raw = env2.NETWORK_ALERT_EMAILS?.trim() || env2.ADMIN_EMAILS || "";
+  const seen = /* @__PURE__ */ new Set();
+  for (const e of raw.split(",").map((s) => s.trim().toLowerCase())) if (EMAIL3.test(e)) seen.add(e);
+  return [...seen].slice(0, MAX_RECIPIENTS);
+}
+var ACRONYMS = { ai: "AI", llm: "LLM", crm: "CRM", hr: "HR", cxo: "CxO", devops: "DevOps", qa: "QA" };
+var niceTerm = (s) => s.split("-").map((w, i) => ACRONYMS[w] ?? (i === 0 ? w.replace(/^./, (c) => c.toUpperCase()) : w)).join(" ");
+var CHANNELS2 = { linkedin: "LinkedIn", whatsapp: "WhatsApp", x: "X", twitter: "X", facebook: "Facebook", instagram: "Instagram", email: "Email", copy: "Copied link" };
+var channelName = (s) => CHANNELS2[s] ?? (s === "direct" || !s ? "Direct or unknown" : s.replace(/^./, (c) => c.toUpperCase()));
+var line2 = (v, max = 160) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+function applicationEmail(m, to, adminUrl) {
+  if (!to.length) return null;
+  const name = line2(m.name, 80) || "Someone";
+  const level = SENIORITY_LABEL[m.seniority] ?? niceTerm(m.seniority);
+  const ref = m.ref;
+  const via = ref?.source ? `${channelName(ref.source)}${ref.campaign ? ` (campaign ${line2(ref.campaign, 60)})` : ""}` : "Direct or unknown (no share link)";
+  const where = [line2(m.country, 40), m.hoursPerWeek ? `${m.hoursPerWeek} h/week` : ""].filter(Boolean).join(" \xB7 ");
+  const rows = [
+    ["Email", line2(m.email, 120) || "not given"],
+    ["Headline", line2(m.headline)],
+    ["Level", level],
+    ["Experience", `${m.yearsExperience || 0} years`],
+    ["Skills", m.skills.map(niceTerm).join(", ")],
+    ["Industries", m.industries.map(niceTerm).join(", ")],
+    ["Country and hours", where],
+    ["Asks", m.hourlyRateUsd > 0 ? `$${m.hourlyRateUsd} an hour` : ""],
+    ["Wants to be a partner", m.partnerInterest ? "yes" : ""],
+    ["Came from", via],
+    ["LinkedIn", line2(m.linkedin, 200)],
+    ["Resume", m.resume ? `${line2(m.resume.name, 120)} (open it from Members in Network admin)` : "none uploaded"]
+  ];
+  const text18 = [
+    `${name} applied to the SIXXAB CxO Network.`,
+    "",
+    ...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`),
+    "",
+    `Review it: ${adminUrl}`,
+    "It waits in Network admin, under Members, until you activate or decline it.",
+    "",
+    "You get this email because your address is a SIXXAB admin. Replying goes to the applicant."
+  ].join("\n");
+  const replyTo = EMAIL3.test(m.email ?? "") ? m.email.trim() : void 0;
+  return { to, subject: line2(`New CxO Network application: ${name} (${level})`, 140), text: text18, ...replyTo ? { replyTo } : {} };
+}
+
 // server/routes/network.ts
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var cachedHome = null;
@@ -9918,8 +10097,44 @@ async function adminPayload(store2, home, deal, leadDeal = null, extra = {}) {
     inrPerUsd: inr(),
     engine: engineDesk(network, desk, engine, process.env),
     league: adminLeague(all),
+    alerts: alertSetup(),
     ...extra
   };
+}
+async function uploadResume(request) {
+  const { userId, store: store2 } = await requireUser(request);
+  const home = await findHome(store2);
+  if (!home) throw new HttpError(503, "The CxO Network is not open for applications yet");
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (declared > RESUME_MAX_BYTES) throw new HttpError(413, "Your resume must be 4 MB or smaller");
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  let fileName = "resume";
+  try {
+    fileName = decodeURIComponent(request.headers.get("x-file-name") ?? "resume");
+  } catch {
+  }
+  const file = checkResume(bytes, (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase(), fileName);
+  const path = resumePath(userId, file.ext);
+  await objectStore().put(RESUME_BUCKET, path, bytes, file.type, { maxBytes: RESUME_MAX_BYTES, types: Object.keys(RESUME_TYPES) });
+  await recordResume(store2, home, userId, { path, name: file.name, size: bytes.length, type: file.type });
+  return json({ ok: true, resume: { name: file.name, size: bytes.length, type: file.type } });
+}
+async function resumeLink(store2, memberId, userId, admin) {
+  if (memberId !== userId && !admin) throw new HttpError(403, "Admins only");
+  const home = await findHome(store2);
+  const m = home ? (await loadNetwork(store2, home)).members.find((x) => x.id === memberId) : void 0;
+  if (!m?.resume) throw new HttpError(404, "No resume uploaded yet");
+  return { url: await objectStore().signedUrl(RESUME_BUCKET, m.resume.path), name: m.resume.name };
+}
+function alertSetup() {
+  return { applicationEmail: mailEnabled(process.env) && alertRecipients(process.env).length > 0 };
+}
+async function alertNewApplication(m, origin) {
+  const mail = applicationEmail(m, alertRecipients(process.env), `${origin}/cxo?tab=admin`);
+  if (!mail || !mailEnabled(process.env)) return;
+  const r = await sendMail(mail);
+  if (r.sent) console.log(`CxO application alert sent for member ${m.id}: ${r.detail}`);
+  else console.error(`CxO application alert not sent for member ${m.id}: ${r.detail}`);
 }
 var TOKEN = /^[0-9a-f]{32}$/;
 async function publicGet(url2) {
@@ -9951,6 +10166,8 @@ var GET6 = handle(async (request) => {
   const { userId, orgId, label: label5, store: store2 } = await requireUser(request);
   const admin = isAdmin(label5, process.env.ADMIN_EMAILS);
   const url2 = new URL(request.url);
+  const resumeOf = url2.searchParams.get("resume");
+  if (resumeOf !== null) return json(await resumeLink(store2, resumeOf || userId, userId, admin));
   if (url2.searchParams.get("view") === "admin") {
     if (!admin) throw new HttpError(403, "Admins only");
     const home = await claimHome(store2, orgId, label5);
@@ -9986,6 +10203,7 @@ var POST5 = handle(async (request) => {
   }
 });
 async function write(request) {
+  if (new URL(request.url).searchParams.get("upload") === "resume") return uploadResume(request);
   const b = await readJson(request);
   const action = String(b.action ?? "");
   if (PUBLIC_ACTIONS.includes(action)) return publicPost(b);
@@ -9994,8 +10212,11 @@ async function write(request) {
   if (MEMBER_ACTIONS.includes(action) && !(admin && ADMIN_TOO.includes(action) && b.asMember !== true)) {
     const home2 = await findHome(store2);
     if (!home2) throw new HttpError(503, "The CxO Network is not open for applications yet");
-    if (action === "apply") await saveMember(store2, home2, userId, label5.includes("@") ? label5 : "", b.profile ?? {}, b.ref);
-    else if (action === "reply_offer") await replyToOffer(store2, home2, userId, String(b.offerId ?? ""), Boolean(b.accept), String(b.note ?? ""));
+    if (action === "apply") {
+      const isNew = !(await loadNetwork(store2, home2)).members.some((m) => m.id === userId);
+      const saved = await saveMember(store2, home2, userId, label5.includes("@") ? label5 : "", b.profile ?? {}, b.ref);
+      if (isNew) await alertNewApplication(saved, new URL(request.url).origin);
+    } else if (action === "reply_offer") await replyToOffer(store2, home2, userId, String(b.offerId ?? ""), Boolean(b.accept), String(b.note ?? ""));
     else if (action === "venture_request") await requestVenture(store2, home2, userId, { businessName: b.businessName, summary: b.summary, acceptTerms: b.acceptTerms === true });
     else if (action === "lead_reply") await replyToLead(store2, home2, userId, String(b.leadId ?? ""), Boolean(b.accept), String(b.note ?? ""));
     else if (action === "lead_update") await updateLead(store2, home2, userId, String(b.leadId ?? ""), String(b.step ?? ""), String(b.findings ?? ""));
@@ -10328,7 +10549,7 @@ __export(support_exports, {
 // core/support.ts
 var TICKET_STATUSES = ["open", "waiting", "resolved"];
 var PRIORITIES = ["low", "normal", "high", "urgent"];
-var CHANNELS2 = ["email", "whatsapp", "phone", "website", "walk-in"];
+var CHANNELS3 = ["email", "whatsapp", "phone", "website", "walk-in"];
 var SUPPORT_EVENTS = ["support.ticket", "support.status", "support.note"];
 var SLA_ORDER = ["urgent", "high", "normal", "low"];
 var text15 = (v, max) => String(v ?? "").trim().slice(0, max);
@@ -10346,7 +10567,7 @@ async function openTicket(store2, orgId, input, by) {
     subject,
     customer,
     contact: text15(input.contact, 200),
-    channel: oneOf2(CHANNELS2, input.channel, "email"),
+    channel: oneOf2(CHANNELS3, input.channel, "email"),
     priority: oneOf2(PRIORITIES, input.priority, "normal"),
     message
   };

@@ -90,7 +90,7 @@ function MemberBody({ applyHref }: { applyHref: string }) {
           <p className="cxl-eyebrow">After you apply</p>
           <h2 id="after-h" className="cxl-h2">Four steps from application to payout</h2>
           <ol className="cxl-steps">
-            <li><span className="cxl-step-n">1</span><div><h3>Sign in and fill in your profile</h3><p>Your skills, industries, hours a week and the rate you expect. It takes about ten minutes and costs nothing.</p></div></li>
+            <li><span className="cxl-step-n">1</span><div><h3>Sign in and fill in your profile</h3><p>Your skills, industries, hours a week and the rate you expect, plus your resume (PDF or Word) if you have one handy. It takes about ten minutes and costs nothing.</p></div></li>
             <li><span className="cxl-step-n">2</span><div><h3>A person reviews it</h3><p>Someone at SIXXAB reads every application and activates members for the pilot.</p></div></li>
             <li><span className="cxl-step-n">3</span><div><h3>Get offers that fit</h3><p>Each offer shows your role, hours, weeks and your share before you accept. You take only what you want.</p></div></li>
             <li><span className="cxl-step-n">4</span><div><h3>Deliver and get paid</h3><p>Work with AI agents on your team. Once the client accepts, a person at SIXXAB approves your payout in USD or INR.</p></div></li>

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { MemoryStore } from '../../core/store.js';
 import {
   CERTIFICATIONS, CREDIT_KINDS, MATCH_WEIGHTS, MONTHLY_CREDIT_CAP, NETWORK_INDUSTRIES, NETWORK_SKILLS, POOL_SHARES, ROLES, ROLE_LABEL, SENIORITIES, SENIORITY_LABEL, TAKE_RATES,
-  createRequest, decideMatch, grantCredits, loadNetwork, memberView, preparePayout, replyToOffer, requestVenture, saveMember, sendOffers, setMemberStatus, setRequestStatus,
+  createRequest, decideMatch, grantCredits, loadNetwork, recordResume, memberView, preparePayout, replyToOffer, requestVenture, saveMember, sendOffers, setMemberStatus, setRequestStatus,
 } from '../../core/network.js';
 import { LEAD_VOCAB, adminDesk, assignLead, loadNetworkAndDesk, memberLeads, openLead, leadDraftFromDeal, replyToLead, submitMemberLead, updateLead } from '../../core/consulting.js';
 import {
@@ -37,6 +37,7 @@ for (const [id, name, seniority, country] of people) {
   await saveMember(store, NET, id, `${id}@example.com`, { name, seniority, skills: ['ai-strategy', 'automation', 'crm'], industries: ['healthcare'], hoursPerWeek: 25, hourlyRateUsd: 40, country, payoutCurrency: country === 'IN' ? 'INR' : 'USD', partnerInterest: id === 'm2' }, refs[id]);
   await setMemberStatus(store, NET, id, { status: 'active', certification: 'foundation' }, ADMIN);
 }
+await recordResume(store, NET, 'm5', { path: 'm5/resume.pdf', name: 'Elena Park resume.pdf', size: 182000, type: 'application/pdf' });
 await saveMember(store, NET, 'm5', 'm5@example.com', { name: 'Elena Park', seniority: 'specialist', skills: ['automation'], industries: ['retail'], hoursPerWeek: 10, partnerInterest: true }, refs.m5);
 await grantCredits(store, NET, 'u1', 50, 'certification', 'Foundation certificate', ADMIN, '2026-11-20T12:00:00Z');
 
@@ -122,6 +123,6 @@ const dir = new URL('./', import.meta.url);
 const write = (name: string, value: unknown) => fs.writeFileSync(new URL(name, dir), `${JSON.stringify(value, null, 2)}\n`);
 write('cxo-member.json', { open: true, admin: false, vocab, me: memberView(net, 'u1'), leads: memberLeads(net, desk, 'u1'), work: memberWork(net, desk, all.engine, 'u1'), league: memberLeague(all, 'u1') });
 write('cxo-new.json', { open: true, admin: false, vocab, me: memberView(net, 'nobody'), leads: null, work: null, league: null });
-write('cxo-admin.json', { open: true, admin: true, vocab, network: net, draft: null, desk: adminDesk(net, desk, crm), inrPerUsd: 85, engine: engineDesk(net, desk, all.engine, {}), league: adminLeague(all) });
+write('cxo-admin.json', { open: true, admin: true, vocab, network: net, draft: null, desk: adminDesk(net, desk, crm), inrPerUsd: 85, engine: engineDesk(net, desk, all.engine, {}), league: adminLeague(all), alerts: { applicationEmail: false } });
 write('cxo-proposal.json', { proposal: clientProposal(all.engine, oakP.token) });
 console.log('members', net.members.length, 'requests', net.requests.map((r) => r.status).join(','), 'payouts', net.payouts.map((p) => p.status).join(','), 'u1 offers', memberView(net, 'u1').offers.map((o) => o.status).join(','), 'leads', desk.leads.map((l) => `${l.client}:${l.status}`).join(','));

@@ -1,4 +1,26 @@
 // Shared by the CxO Network member app and its admin console.
+import { api } from '../lib/auth';
+
+/** PDF or Word, 4 MB at most (the API checks again, including the file's real format). */
+export const RESUME_ACCEPT = '.pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const RESUME_MAX = 4 * 1024 * 1024;
+
+/** Uploads the signed-in person's own resume as the raw file. */
+export function uploadResume(file: File): Promise<unknown> {
+  return api('/api/network?upload=resume', { method: 'POST', body: file, headers: { 'content-type': file.type || 'application/octet-stream', 'x-file-name': encodeURIComponent(file.name) } });
+}
+
+/** Opens a resume in a new tab through a five-minute private link: your own, or (for an admin) a member's. */
+export async function openResume(memberId = ''): Promise<void> {
+  const tab = window.open('', '_blank');
+  try {
+    const r = await api<{ url: string }>(`/api/network?resume=${encodeURIComponent(memberId)}`);
+    if (tab) { tab.opener = null; tab.location.href = r.url; } else location.assign(r.url);
+  } catch (e) {
+    tab?.close();
+    window.alert(e instanceof Error ? e.message : 'Could not open the resume.');
+  }
+}
 export interface Vocab {
   skills: string[]; industries: string[]; seniorities: { id: string; label: string }[]; roles: { id: string; label: string }[];
   certifications: string[]; creditKinds: string[]; takeRates: Record<string, number>; poolShares: Record<string, number>;

@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { useLoad } from './useLoad';
 import { money, usePost } from './AgentRun';
 import { Spinner } from './ui';
-import { nice, type Vocab } from './cxoShared';
+import { nice, openResume, type Vocab } from './cxoShared';
 import { protectedClients, ventureEligibility, type Match, type Member, type NetworkState, type RequestInput, type RoleNeed, type StaffingRequest, type Venture } from '../../core/network';
 import { PLATFORMS, PLATFORM_LABEL, SHARE_PAGES, SHARE_PAGE_KEYS, applicantsByChannel, channelLabel, taggedUrl } from './cxoShare';
 import { LeadDeskAdmin } from './CxoLeads';
@@ -13,7 +13,7 @@ import type { AdminDesk } from '../../core/consulting';
 import type { EngineDesk } from '../../core/engine';
 import { DeliveryAdmin, EngineNumbers, LeagueAdmin, ProposalsAdmin, SchoolAdmin, ScoresAdmin, engineWaiting, type AdminLeague } from './CxoEngine';
 
-interface AdminPayload { network: NetworkState; draft: RequestInput | null; desk: AdminDesk; inrPerUsd: number; vocab: Vocab; engine?: EngineDesk; league?: AdminLeague }
+interface AdminPayload { network: NetworkState; draft: RequestInput | null; desk: AdminDesk; inrPerUsd: number; vocab: Vocab; engine?: EngineDesk; league?: AdminLeague; alerts?: { applicationEmail: boolean } }
 type Sub = 'overview' | 'leads' | 'proposals' | 'delivery' | 'members' | 'requests' | 'scores' | 'school' | 'league' | 'partners' | 'payouts' | 'credits' | 'gates' | 'share';
 
 export function CxoAdmin({ vocab, dealId, leadDealId = null }: { vocab: Vocab; dealId: string | null; leadDealId?: string | null }) {
@@ -44,7 +44,7 @@ export function CxoAdmin({ vocab, dealId, leadDealId = null }: { vocab: Vocab; d
         {SUBS.map(([k, l]) => <button key={k} type="button" className={sub === k ? 'app-tab on' : 'app-tab'} onClick={() => setSub(k)}>{l}</button>)}
       </nav>
       {msg && <p className="error">{msg}</p>}
-      {sub === 'overview' && <Overview {...ctx} go={setSub} toAssign={toAssign} queued={data.desk?.queue.length ?? 0} engineWait={wait as [string, number, Sub][]} />}
+      {sub === 'overview' && <Overview {...ctx} go={setSub} toAssign={toAssign} queued={data.desk?.queue.length ?? 0} engineWait={wait as [string, number, Sub][]} emailOff={data.alerts?.applicationEmail === false} />}
       {sub === 'overview' && eng && <EngineNumbers numbers={eng.league.numbers} />}
       {sub === 'proposals' && eng && <ProposalsAdmin {...eng} />}
       {sub === 'delivery' && eng && <DeliveryAdmin {...eng} />}
@@ -65,7 +65,7 @@ export function CxoAdmin({ vocab, dealId, leadDealId = null }: { vocab: Vocab; d
 
 interface Ctx { net: NetworkState; vocab: Vocab; busy: string | null; post: (key: string, body: Record<string, unknown>) => Promise<boolean>; name: (id: string | null) => string; inr: number }
 
-function Overview({ net, vocab, go, toAssign = 0, queued = 0, engineWait = [] }: Ctx & { go: (s: Sub) => void; toAssign?: number; queued?: number; engineWait?: [string, number, Sub][] }) {
+function Overview({ net, vocab, go, toAssign = 0, queued = 0, engineWait = [], emailOff = false }: Ctx & { go: (s: Sub) => void; toAssign?: number; queued?: number; engineWait?: [string, number, Sub][]; emailOff?: boolean }) {
   const waiting: [string, number, Sub][] = [
     ['consulting leads to assign', toAssign, 'leads'],
     ['new CRM deals not yet opened as consulting leads', queued, 'leads'],
@@ -92,6 +92,7 @@ function Overview({ net, vocab, go, toAssign = 0, queued = 0, engineWait = [] }:
       <section className="panel glass-card">
         <h2>What waits for you</h2>
         <ul className="plain">{waiting.map(([l, n, s]) => <li key={l} className="row-between"><span>{n} {l}</span>{n > 0 && <button type="button" className="btn-mini" onClick={() => go(s)}>Open</button>}</li>)}</ul>
+        {emailOff && <p className="fine">Application emails are off. Add a Resend key (RESEND_API_KEY) in Vercel and redeploy, and each new application emails you. Until then, new ones show here and under Members.</p>}
       </section>
       <section className="panel glass-card">
         <div className="row-between"><h2>Where applicants came from</h2><button type="button" className="btn-mini" onClick={() => go('share')}>Share links</button></div>
@@ -134,6 +135,7 @@ function Members({ net, vocab, busy, post }: Ctx) {
                 <label className="small">Level <select value={m.seniority} onChange={(e) => void act(m, { seniority: e.target.value })}>{vocab.seniorities.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
                 <label className="small">Certification <select value={m.certification} onChange={(e) => void act(m, { certification: e.target.value })}>{vocab.certifications.map((c) => <option key={c} value={c}>{nice(c)}</option>)}</select></label>
                 <label className="small">Pod <select value={m.podId ?? ''} onChange={(e) => void act(m, { podId: e.target.value || null })}><option value="">None</option>{net.pods.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+                {m.resume && <button type="button" className="btn-mini" onClick={() => void openResume(m.id)}>Resume</button>}
                 {m.status !== 'active' && <button type="button" className="btn-mini" disabled={!!busy} onClick={() => void act(m, { status: 'active' })}>Activate</button>}
                 {m.status === 'applied' && <button type="button" className="btn-mini" disabled={!!busy} onClick={() => void act(m, { status: 'declined' })}>Decline</button>}
                 {m.status === 'active' && <button type="button" className="btn-mini" disabled={!!busy} onClick={() => void act(m, { status: 'paused' })}>Pause</button>}

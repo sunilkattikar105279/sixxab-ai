@@ -55,7 +55,8 @@ import {
   NetworkError, CERTIFICATIONS, CREDIT_KINDS, MATCH_WEIGHTS, MONTHLY_CREDIT_CAP, NETWORK_INDUSTRIES, NETWORK_SKILLS, POOL_SHARES, ROLES, ROLE_LABEL, SENIORITIES, SENIORITY_LABEL, TAKE_RATES,
   VENTURE_EVENTS, clientConflict, computeNetwork, createRequest, decideMatch, decidePayout, decideVenture, grantCredits, linkVenture, loadNetwork, markPayoutPaid,
   memberView, preparePayout, proposeMatch, protectedClients, rateMember, replyToOffer, requestVenture, saveMember, savePod, sendOffers, setGateLevel,
-  setMemberStatus, setRequestStatus, type ProtectedClient,
+  setMemberStatus, setRequestStatus, type Member, type ProtectedClient,
+  RESUME_BUCKET, RESUME_MAX_BYTES, RESUME_TYPES, checkResume, recordResume, resumePath,
   type Certification, type CreditKind, type MemberStatus, type RequestInput, type RequestStatus, type Role, type Seniority,
 } from '../../core/network.js';
 import {
@@ -72,7 +73,9 @@ import type { PayEnv } from '../../core/payments.js';
 import { newId, nowIso } from '../../core/store.js';
 import type { SupabaseStore } from '../../core/supabase-store.js';
 import type { AutonomyLevel } from '../../core/types.js';
-import { handle, HttpError, journeyOptions, json, readJson, requireUser, store as openStore } from '../context.js';
+import { handle, HttpError, journeyOptions, json, objectStore, readJson, requireUser, store as openStore } from '../context.js';
+import { mailEnabled, sendMail } from '../mail.js';
+import { alertRecipients, applicationEmail } from '../../core/notify.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let cachedHome: string | null = null;
@@ -147,8 +150,51 @@ async function adminPayload(store: SupabaseStore, home: string, deal: string | n
   const draft = deal ? dealDraft(crm, deal) : null;
   return {
     open: true, admin: true, vocab, network, draft, desk: adminDesk(network, desk, crm, Date.now(), leadDeal), inrPerUsd: inr(),
-    engine: engineDesk(network, desk, engine, process.env as PayEnv), league: adminLeague(all), ...extra,
+    engine: engineDesk(network, desk, engine, process.env as PayEnv), league: adminLeague(all), alerts: alertSetup(), ...extra,
   };
+}
+
+/**
+ * POST /api/network?upload=resume, the file itself as the body (its type in content-type, its name in x-file-name).
+ * The signed-in person's own resume only; it can come just before the application is sent. PDF or Word, 4 MB at most.
+ */
+async function uploadResume(request: Request): Promise<Response> {
+  const { userId, store } = await requireUser(request);
+  const home = await findHome(store);
+  if (!home) throw new HttpError(503, 'The CxO Network is not open for applications yet');
+  const declared = Number(request.headers.get('content-length') ?? 0);
+  if (declared > RESUME_MAX_BYTES) throw new HttpError(413, 'Your resume must be 4 MB or smaller');
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  let fileName = 'resume';
+  try { fileName = decodeURIComponent(request.headers.get('x-file-name') ?? 'resume'); } catch { /* keep the default name */ }
+  const file = checkResume(bytes, (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase(), fileName);
+  const path = resumePath(userId, file.ext);
+  await objectStore().put(RESUME_BUCKET, path, bytes, file.type, { maxBytes: RESUME_MAX_BYTES, types: Object.keys(RESUME_TYPES) });
+  await recordResume(store, home, userId, { path, name: file.name, size: bytes.length, type: file.type });
+  return json({ ok: true, resume: { name: file.name, size: bytes.length, type: file.type } });
+}
+
+/** GET /api/network?resume=<memberId> → a five-minute link to that resume. Your own, or anyone's for an admin. */
+async function resumeLink(store: SupabaseStore, memberId: string, userId: string, admin: boolean): Promise<{ url: string; name: string }> {
+  if (memberId !== userId && !admin) throw new HttpError(403, 'Admins only');
+  const home = await findHome(store);
+  const m = home ? (await loadNetwork(store, home)).members.find((x) => x.id === memberId) : undefined;
+  if (!m?.resume) throw new HttpError(404, 'No resume uploaded yet');
+  return { url: await objectStore().signedUrl(RESUME_BUCKET, m.resume.path), name: m.resume.name };
+}
+
+/** Whether a new application emails the admins: the Resend key is set and at least one admin address is valid. Never the values. */
+function alertSetup(): { applicationEmail: boolean } {
+  return { applicationEmail: mailEnabled(process.env) && alertRecipients(process.env).length > 0 };
+}
+
+/** Emails the admins about a new application. Waits at most a few seconds and never fails the application itself. */
+async function alertNewApplication(m: Member, origin: string): Promise<void> {
+  const mail = applicationEmail(m, alertRecipients(process.env), `${origin}/cxo?tab=admin`);
+  if (!mail || !mailEnabled(process.env)) return;
+  const r = await sendMail(mail);
+  if (r.sent) console.log(`CxO application alert sent for member ${m.id}: ${r.detail}`);
+  else console.error(`CxO application alert not sent for member ${m.id}: ${r.detail}`);
 }
 
 const TOKEN = /^[0-9a-f]{32}$/;
@@ -188,6 +234,8 @@ export const GET = handle(async (request) => {
   const { userId, orgId, label, store } = await requireUser(request);
   const admin = isAdmin(label, process.env.ADMIN_EMAILS);
   const url = new URL(request.url);
+  const resumeOf = url.searchParams.get('resume');
+  if (resumeOf !== null) return json(await resumeLink(store, resumeOf || userId, userId, admin));
   if (url.searchParams.get('view') === 'admin') {
     if (!admin) throw new HttpError(403, 'Admins only');
     const home = await claimHome(store, orgId, label);
@@ -227,6 +275,7 @@ export const POST = handle(async (request) => {
 });
 
 async function write(request: Request): Promise<Response> {
+  if (new URL(request.url).searchParams.get('upload') === 'resume') return uploadResume(request);
   const b = await readJson<Body>(request);
   const action = String(b.action ?? '');
   if (PUBLIC_ACTIONS.includes(action)) return publicPost(b as ClientBody);
@@ -237,8 +286,11 @@ async function write(request: Request): Promise<Response> {
   if (MEMBER_ACTIONS.includes(action) && !(admin && ADMIN_TOO.includes(action) && b.asMember !== true)) {
     const home = await findHome(store);
     if (!home) throw new HttpError(503, 'The CxO Network is not open for applications yet');
-    if (action === 'apply') await saveMember(store, home, userId, label.includes('@') ? label : '', b.profile ?? {}, b.ref);
-    else if (action === 'reply_offer') await replyToOffer(store, home, userId, String(b.offerId ?? ''), Boolean(b.accept), String(b.note ?? ''));
+    if (action === 'apply') {
+      const isNew = !(await loadNetwork(store, home)).members.some((m) => m.id === userId);
+      const saved = await saveMember(store, home, userId, label.includes('@') ? label : '', b.profile ?? {}, b.ref);
+      if (isNew) await alertNewApplication(saved, new URL(request.url).origin);
+    } else if (action === 'reply_offer') await replyToOffer(store, home, userId, String(b.offerId ?? ''), Boolean(b.accept), String(b.note ?? ''));
     else if (action === 'venture_request') await requestVenture(store, home, userId, { businessName: b.businessName, summary: b.summary, acceptTerms: b.acceptTerms === true });
     else if (action === 'lead_reply') await replyToLead(store, home, userId, String(b.leadId ?? ''), Boolean(b.accept), String(b.note ?? ''));
     else if (action === 'lead_update') await updateLead(store, home, userId, String(b.leadId ?? ''), String(b.step ?? ''), String(b.findings ?? ''));

@@ -389,11 +389,11 @@
         "payoutCurrency": "USD",
         "status": "active",
         "certification": "practitioner",
-        "appliedAt": "2026-12-01T02:27:13.822Z",
+        "appliedAt": "2026-12-01T15:03:35.407Z",
         "podId": null,
         "partnerInterest": false,
         "ref": null,
-        "certifiedAt": "2026-12-01T02:27:13.840Z",
+        "certifiedAt": "2026-12-01T15:03:35.421Z",
         "ratings": 0,
         "rating": null
       },
@@ -423,7 +423,7 @@
         "payoutCurrency": "USD",
         "status": "active",
         "certification": "foundation",
-        "appliedAt": "2026-12-01T02:27:13.823Z",
+        "appliedAt": "2026-12-01T15:03:35.408Z",
         "podId": null,
         "partnerInterest": true,
         "ref": {
@@ -432,7 +432,7 @@
           "campaign": "cxo_pilot",
           "page": "partners"
         },
-        "certifiedAt": "2026-12-01T02:27:13.824Z",
+        "certifiedAt": "2026-12-01T15:03:35.408Z",
         "ratings": 0,
         "rating": null
       },
@@ -462,7 +462,7 @@
         "payoutCurrency": "INR",
         "status": "active",
         "certification": "foundation",
-        "appliedAt": "2026-12-01T02:27:13.824Z",
+        "appliedAt": "2026-12-01T15:03:35.408Z",
         "podId": null,
         "partnerInterest": false,
         "ref": {
@@ -471,7 +471,7 @@
           "campaign": "cxo_pilot",
           "page": "apply"
         },
-        "certifiedAt": "2026-12-01T02:27:13.824Z",
+        "certifiedAt": "2026-12-01T15:03:35.408Z",
         "ratings": 0,
         "rating": null
       },
@@ -501,11 +501,11 @@
         "payoutCurrency": "INR",
         "status": "active",
         "certification": "foundation",
-        "appliedAt": "2026-12-01T02:27:13.824Z",
+        "appliedAt": "2026-12-01T15:03:35.408Z",
         "podId": null,
         "partnerInterest": false,
         "ref": null,
-        "certifiedAt": "2026-12-01T02:27:13.824Z",
+        "certifiedAt": "2026-12-01T15:03:35.408Z",
         "ratings": 0,
         "rating": null
       },
@@ -533,7 +533,7 @@
         "payoutCurrency": "USD",
         "status": "applied",
         "certification": "none",
-        "appliedAt": "2026-12-01T02:27:13.824Z",
+        "appliedAt": "2026-12-01T15:03:35.408Z",
         "podId": null,
         "partnerInterest": true,
         "ref": {
@@ -544,13 +544,20 @@
         },
         "certifiedAt": null,
         "ratings": 0,
-        "rating": null
+        "rating": null,
+        "resume": {
+          "path": "m5/resume.pdf",
+          "name": "Elena Park resume.pdf",
+          "size": 182000,
+          "type": "application/pdf",
+          "uploadedAt": "2026-12-01T15:03:35.408Z"
+        }
       }
     ],
     "pods": [],
     "requests": [
       {
-        "id": "823982b0-253c-4684-abf3-01a9ae1563e1",
+        "id": "901ad97c-b78e-4a5a-858e-90f797225ad2",
         "title": "Patient intake automation",
         "brief": "Automate intake forms and reminders.",
         "client": "Northwind Dental",
@@ -585,11 +592,11 @@
         "regions": [],
         "startBy": "",
         "status": "delivered",
-        "createdAt": "2026-12-01T02:27:13.825Z",
-        "updatedAt": "2026-12-01T02:27:13.838Z"
+        "createdAt": "2026-12-01T15:03:35.409Z",
+        "updatedAt": "2026-12-01T15:03:35.420Z"
       },
       {
-        "id": "78656cac-b841-479b-be24-f505daa5b149",
+        "id": "9124098a-c620-46e5-b27d-8f1f1ae86d33",
         "title": "AI front desk rollout",
         "brief": "Roll out a 24/7 AI receptionist and CRM.",
         "client": "Lakeview Clinic",
@@ -625,10 +632,10 @@
         "regions": [],
         "startBy": "",
         "status": "offered",
-        "createdAt": "2026-12-01T02:27:13.839Z"
+        "createdAt": "2026-12-01T15:03:35.420Z"
       },
       {
-        "id": "8b594dd7-4147-4b3a-a0e4-26fbcf6d42e2",
+        "id": "97eb19a2-f102-4b90-a709-890c07d6cde7",
         "title": "Sales agent pilot",
         "brief": "Qualify inbound leads with an AI agent.",
         "client": "Harbor Fitness",
@@ -653,10 +660,10 @@
         "regions": [],
         "startBy": "",
         "status": "proposed",
-        "createdAt": "2026-12-01T02:27:13.839Z"
+        "createdAt": "2026-12-01T15:03:35.421Z"
       },
       {
-        "id": "e32b3393-a933-43ce-8248-200974fcaad5",
+        "id": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
         "title": "Balanced: Automate work for Oak Plumbing",
         "brief": "Automate the top three workflows with AI agents connected to your CRM, with training for the team.\n\nAutomate work: Answer every call, day and night.",
         "client": "Oak Plumbing",
@@ -691,13 +698,13 @@
         ],
         "startBy": "",
         "status": "staffed",
-        "createdAt": "2026-12-01T02:27:13.864Z"
+        "createdAt": "2026-12-01T15:03:35.442Z"
       }
     ],
     "matches": [
       {
-        "id": "c4d9f992-3045-4de3-a780-8ec45f478fd5",
-        "requestId": "823982b0-253c-4684-abf3-01a9ae1563e1",
+        "id": "e30eedb1-c22a-4457-85ed-27675f5df58f",
+        "requestId": "901ad97c-b78e-4a5a-858e-90f797225ad2",
         "team": [
           {
             "memberId": "u1",
@@ -753,14 +760,14 @@
         ],
         "gaps": [],
         "status": "approved",
-        "proposedAt": "2026-12-01T02:27:13.837Z",
+        "proposedAt": "2026-12-01T15:03:35.419Z",
         "decidedBy": "owner@example.com",
-        "decidedAt": "2026-12-01T02:27:13.837Z",
+        "decidedAt": "2026-12-01T15:03:35.419Z",
         "offersSent": true
       },
       {
-        "id": "12c321d3-9e62-4d9f-acfc-9ecab2740cc7",
-        "requestId": "78656cac-b841-479b-be24-f505daa5b149",
+        "id": "5621177d-ebe1-48e5-8e96-c9e57b1c77f6",
+        "requestId": "9124098a-c620-46e5-b27d-8f1f1ae86d33",
         "team": [
           {
             "memberId": "u1",
@@ -816,14 +823,14 @@
         ],
         "gaps": [],
         "status": "approved",
-        "proposedAt": "2026-12-01T02:27:13.839Z",
+        "proposedAt": "2026-12-01T15:03:35.421Z",
         "decidedBy": "owner@example.com",
-        "decidedAt": "2026-12-01T02:27:13.839Z",
+        "decidedAt": "2026-12-01T15:03:35.421Z",
         "offersSent": true
       },
       {
-        "id": "6838ee6c-b6b1-4d04-a434-03fd622a28e7",
-        "requestId": "8b594dd7-4147-4b3a-a0e4-26fbcf6d42e2",
+        "id": "26d96fa8-070e-4888-a88d-f0d1e62f1176",
+        "requestId": "97eb19a2-f102-4b90-a709-890c07d6cde7",
         "team": [
           {
             "memberId": "u1",
@@ -841,14 +848,14 @@
         ],
         "gaps": [],
         "status": "proposed",
-        "proposedAt": "2026-12-01T02:27:13.839Z",
+        "proposedAt": "2026-12-01T15:03:35.421Z",
         "decidedBy": null,
         "decidedAt": null,
         "offersSent": false
       },
       {
-        "id": "374ee789-d0db-4acd-b99e-4effe9c1767a",
-        "requestId": "e32b3393-a933-43ce-8248-200974fcaad5",
+        "id": "2e16d351-0053-4bfb-baab-6b3dafaae4ed",
+        "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
         "team": [
           {
             "memberId": "u1",
@@ -879,148 +886,148 @@
           "No eligible member for a associate seat (associate)"
         ],
         "status": "approved",
-        "proposedAt": "2026-12-01T02:27:13.864Z",
+        "proposedAt": "2026-12-01T15:03:35.442Z",
         "decidedBy": "owner@example.com",
-        "decidedAt": "2026-12-01T02:27:13.865Z",
+        "decidedAt": "2026-12-01T15:03:35.442Z",
         "offersSent": true
       }
     ],
     "offers": [
       {
-        "id": "376ce227-302b-40ce-a6d2-19d693f23021",
-        "requestId": "823982b0-253c-4684-abf3-01a9ae1563e1",
-        "matchId": "c4d9f992-3045-4de3-a780-8ec45f478fd5",
+        "id": "136f1515-be31-4553-aa2b-9501ac293204",
+        "requestId": "901ad97c-b78e-4a5a-858e-90f797225ad2",
+        "matchId": "e30eedb1-c22a-4457-85ed-27675f5df58f",
         "memberId": "u1",
         "role": "lead",
         "hoursPerWeek": 10,
         "payUsd": 1333.35,
         "status": "accepted",
-        "sentAt": "2026-12-01T02:27:13.838Z",
-        "repliedAt": "2026-12-01T02:27:13.838Z",
+        "sentAt": "2026-12-01T15:03:35.420Z",
+        "repliedAt": "2026-12-01T15:03:35.420Z",
         "note": ""
       },
       {
-        "id": "a0aca584-fdc4-4562-8c27-e0674da3c235",
-        "requestId": "823982b0-253c-4684-abf3-01a9ae1563e1",
-        "matchId": "c4d9f992-3045-4de3-a780-8ec45f478fd5",
+        "id": "7349d2ae-991a-43eb-9ed7-e49a7ba3554b",
+        "requestId": "901ad97c-b78e-4a5a-858e-90f797225ad2",
+        "matchId": "e30eedb1-c22a-4457-85ed-27675f5df58f",
         "memberId": "m2",
         "role": "specialist",
         "hoursPerWeek": 15,
         "payUsd": 833.33,
         "status": "accepted",
-        "sentAt": "2026-12-01T02:27:13.838Z",
-        "repliedAt": "2026-12-01T02:27:13.838Z",
+        "sentAt": "2026-12-01T15:03:35.420Z",
+        "repliedAt": "2026-12-01T15:03:35.420Z",
         "note": ""
       },
       {
-        "id": "3800b3b7-c0d7-4a74-8642-1d0483e28114",
-        "requestId": "823982b0-253c-4684-abf3-01a9ae1563e1",
-        "matchId": "c4d9f992-3045-4de3-a780-8ec45f478fd5",
+        "id": "b8e3a8ae-6ab1-4a3c-ae87-68d80d5c7ad9",
+        "requestId": "901ad97c-b78e-4a5a-858e-90f797225ad2",
+        "matchId": "e30eedb1-c22a-4457-85ed-27675f5df58f",
         "memberId": "m3",
         "role": "associate",
         "hoursPerWeek": 20,
         "payUsd": 416.66,
         "status": "accepted",
-        "sentAt": "2026-12-01T02:27:13.838Z",
-        "repliedAt": "2026-12-01T02:27:13.838Z",
+        "sentAt": "2026-12-01T15:03:35.420Z",
+        "repliedAt": "2026-12-01T15:03:35.420Z",
         "note": ""
       },
       {
-        "id": "6e85ef0e-2bc4-4088-9bbc-4d79f4dd7648",
-        "requestId": "823982b0-253c-4684-abf3-01a9ae1563e1",
-        "matchId": "c4d9f992-3045-4de3-a780-8ec45f478fd5",
+        "id": "34366b2b-3d44-4e41-a4be-c554af930dca",
+        "requestId": "901ad97c-b78e-4a5a-858e-90f797225ad2",
+        "matchId": "e30eedb1-c22a-4457-85ed-27675f5df58f",
         "memberId": "m4",
         "role": "associate",
         "hoursPerWeek": 20,
         "payUsd": 416.66,
         "status": "accepted",
-        "sentAt": "2026-12-01T02:27:13.838Z",
-        "repliedAt": "2026-12-01T02:27:13.838Z",
+        "sentAt": "2026-12-01T15:03:35.420Z",
+        "repliedAt": "2026-12-01T15:03:35.420Z",
         "note": ""
       },
       {
-        "id": "262cd660-9fcf-42e7-9022-ac23c8d77e90",
-        "requestId": "78656cac-b841-479b-be24-f505daa5b149",
-        "matchId": "12c321d3-9e62-4d9f-acfc-9ecab2740cc7",
+        "id": "6bc39a90-a2f2-474d-b5e7-891dd1316c43",
+        "requestId": "9124098a-c620-46e5-b27d-8f1f1ae86d33",
+        "matchId": "5621177d-ebe1-48e5-8e96-c9e57b1c77f6",
         "memberId": "u1",
         "role": "lead",
         "hoursPerWeek": 10,
         "payUsd": 1666.68,
         "status": "sent",
-        "sentAt": "2026-12-01T02:27:13.839Z",
+        "sentAt": "2026-12-01T15:03:35.421Z",
         "repliedAt": null,
         "note": ""
       },
       {
-        "id": "377a4b6d-0b80-455b-a9fa-c5c66d7c8fbc",
-        "requestId": "78656cac-b841-479b-be24-f505daa5b149",
-        "matchId": "12c321d3-9e62-4d9f-acfc-9ecab2740cc7",
+        "id": "bde72759-60ec-46c1-a413-1cd38325ac5a",
+        "requestId": "9124098a-c620-46e5-b27d-8f1f1ae86d33",
+        "matchId": "5621177d-ebe1-48e5-8e96-c9e57b1c77f6",
         "memberId": "m2",
         "role": "specialist",
         "hoursPerWeek": 15,
         "payUsd": 1041.66,
         "status": "sent",
-        "sentAt": "2026-12-01T02:27:13.839Z",
+        "sentAt": "2026-12-01T15:03:35.421Z",
         "repliedAt": null,
         "note": ""
       },
       {
-        "id": "b10e6fb2-4533-4743-b699-dca58f1d7dc5",
-        "requestId": "78656cac-b841-479b-be24-f505daa5b149",
-        "matchId": "12c321d3-9e62-4d9f-acfc-9ecab2740cc7",
+        "id": "e0de78de-ea65-48b7-8fed-5ae87036b9c3",
+        "requestId": "9124098a-c620-46e5-b27d-8f1f1ae86d33",
+        "matchId": "5621177d-ebe1-48e5-8e96-c9e57b1c77f6",
         "memberId": "m3",
         "role": "associate",
         "hoursPerWeek": 20,
         "payUsd": 520.83,
         "status": "sent",
-        "sentAt": "2026-12-01T02:27:13.839Z",
+        "sentAt": "2026-12-01T15:03:35.421Z",
         "repliedAt": null,
         "note": ""
       },
       {
-        "id": "2bea2cd4-9540-47b3-b55f-3057a2c4b42c",
-        "requestId": "78656cac-b841-479b-be24-f505daa5b149",
-        "matchId": "12c321d3-9e62-4d9f-acfc-9ecab2740cc7",
+        "id": "a1854ecd-2738-4a6b-8bc6-a3709f408d70",
+        "requestId": "9124098a-c620-46e5-b27d-8f1f1ae86d33",
+        "matchId": "5621177d-ebe1-48e5-8e96-c9e57b1c77f6",
         "memberId": "m4",
         "role": "associate",
         "hoursPerWeek": 20,
         "payUsd": 520.83,
         "status": "sent",
-        "sentAt": "2026-12-01T02:27:13.839Z",
+        "sentAt": "2026-12-01T15:03:35.421Z",
         "repliedAt": null,
         "note": ""
       },
       {
-        "id": "2453204d-c2a0-4d76-ad3a-93ce2b06396c",
-        "requestId": "e32b3393-a933-43ce-8248-200974fcaad5",
-        "matchId": "374ee789-d0db-4acd-b99e-4effe9c1767a",
+        "id": "bf6804c5-9a2e-4292-9e19-701295be84b9",
+        "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
+        "matchId": "2e16d351-0053-4bfb-baab-6b3dafaae4ed",
         "memberId": "u1",
         "role": "lead",
         "hoursPerWeek": 5,
         "payUsd": 7615.39,
         "status": "accepted",
-        "sentAt": "2026-12-01T02:27:13.865Z",
-        "repliedAt": "2026-12-01T02:27:13.865Z",
+        "sentAt": "2026-12-01T15:03:35.442Z",
+        "repliedAt": "2026-12-01T15:03:35.442Z",
         "note": ""
       },
       {
-        "id": "465dee48-aec9-43c0-8c81-6b8f2bb44cbf",
-        "requestId": "e32b3393-a933-43ce-8248-200974fcaad5",
-        "matchId": "374ee789-d0db-4acd-b99e-4effe9c1767a",
+        "id": "4a556314-9052-4523-8a9c-8ca9988d0059",
+        "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
+        "matchId": "2e16d351-0053-4bfb-baab-6b3dafaae4ed",
         "memberId": "m2",
         "role": "specialist",
         "hoursPerWeek": 10,
         "payUsd": 4759.61,
         "status": "accepted",
-        "sentAt": "2026-12-01T02:27:13.865Z",
-        "repliedAt": "2026-12-01T02:27:13.865Z",
+        "sentAt": "2026-12-01T15:03:35.442Z",
+        "repliedAt": "2026-12-01T15:03:35.442Z",
         "note": ""
       }
     ],
     "ratings": [],
     "ledger": [
       {
-        "id": "2d6debb8-9ebe-4204-adad-277c367b1928",
+        "id": "06e52fc9-7d29-421c-acc1-eb61f37413ef",
         "at": "2026-11-20T12:00:00Z",
         "kind": "certification",
         "amount": 50,
@@ -1031,8 +1038,8 @@
         "credit": "member:u1"
       },
       {
-        "id": "782767e1-501b-4437-8ebd-3a69b007a6d9",
-        "at": "2026-12-01T02:27:13.881Z",
+        "id": "da50e7eb-15de-4055-a3bd-4e0712cee8ac",
+        "at": "2026-12-01T15:03:35.455Z",
         "kind": "redeem",
         "amount": 20,
         "memberId": "u1",
@@ -1044,8 +1051,8 @@
     ],
     "payouts": [
       {
-        "id": "a1a52917-4428-4ec0-89c2-7621678bb004",
-        "requestId": "823982b0-253c-4684-abf3-01a9ae1563e1",
+        "id": "97b07cd3-5824-4d55-aff9-59f8810bd9b6",
+        "requestId": "901ad97c-b78e-4a5a-858e-90f797225ad2",
         "lines": [
           {
             "memberId": "u1",
@@ -1079,14 +1086,14 @@
         "takeCents": 100000,
         "inrPerUsd": 85,
         "status": "prepared",
-        "preparedAt": "2026-12-01T02:27:13.838Z",
+        "preparedAt": "2026-12-01T15:03:35.420Z",
         "decidedBy": null,
         "paidRef": ""
       },
       {
-        "id": "f59c237e-0f44-4122-af6f-b79b8f06b3da",
-        "requestId": "e32b3393-a933-43ce-8248-200974fcaad5",
-        "milestoneId": "fb37ef93-8da1-4706-9468-6bbce92cff4d",
+        "id": "d13aed2c-bd4e-4201-810e-e592a8768562",
+        "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
+        "milestoneId": "4618fdb4-04fb-4e06-a8ca-a820494b01a7",
         "label": "Kickoff (40%)",
         "lines": [
           {
@@ -1107,20 +1114,20 @@
         "takeCents": 165000,
         "inrPerUsd": 85,
         "status": "prepared",
-        "preparedAt": "2026-12-01T02:27:13.872Z",
+        "preparedAt": "2026-12-01T15:03:35.448Z",
         "decidedBy": null,
         "paidRef": ""
       }
     ],
     "ventures": [
       {
-        "id": "19efa971-06aa-4241-97a5-aa7c5d5f8bb1",
+        "id": "20ba3390-b60e-48c6-95da-780cb591d5b1",
         "memberId": "m2",
         "businessName": "Ortiz AI Studio",
         "summary": "AI automation for dental and clinic front offices in Texas.",
         "termsVersion": "2026-11-30",
         "status": "requested",
-        "requestedAt": "2026-12-01T02:27:13.840Z",
+        "requestedAt": "2026-12-01T15:03:35.421Z",
         "decidedBy": null,
         "decidedAt": null,
         "note": "",
@@ -1266,7 +1273,7 @@
     "decisions": {
       "network_activate": [
         {
-          "id": "470fc277-454a-457f-ab04-e2382a4a83eb",
+          "id": "9df4ae45-efef-4eae-8918-ed1f4ad89b95",
           "orgId": "org-network",
           "taskType": "network_activate",
           "agentId": "network-recruiter",
@@ -1274,10 +1281,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.823Z"
+          "at": "2026-12-01T15:03:35.407Z"
         },
         {
-          "id": "df01b2b8-6b3f-47bc-ab4d-d3f7645d40b7",
+          "id": "01ba0a4f-2cee-4832-90b5-2f45fabf4a13",
           "orgId": "org-network",
           "taskType": "network_activate",
           "agentId": "network-recruiter",
@@ -1285,10 +1292,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.824Z"
+          "at": "2026-12-01T15:03:35.408Z"
         },
         {
-          "id": "36235f0c-c8e7-4f8b-b2aa-baa3f00d50f6",
+          "id": "d1cca3e0-b2c2-436f-a19e-14f16f9116a7",
           "orgId": "org-network",
           "taskType": "network_activate",
           "agentId": "network-recruiter",
@@ -1296,10 +1303,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.824Z"
+          "at": "2026-12-01T15:03:35.408Z"
         },
         {
-          "id": "a8942bcb-ea15-4761-aa35-7c78b2ec63b4",
+          "id": "cf8803cb-1a56-4e78-8b56-74044b189c1e",
           "orgId": "org-network",
           "taskType": "network_activate",
           "agentId": "network-recruiter",
@@ -1307,12 +1314,12 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.824Z"
+          "at": "2026-12-01T15:03:35.408Z"
         }
       ],
       "network_credit_bonus": [
         {
-          "id": "a91377fe-2392-47db-834f-87656cb4bde6",
+          "id": "ccb869a8-a38f-4824-938f-88285507d9d2",
           "orgId": "org-network",
           "taskType": "network_credit_bonus",
           "agentId": "network-payouts",
@@ -1320,12 +1327,12 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.824Z"
+          "at": "2026-12-01T15:03:35.409Z"
         }
       ],
       "network_match": [
         {
-          "id": "02db6f25-6db6-4476-aece-c52b16f6c070",
+          "id": "7243c10b-55a1-46e8-a43f-edb7babacd5e",
           "orgId": "org-network",
           "taskType": "network_match",
           "agentId": "network-matcher",
@@ -1333,10 +1340,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.837Z"
+          "at": "2026-12-01T15:03:35.419Z"
         },
         {
-          "id": "866cc66f-cf09-4e2f-a251-f0f7c38d9bb2",
+          "id": "10d36cff-a025-4381-a074-a26100a04ecc",
           "orgId": "org-network",
           "taskType": "network_match",
           "agentId": "network-matcher",
@@ -1344,10 +1351,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.839Z"
+          "at": "2026-12-01T15:03:35.421Z"
         },
         {
-          "id": "acdf5e97-ee3a-46d3-a9dd-da75f1f93fb0",
+          "id": "acb7457a-9ea6-4da6-a017-44e5ae91da61",
           "orgId": "org-network",
           "taskType": "network_match",
           "agentId": "network-matcher",
@@ -1355,12 +1362,12 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.865Z"
+          "at": "2026-12-01T15:03:35.442Z"
         }
       ],
       "network_offer": [
         {
-          "id": "b446d67a-d17b-4b8e-95fc-449427305a28",
+          "id": "345dff8b-af95-42ca-9c7e-0427bb79982d",
           "orgId": "org-network",
           "taskType": "network_offer",
           "agentId": "network-matcher",
@@ -1368,10 +1375,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.838Z"
+          "at": "2026-12-01T15:03:35.420Z"
         },
         {
-          "id": "27d99a74-5b1f-4750-8410-e1b5e5266463",
+          "id": "3d316e0c-745e-4ee8-8629-5f968bfc6345",
           "orgId": "org-network",
           "taskType": "network_offer",
           "agentId": "network-matcher",
@@ -1379,10 +1386,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.839Z"
+          "at": "2026-12-01T15:03:35.421Z"
         },
         {
-          "id": "839b21a7-545c-430f-9746-284d863ae57a",
+          "id": "ffe67190-e570-4253-9869-3ddadcdbcd03",
           "orgId": "org-network",
           "taskType": "network_offer",
           "agentId": "network-matcher",
@@ -1390,12 +1397,12 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.865Z"
+          "at": "2026-12-01T15:03:35.442Z"
         }
       ],
       "network_qa": [
         {
-          "id": "f1d15289-5fcd-47be-8e09-c99215d6cbac",
+          "id": "0c98e99a-74c2-46cf-a2c0-67d540189e1c",
           "orgId": "org-network",
           "taskType": "network_qa",
           "agentId": "network-delivery-qa",
@@ -1403,10 +1410,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.838Z"
+          "at": "2026-12-01T15:03:35.420Z"
         },
         {
-          "id": "c1be2ae1-7b84-4d73-8079-4d60d1057f20",
+          "id": "2ca05fea-e5b0-4d22-9aa4-6a1dd0eeeda7",
           "orgId": "org-network",
           "taskType": "network_qa",
           "agentId": "network-delivery-qa",
@@ -1414,12 +1421,12 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.870Z"
+          "at": "2026-12-01T15:03:35.447Z"
         }
       ],
       "network_lead_assign": [
         {
-          "id": "1ad1d13d-ce8d-4219-aebb-9cf1dbcb5fcf",
+          "id": "74e35806-3cf5-4e22-b991-1af8135e30cf",
           "orgId": "org-network",
           "taskType": "network_lead_assign",
           "agentId": "network-lead-router",
@@ -1427,10 +1434,10 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.844Z"
+          "at": "2026-12-01T15:03:35.425Z"
         },
         {
-          "id": "e596e3bc-f597-4c96-a4bb-ae184f0d2d5e",
+          "id": "78cada2f-bcb6-4ed6-b458-f79a7f85bd11",
           "orgId": "org-network",
           "taskType": "network_lead_assign",
           "agentId": "network-lead-router",
@@ -1438,12 +1445,12 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.850Z"
+          "at": "2026-12-01T15:03:35.430Z"
         }
       ],
       "network_proposal": [
         {
-          "id": "0b4e7a01-935d-4b90-961d-2784c7792bda",
+          "id": "e6ab5c70-73e3-4f94-bb6c-780af95c619e",
           "orgId": "org-network",
           "taskType": "network_proposal",
           "agentId": "network-solution-architect",
@@ -1451,12 +1458,12 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.858Z"
+          "at": "2026-12-01T15:03:35.437Z"
         }
       ],
       "network_contract": [
         {
-          "id": "5096f542-cf51-4e2c-940a-0429cfc6547c",
+          "id": "86db0833-5aa1-4ec9-9ecb-c9d6df2d2341",
           "orgId": "org-network",
           "taskType": "network_contract",
           "agentId": "network-contract-drafter",
@@ -1464,12 +1471,12 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.862Z"
+          "at": "2026-12-01T15:03:35.440Z"
         }
       ],
       "network_invoice": [
         {
-          "id": "1f0a8fe3-c909-4971-9c1f-4e4b6a610f3f",
+          "id": "dcff8512-9af9-4dad-ae18-903332fb2a0c",
           "orgId": "org-network",
           "taskType": "network_invoice",
           "agentId": "network-billing",
@@ -1477,7 +1484,7 @@
           "reason": null,
           "proposed": {},
           "final": null,
-          "at": "2026-12-01T02:27:13.865Z"
+          "at": "2026-12-01T15:03:35.442Z"
         }
       ]
     }
@@ -1486,15 +1493,15 @@
   "desk": {
     "queue": [
       {
-        "dealId": "fa318857-194c-4da8-b262-6b1b4dee2b08",
+        "dealId": "397bd12e-dcd4-4e38-b2a0-0a66596cbb9b",
         "name": "Sam Lee",
         "company": "Lone Star Law",
         "channel": "phone",
         "stage": "lead",
         "valueUsd": 20000,
-        "createdAt": "2026-12-01T02:27:13.842Z",
+        "createdAt": "2026-12-01T15:03:35.423Z",
         "draft": {
-          "dealId": "fa318857-194c-4da8-b262-6b1b4dee2b08",
+          "dealId": "397bd12e-dcd4-4e38-b2a0-0a66596cbb9b",
           "client": "Lone Star Law",
           "contact": "Sam Lee",
           "contactEmail": "sam@example.com",
@@ -1512,8 +1519,8 @@
     ],
     "leads": [
       {
-        "id": "78790668-57c6-46f0-8f0c-8f886bbc0052",
-        "dealId": "6743a144-44a2-4f20-97a1-4fc4cccf4cca",
+        "id": "c343c460-c77a-45e8-9c18-024f019c090e",
+        "dealId": "ab64c5a5-78df-4411-885c-4f15c2e2eb4c",
         "client": "Pune Bakers",
         "contact": "Anil",
         "contactEmail": "anil@example.com",
@@ -1543,8 +1550,8 @@
         "passed": [],
         "requestId": null,
         "closedReason": "",
-        "createdAt": "2026-12-01T02:27:13.848Z",
-        "updatedAt": "2026-12-01T02:27:13.848Z",
+        "createdAt": "2026-12-01T15:03:35.428Z",
+        "updatedAt": "2026-12-01T15:03:35.428Z",
         "recommendation": {
           "lane": "agent",
           "laneReasons": [
@@ -1573,8 +1580,8 @@
         "overdue": null
       },
       {
-        "id": "5bd2d986-95b2-4b2d-aed0-38a2f7792476",
-        "dealId": "f785de55-cf4e-432e-baa1-2f46ae66399f",
+        "id": "83a34407-5d0b-445c-b2e8-fa0cea956826",
+        "dealId": "4c06b2c4-fd38-42ae-8cb3-5479022c4e2b",
         "client": "Corner Bakery",
         "contact": "Maria Lopez",
         "contactEmail": "maria@example.com",
@@ -1596,8 +1603,8 @@
         "status": "offered",
         "assignment": {
           "memberId": "u1",
-          "offeredAt": "2026-12-01T02:27:13.844Z",
-          "acceptBy": "2026-12-01T13:12:13.844Z",
+          "offeredAt": "2026-12-01T15:03:35.425Z",
+          "acceptBy": "2026-12-02T10:03:35.425Z",
           "by": "owner@example.com",
           "auto": false,
           "recommended": true
@@ -1611,8 +1618,8 @@
         "passed": [],
         "requestId": null,
         "closedReason": "",
-        "createdAt": "2026-12-01T02:27:13.843Z",
-        "updatedAt": "2026-12-01T02:27:13.844Z",
+        "createdAt": "2026-12-01T15:03:35.424Z",
+        "updatedAt": "2026-12-01T15:03:35.425Z",
         "recommendation": {
           "lane": "agent",
           "laneReasons": [
@@ -1642,7 +1649,7 @@
         "overdue": null
       },
       {
-        "id": "205bcab6-f869-43cf-8281-84ec7e5f2b65",
+        "id": "ba3835e8-0a24-4e0e-9403-10b1d14a9c5d",
         "dealId": null,
         "client": "Oak Plumbing",
         "contact": "Jane Oak",
@@ -1665,23 +1672,23 @@
         "status": "converted",
         "assignment": {
           "memberId": "u1",
-          "offeredAt": "2026-12-01T02:27:13.850Z",
-          "acceptBy": "2026-12-01T13:12:13.850Z",
+          "offeredAt": "2026-12-01T15:03:35.430Z",
+          "acceptBy": "2026-12-02T10:03:35.430Z",
           "by": "owner@example.com",
           "auto": false,
           "recommended": true
         },
-        "acceptedAt": "2026-12-01T02:27:13.851Z",
-        "contactBy": "2026-12-02T02:27:13.851Z",
-        "contactedAt": "2026-12-01T02:27:13.851Z",
-        "findingsBy": "2026-12-07T18:12:13.851Z",
+        "acceptedAt": "2026-12-01T15:03:35.430Z",
+        "contactBy": "2026-12-02T15:03:35.430Z",
+        "contactedAt": "2026-12-01T15:03:35.430Z",
+        "findingsBy": "2026-12-08T15:03:35.430Z",
         "findingsAt": null,
         "findings": "",
         "passed": [],
-        "requestId": "e32b3393-a933-43ce-8248-200974fcaad5",
+        "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
         "closedReason": "",
-        "createdAt": "2026-12-01T02:27:13.850Z",
-        "updatedAt": "2026-12-01T02:27:13.862Z",
+        "createdAt": "2026-12-01T15:03:35.430Z",
+        "updatedAt": "2026-12-01T15:03:35.440Z",
         "recommendation": null,
         "overdue": null
       }
@@ -1718,7 +1725,7 @@
   "engine": {
     "assessments": [
       {
-        "id": "49a69c11-b772-4538-9361-8ad0dfc87e75",
+        "id": "6ef76097-94a1-4a8f-90b6-cc67dee83d81",
         "leadId": null,
         "dealId": null,
         "client": "Nashik Store",
@@ -1751,15 +1758,15 @@
         "sourcedBy": null,
         "runBy": null,
         "submittedBy": "owner@example.com",
-        "submittedAt": "2026-12-01T02:27:13.874Z",
-        "updatedAt": "2026-12-01T02:27:13.874Z",
+        "submittedAt": "2026-12-01T15:03:35.449Z",
+        "updatedAt": "2026-12-01T15:03:35.449Z",
         "leadStatus": null,
         "runByName": "SIXXAB",
         "proposalId": null
       },
       {
-        "id": "4909bccf-c5f7-4ced-bf70-b25a252dcf89",
-        "leadId": "205bcab6-f869-43cf-8281-84ec7e5f2b65",
+        "id": "dc655014-1d59-47f1-b14b-17e7ad3aab3d",
+        "leadId": "ba3835e8-0a24-4e0e-9403-10b1d14a9c5d",
         "dealId": null,
         "client": "Oak Plumbing",
         "contact": "Jane Oak",
@@ -1791,19 +1798,19 @@
         "sourcedBy": null,
         "runBy": "u1",
         "submittedBy": "u1",
-        "submittedAt": "2026-12-01T02:27:13.853Z",
-        "updatedAt": "2026-12-01T02:27:13.853Z",
+        "submittedAt": "2026-12-01T15:03:35.433Z",
+        "updatedAt": "2026-12-01T15:03:35.433Z",
         "leadStatus": "converted",
         "runByName": "Asha Rao",
-        "proposalId": "6ab67bc7-6f53-43bd-a368-9afe71719ee8"
+        "proposalId": "e4d6f2b3-2db1-4314-a9f7-bdbeec4e6f99"
       }
     ],
     "proposals": [
       {
-        "id": "6ab67bc7-6f53-43bd-a368-9afe71719ee8",
-        "token": "432260fa9b96305dbf304f129ff0fa7b",
-        "assessmentId": "4909bccf-c5f7-4ced-bf70-b25a252dcf89",
-        "leadId": "205bcab6-f869-43cf-8281-84ec7e5f2b65",
+        "id": "e4d6f2b3-2db1-4314-a9f7-bdbeec4e6f99",
+        "token": "5bebcd09fcd0088cc7c31ebc9c533aa7",
+        "assessmentId": "dc655014-1d59-47f1-b14b-17e7ad3aab3d",
+        "leadId": "ba3835e8-0a24-4e0e-9403-10b1d14a9c5d",
         "dealId": null,
         "client": "Oak Plumbing",
         "contact": "Jane Oak",
@@ -1898,8 +1905,8 @@
         "sourcedBy": null,
         "status": "countersigned",
         "edited": false,
-        "createdAt": "2026-12-01T02:27:13.856Z",
-        "sentAt": "2026-12-01T02:27:13.858Z",
+        "createdAt": "2026-12-01T15:03:35.434Z",
+        "sentAt": "2026-12-01T15:03:35.437Z",
         "sentBy": "owner@example.com",
         "signature": {
           "optionId": "balanced",
@@ -1909,13 +1916,13 @@
           "title": "Owner",
           "email": "oak@example.com",
           "termsVersion": "2026-11-30-pilot",
-          "at": "2026-12-01T02:27:13.860Z"
+          "at": "2026-12-01T15:03:35.438Z"
         },
-        "requestId": "e32b3393-a933-43ce-8248-200974fcaad5",
-        "countersignedAt": "2026-12-01T02:27:13.862Z",
+        "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
+        "countersignedAt": "2026-12-01T15:03:35.440Z",
         "countersignedBy": "owner@example.com",
         "closedReason": "",
-        "link": "/cxo/p/432260fa9b96305dbf304f129ff0fa7b",
+        "link": "/cxo/p/5bebcd09fcd0088cc7c31ebc9c533aa7",
         "option": {
           "id": "balanced",
           "label": "Balanced",
@@ -1945,9 +1952,9 @@
         },
         "milestones": [
           {
-            "id": "fb37ef93-8da1-4706-9468-6bbce92cff4d",
-            "proposalId": "6ab67bc7-6f53-43bd-a368-9afe71719ee8",
-            "requestId": "e32b3393-a933-43ce-8248-200974fcaad5",
+            "id": "4618fdb4-04fb-4e06-a8ca-a820494b01a7",
+            "proposalId": "e4d6f2b3-2db1-4314-a9f7-bdbeec4e6f99",
+            "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
             "seq": 1,
             "kind": "project",
             "label": "Kickoff (40%)",
@@ -1962,30 +1969,30 @@
               "url": "",
               "ref": "",
               "mode": "manual",
-              "at": "2026-12-01T02:27:13.865Z"
+              "at": "2026-12-01T15:03:35.442Z"
             },
-            "paidAt": "2026-12-01T02:27:13.867Z",
+            "paidAt": "2026-12-01T15:03:35.444Z",
             "paidRef": "WIRE-1001",
             "paidMode": "recorded",
             "work": "accepted",
-            "deliveredAt": "2026-12-01T02:27:13.869Z",
+            "deliveredAt": "2026-12-01T15:03:35.446Z",
             "deliveredBy": "owner@example.com",
             "reworks": 0,
             "qa": {
               "accept": true,
               "by": "owner@example.com",
-              "at": "2026-12-01T02:27:13.870Z",
+              "at": "2026-12-01T15:03:35.447Z",
               "note": "Clean hand-off",
               "overrunPct": 0
             },
             "client": null,
             "outcomeMet": null,
-            "acceptedAt": "2026-12-01T02:27:13.870Z"
+            "acceptedAt": "2026-12-01T15:03:35.447Z"
           },
           {
-            "id": "b1d9bdb5-b3db-4d0d-af45-25d65a4a3f13",
-            "proposalId": "6ab67bc7-6f53-43bd-a368-9afe71719ee8",
-            "requestId": "e32b3393-a933-43ce-8248-200974fcaad5",
+            "id": "fc0a53c1-fa91-4f97-af5d-dd21d4611cde",
+            "proposalId": "e4d6f2b3-2db1-4314-a9f7-bdbeec4e6f99",
+            "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
             "seq": 2,
             "kind": "project",
             "label": "Midpoint delivery (40%)",
@@ -2009,9 +2016,9 @@
             "acceptedAt": null
           },
           {
-            "id": "79a291a8-c156-4259-90e7-df45bae7f21b",
-            "proposalId": "6ab67bc7-6f53-43bd-a368-9afe71719ee8",
-            "requestId": "e32b3393-a933-43ce-8248-200974fcaad5",
+            "id": "a9b5d78d-2028-47d8-a75e-94e6e6ed641a",
+            "proposalId": "e4d6f2b3-2db1-4314-a9f7-bdbeec4e6f99",
+            "requestId": "ed23e1f5-f6b6-4c6e-8982-91581ddd2781",
             "seq": 3,
             "kind": "project",
             "label": "Final acceptance (20%)",
@@ -2519,7 +2526,7 @@
     ],
     "plans": [
       {
-        "id": "f1afb050-062f-4baf-abd7-ea5fac7a26cc",
+        "id": "b7361626-d4fd-4870-8ef4-a801f4208305",
         "subject": "member",
         "subjectId": "u1",
         "reason": "Faster first drafts for proposals",
@@ -2541,7 +2548,7 @@
           }
         ],
         "status": "draft",
-        "createdAt": "2026-12-01T02:27:13.875Z",
+        "createdAt": "2026-12-01T15:03:35.450Z",
         "agreedAt": null,
         "agreedBy": null,
         "closedAt": null,
@@ -2551,12 +2558,12 @@
     ],
     "appeals": [
       {
-        "id": "2b38f53c-e0a3-45aa-b715-6dfa32dae683",
+        "id": "a64ca50e-d9ab-411b-912d-e527c1b54880",
         "memberId": "u1",
         "about": "Rating on the intake project",
         "note": "The client rated the wrong milestone.",
         "status": "open",
-        "createdAt": "2026-12-01T02:27:13.878Z",
+        "createdAt": "2026-12-01T15:03:35.452Z",
         "decidedAt": null,
         "decidedBy": null,
         "answer": "",
@@ -2565,7 +2572,7 @@
     ],
     "enrollments": [
       {
-        "id": "0ffd81f7-1720-488a-8d0a-856d45aa9027",
+        "id": "c76c2e73-ff56-4ccd-add0-d444b524c14d",
         "memberId": "u1",
         "track": "lead",
         "certification": "lead",
@@ -2575,7 +2582,7 @@
         "cashDue": 1979,
         "fastTrack": false,
         "status": "enrolled",
-        "enrolledAt": "2026-12-01T02:27:13.881Z",
+        "enrolledAt": "2026-12-01T15:03:35.455Z",
         "paidAt": null,
         "paidRef": "",
         "resultAt": null,
@@ -2588,15 +2595,15 @@
     "cohorts": [],
     "cases": [
       {
-        "id": "615c052f-e143-48ce-8cf3-956ba0fb09ab",
-        "requestId": "823982b0-253c-4684-abf3-01a9ae1563e1",
+        "id": "93fafcca-35e5-4a01-a96e-1f37d5b40179",
+        "requestId": "901ad97c-b78e-4a5a-858e-90f797225ad2",
         "industry": "healthcare",
         "title": "Intake forms without the back-and-forth",
         "problem": "A clinic lost hours a week chasing incomplete intake forms.",
         "approach": "An agent checks each form and asks the patient for what is missing.",
         "result": "Forms arrive complete before the visit.",
         "authorId": "m2",
-        "at": "2026-12-01T02:27:13.883Z",
+        "at": "2026-12-01T15:03:35.457Z",
         "by": "owner@example.com"
       }
     ],
@@ -2604,12 +2611,12 @@
     "awards": [],
     "listings": [
       {
-        "id": "2fe690a4-259e-4655-b8b7-3dd672fcfcd7",
+        "id": "77ff42a5-a98d-48e2-9df2-4d496b130142",
         "memberId": "u1",
         "name": "Dental intake checker",
         "summary": "Checks new-patient forms for missing insurance details before the visit.",
         "status": "requested",
-        "createdAt": "2026-12-01T02:27:13.879Z",
+        "createdAt": "2026-12-01T15:03:35.453Z",
         "decidedAt": null,
         "decidedBy": null,
         "uses": 0,
@@ -2619,7 +2626,7 @@
     ],
     "delivered": [
       {
-        "id": "823982b0-253c-4684-abf3-01a9ae1563e1",
+        "id": "901ad97c-b78e-4a5a-858e-90f797225ad2",
         "title": "Patient intake automation"
       }
     ],
@@ -2632,5 +2639,8 @@
       "awards": 0,
       "demotions": 0
     }
+  },
+  "alerts": {
+    "applicationEmail": false
   }
 }
