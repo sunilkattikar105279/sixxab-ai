@@ -411,7 +411,7 @@ export function SchoolAdmin({ net, vocab, busy, post, league }: EngineCtx) {
           <ul className="sequence">{league.enrollments.map((x) => (
             <li key={x.id}>
               <div className="row-between"><strong>{x.name}: {track(x.track)}</strong><span className="pill">{nice(x.status)}</span></div>
-              <p className="small muted">{money(x.price, x.currency)}{x.creditsUsed ? `, ${x.creditsUsed} Credits used` : ''} · cash due {money(x.cashDue, x.currency)}{x.fastTrack ? ' · short exam' : ''}{x.paidRef ? ` · ref ${x.paidRef}` : ''}{x.examScore !== null ? ` · exam ${x.examScore}` : ''}{x.creditsEarned ? ` · earned ${x.creditsEarned} Credits` : ''}</p>
+              <p className="small muted">{x.founding ? 'Free (founding member offer)' : money(x.price, x.currency)}{x.creditsUsed ? `, ${x.creditsUsed} Credits used` : ''} · cash due {money(x.cashDue, x.currency)}{x.fastTrack ? ' · short exam' : ''}{x.paidRef ? ` · ref ${x.paidRef}` : ''}{x.examScore !== null ? ` · exam ${x.examScore}` : ''}{x.creditsEarned ? ` · earned ${x.creditsEarned} Credits` : ''}</p>
               {x.status === 'enrolled' && (
                 <div className="row-end" style={{ gap: 6 }}>
                   {x.cashDue > 0 && <input aria-label="Payment reference" placeholder="Payment reference" value={refs[x.id] ?? ''} onChange={(e) => setRefs({ ...refs, [x.id]: e.target.value })} style={{ maxWidth: 160 }} />}

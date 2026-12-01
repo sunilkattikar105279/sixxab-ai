@@ -5654,10 +5654,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-11-30T19:52:09.095Z",
-  "files": 147,
-  "lines": 23334,
-  "tests": 235,
+  "builtAt": "2026-12-01T02:27:32.365Z",
+  "files": 149,
+  "lines": 23402,
+  "tests": 236,
   "e2e": 14,
   "rlsTables": 9,
   "cspHeader": true,
@@ -9076,6 +9076,11 @@ var ENGINE_VOCAB = {
   inPriceFactor: IN_PRICE_FACTOR
 };
 
+// core/offer.ts
+var FOUNDATION_PRICE = { usd: 299, inr: 9999 };
+var FOUNDATION_CREDITS = 100;
+var FOUNDING_OFFER = { seats: 10, track: "foundation" };
+
 // core/league.ts
 var WINDOW_DAYS = 182;
 var PERSON_WEIGHTS = { ratings: 35, qa: 25, onTime: 15, certification: 15, helping: 10 };
@@ -9100,7 +9105,7 @@ var AGENT_DEMOTE_BELOW = 0.7;
 var ROYALTY_CREDITS = 25;
 var TEACHING_CREDITS = 100;
 var SCHOOL_TRACKS = [
-  { id: "foundation", label: "Foundation", usd: 299, inr: 9999, credits: 100, needs: "none", who: "Every new member, emerging talent first", taughtBy: "Recorded course plus a Tutor agent" },
+  { id: "foundation", label: "Foundation", usd: FOUNDATION_PRICE.usd, inr: FOUNDATION_PRICE.inr, credits: FOUNDATION_CREDITS, needs: "none", who: "Every new member, emerging talent first", taughtBy: "Recorded course plus a Tutor agent" },
   { id: "practitioner", label: "Practitioner", usd: 799, inr: 24999, credits: 250, needs: "foundation", who: "Members who review agent work and run agent-led leads", taughtBy: "Gold pods, live cohort" },
   { id: "lead", label: "Lead", usd: 1999, inr: 59999, credits: 500, needs: "practitioner", who: "Engagement leads and pod partners", taughtBy: "Platinum pods and SIXXAB" },
   { id: "recert", label: "Recertification", usd: 199, inr: 6999, credits: 50, needs: "any", who: "Every certified member, every 12 months", taughtBy: "Exam plus a review of the last year's scores" }
@@ -9478,6 +9483,9 @@ async function decideAppeal(store2, orgId, appealId, upheld, answer, by, now = D
   await record9(store2, orgId, by, "network.appeal_decision", { appealId, upheld: Boolean(upheld), answer: reply, summary: `Appeal ${upheld ? "upheld" : "not upheld"}` }, now);
 }
 var order = (c) => CERTIFICATIONS.indexOf(c);
+function foundingSeatsLeft(league) {
+  return Math.max(0, FOUNDING_OFFER.seats - league.enrollments.filter((x) => x.founding).length);
+}
 function schoolOptions(e, memberId, now = Date.now()) {
   const m = e.net.members.find((x) => x.id === memberId);
   if (!m) return [];
@@ -9485,6 +9493,8 @@ function schoolOptions(e, memberId, now = Date.now()) {
   const due = certDueAt(m);
   const busy = e.league.enrollments.some((x) => x.memberId === memberId && (x.status === "enrolled" || x.status === "paid"));
   const score = personScore(e, memberId, now, 365).score;
+  const freeSeats = foundingSeatsLeft(e.league);
+  const usedFree = e.league.enrollments.some((x) => x.memberId === memberId && x.founding);
   return SCHOOL_TRACKS.map((t) => {
     let why = "";
     if (busy) why = "Finish your current course first";
@@ -9494,7 +9504,8 @@ function schoolOptions(e, memberId, now = Date.now()) {
     } else if (order(cert) >= order(t.id)) why = "You already hold this or higher";
     else if (t.needs !== "none" && order(cert) < order(t.needs)) why = `Needs ${t.needs} first`;
     const fastTrack = t.id === "recert" && score !== null && score >= RECERT_FAST_TRACK_SCORE;
-    return { ...t, open: !why, why, fastTrack, dueAt: t.id === "recert" ? due : null };
+    const founding = !why && t.id === FOUNDING_OFFER.track && freeSeats > 0 && !usedFree;
+    return { ...t, open: !why, why, fastTrack, dueAt: t.id === "recert" ? due : null, founding, freeSeats: founding ? freeSeats : 0 };
   });
 }
 async function enrollSchool(store2, orgId, memberId, track, credits, now = Date.now()) {
@@ -9505,6 +9516,31 @@ async function enrollSchool(store2, orgId, memberId, track, credits, now = Date.
   if (!opt) throw new NetworkError("Pick a track");
   if (!opt.open) throw new NetworkError(opt.why);
   const currency = m.payoutCurrency;
+  if (opt.founding) {
+    const at = new Date(now).toISOString();
+    const free = {
+      id: newId(),
+      memberId,
+      track: opt.id,
+      certification: opt.id,
+      currency,
+      price: 0,
+      creditsUsed: 0,
+      cashDue: 0,
+      fastTrack: false,
+      status: "paid",
+      enrolledAt: at,
+      paidAt: at,
+      paidRef: "Founding member offer",
+      resultAt: null,
+      examScore: null,
+      resultNote: "",
+      creditsEarned: 0,
+      founding: true
+    };
+    await record9(store2, orgId, memberId, "network.school_enroll", { enrollment: free, summary: `${m.name || "A member"} enrolled in ${opt.label} free (founding member offer)` }, now);
+    return free;
+  }
   const price = currency === "INR" ? opt.inr : opt.usd;
   const perCredit = currency === "INR" ? CREDIT_INR : 1;
   const maxCredits = Math.floor(price * CREDIT_SHARE_MAX / perCredit);

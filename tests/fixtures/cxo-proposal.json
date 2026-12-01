@@ -95,7 +95,7 @@
       "title": "Owner",
       "email": "oak@example.com",
       "termsVersion": "2026-11-30-pilot",
-      "at": "2026-11-30T19:50:43.782Z"
+      "at": "2026-12-01T02:27:13.860Z"
     },
     "terms": [
       "SIXXAB delivers the option you pick, with the scope, timeline and price shown here. Any change to scope is agreed in writing first.",
@@ -109,12 +109,12 @@
     "termsVersion": "2026-11-30-pilot",
     "milestones": [
       {
-        "id": "94267bae-788c-4542-a37d-190b9b8e4eab",
+        "id": "fb37ef93-8da1-4706-9468-6bbce92cff4d",
         "seq": 1,
         "kind": "project",
         "label": "Kickoff (40%)",
         "amount": 6600,
-        "dueBy": "2026-12-07",
+        "dueBy": "2026-12-08",
         "note": "Call flows mapped and approved.",
         "payment": "paid",
         "payUrl": "",
@@ -123,12 +123,12 @@
         "canReview": "score"
       },
       {
-        "id": "136777f4-c8ce-4994-876f-cf5de99b0a82",
+        "id": "b1d9bdb5-b3db-4d0d-af45-25d65a4a3f13",
         "seq": 2,
         "kind": "project",
         "label": "Midpoint delivery (40%)",
         "amount": 6600,
-        "dueBy": "2026-12-25",
+        "dueBy": "2026-12-26",
         "note": "",
         "payment": "planned",
         "payUrl": "",
@@ -137,12 +137,12 @@
         "canReview": null
       },
       {
-        "id": "80b46cb9-7073-4641-9d2d-de50cc74c8da",
+        "id": "79a291a8-c156-4259-90e7-df45bae7f21b",
         "seq": 3,
         "kind": "project",
         "label": "Final acceptance (20%)",
         "amount": 3300,
-        "dueBy": "2027-01-11",
+        "dueBy": "2027-01-12",
         "note": "",
         "payment": "planned",
         "payUrl": "",

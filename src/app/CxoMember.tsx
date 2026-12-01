@@ -162,17 +162,19 @@ export function SchoolTab({ league, vocab, reload, credits, currency }: { league
       <section className="panel glass-card">
         <h2>Tracks</h2>
         <ul className="sequence">{s.options.map((t) => {
-          const price = currency === 'INR' ? t.inr : t.usd;
+          const listPrice = currency === 'INR' ? t.inr : t.usd;
+          const price = t.founding ? 0 : listPrice;
           const maxCredits = Math.min(credits, Math.floor((price * share) / creditValue));
           const n = Math.max(0, Math.min(maxCredits, Number(use[t.id] ?? 0) || 0));
           return (
             <li key={t.id}>
-              <div className="row-between"><strong>{t.label}</strong><span>{money(price, currency)}</span></div>
+              <div className="row-between"><strong>{t.label}</strong><span>{t.founding ? <><s className="muted">{money(listPrice, currency)}</s> Free</> : money(price, currency)}</span></div>
+              {t.founding && <p className="small">Free under the founding member offer. {t.freeSeats} free {t.freeSeats === 1 ? 'seat' : 'seats'} left.</p>}
               <p className="small muted">{t.who} · {t.taughtBy} · pass to earn {t.credits} Credits{t.fastTrack ? ' · you qualify for the short exam' : ''}</p>
               {t.open ? (
                 <div className="row-end" style={{ gap: 6 }}>
                   {maxCredits > 0 && <label className="small">Credits to use (up to {maxCredits})<input type="number" min={0} max={maxCredits} value={use[t.id] ?? ''} onChange={(e) => setUse({ ...use, [t.id]: e.target.value })} style={{ width: 80, marginLeft: 6 }} /></label>}
-                  <span className="small muted">You pay {money(Math.max(0, price - n * creditValue), currency)}</span>
+                  <span className="small muted">{t.founding ? 'You pay nothing' : `You pay ${money(Math.max(0, price - n * creditValue), currency)}`}</span>
                   <button type="button" className="btn-mini" disabled={!!busy} onClick={() => void post(`en-${t.id}`, { action: 'school_enroll', track: t.id, credits: n })}>{busy === `en-${t.id}` ? 'Enrolling…' : 'Enrol'}</button>
                 </div>
               ) : <p className="small muted">{t.why}</p>}
@@ -187,7 +189,7 @@ export function SchoolTab({ league, vocab, reload, credits, currency }: { league
             {s.enrollments.map((x) => (
               <tr key={x.id}>
                 <td>{vocab.league?.tracks.find((t) => t.id === x.track)?.label ?? nice(x.track)}</td>
-                <td>{nice(x.status)}{x.status === 'enrolled' && x.cashDue > 0 ? <div className="fine">Waiting for your {money(x.cashDue, x.currency)} fee to be recorded</div> : null}</td>
+                <td>{nice(x.status)}{x.founding ? <div className="fine">Free: founding member offer</div> : null}{x.status === 'enrolled' && x.cashDue > 0 ? <div className="fine">Waiting for your {money(x.cashDue, x.currency)} fee to be recorded</div> : null}</td>
                 <td>{money(x.cashDue, x.currency)}{x.creditsUsed ? ` + ${x.creditsUsed} Credits` : ''}</td>
                 <td>{x.examScore ?? '–'}{x.creditsEarned ? ` · +${x.creditsEarned} Credits` : ''}</td>
               </tr>

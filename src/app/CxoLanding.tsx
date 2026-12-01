@@ -5,6 +5,8 @@ import React, { useMemo, useState } from 'react';
 import { Brand } from './ui';
 import { MONTHLY_CREDIT_CAP, NON_SOLICIT_MONTHS, POOL_SHARES, TAKE_RATES, computeSplit, type Source } from '../../core/network';
 import { ShareBar } from './CxoShareBar';
+import { FOUNDATION_LIST, FoundingOffer } from './CxoOffer';
+import { FOUNDING_OFFER } from '../../core/offer';
 
 const APPLY = '/login?next=cxo';
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -25,6 +27,7 @@ export default function CxoLanding() {
     <div className="cxl">
       <Nav />
       <Hero />
+      <FoundingOffer applyHref={APPLY} />
       <Idea />
       <How />
       <Paid />
@@ -49,6 +52,7 @@ function Nav() {
     <header className="cxl-nav">
       <div className="cxl-nav-brand"><Brand /><span className="cxl-nav-tag">CxO Network</span></div>
       <nav className="cxl-nav-links" aria-label="Sections">
+        <a href="#free">Free to join</a>
         <a href="#idea">The idea</a>
         <a href="#how">How it works</a>
         <a href="#paid">How you get paid</a>
@@ -57,7 +61,7 @@ function Nav() {
       </nav>
       <div className="cxl-nav-cta">
         <a className="cxl-link" href={APPLY}>Sign in</a>
-        <a className="btn-primary cxl-btn-sm" href={APPLY}>Apply</a>
+        <a className="btn-primary cxl-btn-sm" href={APPLY}>Apply free</a>
       </div>
     </header>
   );
@@ -70,21 +74,21 @@ function Hero() {
   return (
     <section className="cxl-hero">
       <div className="cxl-hero-copy">
-        <p className="cxl-eyebrow">SIXXAB CxO Network · Pilot now open</p>
+        <p className="cxl-eyebrow">SIXXAB CxO Network · Pilot now open · Free to join</p>
         <h1 className="cxl-h1">Leadership on demand, <em>powered by AI agents</em></h1>
         <p className="cxl-sub">
           Join a network of experienced leaders and emerging talent who deliver AI projects for small and mid-sized businesses.
           SIXXAB brings the clients and the agents. You bring the judgment, and your team keeps most of what the work earns.
         </p>
         <div className="cxl-actions">
-          <a className="btn-primary" href={APPLY}>Apply to join</a>
-          <a className="btn-ghost cxl-ghost" href="#paid">See how you get paid</a>
+          <a className="btn-primary" href={APPLY}>Apply to join free</a>
+          <a className="btn-ghost cxl-ghost" href="#free">See the founding offer</a>
         </div>
         <ul className="cxl-chips" aria-label="At a glance">
+          <li><strong>Free</strong> to apply and join</li>
           <li><strong>Up to 85%</strong> of every fee to the team</li>
           <li><strong>USD or INR</strong> payouts</li>
           <li><strong>AI agents</strong> on every project</li>
-          <li><strong>A person</strong> approves every payout</li>
         </ul>
       </div>
       <figure className="cxl-hero-vis">
@@ -354,6 +358,7 @@ function Faq() {
     ['How do I know what I will earn?', 'Every offer shows your role, hours, weeks and your share before you accept. The signed engagement terms set the final amount.'],
     ['When do I get paid?', 'After the client accepts the delivery and a person at SIXXAB approves the payout batch.'],
     ['What are SIXXAB Credits?', `Rewards for certifications, referrals and great work, up to ${MONTHLY_CREDIT_CAP} a month, used inside SIXXAB. They have no cash value and can't be transferred or cashed out.`],
+    ['Does it cost anything to join?', `No. Applying and joining are free, and you don't pay to receive offers or accept work. The first ${FOUNDING_OFFER.seats} members also take the Foundation certification free (normally ${FOUNDATION_LIST}). SIXXAB earns its share from the client projects it bills.`],
     ['How big is the pilot?', 'Ten members: five experienced leaders and five emerging talent, delivering the first SIXXAB projects.'],
     ['Can I run my own business on sixxab.ai?', 'Yes, as a partner. Once you hold a SIXXAB certification and have delivered your first project with the network, you can ask to start your own business on sixxab.ai. A person at SIXXAB approves each one.'],
     ['Can I work directly with a client I met through SIXXAB?', `Not for ${NON_SOLICIT_MONTHS} months after your last engagement with them. If they want more work, it comes through SIXXAB and you still earn your share. Clients you already had, or win yourself, are yours.`],
@@ -376,11 +381,11 @@ function Closing() {
   return (
     <section className="cxl-sec cxl-closing">
       <div className="cxl-wrap">
-        <p className="cxl-eyebrow">Pilot · 10 seats</p>
+        <p className="cxl-eyebrow">Pilot · {FOUNDING_OFFER.seats} founding seats · Free to join</p>
         <h2 className="cxl-h2">Lead the AI projects growing businesses are waiting for</h2>
-        <p className="cxl-intro">Five experienced leaders and five emerging talent will deliver the first SIXXAB projects. Apply today and a person at SIXXAB will review your application.</p>
+        <p className="cxl-intro">Five experienced leaders and five emerging talent will deliver the first SIXXAB projects. Joining is free, and founding members take the Foundation certification free. Apply today and a person at SIXXAB will review your application.</p>
         <div className="cxl-actions cxl-center">
-          <a className="btn-primary" href={APPLY}>Apply to join</a>
+          <a className="btn-primary" href={APPLY}>Apply to join free</a>
           <a className="btn-ghost cxl-ghost" href={APPLY}>I already applied</a>
         </div>
         <ShareBar page="network" label="Know someone who fits? Share the network" center />

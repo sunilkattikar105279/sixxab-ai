@@ -537,3 +537,7 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
   .cxl-share-btn span { font-size: 13px; }
   .cxl-share-btn { padding: 9px 12px; }
 }
+/* The founding offer band (CxoOffer.tsx): a warm gold edge so "free" reads at a glance. */
+.cxl-offer { background: linear-gradient(180deg, rgba(201, 162, 39, 0.10), rgba(7, 20, 38, 0) 70%); border-top: 1px solid rgba(201, 162, 39, 0.28); }
+.cxl-offer .cxl-cards li { border-color: rgba(231, 199, 102, 0.42); }
+.cxl-offer .cxl-actions { margin-top: 28px; }

@@ -2,6 +2,7 @@
 // (certification, recertification, cases, teaching); members' money view; the quarterly league and agent royalties.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { FOUNDATION_PRICE, FOUNDING_OFFER } from '../core/offer.js';
 import { MemoryStore, newId } from '../core/store.js';
 import {
   creditBalance, decideMatch, effectiveCertification, grantCredits, loadNetwork, memberView, rateMember, replyToOffer, saveMember, savePod, sendOffers,
@@ -204,13 +205,40 @@ test('school: enrol paying up to half in Credits, record the fee, pass the exam 
   assert.equal(net.members.find((m) => m.id === 'asha')!.certification, 'lead');
   assert.equal(creditBalance(net.ledger, 'asha'), 200);
 
+  // Neel takes Foundation under the founding offer: free, no Credits spent, and ready for the exam straight away.
   await grantCredits(store, NET, 'neel', 100, 'bonus', 'Welcome', ADMIN);
   const y = await enrollSchool(store, NET, 'neel', 'foundation', 100);
-  assert.equal(y.cashDue, 199);
-  await settleEnrollment(store, NET, y.id, 'cancelled', 'Changed plans', ADMIN);
-  assert.equal(creditBalance((await loadNetwork(store, NET)).ledger, 'neel'), 100, 'Credits come back on a cancelled course');
+  assert.deepEqual([y.price, y.cashDue, y.creditsUsed, y.status, y.founding], [0, 0, 0, 'paid', true]);
+  assert.equal(creditBalance((await loadNetwork(store, NET)).ledger, 'neel'), 100, 'the founding offer spends no Credits');
   all = await loadEverything(store, NET);
   assert.equal(adminLeague(all).waiting.fees, 0);
+});
+
+test('founding offer: the first ten members take Foundation free, one free course each; the eleventh pays and cancelling returns Credits', async () => {
+  const store = new MemoryStore();
+  const ids = Array.from({ length: 11 }, (_, i) => `m${i + 1}`);
+  await seed(store, ids.map((id) => [id, 'none'] as [string, Certification]));
+  let all = await loadEverything(store, NET);
+  const first = schoolOptions(all, 'm1').find((t) => t.id === 'foundation')!;
+  assert.deepEqual([first.founding, first.freeSeats, first.usd, first.inr], [true, FOUNDING_OFFER.seats, FOUNDATION_PRICE.usd, FOUNDATION_PRICE.inr]);
+  for (const id of ids.slice(0, 10)) {
+    const x = await enrollSchool(store, NET, id, 'foundation', 0);
+    assert.equal(x.founding, true);
+  }
+  // A free course can go straight to the exam; failing it does not earn a second free course.
+  all = await loadEverything(store, NET);
+  const m1 = all.league.enrollments.find((x) => x.memberId === 'm1')!;
+  await recordExam(store, NET, m1.id, false, 40, 'Retake next month', ADMIN);
+  all = await loadEverything(store, NET);
+  assert.equal(schoolOptions(all, 'm1').find((t) => t.id === 'foundation')!.founding, false, 'one free course per member');
+  const last = schoolOptions(all, 'm11').find((t) => t.id === 'foundation')!;
+  assert.deepEqual([last.founding, last.freeSeats], [false, 0], 'all ten seats are taken');
+
+  await grantCredits(store, NET, 'm11', 100, 'bonus', 'Welcome', ADMIN);
+  const y = await enrollSchool(store, NET, 'm11', 'foundation', 100);
+  assert.deepEqual([y.cashDue, y.status, y.founding ?? false], [FOUNDATION_PRICE.usd - 100, 'enrolled', false]);
+  await settleEnrollment(store, NET, y.id, 'cancelled', 'Changed plans', ADMIN);
+  assert.equal(creditBalance((await loadNetwork(store, NET)).ledger, 'm11'), 100, 'Credits come back on a cancelled course');
 });
 
 test('cases need a delivered engagement, the client\'s agreement and no client name; the public feed names no one', async () => {

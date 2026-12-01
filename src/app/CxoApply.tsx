@@ -6,6 +6,7 @@ import { Brand } from './ui';
 import { NON_SOLICIT_MONTHS, PARTNER_TERMS, POOL_SHARES, TAKE_RATES } from '../../core/network';
 import { ShareBar } from './CxoShareBar';
 import { setPartnerIntent, type SharePage } from './cxoShare';
+import { FoundingOffer } from './CxoOffer';
 
 const PARTNER_MAIL = 'mailto:support@sunilkattikar.com?subject=SIXXAB%20CxO%20Network%20partner%20program';
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -26,7 +27,7 @@ export default function CxoApplyPage({ kind, signedIn }: { kind: Exclude<SharePa
         </nav>
         <div className="cxl-nav-cta">
           {!signedIn && <a className="cxl-link" href="/login?next=cxo">Sign in</a>}
-          <a className="btn-primary cxl-btn-sm" href={applyHref} onClick={onApply}>{partner ? 'Apply as a partner' : 'Apply'}</a>
+          <a className="btn-primary cxl-btn-sm" href={applyHref} onClick={onApply}>{partner ? 'Apply as a partner' : 'Apply free'}</a>
         </div>
       </header>
       {partner ? <PartnerBody applyHref={applyHref} onApply={onApply} /> : <MemberBody applyHref={applyHref} />}
@@ -60,15 +61,17 @@ function Hero({ eyebrow, title, em, sub, img, alt, children }: { eyebrow: string
 function MemberBody({ applyHref }: { applyHref: string }) {
   return (
     <>
-      <Hero eyebrow="SIXXAB CxO Network · Pilot applications open" title="Apply to the CxO Network" em="and lead AI projects"
-        sub="Experienced leaders and emerging talent deliver AI projects for small and mid-sized businesses, with SIXXAB's AI agents on every team. Tell us what you've delivered and a person at SIXXAB reviews your application."
+      <Hero eyebrow="SIXXAB CxO Network · Pilot applications open · Free to apply" title="Apply free to the CxO Network" em="and lead AI projects"
+        sub="Experienced leaders and emerging talent deliver AI projects for small and mid-sized businesses, with SIXXAB's AI agents on every team. Applying and joining are free. Tell us what you've delivered and a person at SIXXAB reviews your application."
         img="how-boardroom.webp" alt="Leaders around a glowing round table with AI dashboards">
         <div className="cxl-actions">
-          <a className="btn-primary" href={applyHref}>Apply to join</a>
-          <a className="btn-ghost cxl-ghost" href="/cxo">How the network works</a>
+          <a className="btn-primary" href={applyHref}>Apply to join free</a>
+          <a className="btn-ghost cxl-ghost" href="#free">See the founding offer</a>
         </div>
         <ShareBar page="apply" label="Know someone who fits? Share this page" />
       </Hero>
+
+      <FoundingOffer applyHref={applyHref} />
 
       <section className="cxl-sec cxl-deep" aria-labelledby="who-h">
         <div className="cxl-wrap">
@@ -87,13 +90,13 @@ function MemberBody({ applyHref }: { applyHref: string }) {
           <p className="cxl-eyebrow">After you apply</p>
           <h2 id="after-h" className="cxl-h2">Four steps from application to payout</h2>
           <ol className="cxl-steps">
-            <li><span className="cxl-step-n">1</span><div><h3>Sign in and fill in your profile</h3><p>Your skills, industries, hours a week and the rate you expect. It takes about ten minutes.</p></div></li>
+            <li><span className="cxl-step-n">1</span><div><h3>Sign in and fill in your profile</h3><p>Your skills, industries, hours a week and the rate you expect. It takes about ten minutes and costs nothing.</p></div></li>
             <li><span className="cxl-step-n">2</span><div><h3>A person reviews it</h3><p>Someone at SIXXAB reads every application and activates members for the pilot.</p></div></li>
             <li><span className="cxl-step-n">3</span><div><h3>Get offers that fit</h3><p>Each offer shows your role, hours, weeks and your share before you accept. You take only what you want.</p></div></li>
             <li><span className="cxl-step-n">4</span><div><h3>Deliver and get paid</h3><p>Work with AI agents on your team. Once the client accepts, a person at SIXXAB approves your payout in USD or INR.</p></div></li>
           </ol>
           <div className="cxl-actions cxl-center">
-            <a className="btn-primary" href={applyHref}>Apply to join</a>
+            <a className="btn-primary" href={applyHref}>Apply to join free</a>
             <a className="btn-ghost cxl-ghost" href="/cxo#paid">See how pay splits</a>
           </div>
         </div>
@@ -101,9 +104,9 @@ function MemberBody({ applyHref }: { applyHref: string }) {
 
       <section className="cxl-sec cxl-closing">
         <div className="cxl-wrap">
-          <p className="cxl-eyebrow">Pilot · 10 seats</p>
+          <p className="cxl-eyebrow">Pilot · 10 founding seats · Free to join</p>
           <h2 className="cxl-h2">Know a leader who should be here?</h2>
-          <p className="cxl-intro">Five experienced leaders and five emerging talent will deliver the first SIXXAB projects. Share this page with someone who'd be great at it.</p>
+          <p className="cxl-intro">Five experienced leaders and five emerging talent will deliver the first SIXXAB projects, and joining is free. Share this page with someone who'd be great at it.</p>
           <ShareBar page="apply" center />
         </div>
       </section>
@@ -115,7 +118,7 @@ function PartnerBody({ applyHref, onApply }: { applyHref: string; onApply?: () =
   return (
     <>
       <Hero eyebrow="SIXXAB CxO Network · Partner program" title="Become a partner:" em="bring clients, build a pod, grow your own business"
-        sub="Partners bring work into the network, lead their own pod of members and, once certified, can run their own business on sixxab.ai with SIXXAB's AI agents behind it."
+        sub="Partners bring work into the network, lead their own pod of members and, once certified, can run their own business on sixxab.ai with SIXXAB's AI agents behind it. Applying is free."
         img="team-scale.webp" alt="A path of four rising platforms, from one person to a large organization">
         <div className="cxl-actions">
           <a className="btn-primary" href={applyHref} onClick={onApply}>Apply as a partner</a>

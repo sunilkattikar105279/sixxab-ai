@@ -19,6 +19,7 @@ import {
   CERTIFICATIONS, MONTHLY_CREDIT_CAP, NETWORK_EVENTS, NetworkError, certDueAt, computeNetwork, creditBalance, earnedThisMonth, effectiveCertification,
   grantCredits, setMemberStatus, type Certification, type LedgerEntry, type Member, type NetworkState, type Pod,
 } from './network.js';
+import { FOUNDATION_CREDITS, FOUNDATION_PRICE, FOUNDING_OFFER } from './offer.js';
 import type { AuditEvent, Feedback } from './types.js';
 
 // ---------- Vocabulary ----------
@@ -48,7 +49,7 @@ export const ROYALTY_CREDITS = 25;
 export const TEACHING_CREDITS = 100;
 
 export const SCHOOL_TRACKS = [
-  { id: 'foundation', label: 'Foundation', usd: 299, inr: 9_999, credits: 100, needs: 'none', who: 'Every new member, emerging talent first', taughtBy: 'Recorded course plus a Tutor agent' },
+  { id: 'foundation', label: 'Foundation', usd: FOUNDATION_PRICE.usd, inr: FOUNDATION_PRICE.inr, credits: FOUNDATION_CREDITS, needs: 'none', who: 'Every new member, emerging talent first', taughtBy: 'Recorded course plus a Tutor agent' },
   { id: 'practitioner', label: 'Practitioner', usd: 799, inr: 24_999, credits: 250, needs: 'foundation', who: 'Members who review agent work and run agent-led leads', taughtBy: 'Gold pods, live cohort' },
   { id: 'lead', label: 'Lead', usd: 1_999, inr: 59_999, credits: 500, needs: 'practitioner', who: 'Engagement leads and pod partners', taughtBy: 'Platinum pods and SIXXAB' },
   { id: 'recert', label: 'Recertification', usd: 199, inr: 6_999, credits: 50, needs: 'any', who: 'Every certified member, every 12 months', taughtBy: 'Exam plus a review of the last year\'s scores' },
@@ -86,6 +87,8 @@ export type EnrollStatus = 'enrolled' | 'paid' | 'passed' | 'failed' | 'cancelle
 export interface Enrollment {
   id: string; memberId: string; track: TrackId; certification: Certification; currency: 'USD' | 'INR'; price: number; creditsUsed: number; cashDue: number;
   fastTrack: boolean; status: EnrollStatus; enrolledAt: string; paidAt: string | null; paidRef: string; resultAt: string | null; examScore: number | null; resultNote: string; creditsEarned: number;
+  /** Taken free under the pilot's founding offer (core/offer.ts). */
+  founding?: boolean;
 }
 export interface CohortSale { id: string; organization: string; seats: number; currency: 'USD' | 'INR'; total: number; podId: string | null; at: string; by: string; reference: string }
 
@@ -452,6 +455,11 @@ export async function decideAppeal(store: Store, orgId: string, appealId: string
 
 const order = (c: Certification) => CERTIFICATIONS.indexOf(c);
 
+/** Free Foundation seats left under the founding offer: one per member, the first ten members who take it. */
+export function foundingSeatsLeft(league: Pick<LeagueState, 'enrollments'>): number {
+  return Math.max(0, FOUNDING_OFFER.seats - league.enrollments.filter((x) => x.founding).length);
+}
+
 /** What a member may enrol in today, and why not where they can't. */
 export function schoolOptions(e: Pick<Everything, 'net' | 'engine' | 'league'>, memberId: string, now = Date.now()) {
   const m = e.net.members.find((x) => x.id === memberId);
@@ -460,6 +468,8 @@ export function schoolOptions(e: Pick<Everything, 'net' | 'engine' | 'league'>, 
   const due = certDueAt(m);
   const busy = e.league.enrollments.some((x) => x.memberId === memberId && (x.status === 'enrolled' || x.status === 'paid'));
   const score = personScore(e, memberId, now, 365).score;
+  const freeSeats = foundingSeatsLeft(e.league);
+  const usedFree = e.league.enrollments.some((x) => x.memberId === memberId && x.founding);
   return SCHOOL_TRACKS.map((t) => {
     let why = '';
     if (busy) why = 'Finish your current course first';
@@ -469,7 +479,8 @@ export function schoolOptions(e: Pick<Everything, 'net' | 'engine' | 'league'>, 
     } else if (order(cert) >= order(t.id as Certification)) why = 'You already hold this or higher';
     else if (t.needs !== 'none' && order(cert) < order(t.needs as Certification)) why = `Needs ${t.needs} first`;
     const fastTrack = t.id === 'recert' && score !== null && score >= RECERT_FAST_TRACK_SCORE;
-    return { ...t, open: !why, why, fastTrack, dueAt: t.id === 'recert' ? due : null };
+    const founding = !why && t.id === FOUNDING_OFFER.track && freeSeats > 0 && !usedFree;
+    return { ...t, open: !why, why, fastTrack, dueAt: t.id === 'recert' ? due : null, founding, freeSeats: founding ? freeSeats : 0 };
   });
 }
 
@@ -482,6 +493,16 @@ export async function enrollSchool(store: Store, orgId: string, memberId: string
   if (!opt) throw new NetworkError('Pick a track');
   if (!opt.open) throw new NetworkError(opt.why);
   const currency = m.payoutCurrency;
+  if (opt.founding) {
+    // The founding offer: nothing to pay and no Credits used, so the course counts as paid straight away.
+    const at = new Date(now).toISOString();
+    const free: Enrollment = {
+      id: newId(), memberId, track: opt.id, certification: opt.id as Certification, currency, price: 0, creditsUsed: 0, cashDue: 0, fastTrack: false,
+      status: 'paid', enrolledAt: at, paidAt: at, paidRef: 'Founding member offer', resultAt: null, examScore: null, resultNote: '', creditsEarned: 0, founding: true,
+    };
+    await record(store, orgId, memberId, 'network.school_enroll', { enrollment: free, summary: `${m.name || 'A member'} enrolled in ${opt.label} free (founding member offer)` }, now);
+    return free;
+  }
   const price = currency === 'INR' ? opt.inr : opt.usd;
   const perCredit = currency === 'INR' ? CREDIT_INR : 1;
   const maxCredits = Math.floor((price * CREDIT_SHARE_MAX) / perCredit);
