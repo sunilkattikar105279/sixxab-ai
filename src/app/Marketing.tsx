@@ -218,7 +218,7 @@ export function Marketing({ goApprovals, goCrm = () => location.assign('/app?tab
       </Fold>
 
       <AdStudio creatives={data.creatives} goal={data.goals.creatives} admin={data.admin} studio={data.studio} reload={reload} goApprovals={goApprovals} />
-      <Publishing publishing={data.publishing} setup={data.publishSetup} linked={data.linked} creatives={data.creatives.creatives} goal={data.goals.publishing} admin={data.publishAdmin} reload={reload} goApprovals={goApprovals} leadFormUrl={data.leadForm?.on ? data.leadForm.url : null} />
+      <Publishing publishing={data.publishing} setup={data.publishSetup} linked={data.linked} link={data.publishLink} app={app} creatives={data.creatives.creatives} goal={data.goals.publishing} admin={data.publishAdmin} reload={reload} goApprovals={goApprovals} leadFormUrl={data.leadForm?.on ? data.leadForm.url : null} />
 
       {data.admin && data.golive && <GoLive golive={data.golive} />}
 

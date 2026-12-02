@@ -175,9 +175,9 @@ test('go-live checklist: built from which settings exist, split between the owne
   assert.ok(none.yours > 5 && none.ours === 2);
   assert.ok(!JSON.stringify(goLiveEnv({ STRIPE_WEBHOOK_SECRET: 'whsec_secret' })).includes('whsec_secret'), 'only true or false, never a value');
 
-  const keys = { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x', POSTIZ_API_KEY: 'pk', POSTIZ_URL: 'https://postiz.example/public/v1', INBOUND_KEY: KEY };
+  const keys = { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x', COMPOSIO_API_KEY: 'ck', INBOUND_KEY: KEY };
   const some = goLiveChecklist({ pay: paymentSetup(keys), publish: publishSetup(keys), env: goLiveEnv(keys), origin: 'https://sixxab.ai', testPaid: true, leadFormOn: true, linkedNetworks: 2 });
-  for (const k of ['stripe', 'postiz', 'social', 'inbound', 'redeploy', 'webhooks', 'test_checkout']) assert.equal(some.items.find((i) => i.key === k)!.status, 'done', k);
+  for (const k of ['stripe', 'composio', 'social', 'inbound', 'redeploy', 'webhooks', 'test_checkout']) assert.equal(some.items.find((i) => i.key === k)!.status, 'done', k);
   assert.equal(some.items.find((i) => i.key === 'live')!.status, 'todo', 'live needs its own switch');
   assert.equal(goLiveEnv({ PAYMENTS_LIVE: 'YES' }).paymentsLive, true);
 });

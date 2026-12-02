@@ -802,7 +802,7 @@ function matchDeal(contacts, r) {
   const site = siteKey(r.website);
   const name = companyKey(company);
   const phone = phoneKey(r.phone);
-  const pick3 = (hits, by) => {
+  const pick4 = (hits, by) => {
     const open3 = hits.length > 1 ? hits.filter((c) => c.stage !== "lost") : hits;
     const ids = new Set(open3.map((c) => c.id));
     if (ids.size === 1) return { deal: open3[0], by, reason: "" };
@@ -810,15 +810,15 @@ function matchDeal(contacts, r) {
   };
   if (site) {
     const hits = contacts.filter((c) => siteKey(c.website) === site);
-    if (hits.length) return pick3(hits, "website");
+    if (hits.length) return pick4(hits, "website");
   }
   if (name) {
     const hits = contacts.filter((c) => companyKey(c.company) === name || !c.company && companyKey(c.name) === name);
-    if (hits.length) return pick3(hits, "name");
+    if (hits.length) return pick4(hits, "name");
   }
   if (phone) {
     const hits = contacts.filter((c) => phoneKey(c.phone) === phone);
-    if (hits.length) return pick3(hits, "phone");
+    if (hits.length) return pick4(hits, "phone");
   }
   return { deal: null, by: null, reason: `No deal in the CRM for ${company || "this report"}. Import the lead list first, or pick the customer.` };
 }
@@ -2852,41 +2852,35 @@ var adLink = (funnelLink, creativeId, network = "instagram") => `${funnelLink}?s
 
 // core/publishing.ts
 var NETWORKS = {
-  instagram: { label: "Instagram", maxChars: 2200, image: true, video: true, ayrshare: "instagram", postiz: ["instagram", "instagram-standalone"] },
-  facebook: { label: "Facebook Page", maxChars: 5e3, image: true, video: true, ayrshare: "facebook", postiz: ["facebook"] },
-  tiktok: { label: "TikTok", maxChars: 2200, image: false, video: true, ayrshare: "tiktok", postiz: ["tiktok"] },
-  linkedin: { label: "LinkedIn", maxChars: 3e3, image: true, video: true, ayrshare: "linkedin", postiz: ["linkedin", "linkedin-page"] },
-  // Ayrshare needs the business's own X developer keys for X since March 2026, so X goes through Postiz only.
-  x: { label: "X", maxChars: 280, image: true, video: true, ayrshare: null, postiz: ["x"] },
-  youtube: { label: "YouTube Shorts", maxChars: 5e3, image: false, video: true, ayrshare: "youtube", postiz: ["youtube"] },
-  threads: { label: "Threads", maxChars: 500, image: true, video: true, ayrshare: "threads", postiz: ["threads"] },
-  google: { label: "Google Business Profile", maxChars: 1500, image: true, video: false, ayrshare: "gmb", postiz: ["gmb"] }
+  instagram: { label: "Instagram", maxChars: 2200, image: true, video: true, ayrshare: "instagram", composio: true },
+  facebook: { label: "Facebook Page", maxChars: 5e3, image: true, video: true, ayrshare: "facebook", composio: false },
+  tiktok: { label: "TikTok", maxChars: 2200, image: false, video: true, ayrshare: "tiktok", composio: false },
+  linkedin: { label: "LinkedIn", maxChars: 3e3, image: true, video: true, ayrshare: "linkedin", composio: false },
+  // Ayrshare needs the business's own X developer keys for X since March 2026, so X has no publishing service here yet.
+  x: { label: "X", maxChars: 280, image: true, video: true, ayrshare: null, composio: false },
+  youtube: { label: "YouTube Shorts", maxChars: 5e3, image: false, video: true, ayrshare: "youtube", composio: false },
+  threads: { label: "Threads", maxChars: 500, image: true, video: true, ayrshare: "threads", composio: false },
+  google: { label: "Google Business Profile", maxChars: 1500, image: true, video: false, ayrshare: "gmb", composio: false }
 };
 var NETWORK_IDS = Object.keys(NETWORKS);
-var POSTIZ_CLOUD = "https://api.postiz.com/public/v1";
-function postizBase(env2) {
-  const raw = env2.POSTIZ_URL?.trim().replace(/\/+$/, "") || POSTIZ_CLOUD;
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== "https:" || u.username || u.password || u.search || u.hash || !/\/public\/v1$/.test(u.pathname)) return null;
-    return `${u.origin}${u.pathname}`;
-  } catch {
-    return null;
-  }
-}
 function publishSetup(env2) {
+  if (env2.COMPOSIO_API_KEY?.trim()) return { provider: "composio", connected: true, note: "Publishing to Instagram through Composio." };
   if (env2.AYRSHARE_API_KEY?.trim()) return { provider: "ayrshare", connected: true, note: "Publishing through Ayrshare." };
-  if (env2.POSTIZ_API_KEY?.trim()) {
-    return postizBase(env2) ? { provider: "postiz", connected: true, note: "Publishing through Postiz." } : { provider: "postiz", connected: false, note: "POSTIZ_URL must be an https address ending in /public/v1." };
-  }
-  return { provider: null, connected: false, note: "Publishing is not connected yet: it needs Ayrshare or Postiz." };
+  return { provider: null, connected: false, note: "Publishing is not connected yet: it needs a Composio API key." };
 }
 var LINK_EVENT = "publishing.link";
 function publicLink(link) {
   if (!link) return null;
   if (link.provider === "ayrshare") return { provider: "ayrshare", networks: link.networks, channels: {} };
-  const networks = NETWORK_IDS.filter((n) => link.channels[n]);
-  return { provider: "postiz", networks, channels: Object.fromEntries(networks.map((n) => [n, link.channels[n].name])) };
+  if (link.provider === "composio" && link.instagram) return { provider: "composio", networks: ["instagram"], channels: { instagram: `@${link.instagram.username}` } };
+  return null;
+}
+function cleanAccount(raw) {
+  const r = raw ?? {};
+  const a = { connectedAccountId: String(r.connectedAccountId ?? "").trim(), userId: String(r.userId ?? "").trim(), igUserId: String(r.igUserId ?? "").trim(), username: String(r.username ?? "").trim().replace(/^@/, "") };
+  if (!/^[A-Za-z0-9_-]{4,80}$/.test(a.connectedAccountId) || !/^[A-Za-z0-9_.:@-]{1,120}$/.test(a.userId)) throw new Error("That Composio account doesn't look right");
+  if (!/^\d{5,30}$/.test(a.igUserId) || !/^[A-Za-z0-9._]{1,30}$/.test(a.username)) throw new Error("Couldn't read that Instagram account's id and username");
+  return a;
 }
 function cleanLink(raw) {
   if (raw === null) return null;
@@ -2898,35 +2892,105 @@ function cleanLink(raw) {
     if (!networks.length) throw new Error("Tick the networks linked in that Ayrshare profile");
     return { provider: "ayrshare", profileKey, networks: [...new Set(networks)] };
   }
-  if (r.provider === "postiz") {
-    const channels = {};
-    for (const [net, c] of Object.entries(r.channels ?? {})) {
-      if (!NETWORK_IDS.includes(net) || !c) continue;
-      const id = String(c.id ?? "").trim();
-      const identifier = String(c.identifier ?? "").trim();
-      if (!/^[A-Za-z0-9_-]{4,80}$/.test(id) || !NETWORKS[net].postiz.includes(identifier)) throw new Error(`That ${NETWORKS[net].label} channel doesn't match`);
-      channels[net] = { id, identifier, name: String(c.name ?? "").slice(0, 80) };
-    }
-    if (!Object.keys(channels).length) throw new Error("Pick at least one Postiz channel");
-    return { provider: "postiz", channels };
-  }
-  throw new Error("Pick Ayrshare or Postiz");
+  if (r.provider === "composio") return { provider: "composio", instagram: cleanAccount(r.instagram) };
+  throw new Error("Pick Composio or Ayrshare");
 }
 async function setPublishLink(store2, orgId, raw, by) {
   const link = cleanLink(raw);
   const p = publicLink(link);
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: LINK_EVENT, taskId: null, detail: { link, summary: p ? `Social accounts linked through ${p.provider === "ayrshare" ? "Ayrshare" : "Postiz"}: ${p.networks.map((n) => NETWORKS[n].label).join(", ")}` : "Social accounts unlinked" } });
+  const via = p?.provider === "ayrshare" ? "Ayrshare" : "Composio";
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: LINK_EVENT, taskId: null, detail: { link, summary: p ? `Social accounts linked through ${via}: ${p.networks.map((n) => `${NETWORKS[n].label}${p.channels[n] ? ` ${p.channels[n]}` : ""}`).join(", ")}` : "Social accounts unlinked" } });
 }
 async function loadPublishLink(store2, orgId) {
   const last = (await store2.listAuditByActions(orgId, [LINK_EVENT])).at(-1);
-  return last?.detail.link ?? null;
+  const link = last?.detail.link ?? null;
+  return publicLink(link) ? link : null;
 }
 function linkedNetworks(link, setup) {
   if (!link || !setup.connected || link.provider !== setup.provider) return [];
-  return publicLink(link).networks;
+  return publicLink(link)?.networks ?? [];
 }
-var POST_EVENTS = ["post.drafted", "post.discarded", "post.sent", "post.failed"];
-function computePublishing(events) {
+var COMPOSIO_API = "https://backend.composio.dev/api";
+var composioUser = (orgId) => `sixxab-${orgId}`;
+async function readJsonSafe(res) {
+  try {
+    return await res.json();
+  } catch {
+    return {};
+  }
+}
+function composioError(r, status) {
+  const e = r.error;
+  const msg = typeof e === "string" ? e : e && typeof e === "object" ? String(e.message ?? "") : String(r.message ?? "");
+  return (msg || `error ${status}`).replace(/\s+/g, " ").slice(0, 240);
+}
+async function composioApi(env2, path, init, fetchImpl, timeoutMs = 2e4) {
+  const key2 = env2.COMPOSIO_API_KEY?.trim();
+  if (!key2) throw new Error("Composio isn't connected yet");
+  const res = await fetchImpl(`${COMPOSIO_API}${path}`, { ...init, signal: AbortSignal.timeout(timeoutMs), headers: { "content-type": "application/json", "x-api-key": key2 } });
+  const r = await readJsonSafe(res);
+  if (!res.ok) throw new Error(`Composio: ${composioError(r, res.status)}`);
+  return r;
+}
+async function composioTool(env2, slug2, account, args, fetchImpl = fetch, timeoutMs = 3e4) {
+  const r = await composioApi(env2, `/v3.1/tools/execute/${slug2}`, { method: "POST", body: JSON.stringify({ connected_account_id: account.connectedAccountId, user_id: account.userId, arguments: args }) }, fetchImpl, timeoutMs);
+  if (r.successful === false) throw new Error(`Instagram: ${composioError(r, 200)}`);
+  return r.data ?? {};
+}
+function pick(d, key2) {
+  for (const o of [d, d.data, d.response_data]) {
+    const v = o && typeof o === "object" ? o[key2] : void 0;
+    if (typeof v === "string" || typeof v === "number") return String(v);
+  }
+  return "";
+}
+async function instagramAuthConfig(env2, fetchImpl) {
+  const set = env2.COMPOSIO_INSTAGRAM_AUTH_CONFIG_ID?.trim();
+  if (set) return set;
+  const r = await composioApi(env2, "/v3/auth_configs?toolkit_slug=instagram&limit=50", { method: "GET" }, fetchImpl);
+  const items = Array.isArray(r.items) ? r.items : [];
+  const hit = items.find((c) => c.id && (c.status ?? "ENABLED") === "ENABLED" && (c.toolkit?.slug ?? "instagram") === "instagram");
+  if (!hit?.id) throw new Error("Composio has no Instagram auth config yet: add one in the Composio dashboard (Auth configs, Instagram, Composio managed)");
+  return hit.id;
+}
+async function composioConnectLink(env2, orgId, returnUrl, fetchImpl = fetch) {
+  const u = new URL(returnUrl);
+  if (u.protocol !== "https:" && u.hostname !== "localhost") throw new Error("Connecting Instagram needs a secure connection");
+  const auth = await instagramAuthConfig(env2, fetchImpl);
+  const r = await composioApi(env2, "/v3/connected_accounts/link", { method: "POST", body: JSON.stringify({ auth_config_id: auth, user_id: composioUser(orgId), callback_url: u.toString() }) }, fetchImpl);
+  const url2 = String(r.redirect_url ?? "");
+  if (!url2.startsWith("https://")) throw new Error("Composio didn't return a link to connect Instagram");
+  return url2;
+}
+async function composioInstagramAccounts(env2, userId, fetchImpl = fetch) {
+  const q = new URLSearchParams({ toolkit_slugs: "instagram", limit: "100", order_by: "created_at", order_direction: "desc" });
+  if (userId) q.set("user_ids", userId);
+  const r = await composioApi(env2, `/v3/connected_accounts?${q}`, { method: "GET" }, fetchImpl);
+  const items = Array.isArray(r.items) ? r.items : [];
+  return items.filter((a) => typeof a.id === "string" && !a.is_disabled && (a.toolkit?.slug ?? "instagram") === "instagram").map((a) => ({ connectedAccountId: String(a.id), userId: String(a.user_id ?? ""), status: String(a.status ?? ""), alias: String(a.alias ?? "").slice(0, 80), createdAt: String(a.created_at ?? "") }));
+}
+async function composioAccountInfo(env2, a, fetchImpl = fetch) {
+  const d = await composioTool(env2, "INSTAGRAM_GET_USER_INFO", a, { ig_user_id: "me", fields: "id,user_id,username,account_type" }, fetchImpl);
+  return cleanAccount({ ...a, igUserId: pick(d, "user_id") || pick(d, "id"), username: pick(d, "username") });
+}
+async function linkComposioInstagram(store2, orgId, env2, by, fetchImpl = fetch) {
+  const accounts = await composioInstagramAccounts(env2, composioUser(orgId), fetchImpl);
+  const active = accounts.find((a) => a.status === "ACTIVE" && a.userId === composioUser(orgId));
+  if (!active) throw new Error(accounts.length ? "Instagram isn't connected yet: finish the Composio page, then check again" : "No Instagram account is connected yet");
+  const account = await composioAccountInfo(env2, active, fetchImpl);
+  await setPublishLink(store2, orgId, { provider: "composio", instagram: account }, by);
+  return publicLink({ provider: "composio", instagram: account });
+}
+async function adminLinkComposio(store2, orgId, env2, connectedAccountId, by, fetchImpl = fetch) {
+  const hit = (await composioInstagramAccounts(env2, null, fetchImpl)).find((a) => a.connectedAccountId === connectedAccountId);
+  if (!hit) throw new Error("Pick an Instagram account connected in Composio");
+  if (hit.status !== "ACTIVE") throw new Error(`That Instagram connection is ${hit.status.toLowerCase() || "not active"}; reconnect it in Composio`);
+  await setPublishLink(store2, orgId, { provider: "composio", instagram: await composioAccountInfo(env2, hit, fetchImpl) }, by);
+}
+var POST_EVENTS = ["post.drafted", "post.discarded", "post.scheduled", "post.unscheduled", "post.claimed", "post.sent", "post.failed"];
+var STUCK_MS = 15 * 6e4;
+var SCHEDULER = "Post scheduler";
+function computePublishing(events, now = /* @__PURE__ */ new Date()) {
   const map = /* @__PURE__ */ new Map();
   for (const e of events) {
     const d = e.detail;
@@ -2943,28 +3007,43 @@ function computePublishing(events) {
         status: "draft",
         draftedBy: e.actor,
         draftedAt: e.at,
+        scheduledBy: "",
+        scheduledFor: null,
         sentBy: "",
         sentAt: null,
-        scheduledFor: null,
         provider: null,
         providerId: "",
         postUrl: "",
         error: "",
-        attempts: 0
+        attempts: 0,
+        claim: "",
+        claimedAt: null
       });
       continue;
     }
     const p = map.get(id);
-    if (!p) continue;
+    if (!p || p.status === "discarded") continue;
     if (e.action === "post.discarded") p.status = "discarded";
-    if (e.action === "post.sent") Object.assign(p, { status: "sent", sentBy: e.actor, sentAt: e.at, scheduledFor: d.scheduledFor ?? null, provider: d.provider, providerId: String(d.providerId ?? ""), postUrl: String(d.postUrl ?? ""), error: "" });
-    if (e.action === "post.failed") Object.assign(p, { status: "failed", error: String(d.reason ?? ""), attempts: p.attempts + 1 });
+    if (e.action === "post.scheduled") Object.assign(p, { status: "scheduled", scheduledBy: e.actor, scheduledFor: String(d.scheduledFor ?? ""), error: "", claim: "", claimedAt: null });
+    if (e.action === "post.unscheduled") Object.assign(p, { status: "draft", scheduledBy: "", scheduledFor: null });
+    if (e.action === "post.claimed") {
+      if (p.status === "sending" && p.claimedAt && Date.parse(e.at) - Date.parse(p.claimedAt) > STUCK_MS) Object.assign(p, { claim: "", claimedAt: null });
+      if (!p.claim) Object.assign(p, { status: "sending", claim: String(d.claim ?? ""), claimedAt: e.at });
+    }
+    if (e.action === "post.sent") Object.assign(p, { status: "sent", sentBy: e.actor, sentAt: e.at, scheduledFor: d.scheduledFor ?? p.scheduledFor, provider: d.provider, providerId: String(d.providerId ?? ""), postUrl: String(d.postUrl ?? ""), error: "" });
+    if (e.action === "post.failed") Object.assign(p, { status: "failed", error: String(d.reason ?? ""), attempts: p.attempts + 1, claim: "", claimedAt: null });
   }
   const posts = [...map.values()].filter((p) => p.status !== "discarded").reverse();
-  return { posts, drafts: posts.filter((p) => p.status === "draft").length, sent: posts.filter((p) => p.status === "sent").length, failed: posts.filter((p) => p.status === "failed").length };
+  for (const p of posts) {
+    if (p.status === "sending" && p.claimedAt && now.getTime() - Date.parse(p.claimedAt) > STUCK_MS) {
+      Object.assign(p, { status: "failed", error: "We couldn't confirm this post went out. Check your Instagram before trying again." });
+    }
+  }
+  const count2 = (s) => posts.filter((p) => p.status === s).length;
+  return { posts, drafts: count2("draft"), scheduled: count2("scheduled"), sent: count2("sent"), failed: count2("failed") };
 }
-async function loadPublishing(store2, orgId) {
-  return computePublishing(await store2.listAuditByActions(orgId, POST_EVENTS));
+async function loadPublishing(store2, orgId, now = /* @__PURE__ */ new Date()) {
+  return computePublishing(await store2.listAuditByActions(orgId, POST_EVENTS), now);
 }
 var fits = (network, kind) => kind !== "image" ? NETWORKS[network].video : NETWORKS[network].image;
 var LINK_NETWORKS = ["facebook", "linkedin", "x", "threads", "google"];
@@ -2985,8 +3064,10 @@ ${linkFor(n, id)}` : text20;
   const ids = networks.map(() => newId());
   networks.forEach((n, i) => {
     if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind !== "image" ? "videos" : "images"} here`);
+    if (n === "instagram" && creative.kind === "image" && creative.format === "9:16") throw new Error("Instagram feed posts take 4:5, 1:1 or 16:9 images, and this ad is 9:16");
     const full = withLink(n, ids[i]);
     if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text20 ? input.funnelLink ? " with the booking link" : " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
+    if (n === "instagram" && (full.match(/#[\p{L}\p{N}_]+/gu) ?? []).length > 30) throw new Error("Instagram allows at most 30 hashtags in a caption");
   });
   for (const [i, network] of networks.entries()) {
     const id = ids[i];
@@ -2996,8 +3077,8 @@ ${linkFor(n, id)}` : text20;
 }
 async function discardPost(store2, orgId, id, by) {
   const p = (await loadPublishing(store2, orgId)).posts.find((x) => x.id === id);
-  if (!p || p.status === "sent") throw new Error("Only a draft can be discarded");
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.discarded", taskId: null, detail: { id, summary: `Discarded the ${NETWORKS[p.network].label} draft` } });
+  if (!p || p.status === "sent" || p.status === "sending") throw new Error("Only a draft, a scheduled post or one that failed can be discarded");
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.discarded", taskId: null, detail: { id, summary: `Discarded the ${NETWORKS[p.network].label} ${p.status === "scheduled" ? "scheduled post" : "draft"}` } });
 }
 function scheduleTime(raw, now = /* @__PURE__ */ new Date()) {
   if (raw === void 0 || raw === null || raw === "" || raw === "now") return null;
@@ -3008,16 +3089,8 @@ function scheduleTime(raw, now = /* @__PURE__ */ new Date()) {
   if (ms > 90 * 864e5) throw new Error("Pick a time within 90 days");
   return t.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
-async function readJsonSafe(res) {
-  try {
-    return await res.json();
-  } catch {
-    return {};
-  }
-}
-async function sendAyrshare(env2, link, p, when, fetchImpl) {
+async function sendAyrshare(env2, link, p, fetchImpl) {
   const body = { post: p.text, platforms: [NETWORKS[p.network].ayrshare], mediaUrls: [p.mediaUrl], isVideo: p.kind !== "image", idempotencyKey: p.attempts ? `${p.id}-${p.attempts}` : p.id };
-  if (when) body.scheduleDate = when;
   if (p.network === "youtube") body.youTubeOptions = { title: (p.headline || p.text).slice(0, 100) };
   const res = await fetchImpl("https://api.ayrshare.com/api/post", {
     method: "POST",
@@ -3031,82 +3104,71 @@ async function sendAyrshare(env2, link, p, when, fetchImpl) {
   const status = String(entry?.status ?? r.status ?? "");
   if (!res.ok || status === "error") throw new Error(`Ayrshare: ${errors?.[0]?.message ?? `error ${res.status}`}`);
   const first2 = (entry?.postIds ?? [])[0];
-  return { providerId: String(entry?.id ?? r.id ?? ""), postUrl: typeof first2?.postUrl === "string" && first2.postUrl.startsWith("https://") ? first2.postUrl : "", scheduledFor: when };
+  return { providerId: String(entry?.id ?? r.id ?? ""), postUrl: typeof first2?.postUrl === "string" && first2.postUrl.startsWith("https://") ? first2.postUrl : "" };
 }
-function postizSettings(network, identifier, p) {
-  const title = (p.headline || p.text).slice(0, 100).padEnd(2, ".");
-  switch (network) {
-    case "x":
-      return { __type: "x", who_can_reply_post: "everyone" };
-    case "instagram":
-      return { __type: identifier, post_type: "post" };
-    case "linkedin":
-      return { __type: identifier };
-    case "youtube":
-      return { __type: "youtube", title, type: "public" };
-    case "tiktok":
-      return { __type: "tiktok", privacy_level: "PUBLIC_TO_EVERYONE", duet: false, stitch: false, comment: true, autoAddMusic: "no", brand_content_toggle: false, brand_organic_toggle: false, content_posting_method: "DIRECT_POST", title: (p.headline || p.text).slice(0, 90) };
-    default:
-      return { __type: identifier };
+async function sendComposio(env2, link, p, fetchImpl) {
+  const a = link.instagram;
+  const video2 = p.kind !== "image";
+  const media = video2 ? { video_url: p.mediaUrl, media_type: "REELS", share_to_feed: true } : { image_url: p.mediaUrl };
+  let container;
+  try {
+    container = await composioTool(env2, "INSTAGRAM_POST_IG_USER_MEDIA", a, { ig_user_id: a.igUserId, caption: p.text, ...media }, fetchImpl, 6e4);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Instagram did not take the ad";
+    throw new Error(!video2 && !/\.jpe?g$/i.test(new URL(p.mediaUrl).pathname) ? `${msg} (Instagram takes JPEG photos, and this ad isn't a JPEG)` : msg);
   }
+  const creationId = pick(container, "id");
+  if (!creationId) throw new Error("Instagram didn't return a media container for the ad");
+  const done = await composioTool(env2, "INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH", a, { ig_user_id: a.igUserId, creation_id: creationId, max_wait_seconds: video2 ? 150 : 30, poll_interval_seconds: video2 ? 5 : 3 }, fetchImpl, video2 ? 2e5 : 6e4);
+  const mediaId = pick(done, "id");
+  if (!mediaId) throw new Error("Instagram didn't confirm the post");
+  let postUrl = "";
+  try {
+    const m = await composioTool(env2, "INSTAGRAM_GET_IG_MEDIA", a, { ig_media_id: mediaId, fields: "id,permalink" }, fetchImpl, 2e4);
+    const permalink = pick(m, "permalink");
+    if (/^https:\/\/(www\.)?instagram\.com\//.test(permalink)) postUrl = permalink;
+  } catch {
+  }
+  return { providerId: mediaId, postUrl };
 }
-async function sendPostiz(env2, link, p, when, fetchImpl, now) {
-  const base = postizBase(env2);
-  const channel = link.channels[p.network];
-  const headers = { "content-type": "application/json", authorization: env2.POSTIZ_API_KEY.trim() };
-  const up = await fetchImpl(`${base}/upload-from-url`, { method: "POST", headers, body: JSON.stringify({ url: p.mediaUrl }), signal: AbortSignal.timeout(25e3) });
-  const media = await readJsonSafe(up);
-  if (!up.ok || typeof media.id !== "string" || typeof media.path !== "string") throw new Error(`Postiz could not take the ad's media (${up.status}${media.message ? `: ${String(media.message)}` : ""})`);
-  const res = await fetchImpl(`${base}/posts`, {
-    method: "POST",
-    headers,
-    signal: AbortSignal.timeout(25e3),
-    body: JSON.stringify({
-      type: when ? "schedule" : "now",
-      date: when ?? now.toISOString(),
-      shortLink: false,
-      tags: [],
-      posts: [{ integration: { id: channel.id }, value: [{ content: p.text, image: [{ id: media.id, path: media.path }] }], settings: postizSettings(p.network, channel.identifier, p) }]
-    })
-  });
-  const r = await res.json().catch(() => null);
-  if (!res.ok || !Array.isArray(r) || !r[0]?.postId) throw new Error(`Postiz: ${!Array.isArray(r) && r?.message || `error ${res.status}`}`);
-  return { providerId: String(r[0].postId), postUrl: "", scheduledFor: when };
-}
-async function publishDraft(store2, orgId, id, rawWhen, env2, by, fetchImpl = fetch, now = /* @__PURE__ */ new Date()) {
+async function readyToSend(store2, orgId, p, env2) {
   const setup = publishSetup(env2);
   if (!setup.connected) throw new Error("Publishing isn't connected yet");
   const link = await loadPublishLink(store2, orgId);
-  const p = (await loadPublishing(store2, orgId)).posts.find((x) => x.id === id);
-  if (!p || p.status !== "draft" && p.status !== "failed") throw new Error("This post is not a draft");
   if (!linkedNetworks(link, setup).includes(p.network)) throw new Error(`${NETWORKS[p.network].label} isn't linked for this business yet`);
   const creative = (await loadCreatives(store2, orgId, null)).creatives.find((c) => c.id === p.creativeId);
   if (creative?.status !== "approved") throw new Error("The ad is no longer approved in the ad studio");
-  const when = scheduleTime(rawWhen, now);
+  return link;
+}
+async function sendPost(store2, orgId, p, link, env2, by, fetchImpl, now) {
+  const claim = newId();
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.claimed", taskId: null, detail: { id: p.id, claim, summary: `Sending the ${NETWORKS[p.network].label} post for "${p.headline || "an ad"}"` } });
+  const mine = (await loadPublishing(store2, orgId, now)).posts.find((x) => x.id === p.id);
+  if (mine?.claim !== claim) throw new Error("This post is already going out");
+  const owner = p.scheduledBy && by === SCHEDULER ? `, as ${p.scheduledBy} scheduled` : "";
   try {
-    const r = link.provider === "ayrshare" ? await sendAyrshare(env2, link, p, when, fetchImpl) : await sendPostiz(env2, link, p, when, fetchImpl, now);
-    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.sent", taskId: null, detail: { id, provider: setup.provider, providerId: r.providerId, postUrl: r.postUrl, scheduledFor: r.scheduledFor, summary: `${r.scheduledFor ? "Scheduled" : "Published"} the ${NETWORKS[p.network].label} post for "${p.headline || "an ad"}"${r.scheduledFor ? ` for ${r.scheduledFor}` : ""}` } });
+    const r = link.provider === "composio" ? await sendComposio(env2, link, p, fetchImpl) : await sendAyrshare(env2, link, p, fetchImpl);
+    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.sent", taskId: null, detail: { id: p.id, provider: link.provider, providerId: r.providerId, postUrl: r.postUrl, scheduledFor: p.scheduledFor, summary: `Published the ${NETWORKS[p.network].label} post for "${p.headline || "an ad"}"${owner}` } });
   } catch (e) {
     const reason = (e instanceof Error ? e.message : "The service did not take the post").slice(0, 300);
-    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.failed", taskId: null, detail: { id, reason, summary: `The ${NETWORKS[p.network].label} post did not go out: ${reason.slice(0, 120)}` } });
+    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.failed", taskId: null, detail: { id: p.id, reason, summary: `The ${NETWORKS[p.network].label} post did not go out: ${reason.slice(0, 120)}` } });
     throw new Error(reason);
   }
-  return (await loadPublishing(store2, orgId)).posts.find((x) => x.id === id);
+  return (await loadPublishing(store2, orgId, now)).posts.find((x) => x.id === p.id);
 }
-async function listPostizChannels(env2, fetchImpl = fetch) {
-  const base = postizBase(env2);
-  if (!env2.POSTIZ_API_KEY?.trim() || !base) throw new Error("Postiz is not connected");
-  const res = await fetchImpl(`${base}/integrations`, { headers: { authorization: env2.POSTIZ_API_KEY.trim() }, signal: AbortSignal.timeout(15e3) });
-  if (!res.ok) throw new Error(`Postiz: error ${res.status}`);
-  const rows = await res.json();
-  return (Array.isArray(rows) ? rows : []).map((c) => ({
-    id: String(c.id ?? ""),
-    name: String(c.name ?? ""),
-    identifier: String(c.identifier ?? ""),
-    profile: String(c.profile ?? ""),
-    customer: String(c.customer?.name ?? ""),
-    disabled: Boolean(c.disabled)
-  }));
+async function publishDraft(store2, orgId, id, rawWhen, env2, by, fetchImpl = fetch, now = /* @__PURE__ */ new Date()) {
+  const p = (await loadPublishing(store2, orgId, now)).posts.find((x) => x.id === id);
+  if (!p || p.status !== "draft" && p.status !== "failed") throw new Error("This post is not a draft");
+  const link = await readyToSend(store2, orgId, p, env2);
+  const when = scheduleTime(rawWhen, now);
+  if (!when) return sendPost(store2, orgId, { ...p, scheduledBy: "", scheduledFor: null }, link, env2, by, fetchImpl, now);
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.scheduled", taskId: null, detail: { id, scheduledFor: when, summary: `Scheduled the ${NETWORKS[p.network].label} post for "${p.headline || "an ad"}" for ${when}` } });
+  return (await loadPublishing(store2, orgId, now)).posts.find((x) => x.id === id);
+}
+async function cancelScheduled(store2, orgId, id, by) {
+  const p = (await loadPublishing(store2, orgId)).posts.find((x) => x.id === id);
+  if (!p || p.status !== "scheduled") throw new Error(p?.status === "sending" ? "This post is going out now and can no longer be cancelled" : "This post is not scheduled");
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.unscheduled", taskId: null, detail: { id, summary: `Cancelled the ${NETWORKS[p.network].label} post scheduled for ${p.scheduledFor}; it is a draft again` } });
 }
 function channelNetworks(channels) {
   const words = [[/insta/i, "instagram"], [/facebook|meta\b/i, "facebook"], [/tiktok/i, "tiktok"], [/linkedin/i, "linkedin"], [/\bx\b|twitter/i, "x"], [/youtube|shorts/i, "youtube"], [/threads/i, "threads"], [/google|gbp|maps/i, "google"]];
@@ -6889,10 +6951,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-02T14:00:43.707Z",
+  "builtAt": "2026-12-02T22:48:13.135Z",
   "files": 165,
-  "lines": 27571,
-  "tests": 283,
+  "lines": 27849,
+  "tests": 287,
   "e2e": 14,
   "rlsTables": 9,
   "cspHeader": true,
@@ -7909,7 +7971,7 @@ var num4 = (v, min, max, dflt) => {
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : dflt;
 };
-var pick = (v, list4, dflt) => list4.includes(String(v)) ? v : dflt;
+var pick2 = (v, list4, dflt) => list4.includes(String(v)) ? v : dflt;
 var list3 = (v, allowed, max = 20) => {
   const raw = Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : [];
   const out = [];
@@ -7928,7 +7990,7 @@ function cleanProfile2(input) {
     headline: text13(input.headline, 120),
     bio: longText(input.bio, 1500),
     linkedin: /^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/[^\s]{1,150}$/i.test(String(input.linkedin ?? "").trim()) ? String(input.linkedin).trim() : "",
-    seniority: pick(input.seniority, SENIORITIES, "specialist"),
+    seniority: pick2(input.seniority, SENIORITIES, "specialist"),
     skills: list3(input.skills, NETWORK_SKILLS),
     industries: list3(input.industries, NETWORK_INDUSTRIES),
     yearsExperience: Math.round(num4(input.yearsExperience, 0, 60, 0)),
@@ -7952,7 +8014,7 @@ function cleanRoles(v) {
   const out = [];
   for (const r of Array.isArray(v) ? v.slice(0, 6) : []) {
     const o = r ?? {};
-    const role = pick(o.role, ROLES, "specialist");
+    const role = pick2(o.role, ROLES, "specialist");
     const count2 = Math.round(num4(o.count, 0, 10, 1));
     if (count2 > 0) out.push({ role, count: count2, hoursPerWeek: Math.round(num4(o.hoursPerWeek, 1, 60, 10)) });
   }
@@ -8294,9 +8356,9 @@ async function setMemberStatus(store2, orgId, memberId, change, by) {
   const m = net.members.find((x) => x.id === memberId);
   if (!m) throw new NetworkError("Member not found");
   const detail = { memberId };
-  if (change.status !== void 0) detail.status = pick(change.status, MEMBER_STATUSES, m.status);
-  if (change.certification !== void 0) detail.certification = pick(change.certification, CERTIFICATIONS, m.certification);
-  if (change.seniority !== void 0) detail.seniority = pick(change.seniority, SENIORITIES, m.seniority);
+  if (change.status !== void 0) detail.status = pick2(change.status, MEMBER_STATUSES, m.status);
+  if (change.certification !== void 0) detail.certification = pick2(change.certification, CERTIFICATIONS, m.certification);
+  if (change.seniority !== void 0) detail.seniority = pick2(change.seniority, SENIORITIES, m.seniority);
   if (change.podId !== void 0) {
     if (change.podId && !net.pods.some((p) => p.id === change.podId)) throw new NetworkError("Pod not found");
     detail.podId = change.podId || null;
@@ -8329,7 +8391,7 @@ async function createRequest(store2, orgId, input, by) {
   const budgetUsd = Math.round(num4(input.budgetUsd, 0, 5e6, 0) * 100) / 100;
   if (budgetUsd <= 0) throw new NetworkError("Add the contract value in dollars");
   const net = await loadNetwork(store2, orgId);
-  const source = pick(input.source, SOURCES2, "sixxab");
+  const source = pick2(input.source, SOURCES2, "sixxab");
   const sourcedBy = source === "member" ? text13(input.sourcedBy, 80) || null : null;
   if (source === "member" && (!sourcedBy || !net.members.some((m) => m.id === sourcedBy))) throw new NetworkError("Pick the member who brought this work in");
   if (source === "member" && sourcedBy) {
@@ -8354,7 +8416,7 @@ async function createRequest(store2, orgId, input, by) {
     source,
     sourcedBy,
     podId,
-    requiredCertification: pick(input.requiredCertification, CERTIFICATIONS, "none"),
+    requiredCertification: pick2(input.requiredCertification, CERTIFICATIONS, "none"),
     regions: list3(input.regions, ["us", "in"]).map((r) => r.toUpperCase()),
     startBy: /^\d{4}-\d{2}-\d{2}$/.test(String(input.startBy ?? "")) ? String(input.startBy) : "",
     status: "open",
@@ -8395,7 +8457,7 @@ async function decideMatch(store2, orgId, matchId, choice, by) {
       if (!mem || mem.status !== "active" || seen.has(s.memberId)) continue;
       seen.add(s.memberId);
       const was = m.team.find((t) => t.memberId === s.memberId);
-      const role = pick(s.role, ROLES, "specialist");
+      const role = pick2(s.role, ROLES, "specialist");
       team.push({ memberId: s.memberId, role, hoursPerWeek: Math.round(num4(s.hoursPerWeek, 1, 60, was?.hoursPerWeek ?? 10)), score: was?.score ?? 0, reasons: was?.reasons ?? ["picked by a person"] });
     }
     if (!team.length) throw new NetworkError("Keep at least one active member on the team");
@@ -8732,7 +8794,7 @@ var plusHours = (iso, h) => new Date(Date.parse(iso) + h * 36e5).toISOString();
 var DAY_MS = 24 * 36e5;
 var text14 = (v, max) => typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "";
 var longText2 = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
-var pick2 = (v, list4, dflt) => list4.includes(String(v)) ? v : dflt;
+var pick3 = (v, list4, dflt) => list4.includes(String(v)) ? v : dflt;
 var money3 = (usd) => `$${usd.toLocaleString("en-US")}`;
 var ord2 = (c) => CERTIFICATIONS.indexOf(c);
 var isRegulated = (industry) => REGULATED_INDUSTRIES.includes(industry);
@@ -8859,7 +8921,7 @@ function computeLeadDesk(events, net, now = Date.now()) {
         if (now - Date.parse(a.offeredAt) <= LEAD_SLA.missWindowDays * DAY_MS) st(a.memberId).recentOffers++;
         leads.set(l.id, {
           ...l,
-          lane: pick2(d.lane, LEAD_LANES, l.lane),
+          lane: pick3(d.lane, LEAD_LANES, l.lane),
           status: "offered",
           assignment: a,
           acceptedAt: null,
@@ -8924,7 +8986,7 @@ function cleanLead(input, at) {
   if (!client) throw new NetworkError("Add the client or company name");
   const budgetUsd = Math.round(Math.max(0, Math.min(5e6, Number(input.budgetUsd) || 0)));
   const industry = NETWORK_INDUSTRIES.includes(String(input.industry)) ? String(input.industry) : "";
-  const source = pick2(input.source, SOURCES2, "sixxab");
+  const source = pick3(input.source, SOURCES2, "sixxab");
   const base = { budgetUsd, industry, multiSite: input.multiSite === true, wantsPerson: input.wantsPerson === true };
   const { lane, reasons } = routeLane(base);
   const email = text14(input.contactEmail, 160);
@@ -8936,8 +8998,8 @@ function cleanLead(input, at) {
     contact: text14(input.contact, 120),
     contactEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "",
     contactPhone: text14(input.contactPhone, 40),
-    channel: pick2(input.channel, LEAD_CHANNELS, source === "member" ? "member" : source === "partner" ? "partner" : "other"),
-    objective: pick2(input.objective, LEAD_OBJECTIVES, "problem"),
+    channel: pick3(input.channel, LEAD_CHANNELS, source === "member" ? "member" : source === "partner" ? "partner" : "other"),
+    objective: pick3(input.objective, LEAD_OBJECTIVES, "problem"),
     summary: longText2(input.summary, 2e3),
     ...base,
     region: LEAD_REGIONS.includes(region) ? region : "",
@@ -8992,7 +9054,7 @@ async function assignLead(store2, orgId, leadId, choice, by, now = Date.now()) {
   const lead = desk.leads.find((l) => l.id === leadId);
   if (!lead) throw new NetworkError("Lead not found");
   if (!["new", "offered", "accepted", "contacted", "selfserve"].includes(lead.status)) throw new NetworkError(`A ${lead.status} lead can't be assigned again`);
-  const lane = pick2(choice.lane, LEAD_LANES, lead.lane);
+  const lane = pick3(choice.lane, LEAD_LANES, lead.lane);
   const rec = recommendLead(lead, net, desk, now, lane);
   if (lane === "self") {
     await record8(store2, orgId, by, "network.lead_assign", { leadId, lane: "self", summary: `${lead.client} sent to the self-serve assessment` }, now);
@@ -12154,18 +12216,18 @@ function cleanSettings(input, base) {
   const rawAnswers = Array.isArray(input.answers) ? input.answers : base.answers;
   const answers = rawAnswers.map((x) => ({ q: text18(x?.q, LIMITS2.question), a: text18(x?.a, LIMITS2.answer) })).filter((x) => x.q && x.a);
   if (answers.length > LIMITS2.answers) throw new Error(`Keep it to ${LIMITS2.answers} approved answers`);
-  const pick3 = (k) => input[k] === void 0 ? base[k] : input[k];
+  const pick4 = (k) => input[k] === void 0 ? base[k] : input[k];
   return {
-    on: pick3("on") === true,
+    on: pick4("on") === true,
     vertical,
     languages,
     timezone,
     hours,
-    transferNumber: cleanPhone(pick3("transferNumber"), "The transfer number"),
-    onCallNumber: cleanPhone(pick3("onCallNumber"), "The on-call number"),
-    callbackOpen: text18(pick3("callbackOpen"), LIMITS2.promise) || base.callbackOpen,
-    callbackClosed: text18(pick3("callbackClosed"), LIMITS2.promise) || base.callbackClosed,
-    bookingUrl: cleanUrl(pick3("bookingUrl")),
+    transferNumber: cleanPhone(pick4("transferNumber"), "The transfer number"),
+    onCallNumber: cleanPhone(pick4("onCallNumber"), "The on-call number"),
+    callbackOpen: text18(pick4("callbackOpen"), LIMITS2.promise) || base.callbackOpen,
+    callbackClosed: text18(pick4("callbackClosed"), LIMITS2.promise) || base.callbackClosed,
+    bookingUrl: cleanUrl(pick4("bookingUrl")),
     textBack: { on: tb.on === true, template },
     answers
   };
@@ -12611,20 +12673,20 @@ function goLiveChecklist(i) {
       how: "Only after a test checkout works: swap in the live keys and set PAYMENTS_LIVE=yes in Vercel. Until then live keys are refused, so nobody can be charged by mistake."
     },
     {
-      key: "postiz",
+      key: "composio",
       group: "Publishing",
       owner: "you",
       status: i.publish.connected ? "done" : "todo",
-      title: "Connect Postiz for social publishing",
-      how: "Add POSTIZ_API_KEY and POSTIZ_URL (an https address ending in /public/v1) in Vercel."
+      title: "Connect Composio for Instagram publishing",
+      how: "Add COMPOSIO_API_KEY (from the Composio dashboard, Settings, API keys) in Vercel. For scheduled posts, also add CRON_SECRET as a GitHub Actions secret in the sixxab-ai repository, with the same value as in Vercel."
     },
     {
       key: "social",
       group: "Publishing",
       owner: "you",
       status: i.linkedNetworks ? "done" : "todo",
-      title: "Link your social accounts in Postiz",
-      how: "Connect Facebook, Instagram, LinkedIn and the rest inside Postiz, then pick them under Social publishing. Each post still goes out only when you press Publish."
+      title: "Connect your Instagram",
+      how: "Under Social publishing, press Connect Instagram and sign in with your Instagram Business or Creator account. Each post still goes out only when you press Publish now or Schedule."
     },
     {
       key: "studio",
@@ -12937,12 +12999,35 @@ var POST9 = handle(async (request) => {
       const post = await publishDraft(store2, orgId, String(b.id ?? ""), b.when, pubEnv(), label5);
       return json({ post, ...await view(store2, orgId, label5, new URL(request.url).origin) });
     }
+    if (b.action === "cancel_post") {
+      await cancelScheduled(store2, orgId, String(b.id ?? ""), label5);
+      return json(await view(store2, orgId, label5, new URL(request.url).origin));
+    }
+    if (b.action === "composio_connect") {
+      if (publishSetup(pubEnv()).provider !== "composio") throw new HttpError(400, "Instagram publishing through Composio isn't switched on yet");
+      const back = `${returnBase(request, b.app)}?${b.app === "marketing" ? "" : "tab=marketing&"}composio=instagram`;
+      return json({ url: await composioConnectLink(pubEnv(), orgId, back) });
+    }
+    if (b.action === "composio_check") {
+      const instagram = await linkComposioInstagram(store2, orgId, pubEnv(), label5);
+      return json({ instagram, ...await view(store2, orgId, label5, new URL(request.url).origin) });
+    }
+    if (b.action === "composio_unlink") {
+      if ((await loadPublishLink(store2, orgId))?.provider !== "composio") throw new HttpError(400, "No Instagram account is connected");
+      await setPublishLink(store2, orgId, null, label5);
+      return json(await view(store2, orgId, label5, new URL(request.url).origin));
+    }
     if (b.action === "publishing_link" || b.action === "publishing_channels") {
       if (!isAdmin(label5, process.env.ADMIN_EMAILS)) throw new HttpError(403, "Only the SIXXAB admin can link social accounts");
-      if (b.action === "publishing_channels") return json({ channels: await listPostizChannels(pubEnv()) });
+      if (b.action === "publishing_channels") {
+        if (publishSetup(pubEnv()).provider !== "composio") throw new HttpError(400, "Composio is not connected");
+        return json({ accounts: await composioInstagramAccounts(pubEnv(), null) });
+      }
       const target = String(b.orgId ?? "");
       if (!(await store2.listOrgIds()).includes(target)) throw new HttpError(404, "No such business");
-      await setPublishLink(store2, target, b.link, label5);
+      const link = b.link ?? null;
+      if (link?.provider === "composio") await adminLinkComposio(store2, target, pubEnv(), link.connectedAccountId, label5);
+      else await setPublishLink(store2, target, link, label5);
       return json(await view(store2, orgId, label5, new URL(request.url).origin));
     }
     if (b.action === "save") {

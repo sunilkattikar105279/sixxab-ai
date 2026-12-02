@@ -99,8 +99,8 @@ export function AdsFlow({ a, currency, busy, post, reload, goApprovals, goMarket
       <h3>4. Post to Instagram and Facebook</h3>
       <ul className="small stack-sm">
         <li>{a.publish.connected
-          ? (a.publish.instagram ? 'Instagram is linked for publishing.' : 'Publishing is connected; link this business\'s Instagram account to it on the Marketing tab.')
-          : 'Publishing is not connected yet. Once it is, approved ads become Instagram and Facebook drafts that you publish one by one on the Marketing tab.'}</li>
+          ? (a.publish.instagram ? 'Your Instagram is connected. Approved ads become posts you send now or schedule on the Marketing tab.' : 'Connect your Instagram on the Marketing tab, then approved ads become posts you send now or schedule.')
+          : 'Publishing is not connected yet. Once it is, approved ads become Instagram posts that you send now or schedule on the Marketing tab.'}</li>
         <li>Instagram captions can't hold a link, so put this in your Instagram bio: {a.bioLink ? <><code>{a.bioLink}</code> <button type="button" className="btn-ghost small" onClick={() => copy('bio', a.bioLink)}>{copied === 'bio' ? 'Copied' : 'Copy'}</button></> : 'your funnel link, once the funnel is set up.'}</li>
         <li>On Facebook the booking link goes at the end of each post{a.funnelOn ? '' : ' once the funnel is switched on'}.</li>
         <li>For paid ads at {money(b.dailyBudget, b.currency)} a day, boost the post or set the ad up in Meta Ads Manager and use the ad's tracked link above as the website address. You launch and pay in Meta yourself.</li>

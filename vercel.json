@@ -23,6 +23,7 @@
   ],
   "functions": {
     "api/agents.js": { "maxDuration": 300 },
+    "api/platform.js": { "maxDuration": 300 },
     "api/approvals.js": { "maxDuration": 300 },
     "api/cron-briefing.js": { "maxDuration": 300 }
   },

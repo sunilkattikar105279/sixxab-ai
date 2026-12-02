@@ -1,0 +1,33 @@
+# The post scheduler: every 10 minutes, asks sixxab.ai to send the scheduled social posts whose time has come. Each post
+# was scheduled by the business owner's own press of Schedule; this job only says "now". Vercel Hobby allows one cron a
+# day, so the daily cron is only the backstop. Needs the repository secret CRON_SECRET (the same value as in Vercel);
+# without it the job skips quietly.
+name: Post scheduler
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: post-scheduler
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  due-posts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Send posts that are due
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET is not set in this repository's Actions secrets, so no posts are sent."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 295 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://sixxab.ai/api/cron-briefing?only=posts"

@@ -2,6 +2,9 @@
 // prepare up to 3 drafts for companies that switched it on (drafts only: nothing is sent), and run the weekly
 // prospect search where it is on (prospects wait for the owner's tick). It also sends booked prospects the day-before and
 // final reminders where the owner switched reminders on, and the Meta feedback loop's events for SIXXAB's own workspace.
+// It is also the post scheduler: GET /api/cron-briefing?only=posts sends the scheduled social posts whose time has come
+// (each one scheduled by the owner's own press), and nothing else. A GitHub Actions job calls that every 10 minutes,
+// because Vercel Hobby runs a cron only once a day; the daily run sends any post the 10-minute job has missed.
 // Protected by CRON_SECRET.
 import { buildBriefing } from '../../core/briefing.js';
 import { runAutofind, runAutopilot } from '../../core/autopilot.js';
@@ -11,6 +14,7 @@ import { depsFor, handle, HttpError, json, store } from '../context.js';
 import { dueNurture, dueReminders, loadAppt } from '../../core/appointments.js';
 import { isHealthcare, loadBusinessProfile } from '../../core/profile.js';
 import { feedMeta, sendApptMail, sendNurture } from '../appointments-send.js';
+import { publishDue, type PublishEnv } from '../../core/publishing.js';
 
 export const GET = handle(async (request) => {
   const secret = process.env.CRON_SECRET;
@@ -20,6 +24,8 @@ export const GET = handle(async (request) => {
   const model = key ? new AnthropicClient({ apiKey: key, models: modelsFromEnv(process.env) }) : undefined;
   const started = Date.now();
   const orgs = await s.listOrgIds();
+  const env = process.env as PublishEnv;
+  if (new URL(request.url).searchParams.get('only') === 'posts') return json({ posts: await publishDue(s, orgs, env, { budgetMs: 280_000 }) });
   // Appointment reminders and the Meta feedback loop first: they are quick, and a reminder must not wait on the briefings.
   let reminders = 0, metaSent = 0, followUps = 0;
   for (const orgId of orgs) {
@@ -80,5 +86,7 @@ export const GET = handle(async (request) => {
       }
     }
   }
-  return json({ orgs: orgs.length, built: ok, autopilotDrafts: drafted, prospectSearches: searched, reminders, followUps, metaSent });
+  // The backstop, last and in the time left: only posts at least 20 minutes late, which the 10-minute job has missed.
+  const posts = await publishDue(s, orgs, env, { minLateMs: 20 * 60_000, budgetMs: 285_000 - (Date.now() - started) }).catch((e) => { console.error('post scheduler failed', e); return null; });
+  return json({ orgs: orgs.length, built: ok, autopilotDrafts: drafted, prospectSearches: searched, reminders, followUps, metaSent, posts });
 });

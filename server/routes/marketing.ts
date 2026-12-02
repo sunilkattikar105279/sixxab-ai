@@ -10,12 +10,18 @@
 // POST /api/marketing { action: 'decide_creative', id, decision }   → approve or reject a finished ad (approving does not publish)
 // POST /api/marketing { action: 'draft_posts', creativeId, networks, text } → draft one social post per network from an approved ad
 // POST /api/marketing { action: 'discard_post', id }                → drop a draft
-// POST /api/marketing { action: 'publish_draft', id, when? }        → the owner's yes for one post: send it now or scheduled
+// POST /api/marketing { action: 'publish_draft', id, when? }        → the owner's yes for one post: send it now, or put it on the
+//                                                                      queue for that time (the post scheduler sends it then)
+// POST /api/marketing { action: 'cancel_post', id }                 → take a scheduled post off the queue (back to the drafts)
+// POST /api/marketing { action: 'composio_connect', app? }          → a Composio page where the owner connects their Instagram
+// POST /api/marketing { action: 'composio_check' }                  → link the Instagram account the owner just connected
+// POST /api/marketing { action: 'composio_unlink' }                 → stop publishing to that Instagram account from SIXXAB
 // POST /api/marketing { action: 'lead_form', change: 'off'|'on'|'new' } → turn the public lead form off or on, or give it a new link
 // The view also carries the results dashboard (posts, leads, cost per lead, wins), the lead form and the Ads Manager's plan.
 // Admin only: { action: 'studio_save', orgId, id, mediaUrl, ... } and { action: 'studio_fail', orgId, id, reason } save a studio
-// result for any business; { action: 'publishing_link', orgId, link } links a business to its social accounts in the
-// publishing service, and { action: 'publishing_channels' } lists the Postiz channels to pick from. A studio run can do the same with the x-studio-key header (env STUDIO_KEY) and no sign-in:
+// result for any business; { action: 'publishing_link', orgId, link } links a business to its social accounts (an
+// Instagram account connected in Composio, or an Ayrshare profile), and { action: 'publishing_channels' } lists the Instagram
+// accounts connected in Composio to pick from. A studio run can save results with the x-studio-key header (env STUDIO_KEY) and no sign-in:
 // GET ?studio=queue lists queued ads across businesses; POST { action: 'studio_result' | 'studio_failed', orgId, ... }.
 import { isAdmin } from '../../core/automation.js';
 import {
@@ -30,8 +36,8 @@ import { goLiveChecklist, goLiveEnv } from '../../core/golive.js';
 import { liveFunnelLink } from '../../core/adbrief.js';
 import { creativesGoal, decideCreative, failCreative, loadCreatives, markAdminStudio, requestCreative, saveCreativeResult, studioQueue } from '../../core/creatives.js';
 import {
-  channelNetworks, discardPost, draftPosts, linkedNetworks, listPostizChannels, loadPublishing, loadPublishLink, publicLink, publishDraft, publishingGoal,
-  publishSetup, setPublishLink, type PublishEnv,
+  adminLinkComposio, cancelScheduled, channelNetworks, composioConnectLink, composioInstagramAccounts, discardPost, draftPosts, linkComposioInstagram, linkedNetworks,
+  loadPublishing, loadPublishLink, publicLink, publishDraft, publishingGoal, publishSetup, setPublishLink, type PublishEnv,
 } from '../../core/publishing.js';
 import {
   confirmPaypalSubscription, confirmRazorpaySubscription, confirmStripeSession, createPaypalSubscription, createRazorpaySubscription, createStripeCheckout,
@@ -253,12 +259,35 @@ export const POST = handle(async (request) => {
       const post = await publishDraft(store, orgId, String(b.id ?? ''), b.when, pubEnv(), label);
       return json({ post, ...(await view(store, orgId, label, new URL(request.url).origin)) });
     }
+    if (b.action === 'cancel_post') {
+      await cancelScheduled(store, orgId, String(b.id ?? ''), label);
+      return json(await view(store, orgId, label, new URL(request.url).origin));
+    }
+    if (b.action === 'composio_connect') {
+      if (publishSetup(pubEnv()).provider !== 'composio') throw new HttpError(400, "Instagram publishing through Composio isn't switched on yet");
+      const back = `${returnBase(request, b.app)}?${b.app === 'marketing' ? '' : 'tab=marketing&'}composio=instagram`;
+      return json({ url: await composioConnectLink(pubEnv(), orgId, back) });
+    }
+    if (b.action === 'composio_check') {
+      const instagram = await linkComposioInstagram(store, orgId, pubEnv(), label);
+      return json({ instagram, ...(await view(store, orgId, label, new URL(request.url).origin)) });
+    }
+    if (b.action === 'composio_unlink') {
+      if ((await loadPublishLink(store, orgId))?.provider !== 'composio') throw new HttpError(400, 'No Instagram account is connected');
+      await setPublishLink(store, orgId, null, label);
+      return json(await view(store, orgId, label, new URL(request.url).origin));
+    }
     if (b.action === 'publishing_link' || b.action === 'publishing_channels') {
       if (!isAdmin(label, process.env.ADMIN_EMAILS)) throw new HttpError(403, 'Only the SIXXAB admin can link social accounts');
-      if (b.action === 'publishing_channels') return json({ channels: await listPostizChannels(pubEnv()) });
+      if (b.action === 'publishing_channels') {
+        if (publishSetup(pubEnv()).provider !== 'composio') throw new HttpError(400, 'Composio is not connected');
+        return json({ accounts: await composioInstagramAccounts(pubEnv(), null) });
+      }
       const target = String(b.orgId ?? '');
       if (!(await store.listOrgIds()).includes(target)) throw new HttpError(404, 'No such business');
-      await setPublishLink(store, target, b.link, label);
+      const link = (b.link ?? null) as { provider?: string; connectedAccountId?: string } | null;
+      if (link?.provider === 'composio') await adminLinkComposio(store, target, pubEnv(), link.connectedAccountId, label);
+      else await setPublishLink(store, target, link, label);
       return json(await view(store, orgId, label, new URL(request.url).origin));
     }
     if (b.action === 'save') {
