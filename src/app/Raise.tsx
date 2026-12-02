@@ -1,11 +1,12 @@
 // Raise: the founder → CFO capital-raising workspace. Round terms, the step checklist (Prepare,
-// Raise, Pre-orders), the investor pipeline, the founding-member campaign and the third-party sources.
+// Raise, Pre-orders), the investor pipeline, the SIXXAB fund list, the founding-member campaign and the third-party sources.
 import React, { useState } from 'react';
 import { api } from '../lib/auth';
 import { Rate } from './Rate';
 import { Spinner } from './ui';
 import { useLoad } from './useLoad';
 import { Campaign, Investors, Sources } from './RaiseParts';
+import { RaiseFunds } from './RaiseFunds';
 import { raiseAction, usd, type RaiseState, type Source } from './raiseApi';
 
 interface RunResult { taskId: string; status: string; output: string | null; queued: number }
@@ -57,6 +58,7 @@ export function Raise({ goApprovals }: { goApprovals: () => void }) {
       </section>
 
       <Investors investors={raise.investors} pipeline={raise.pipeline} onChange={reload} />
+      <RaiseFunds investors={raise.investors} onChange={reload} />
       <Campaign campaign={raise.campaign} onChange={reload} />
       <Sources sources={sources} />
       <p className="muted small">SIXXAB is not a broker-dealer or funding portal and does not give legal or investment advice. Have a securities lawyer review your round before you take money.</p>

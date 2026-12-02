@@ -244,6 +244,7 @@ function Business({ me, reload }: { me: MemberView; reload: () => void }) {
         {cur?.status === 'approved' ? (
           <>
             <p className="muted small">Approved{cur.decidedAt ? ` on ${cur.decidedAt.slice(0, 10)}` : ''}. Your business runs in your own sixxab.ai workspace, with the same AI agents and the same rule: a person approves anything that spends money or speaks for you.</p>
+            <p className="muted small">Raising money for it? Open your business and use its Fundraising tab: the checked fund list and every step from readiness to close. <a href="https://sixxab.ai/fundraising#partners" target="_blank" rel="noopener">How SIXXAB supports a partner raise</a></p>
             {openMsg && <p className="error">{openMsg}</p>}
             <div className="row-end"><button type="button" className="btn-primary" onClick={() => void open()}>{cur.orgId ? 'Open your business' : 'Start your business on sixxab.ai'}</button></div>
           </>

@@ -30,11 +30,11 @@ export default function Dashboard() {
   const [session, setSession] = useState<Session | null>(null);
   const [checked, setChecked] = useState(false);
   // Coming back from a marketing checkout (?marketing=…) opens the Marketing tab, which records the payment. The
-  // marketing app sends ?tab=approvals or ?tab=crm to open those tabs here.
+  // marketing app sends ?tab=approvals or ?tab=crm to open those tabs here; the fundraising guide sends ?tab=raise.
   const [tab, setTab] = useState<Tab>(() => {
     const q = new URLSearchParams(location.search);
     const t = q.get('tab');
-    return q.has('marketing') ? 'marketing' : t === 'approvals' ? 'approvals' : t === 'crm' ? 'crm' : t === 'marketing' ? 'marketing' : 'journey';
+    return q.has('marketing') ? 'marketing' : t === 'approvals' ? 'approvals' : t === 'crm' ? 'crm' : t === 'marketing' ? 'marketing' : t === 'raise' ? 'raise' : 'journey';
   });
   const [pendingCount, setPendingCount] = useState(0);
   const [admin, setAdmin] = useState(false);

@@ -4,11 +4,13 @@
 import React from 'react';
 import { Brand } from './ui';
 import { NON_SOLICIT_MONTHS, PARTNER_TERMS, POOL_SHARES, TAKE_RATES } from '../../core/network';
+import { PARTNER_PRINCIPLES } from '../../core/raise-process';
 import { ShareBar } from './CxoShareBar';
 import { setPartnerIntent, type SharePage } from './cxoShare';
 import { FoundingOffer } from './CxoOffer';
 
 const PARTNER_MAIL = 'mailto:support@sunilkattikar.com?subject=SIXXAB%20CxO%20Network%20partner%20program';
+const FUNDRAISING_GUIDE = 'https://sixxab.ai/fundraising';
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 export default function CxoApplyPage({ kind, signedIn }: { kind: Exclude<SharePage, 'network'>; signedIn: boolean }) {
@@ -151,6 +153,18 @@ function PartnerBody({ applyHref, onApply }: { applyHref: string; onApply?: () =
             <li><span className="cxl-step-n">3</span><div><h3>Deliver your first project</h3><p>Lead or join a team on a real client project with the network.</p></div></li>
             <li><span className="cxl-step-n">4</span><div><h3>Start your own business</h3><p>Ask to run your own business on sixxab.ai. Once a person approves it, you open it straight from your network profile.</p></div></li>
           </ol>
+        </div>
+      </section>
+
+      <section className="cxl-sec" aria-labelledby="raise-h">
+        <div className="cxl-wrap">
+          <p className="cxl-eyebrow">Raising money for your business</p>
+          <h2 id="raise-h" className="cxl-h2">The same fundraising flow SIXXAB uses, with your workspace behind it</h2>
+          <p className="cxl-sub">Once your business runs on sixxab.ai, its Fundraising tab walks you from readiness and materials to a qualified fund list, warm introductions, term sheets and close. SIXXAB's agents draft the work and a SIXXAB CxO can review it with you.</p>
+          <ul className="cxl-terms">{PARTNER_PRINCIPLES.map((t) => <li key={t}>{t}</li>)}</ul>
+          <div className="cxl-actions cxl-center">
+            <a className="btn-ghost cxl-ghost" href={`${FUNDRAISING_GUIDE}#partners`}>See the partner raise process</a>
+          </div>
         </div>
       </section>
 
