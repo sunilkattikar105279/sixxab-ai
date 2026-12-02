@@ -3,7 +3,8 @@
 // goes to the admins alone (NETWORK_ALERT_EMAILS, else ADMIN_EMAILS), never to the applicant or anyone else.
 import { SENIORITY_LABEL, type Member } from './network.js';
 
-export interface Mail { to: string[]; subject: string; text: string; replyTo?: string }
+/** attachments: base64 content, for example a calendar file on a booking confirmation. */
+export interface Mail { to: string[]; subject: string; text: string; replyTo?: string; attachments?: { filename: string; content: string }[]; headers?: Record<string, string> }
 
 const EMAIL = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[a-z]{2,}$/i;
 const MAX_RECIPIENTS = 5;

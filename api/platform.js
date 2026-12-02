@@ -133,20 +133,20 @@ var PROFILE_PREFIX = "Business profile";
 var LEGACY_PREFIX = "Company profile";
 var MAX_FIELD = 1e3;
 function profileText(p) {
-  const lines = PROFILE_FIELDS.map(({ key, label: label5 }) => {
-    const v = (p[key] ?? "").toString().replace(/\s+/g, " ").trim().slice(0, MAX_FIELD);
+  const lines = PROFILE_FIELDS.map(({ key: key2, label: label5 }) => {
+    const v = (p[key2] ?? "").toString().replace(/\s+/g, " ").trim().slice(0, MAX_FIELD);
     return v ? `${label5}: ${v}` : null;
   }).filter(Boolean);
   return [PROFILE_PREFIX, ...lines].join("\n");
 }
-function parseProfile(text18) {
+function parseProfile(text19) {
   const out = {};
-  for (const line3 of text18.split("\n").slice(1)) {
-    const i = line3.indexOf(": ");
+  for (const line4 of text19.split("\n").slice(1)) {
+    const i = line4.indexOf(": ");
     if (i < 0) continue;
-    const label5 = line3.slice(0, i);
+    const label5 = line4.slice(0, i);
     const field2 = PROFILE_FIELDS.find((f) => f.label === label5) ?? PROFILE_FIELDS.find((f) => f.aliases?.includes(label5));
-    if (field2) out[field2.key] = line3.slice(i + 2);
+    if (field2) out[field2.key] = line4.slice(i + 2);
   }
   return out;
 }
@@ -272,7 +272,7 @@ function toOrQuery(query) {
   const words = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && w !== "and" && w !== "the" && w !== "for").slice(0, 12);
   return [...new Set(words)].join(" or ");
 }
-var isLegacyJwt = (key) => key.startsWith("eyJ") && key.split(".").length === 3;
+var isLegacyJwt = (key2) => key2.startsWith("eyJ") && key2.split(".").length === 3;
 var snake = (s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 var camel = (s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 var toRow = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== void 0).map(([k, v]) => [snake(k), v]));
@@ -300,8 +300,8 @@ var SupabaseStore = class {
       }
     });
     if (!res.ok) throw new Error(`Supabase ${res.status} on ${path.split("?")[0]}: ${(await res.text()).slice(0, 300)}`);
-    const text18 = await res.text();
-    return text18 ? JSON.parse(text18) : [];
+    const text19 = await res.text();
+    return text19 ? JSON.parse(text19) : [];
   }
   one(rows, what) {
     if (!rows[0]) throw new Error(`${what} not found`);
@@ -319,8 +319,8 @@ var SupabaseStore = class {
     });
     return [...have, ...missing.map((t) => ({ ...t, orgId }))];
   }
-  async setTaskTypeLevel(orgId, key, level) {
-    await this.req(`task_types?org_id=eq.${orgId}&key=eq.${encodeURIComponent(key)}`, { method: "PATCH", body: JSON.stringify({ level }) });
+  async setTaskTypeLevel(orgId, key2, level) {
+    await this.req(`task_types?org_id=eq.${orgId}&key=eq.${encodeURIComponent(key2)}`, { method: "PATCH", body: JSON.stringify({ level }) });
   }
   async createTask(task) {
     return this.one(await this.req("tasks", { method: "POST", body: JSON.stringify(toRow(task)) }), "Task");
@@ -363,9 +363,9 @@ var SupabaseStore = class {
     const PAGE = 1e3;
     const rows = [];
     for (let offset = 0; offset < 20 * PAGE; offset += PAGE) {
-      const page2 = await this.req(`audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list4)})&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`);
-      rows.push(...page2);
-      if (page2.length < PAGE) break;
+      const page3 = await this.req(`audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list4)})&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`);
+      rows.push(...page3);
+      if (page3.length < PAGE) break;
     }
     return rows.map((r) => fromRow(r));
   }
@@ -505,8 +505,8 @@ function cleanIcp(input) {
 }
 var domainOf = (w) => w.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
 var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-function cleanProspect(input, key) {
-  const p = { key, status: "pending" };
+function cleanProspect(input, key2) {
+  const p = { key: key2, status: "pending" };
   for (const f of PROSPECT_FIELDS) p[f] = text(input[f], f === "whyFit" ? 1e3 : f === "sourcePage" ? 300 : 200);
   if (!p.company) throw new Error("Each prospect needs its business name");
   if (!p.sourcePage) throw new Error(`Cite the page you found ${p.company} on`);
@@ -600,20 +600,20 @@ function crmIssues(deals, now = Date.now()) {
   const add = (c, issue) => out.push({ contactId: c.id, name: c.company || c.name, issue });
   const seen = /* @__PURE__ */ new Map();
   for (const c of deals) {
-    const open2 = !["won", "lost"].includes(c.stage);
+    const open3 = !["won", "lost"].includes(c.stage);
     if (c.stage !== "lead" && c.stage !== "lost" && !c.lastTouch) add(c, `Marked ${c.stage} but no call, email or meeting is logged.`);
     if ((c.stage === "qualified" || c.stage === "proposal") && !c.meddic) add(c, `At ${c.stage} with no MEDDIC qualification saved.`);
-    if (open2 && c.stage !== "lead" && !c.nextStep) add(c, "Open deal with no next step.");
+    if (open3 && c.stage !== "lead" && !c.nextStep) add(c, "Open deal with no next step.");
     if (c.stage === "lead" && !c.email && !c.phone) add(c, "No email or phone yet, so nobody can reach them.");
     if (c.stage === "lead" && c.sequence?.steps.some((s) => s.sentAt)) add(c, "An outreach step was sent but the deal is still a new lead.");
-    if (open2 && c.stage !== "lead" && now - Date.parse(c.lastTouch ?? c.createdAt) >= STALE_DAYS * 864e5) add(c, `No touch in ${STALE_DAYS}+ days.`);
-    for (const key of [c.website && `w:${c.website.toLowerCase()}`, c.company && `c:${c.company.toLowerCase().trim()}`].filter(Boolean)) {
-      const other = seen.get(key);
+    if (open3 && c.stage !== "lead" && now - Date.parse(c.lastTouch ?? c.createdAt) >= STALE_DAYS * 864e5) add(c, `No touch in ${STALE_DAYS}+ days.`);
+    for (const key2 of [c.website && `w:${c.website.toLowerCase()}`, c.company && `c:${c.company.toLowerCase().trim()}`].filter(Boolean)) {
+      const other = seen.get(key2);
       if (other && other.id !== c.id) {
         add(c, `Looks like a duplicate of ${other.company || other.name}.`);
         break;
       }
-      seen.set(key, c);
+      seen.set(key2, c);
     }
   }
   return out;
@@ -803,9 +803,9 @@ function matchDeal(contacts, r) {
   const name = companyKey(company);
   const phone = phoneKey(r.phone);
   const pick3 = (hits, by) => {
-    const open2 = hits.length > 1 ? hits.filter((c) => c.stage !== "lost") : hits;
-    const ids = new Set(open2.map((c) => c.id));
-    if (ids.size === 1) return { deal: open2[0], by, reason: "" };
+    const open3 = hits.length > 1 ? hits.filter((c) => c.stage !== "lost") : hits;
+    const ids = new Set(open3.map((c) => c.id));
+    if (ids.size === 1) return { deal: open3[0], by, reason: "" };
     return { deal: null, by: null, reason: `${ids.size} deals match ${company || "this report"}; pick the right one` };
   };
   if (site) {
@@ -842,13 +842,13 @@ function same(target, a, b) {
 }
 function mapRows(research, c) {
   const rows = [];
-  const add = (key, target, value, source, foundIndex, label5 = TARGET_LABEL[target]) => {
+  const add = (key2, target, value, source, foundIndex, label5 = TARGET_LABEL[target]) => {
     if (!value) return;
     if (target === "email" && !EMAIL_RE2.test(text3(value, 200))) return;
     if (target === "phone" && !PHONE_RE.test(text3(value, 20))) return;
     let current = text3(c?.[target], 8e3);
     if (target === "name" && current && companyKey(current) === companyKey(c?.company)) current = "";
-    rows.push({ key, target, label: label5, value, source, current, status: !current ? "empty" : same(target, value, current) ? "same" : "different", foundIndex });
+    rows.push({ key: key2, target, label: label5, value, source, current, status: !current ? "empty" : same(target, value, current) ? "same" : "different", foundIndex });
   };
   research.found.forEach((f, i) => {
     const target = APPLY_FIELD[f.field];
@@ -1349,14 +1349,14 @@ async function setContactEmail(store2, orgId, id, email, by) {
   if (!c) throw new Error("Contact not found");
   return upsertContact(store2, orgId, { ...c, email, value: c.value }, by);
 }
-function splitCsvLine(line3) {
+function splitCsvLine(line4) {
   const out = [];
   let cur = "";
   let quoted = false;
-  for (let i = 0; i < line3.length; i++) {
-    const ch = line3[i];
+  for (let i = 0; i < line4.length; i++) {
+    const ch = line4[i];
     if (quoted) {
-      if (ch === '"' && line3[i + 1] === '"') {
+      if (ch === '"' && line4[i + 1] === '"') {
         cur += '"';
         i++;
       } else if (ch === '"') quoted = false;
@@ -1473,8 +1473,8 @@ async function importContacts(store2, orgId, csv, by, protectedClient) {
         held++;
         continue;
       }
-      const key = dupKey(c.name, c.company);
-      const prev = have.get(key);
+      const key2 = dupKey(c.name, c.company);
+      const prev = have.get(key2);
       if (prev) {
         const fill = {};
         for (const [k, v] of Object.entries(c)) {
@@ -1488,12 +1488,12 @@ async function importContacts(store2, orgId, csv, by, protectedClient) {
         }
         const merged = clean({ ...prev, ...fill });
         await record(store2, orgId, by, "crm.contact", { contact: merged, summary: `Contact updated from a list: ${merged.name}` });
-        have.set(key, { ...prev, ...merged });
+        have.set(key2, { ...prev, ...merged });
         updated++;
         continue;
       }
       await record(store2, orgId, by, "crm.contact", { contact: c, summary: `Contact imported: ${c.name}` });
-      have.set(key, c);
+      have.set(key2, c);
       added++;
     } catch {
       skipped++;
@@ -1549,11 +1549,11 @@ function computeCrm(events, now = Date.now()) {
   const byRank = (a, b) => a.rank != null && b.rank != null ? a.rank - b.rank : 0;
   const contacts = [...map.values()].sort((a, b) => DEAL_STAGES.indexOf(a.stage) - DEAL_STAGES.indexOf(b.stage) || byRank(a, b) || b.updatedAt.localeCompare(a.updatedAt));
   const pipeline = Object.fromEntries(DEAL_STAGES.map((s) => [s, contacts.filter((c) => c.stage === s).length]));
-  const open2 = contacts.filter((c) => OPEN2.includes(c.stage));
+  const open3 = contacts.filter((c) => OPEN2.includes(c.stage));
   const won = contacts.filter((c) => c.stage === "won");
   const closed = won.length + pipeline.lost;
   const fresh = contacts.filter((c) => c.stage === "lead" && c.email && !c.lastTouch && now - Date.parse(c.createdAt) <= NEW_LEAD_HOURS * 36e5);
-  const stale = open2.filter((c) => c.email && now - Date.parse(c.lastTouch ?? c.createdAt) >= STALE_DAYS2 * 864e5);
+  const stale = open3.filter((c) => c.email && now - Date.parse(c.lastTouch ?? c.createdAt) >= STALE_DAYS2 * 864e5);
   const leadgen = computeLeadgen(events);
   const flowOrg = computeFlowOrg(events);
   const flow = { contacts, icps: leadgen.icps, prospectBatches: leadgen.prospectBatches, lastProspectSearch: leadgen.lastProspectSearch, flowOrg };
@@ -1561,8 +1561,8 @@ function computeCrm(events, now = Date.now()) {
     contacts,
     pipeline,
     totals: {
-      open: open2.length,
-      openValue: open2.reduce((s, c) => s + c.value, 0),
+      open: open3.length,
+      openValue: open3.reduce((s, c) => s + c.value, 0),
       won: won.length,
       wonValue: won.reduce((s, c) => s + c.value, 0),
       winRate: closed ? Math.round(won.length / closed * 100) : null,
@@ -1805,10 +1805,10 @@ function icpFull(i) {
   return [`ICP id ${i.id}: ${i.name}`, `Summary: ${i.summary}`, i.industries && `Industries: ${i.industries}`, i.locations && `Locations: ${i.locations}`, i.size && `Size: ${i.size}`, i.buyer && `Buyer: ${i.buyer}`, i.pains && `Pains: ${i.pains}`, i.signals && `Buying signals: ${i.signals}`, i.disqualifiers && `Disqualifiers: ${i.disqualifiers}`, i.offer && `Offer: ${i.offer}`, i.valueCase && `Why it pays: ${i.valueCase}`, i.voice && `Voice: ${i.voice}`].filter(Boolean).join("\n");
 }
 var READ_VIEWS = ["pipeline", "deal", "deals", "icps", "icp_notes", "existing", "issues"];
-async function readCrm(store2, orgId, view2, contactId4, contactIds) {
+async function readCrm(store2, orgId, view3, contactId4, contactIds) {
   const crm = await loadCrm(store2, orgId);
   let out;
-  switch (view2) {
+  switch (view3) {
     case "deal": {
       const c = crm.contacts.find((x) => x.id === String(contactId4 ?? ""));
       out = c ? dealFull(c) : `No deal with id "${String(contactId4 ?? "")}". Read the pipeline view for ids.`;
@@ -2003,8 +2003,8 @@ async function markCustomerSent(store2, orgId, contactId4, kind, by) {
   if (wasSent(c.customer, k, ref)) throw new Error("That message is already marked as sent");
   await record3(store2, orgId, by, "crm.customer_sent", { contactId: c.id, kind: k, ref, summary: `${label3(c)}: ${k} sent` });
 }
-async function skipAction(store2, orgId, key, by, days = SKIP_DAYS) {
-  const k = String(key ?? "").trim().slice(0, 200);
+async function skipAction(store2, orgId, key2, by, days = SKIP_DAYS) {
+  const k = String(key2 ?? "").trim().slice(0, 200);
   if (!k) throw new Error("Say which action to skip");
   await record3(store2, orgId, by, "crm.action_skip", { key: k, until: new Date(Date.now() + days * 864e5).toISOString(), summary: `Next action skipped for ${days} days` });
 }
@@ -2753,14 +2753,14 @@ function computeCreatives(events, planId, now = /* @__PURE__ */ new Date(), unli
   }
   const creatives = [...map.values()].reverse();
   const month = now.toISOString().slice(0, 7);
-  const thisMonth = creatives.filter((c) => c.requestedAt.startsWith(month) && c.status !== "failed");
+  const thisMonth2 = creatives.filter((c) => c.requestedAt.startsWith(month) && c.status !== "failed");
   const plan = planId ? getMarketingPlan(planId) : void 0;
   const big = 9999;
   const allowance = {
     images: unlimited ? big : plan?.images ?? 0,
     videos: unlimited ? big : plan?.videos ?? 0,
-    usedImages: thisMonth.filter((c) => c.kind === "image").length,
-    usedVideos: thisMonth.filter((c) => c.kind === "video").length,
+    usedImages: thisMonth2.filter((c) => c.kind === "image").length,
+    usedVideos: thisMonth2.filter((c) => c.kind === "video").length,
     month,
     planName: unlimited ? "SIXXAB admin" : plan?.name ?? null
   };
@@ -2964,16 +2964,16 @@ async function draftPosts(store2, orgId, input, by) {
   if (creative.status !== "approved") throw new Error("Approve the ad in the ad studio before drafting posts");
   const networks = [...new Set((Array.isArray(input.networks) ? input.networks : [input.networks]).filter((n) => NETWORK_IDS.includes(n)))];
   if (!networks.length) throw new Error("Pick at least one network");
-  const text18 = typeof input.text === "string" ? input.text.trim() : "";
-  if (!text18) throw new Error("Write the caption");
-  const withLink = (n, id) => input.leadLink && LINK_NETWORKS.includes(n) && !text18.includes(input.leadLink) ? `${text18}
+  const text19 = typeof input.text === "string" ? input.text.trim() : "";
+  if (!text19) throw new Error("Write the caption");
+  const withLink = (n, id) => input.leadLink && LINK_NETWORKS.includes(n) && !text19.includes(input.leadLink) ? `${text19}
 
-${postLeadLink(input.leadLink, n, id)}` : text18;
+${postLeadLink(input.leadLink, n, id)}` : text19;
   const ids = networks.map(() => newId());
   networks.forEach((n, i) => {
     if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind === "video" ? "videos" : "images"} here`);
     const full = withLink(n, ids[i]);
-    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text18 ? " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
+    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text19 ? " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
   });
   for (const [i, network] of networks.entries()) {
     const id = ids[i];
@@ -3355,14 +3355,14 @@ async function captureInbound(store2, orgId, state, lead, opts = {}) {
   return { ...r, duplicate: false };
 }
 function weeklyLeads(leads, wonIds, now, weeks = 8) {
-  const DAY6 = 864e5;
+  const DAY7 = 864e5;
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const monday = today - (now.getUTCDay() + 6) % 7 * DAY6;
-  const rows = Array.from({ length: weeks }, (_, i) => ({ start: new Date(monday - (weeks - 1 - i) * 7 * DAY6).toISOString().slice(0, 10), leads: 0, won: 0 }));
-  const first2 = monday - (weeks - 1) * 7 * DAY6;
+  const monday = today - (now.getUTCDay() + 6) % 7 * DAY7;
+  const rows = Array.from({ length: weeks }, (_, i) => ({ start: new Date(monday - (weeks - 1 - i) * 7 * DAY7).toISOString().slice(0, 10), leads: 0, won: 0 }));
+  const first2 = monday - (weeks - 1) * 7 * DAY7;
   for (const l of leads) {
     if (l.repeat) continue;
-    const i = Math.floor((Date.parse(l.at) - first2) / (7 * DAY6));
+    const i = Math.floor((Date.parse(l.at) - first2) / (7 * DAY7));
     if (i < 0 || i >= weeks) continue;
     rows[i].leads++;
     if (wonIds.has(l.contactId)) rows[i].won++;
@@ -3373,12 +3373,12 @@ var REACHED = ["qualified", "proposal", "won"];
 function computeDashboard(o) {
   const now = o.now ?? /* @__PURE__ */ new Date();
   const t = now.getTime();
-  const DAY6 = 864e5;
+  const DAY7 = 864e5;
   const fresh = o.leads.leads.filter((l) => !l.repeat);
-  const in30 = fresh.filter((l) => t - Date.parse(l.at) < 30 * DAY6);
+  const in30 = fresh.filter((l) => t - Date.parse(l.at) < 30 * DAY7);
   const prev30 = fresh.filter((l) => {
     const a = t - Date.parse(l.at);
-    return a >= 30 * DAY6 && a < 60 * DAY6;
+    return a >= 30 * DAY7 && a < 60 * DAY7;
   });
   const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
   const byId = new Map(o.crm.contacts.map((c) => [c.id, c]));
@@ -3624,17 +3624,17 @@ var field = (input, name, max = 4e3) => {
   return t.slice(0, max);
 };
 function parseLinkedInComment(input) {
-  let text18 = input.trim();
+  let text19 = input.trim();
   try {
-    text18 = decodeURIComponent(text18);
+    text19 = decodeURIComponent(text19);
   } catch {
   }
-  const m = text18.match(/urn:li:comment:\((?:urn:li:)?(activity|ugcPost|share):(\d+),(\d+)\)/);
+  const m = text19.match(/urn:li:comment:\((?:urn:li:)?(activity|ugcPost|share):(\d+),(\d+)\)/);
   if (m) {
     const threadUrn2 = `urn:li:${m[1]}:${m[2]}`;
     return { threadUrn: threadUrn2, commentUrn: `urn:li:comment:(${threadUrn2},${m[3]})` };
   }
-  const d = text18.match(/urn:li:fsd_comment:\((\d+),urn:li:(activity|ugcPost|share):(\d+)\)/);
+  const d = text19.match(/urn:li:fsd_comment:\((\d+),urn:li:(activity|ugcPost|share):(\d+)\)/);
   if (!d) return null;
   const threadUrn = `urn:li:${d[2]}:${d[3]}`;
   return { threadUrn, commentUrn: `urn:li:comment:(${threadUrn},${d[1]})` };
@@ -3785,9 +3785,9 @@ function toolsFor(agent) {
 }
 var WEBHOOK_TIMEOUT_MS = 3e4;
 var RECEIPT_MAX = 500;
-function parseReceipt(text18) {
+function parseReceipt(text19) {
   try {
-    const body = JSON.parse(text18);
+    const body = JSON.parse(text19);
     if (!body || typeof body !== "object") return void 0;
     const { ok, message } = body;
     return {
@@ -3904,17 +3904,25 @@ var HttpError = class extends Error {
   }
   status;
 };
+function publicConfig() {
+  return {
+    supabaseUrl: supabaseUrl() ?? null,
+    supabaseAnonKey: env("SUPABASE_ANON_KEY") ?? null,
+    bookingUrl: env("BOOKING_URL") ?? null,
+    contactEmail: env("CONTACT_EMAIL") ?? "support@sunilkattikar.com"
+  };
+}
 function objectStore() {
   const url2 = supabaseUrl();
-  const key = env("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url2 || !key) throw new HttpError(503, "File storage is not configured yet");
-  return new ObjectStore(url2, key);
+  const key2 = env("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url2 || !key2) throw new HttpError(503, "File storage is not configured yet");
+  return new ObjectStore(url2, key2);
 }
 function store() {
   const url2 = supabaseUrl();
-  const key = env("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url2 || !key) throw new HttpError(503, "The platform database is not configured yet");
-  return new SupabaseStore(url2, key);
+  const key2 = env("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url2 || !key2) throw new HttpError(503, "The platform database is not configured yet");
+  return new SupabaseStore(url2, key2);
 }
 async function depsFor(s, orgId, label5) {
   const apiKey = env("ANTHROPIC_API_KEY");
@@ -3953,10 +3961,10 @@ async function requireUser(request) {
   return { userId: user.id, orgId, label: label5, store: s };
 }
 async function readJson(request, maxBytes = 64e3) {
-  const text18 = await request.text();
-  if (text18.length > maxBytes) throw new HttpError(413, "Request too large");
+  const text19 = await request.text();
+  if (text19.length > maxBytes) throw new HttpError(413, "Request too large");
   try {
-    return JSON.parse(text18 || "{}");
+    return JSON.parse(text19 || "{}");
   } catch {
     throw new HttpError(400, "Invalid JSON");
   }
@@ -5362,9 +5370,9 @@ var PRICES = {
 var round = (n) => Math.round(n * 1e6) / 1e6;
 var WEB_SEARCH_USD = 0.01;
 function costUsd(model, inputTokens, outputTokens) {
-  const key = Object.keys(PRICES).find((k) => model === k || model.startsWith(`${k}-`));
-  if (!key) return null;
-  const p = PRICES[key];
+  const key2 = Object.keys(PRICES).find((k) => model === k || model.startsWith(`${k}-`));
+  if (!key2) return null;
+  const p = PRICES[key2];
   const long = p.longOver !== void 0 && inputTokens > p.longOver;
   return round((inputTokens * (long ? p.longIn : p.in) + outputTokens * (long ? p.longOut : p.out)) / 1e6);
 }
@@ -5632,7 +5640,7 @@ function allocate(items, amount) {
   return Object.fromEntries(items.map((i) => [i.id, r2(total > 0 ? amount * i.usage / total : amount / Math.max(items.length, 1))]));
 }
 function statusChecks(c, failed24h) {
-  const row = (key, label5, state, detail) => ({ key, label: label5, state, detail });
+  const row = (key2, label5, state, detail) => ({ key: key2, label: label5, state, detail });
   const checks = [
     row("database", "Database", c.database ? "green" : "red", c.database ? "Reachable, tables present" : "Not reachable or tables missing"),
     row("signIn", "Sign-in", c.signIn ? "green" : "red", c.signIn ? "Supabase Auth reachable" : "Supabase Auth not configured or unreachable"),
@@ -5721,10 +5729,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-01T15:03:18.822Z",
-  "files": 152,
-  "lines": 23722,
-  "tests": 251,
+  "builtAt": "2026-12-02T02:16:25.000Z",
+  "files": 158,
+  "lines": 26199,
+  "tests": 267,
   "e2e": 14,
   "rlsTables": 9,
   "cspHeader": true,
@@ -5736,9 +5744,9 @@ var TIMEOUT_MS = 5e3;
 async function probe(url2, headers) {
   try {
     const res = await fetch(url2, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    const text18 = await res.text();
+    const text19 = await res.text();
     try {
-      return { ok: res.ok, body: JSON.parse(text18) };
+      return { ok: res.ok, body: JSON.parse(text19) };
     } catch {
       return { ok: res.ok, body: null };
     }
@@ -6420,11 +6428,11 @@ function parsePerson(p) {
 }
 async function apolloReason(res) {
   try {
-    const text18 = await res.text();
-    let msg = text18;
+    const text19 = await res.text();
+    let msg = text19;
     try {
-      const j = JSON.parse(text18);
-      msg = str5(j.error) || str5(j.message) || text18;
+      const j = JSON.parse(text19);
+      msg = str5(j.error) || str5(j.message) || text19;
     } catch {
     }
     msg = msg.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 200);
@@ -6491,7 +6499,7 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
   const crm = await loadCrm(store2, orgId);
   const contacts = crm.contacts.map((c) => ({ ...c }));
   const results = [];
-  const record12 = (action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+  const record13 = (action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
   const chosen = choices.deals && typeof choices.deals === "object" ? choices.deals : {};
   const fills = choices.fill && typeof choices.fill === "object" ? choices.fill : {};
   for (let n = 0; n < reports.length; n++) {
@@ -6528,12 +6536,12 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
     const notes = [];
     try {
       const research = cleanResearch(r.research && typeof r.research === "object" ? r.research : r);
-      const key = fingerprint(research);
-      if (c.researchReport?.importKey === key) {
+      const key2 = fingerprint(research);
+      if (c.researchReport?.importKey === key2) {
         res.research = "same";
       } else {
-        const report2 = { id: newId(), ...research, importKey: key };
-        await record12("crm.research", { contactId: c.id, research: report2, imported: true, summary: `${label5}: business research imported` });
+        const report2 = { id: newId(), ...research, importKey: key2 };
+        await record13("crm.research", { contactId: c.id, research: report2, imported: true, summary: `${label5}: business research imported` });
         c.researchReport = { ...report2, at: nowIso(), by };
         res.research = "saved";
       }
@@ -6543,9 +6551,9 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
     if (r.proposal && typeof r.proposal === "object") {
       try {
         const proposal = cleanProposal(r.proposal);
-        const key = fingerprint({ ...proposal, roi: void 0 });
+        const key2 = fingerprint({ ...proposal, roi: void 0 });
         const prev = c.proposal;
-        if (prev?.importKey === key) res.proposal = "same";
+        if (prev?.importKey === key2) res.proposal = "same";
         else if (prev?.sentAt) {
           res.proposal = "kept_sent";
           notes.push("kept the proposal you already sent");
@@ -6556,8 +6564,8 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
           res.proposal = "lost";
           notes.push("no proposal added because the deal is marked lost");
         } else {
-          const draft3 = { id: newId(), ...proposal, importKey: key };
-          await record12("crm.proposal", { contactId: c.id, proposal: draft3, imported: true, summary: `${label5}: proposal draft imported` });
+          const draft3 = { id: newId(), ...proposal, importKey: key2 };
+          await record13("crm.proposal", { contactId: c.id, proposal: draft3, imported: true, summary: `${label5}: proposal draft imported` });
           c.proposal = { ...draft3, at: nowIso(), by, editedAt: null, editedBy: null, sentAt: null };
           res.proposal = "saved";
         }
@@ -6585,7 +6593,7 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
           await updateContactFields(store2, orgId, c, fields, by, `${label5}: ${labels.join(", ").toLowerCase()} filled from the research`);
           Object.assign(c, fields);
           for (const i of used) {
-            await record12("crm.research_used", { contactId: c.id, researchId: report.id, index: i, summary: `${label5}: ${FIELD_LABEL[report.found[i].field].toLowerCase()} added from the research` });
+            await record13("crm.research_used", { contactId: c.id, researchId: report.id, index: i, summary: `${label5}: ${FIELD_LABEL[report.found[i].field].toLowerCase()} added from the research` });
             report.found[i] = { ...report.found[i], usedAt: nowIso() };
           }
           res.filled = labels;
@@ -6983,9 +6991,9 @@ function computeNetwork(events) {
 async function loadNetwork(store2, orgId) {
   return computeNetwork(await store2.listAuditByActions(orgId, NETWORK_EVENTS));
 }
-function networkGate(net, key) {
-  const g = net.gates.find((x) => x.key === key);
-  if (!g) throw new NetworkError(`Unknown gate ${key}`);
+function networkGate(net, key2) {
+  const g = net.gates.find((x) => x.key === key2);
+  if (!g) throw new NetworkError(`Unknown gate ${key2}`);
   return g;
 }
 function computeSplit(budgetUsd, source, team, podOwnerId, takeRateOverride) {
@@ -7391,9 +7399,9 @@ function protectedClients(net, memberId, now = Date.now()) {
     const from = ["delivered", "closed"].includes(r.status) ? Date.parse(r.updatedAt ?? r.createdAt) : now;
     const until = new Date((Number.isFinite(from) ? from : now) + NON_SOLICIT_MONTHS * MONTH_MS).toISOString();
     if (Date.parse(until) <= now) continue;
-    const key = normalizeClient(r.client);
-    const prev = out.get(key);
-    if (!prev || prev.until < until) out.set(key, { client: r.client.trim(), until, requestId: r.id });
+    const key2 = normalizeClient(r.client);
+    const prev = out.get(key2);
+    if (!prev || prev.until < until) out.set(key2, { client: r.client.trim(), until, requestId: r.id });
   }
   return [...out.values()];
 }
@@ -7466,12 +7474,12 @@ async function linkVenture(store2, homeOrgId, memberId, workspaceOrgId) {
   if (!v.orgId) await record6(store2, homeOrgId, memberId, "network.venture_link", { ventureId: v.id, orgId: workspaceOrgId, summary: `${v.businessName} opened on sixxab.ai` });
   return { ...v, orgId: workspaceOrgId };
 }
-async function setGateLevel(store2, orgId, key, level, by) {
-  const g = NETWORK_GATES.find((x) => x.key === key);
+async function setGateLevel(store2, orgId, key2, level, by) {
+  const g = NETWORK_GATES.find((x) => x.key === key2);
   if (!g) throw new NetworkError("Unknown gate");
   if (![1, 2, 3].includes(level)) throw new NetworkError("Pick L1, L2 or L3");
   if (level > g.maxLevel) throw new NetworkError(`${g.label} can go no higher than L${g.maxLevel}`);
-  await record6(store2, orgId, by, "network.gate", { key, level, summary: `${g.label}: L${level}` });
+  await record6(store2, orgId, by, "network.gate", { key: key2, level, summary: `${g.label}: L${level}` });
 }
 function memberView(net, memberId) {
   const member = net.members.find((m) => m.id === memberId) ?? null;
@@ -7479,9 +7487,9 @@ function memberView(net, memberId) {
   const offers = net.offers.filter((o) => o.memberId === memberId).map((o) => {
     const r = reqs.get(o.requestId);
     const running = o.status === "accepted" && ["active", "delivered", "closed"].includes(r.status);
-    const view2 = { id: o.id, requestId: o.requestId, title: r.title, brief: r.brief, role: o.role, hoursPerWeek: o.hoursPerWeek, weeks: r.weeks, payUsd: o.payUsd, startBy: r.startBy, status: o.status, engagement: r.status };
-    if (running) view2.client = r.client;
-    return view2;
+    const view3 = { id: o.id, requestId: o.requestId, title: r.title, brief: r.brief, role: o.role, hoursPerWeek: o.hoursPerWeek, weeks: r.weeks, payUsd: o.payUsd, startBy: r.startBy, status: o.status, engagement: r.status };
+    if (running) view3.client = r.client;
+    return view3;
   }).reverse();
   const entries = net.ledger.filter((e) => e.memberId === memberId).reverse();
   const lines = [];
@@ -7531,16 +7539,16 @@ var ROUTER = "network-lead-router";
 var LEAD_EVENTS2 = ["network.lead", "network.lead_assign", "network.lead_reply", "network.lead_update", "network.lead_status"];
 var fmtCache = /* @__PURE__ */ new Map();
 function formatter(tz) {
-  const key = tz || "UTC";
-  let f = fmtCache.get(key);
+  const key2 = tz || "UTC";
+  let f = fmtCache.get(key2);
   if (!f) {
     const opts = { weekday: "short", hour: "numeric", hourCycle: "h23" };
     try {
-      f = new Intl.DateTimeFormat("en-US", { ...opts, timeZone: key });
+      f = new Intl.DateTimeFormat("en-US", { ...opts, timeZone: key2 });
     } catch {
       f = new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "UTC" });
     }
-    fmtCache.set(key, f);
+    fmtCache.set(key2, f);
   }
   return f;
 }
@@ -7658,13 +7666,13 @@ function computeLeadDesk(events, net, now = Date.now()) {
       leads.set(l.id, { ...l, status: "new", assignment: null, passed: [.../* @__PURE__ */ new Set([...l.passed, a.memberId])], updatedAt: a.acceptBy });
       return;
     }
-    const key = (k) => `${l.id}:${a.memberId}:${k}`;
-    if (l.status === "accepted" && l.contactBy && Date.parse(l.contactBy) < at && !lapsed.has(key("contact"))) {
-      lapsed.add(key("contact"));
+    const key2 = (k) => `${l.id}:${a.memberId}:${k}`;
+    if (l.status === "accepted" && l.contactBy && Date.parse(l.contactBy) < at && !lapsed.has(key2("contact"))) {
+      lapsed.add(key2("contact"));
       misses.push({ memberId: a.memberId, leadId: l.id, kind: "contact", at: l.contactBy });
     }
-    if ((l.status === "accepted" || l.status === "contacted") && l.findingsBy && Date.parse(l.findingsBy) < at && !lapsed.has(key("findings"))) {
-      lapsed.add(key("findings"));
+    if ((l.status === "accepted" || l.status === "contacted") && l.findingsBy && Date.parse(l.findingsBy) < at && !lapsed.has(key2("findings"))) {
+      lapsed.add(key2("findings"));
       misses.push({ memberId: a.memberId, leadId: l.id, kind: "findings", at: l.findingsBy });
     }
   };
@@ -7982,7 +7990,7 @@ function adminDesk(net, desk, crm, now = Date.now(), focusDealId = null) {
   };
 }
 function memberLeads(net, desk, memberId) {
-  const view2 = (l) => {
+  const view3 = (l) => {
     const owner = l.assignment?.memberId === memberId && ["accepted", "contacted", "findings", "converted"].includes(l.status);
     const brought = l.sourcedBy === memberId;
     return {
@@ -8008,9 +8016,9 @@ function memberLeads(net, desk, memberId) {
   };
   const me = net.members.find((m) => m.id === memberId);
   return {
-    offered: desk.leads.filter((l) => l.status === "offered" && l.assignment?.memberId === memberId).map(view2),
-    mine: desk.leads.filter((l) => l.assignment?.memberId === memberId && ["accepted", "contacted", "findings"].includes(l.status)).map(view2),
-    brought: desk.leads.filter((l) => l.sourcedBy === memberId).map(view2),
+    offered: desk.leads.filter((l) => l.status === "offered" && l.assignment?.memberId === memberId).map(view3),
+    mine: desk.leads.filter((l) => l.assignment?.memberId === memberId && ["accepted", "contacted", "findings"].includes(l.status)).map(view3),
+    brought: desk.leads.filter((l) => l.sourcedBy === memberId).map(view3),
     benchedUntil: desk.benched[memberId] ?? null,
     canSubmit: me?.status === "active"
   };
@@ -8051,10 +8059,10 @@ var checkoutPlan = (planId) => {
 };
 var planName = (p) => `SIXXAB Marketing ${p.name}`;
 var STRIPE = "https://api.stripe.com/v1";
-async function stripeCall(key, path, init, fetchImpl) {
+async function stripeCall(key2, path, init, fetchImpl) {
   const res = await fetchImpl(`${STRIPE}${path}`, {
     method: init.method ?? (init.form ? "POST" : "GET"),
-    headers: { authorization: `Bearer ${key}`, ...init.form ? { "content-type": "application/x-www-form-urlencoded" } : {} },
+    headers: { authorization: `Bearer ${key2}`, ...init.form ? { "content-type": "application/x-www-form-urlencoded" } : {} },
     body: init.form ? new URLSearchParams(init.form).toString() : void 0,
     signal: AbortSignal.timeout(2e4)
   });
@@ -8125,8 +8133,8 @@ async function verifyStripeSignature(rawBody, header, secret, nowSec = Math.floo
   const t = Number(parts.find(([k]) => k === "t")?.[1]);
   const sigs = parts.filter(([k]) => k === "v1").map(([, v]) => v ?? "");
   if (!Number.isFinite(t) || !sigs.length || Math.abs(nowSec - t) > toleranceSec) return false;
-  const key = await globalThis.crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const expected = hex(await globalThis.crypto.subtle.sign("HMAC", key, enc.encode(`${t}.${rawBody}`)));
+  const key2 = await globalThis.crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const expected = hex(await globalThis.crypto.subtle.sign("HMAC", key2, enc.encode(`${t}.${rawBody}`)));
   return sigs.some((s) => sameText(s, expected));
 }
 async function handleStripeEvent(store2, event, orgIds) {
@@ -8374,8 +8382,8 @@ async function confirmRazorpaySubscription(store2, env2, orgId, subscriptionId, 
 }
 async function verifyRazorpaySignature(rawBody, header, secret) {
   if (!header || !secret) return false;
-  const key = await globalThis.crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const expected = hex(await globalThis.crypto.subtle.sign("HMAC", key, enc.encode(rawBody)));
+  const key2 = await globalThis.crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const expected = hex(await globalThis.crypto.subtle.sign("HMAC", key2, enc.encode(rawBody)));
   return sameText(header.trim().toLowerCase(), expected);
 }
 async function handleRazorpayEvent(store2, env2, event, orgIds) {
@@ -9008,8 +9016,8 @@ async function startRetainerMonth(store2, orgId, proposalId, by, now = Date.now(
   const mine = engine.milestones.filter((x) => x.proposalId === p.id);
   if (!mine.filter((x) => x.kind === "project").every((x) => x.work === "accepted")) throw new NetworkError("The Run retainer starts after the final milestone is accepted");
   const months = mine.filter((x) => x.kind === "retainer");
-  const open2 = months.find((x) => x.work !== "accepted");
-  if (open2) throw new NetworkError(`${open2.label} isn't signed off yet`);
+  const open3 = months.find((x) => x.work !== "accepted");
+  if (open3) throw new NetworkError(`${open3.label} isn't signed off yet`);
   const option = p.options.find((o) => o.id === p.signature.optionId);
   const amount = option.retainerMonthly;
   const m = {
@@ -9477,13 +9485,13 @@ async function runCoach(store2, orgId, by, now = Date.now()) {
   const all = await loadEverything(store2, orgId, now);
   const { net, engine, league } = all;
   const q = quarterOf(now);
-  const open2 = new Set(league.plans.filter((p) => p.status === "draft" || p.status === "agreed").map((p) => `${p.subject}:${p.subjectId}`));
+  const open3 = new Set(league.plans.filter((p) => p.status === "draft" || p.status === "agreed").map((p) => `${p.subject}:${p.subjectId}`));
   const t = teams(net);
   const drafted = [];
   let skipped = 0;
   const reworkFor = (ids) => engine.milestones.some((m) => ids.has(m.requestId) && m.qa && !m.qa.accept && within(m.qa.at, now - 30 * DAY_MS3, now));
   const draft3 = async (subject, subjectId, name, card, then, rework) => {
-    if (open2.has(`${subject}:${subjectId}`)) {
+    if (open3.has(`${subject}:${subjectId}`)) {
       skipped++;
       return;
     }
@@ -9943,15 +9951,15 @@ var MAIL_TIMEOUT_MS = 5e3;
 function mailEnabled(env2) {
   return Boolean(env2.RESEND_API_KEY?.trim());
 }
-async function sendMail(mail, env2 = process.env, fetchImpl = fetch) {
-  const key = env2.RESEND_API_KEY?.trim();
-  if (!key) return { sent: false, detail: "RESEND_API_KEY is not set, so no email was sent" };
+async function sendMail(mail, env2 = process.env, fetchImpl = fetch, from) {
+  const key2 = env2.RESEND_API_KEY?.trim();
+  if (!key2) return { sent: false, detail: "RESEND_API_KEY is not set, so no email was sent" };
   if (!mail.to.length) return { sent: false, detail: "No recipients" };
   try {
     const res = await fetchImpl(RESEND_URL, {
       method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: env2.MAIL_FROM?.trim() || DEFAULT_FROM, to: mail.to, subject: mail.subject, text: mail.text, ...mail.replyTo ? { reply_to: mail.replyTo } : {} }),
+      headers: { authorization: `Bearer ${key2}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: from ?? (env2.MAIL_FROM?.trim() || DEFAULT_FROM), to: mail.to, subject: mail.subject, text: mail.text, ...mail.replyTo ? { reply_to: mail.replyTo } : {}, ...mail.attachments?.length ? { attachments: mail.attachments.slice(0, 3) } : {}, ...mail.headers && Object.keys(mail.headers).length ? { headers: mail.headers } : {} }),
       signal: AbortSignal.timeout(MAIL_TIMEOUT_MS)
     });
     const body = await res.text().catch(() => "");
@@ -10002,7 +10010,7 @@ function applicationEmail(m, to, adminUrl) {
     ["LinkedIn", line2(m.linkedin, 200)],
     ["Resume", m.resume ? `${line2(m.resume.name, 120)} (open it from Members in Network admin)` : "none uploaded"]
   ];
-  const text18 = [
+  const text19 = [
     `${name} applied to the SIXXAB CxO Network.`,
     "",
     ...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`),
@@ -10013,7 +10021,7 @@ function applicationEmail(m, to, adminUrl) {
     "You get this email because your address is a SIXXAB admin. Replying goes to the applicant."
   ].join("\n");
   const replyTo = EMAIL3.test(m.email ?? "") ? m.email.trim() : void 0;
-  return { to, subject: line2(`New CxO Network application: ${name} (${level})`, 140), text: text18, ...replyTo ? { replyTo } : {} };
+  return { to, subject: line2(`New CxO Network application: ${name} (${level})`, 140), text: text19, ...replyTo ? { replyTo } : {} };
 }
 
 // server/routes/network.ts
@@ -10145,9 +10153,9 @@ async function publicGet(url2) {
   const home = await findHome(s);
   if (feed === "school") return json(home ? schoolFeed((await loadEverything(s, home)).league) : { tracks: [], cohort: null, cases: [] });
   if (!home || !TOKEN.test(tok ?? "")) throw new HttpError(404, "This proposal link is not valid");
-  const view2 = clientProposal((await loadEverything(s, home)).engine, tok);
-  if (!view2) throw new HttpError(404, "This proposal link is not valid");
-  return json({ proposal: view2 });
+  const view3 = clientProposal((await loadEverything(s, home)).engine, tok);
+  if (!view3) throw new HttpError(404, "This proposal link is not valid");
+  return json({ proposal: view3 });
 }
 async function publicPost(b) {
   const tok = String(b.token ?? "");
@@ -10385,6 +10393,1166 @@ async function write(request) {
   return json(await adminPayload(store2, home, null));
 }
 
+// core/appointments.ts
+var APPT_ORG_EVENTS = ["appt.funnel", "appt.spend", "appt.home"];
+var APPT_DEAL_EVENTS = ["appt.qualified", "appt.booked", "appt.confirmed", "appt.cancelled", "appt.outcome", "appt.reminder", "appt.signal", "appt.nurture", "appt.optout", "appt.terms", "appt.paid", "appt.client", "appt.churn"];
+var APPT_EVENTS = [...APPT_ORG_EVENTS, ...APPT_DEAL_EVENTS];
+var FUNNEL_ACTOR = "Qualification funnel";
+var REMINDER_ACTOR = "Appointment reminders";
+var FUNNEL_LIMITS = { perHour: 30, perDay: 200 };
+var SIGNAL_MAX_AGE_MS = 7 * 864e5;
+var MAX_SIGNAL_FAILURES = 3;
+var DEFAULT_TARGETS = { costLow: 50, costHigh: 300, showRate: 85, closeLow: 40, closeHigh: 60, churn: 10, adsDailyLow: 20, adsDailyHigh: 30 };
+var MODEL_LABEL = { coaching: "Coaching", dwy: "Done with you", dfy: "Done for you (agency)" };
+var QUESTION_DEFAULTS = [
+  { label: "Which best describes you?", options: [["I own the business or make the call", 10], ["I share the decision with others", 6], ["I am researching for someone else", 1]] },
+  { label: "What is your business's monthly revenue?", options: [["Under $10,000", 0, true], ["$10,000 to $50,000", 6], ["$50,000 to $250,000", 10], ["Over $250,000", 10]] },
+  { label: "How soon do you want more booked appointments?", options: [["This month", 10], ["In the next 1 to 3 months", 6], ["Just exploring", 1]] },
+  { label: "What monthly budget can you set aside for ads and growth?", options: [["Under $1,000", 0], ["$1,000 to $5,000", 6], ["Over $5,000", 10]] },
+  { label: "Did you watch the video above?", options: [["Yes, all of it", 10], ["Part of it", 5], ["Not yet", 0]] }
+];
+var DEFAULT_BOOKING = {
+  mode: "slots",
+  link: "",
+  minutes: 30,
+  tz: "America/Chicago",
+  days: [1, 2, 3, 4, 5],
+  start: "09:00",
+  end: "17:00",
+  noticeHours: 12,
+  horizonDays: 14,
+  where: "We will call you on the phone number you gave us.",
+  perSlot: 1
+};
+var DEFAULT_FOLLOW_UP = { on: false, days: 21, address: "", since: null };
+function defaultFunnel(id, origin, since, currency = "USD") {
+  return {
+    id,
+    on: true,
+    origin,
+    since,
+    headline: "See if you qualify for a free strategy call",
+    intro: "Watch the short video, answer five quick questions, and if we are a fit you can pick a time straight away.",
+    vslUrl: "",
+    questions: QUESTION_DEFAULTS.map((q, i) => ({ id: `q${i + 1}`, label: q.label, options: q.options.map(([label5, points, disqualify]) => ({ label: label5, points, disqualify: Boolean(disqualify) })) })),
+    threshold: 60,
+    booking: { ...DEFAULT_BOOKING },
+    reminders: false,
+    replyTo: "",
+    dealValue: 0,
+    currency,
+    followUp: { ...DEFAULT_FOLLOW_UP },
+    preCall: { videoUrl: "", pricing: "" },
+    targets: { ...DEFAULT_TARGETS }
+  };
+}
+function withDefaults(f) {
+  return {
+    ...f,
+    replyTo: f.replyTo ?? "",
+    booking: { ...DEFAULT_BOOKING, ...f.booking },
+    followUp: { ...DEFAULT_FOLLOW_UP, ...f.followUp ?? {} },
+    preCall: { ...{ videoUrl: "", pricing: "" }, ...f.preCall ?? {} },
+    targets: { ...DEFAULT_TARGETS, ...f.targets ?? {} }
+  };
+}
+var text15 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+var HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+var EMAIL4 = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[a-z]{2,}$/i;
+var MINUTES = [15, 20, 30, 45, 60, 90];
+function validTimeZone(tz) {
+  if (!tz || tz.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+var VIDEO_FILE_HOSTS = ["media.viewmax.io", "d8j0ntlcm91z4.cloudfront.net"];
+function videoFor(url2) {
+  if (!url2) return null;
+  let u;
+  try {
+    u = new URL(url2);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:") return null;
+  const host = u.hostname.replace(/^www\.|^m\./, "");
+  const yt = host === "youtu.be" ? u.pathname.slice(1) : host === "youtube.com" ? u.searchParams.get("v") ?? u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1] ?? "" : "";
+  if (/^[\w-]{6,20}$/.test(yt)) return { kind: "youtube", src: `https://www.youtube-nocookie.com/embed/${yt}?rel=0` };
+  const vm = host === "vimeo.com" ? u.pathname.match(/^\/(\d{5,12})/)?.[1] : host === "player.vimeo.com" ? u.pathname.match(/^\/video\/(\d{5,12})/)?.[1] : "";
+  if (vm) return { kind: "vimeo", src: `https://player.vimeo.com/video/${vm}` };
+  if (VIDEO_FILE_HOSTS.includes(u.hostname) && /\.(mp4|webm|mov)$/i.test(u.pathname)) return { kind: "file", src: u.toString() };
+  return { kind: "link", src: u.toString() };
+}
+function cleanBooking(raw, prev) {
+  const b = raw && typeof raw === "object" ? raw : {};
+  const mode = b.mode === "link" ? "link" : b.mode === "slots" ? "slots" : prev.mode;
+  let link = b.link === void 0 ? prev.link : text15(b.link, 300);
+  if (link) {
+    let u;
+    try {
+      u = new URL(link);
+    } catch {
+      throw new Error("The booking page link does not look right");
+    }
+    if (u.protocol !== "https:") throw new Error("The booking page link must start with https://");
+    link = u.toString();
+  }
+  if (mode === "link" && !link) throw new Error("Add the link to your booking page, or let people pick a time on the funnel page");
+  const minutes = b.minutes === void 0 ? prev.minutes : Number(b.minutes);
+  if (!MINUTES.includes(minutes)) throw new Error(`A call lasts one of: ${MINUTES.join(", ")} minutes`);
+  const tz = b.tz === void 0 ? prev.tz : text15(b.tz, 64);
+  if (!validTimeZone(tz)) throw new Error("That time zone is not one we know (for example America/Chicago or Asia/Kolkata)");
+  const days = b.days === void 0 ? prev.days : [...new Set((Array.isArray(b.days) ? b.days : []).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
+  if (!days.length) throw new Error("Pick at least one day with open hours");
+  const start = b.start === void 0 ? prev.start : text15(b.start, 5);
+  const end = b.end === void 0 ? prev.end : text15(b.end, 5);
+  if (!HHMM.test(start) || !HHMM.test(end) || start >= end) throw new Error("Open hours need a start time before the end time, like 09:00 to 17:00");
+  const noticeHours = b.noticeHours === void 0 ? prev.noticeHours : Number(b.noticeHours);
+  if (!Number.isInteger(noticeHours) || noticeHours < 0 || noticeHours > 168) throw new Error("Notice must be 0 to 168 hours");
+  const horizonDays = b.horizonDays === void 0 ? prev.horizonDays : Number(b.horizonDays);
+  if (!Number.isInteger(horizonDays) || horizonDays < 1 || horizonDays > 60) throw new Error("People can book 1 to 60 days ahead");
+  const where = b.where === void 0 ? prev.where : text15(b.where, 200) || DEFAULT_BOOKING.where;
+  const perSlot = b.perSlot === void 0 ? prev.perSlot ?? 1 : Number(b.perSlot);
+  if (perSlot !== 1 && perSlot !== 2) throw new Error("Book one or two prospects per time");
+  return { mode, link, minutes, tz, days, start, end, noticeHours, horizonDays, where, perSlot };
+}
+function cleanQuestions(raw, prev) {
+  if (raw === void 0) return prev;
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > 6) throw new Error("The funnel needs 1 to 6 questions");
+  return raw.map((q, i) => {
+    const r = q && typeof q === "object" ? q : {};
+    const label5 = text15(r.label, 160);
+    if (!label5) throw new Error(`Question ${i + 1} needs its wording`);
+    const opts = Array.isArray(r.options) ? r.options : [];
+    if (opts.length < 2 || opts.length > 6) throw new Error(`Question ${i + 1} needs 2 to 6 answers`);
+    const options = opts.map((o, j) => {
+      const x = o && typeof o === "object" ? o : {};
+      const ol = text15(x.label, 80);
+      if (!ol) throw new Error(`Answer ${j + 1} of question ${i + 1} needs its wording`);
+      const points = Number(x.points);
+      if (!Number.isInteger(points) || points < 0 || points > 10) throw new Error(`Points for "${ol}" must be a whole number from 0 to 10`);
+      return { label: ol, points, disqualify: x.disqualify === true };
+    });
+    if (options.every((o) => o.disqualify)) throw new Error(`Question ${i + 1} must leave at least one answer that doesn't rule people out`);
+    return { id: `q${i + 1}`, label: label5, options };
+  });
+}
+function cleanFollowUp(raw, prev) {
+  if (raw === void 0) return prev;
+  const r = raw && typeof raw === "object" ? raw : {};
+  const on = r.on === void 0 ? prev.on : r.on === true;
+  const days = r.days === void 0 ? prev.days : Number(r.days);
+  if (days !== 21 && days !== 30) throw new Error("Follow-up runs for 21 or 30 days");
+  const address = r.address === void 0 ? prev.address : String(r.address ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
+  if (on && address.length < 10) throw new Error("Add your business's postal address for the footer of follow-up emails (the law requires it on marketing email)");
+  return { on, days, address, since: on ? prev.on ? prev.since : null : null };
+}
+function cleanPreCall(raw, prev) {
+  if (raw === void 0) return prev;
+  const r = raw && typeof raw === "object" ? raw : {};
+  const videoUrl = r.videoUrl === void 0 ? prev.videoUrl : text15(r.videoUrl, 400);
+  if (videoUrl && !videoFor(videoUrl)) throw new Error("The pre-call video link must be a secure https:// address");
+  const pricing = r.pricing === void 0 ? prev.pricing : String(r.pricing ?? "").trim().slice(0, 600);
+  return { videoUrl, pricing };
+}
+function cleanTargets(raw, prev) {
+  if (raw === void 0) return prev;
+  const r = raw && typeof raw === "object" ? raw : {};
+  const n = (k, max) => {
+    const v = r[k] === void 0 ? prev[k] : Number(String(r[k]).replace(/[,$₹%\s]/g, ""));
+    if (!Number.isFinite(v) || v < 0 || v > max) throw new Error("Targets must be numbers of zero or more (percentages up to 100)");
+    return Math.round(v * 100) / 100;
+  };
+  const t = { costLow: n("costLow", 1e6), costHigh: n("costHigh", 1e6), showRate: n("showRate", 100), closeLow: n("closeLow", 100), closeHigh: n("closeHigh", 100), churn: n("churn", 100), adsDailyLow: n("adsDailyLow", 1e6), adsDailyHigh: n("adsDailyHigh", 1e6) };
+  if (t.costLow > t.costHigh || t.closeLow > t.closeHigh || t.adsDailyLow > t.adsDailyHigh) throw new Error("Each target range needs its low end first");
+  return t;
+}
+function cleanFunnel(input, prev) {
+  const headline = input.headline === void 0 ? prev.headline : text15(input.headline, 120);
+  if (!headline) throw new Error("The funnel needs a headline");
+  const intro = input.intro === void 0 ? prev.intro : String(input.intro ?? "").trim().slice(0, 400);
+  const vslUrl = input.vslUrl === void 0 ? prev.vslUrl : text15(input.vslUrl, 400);
+  if (vslUrl && !videoFor(vslUrl)) throw new Error("The video link must be a secure https:// address");
+  const threshold = input.threshold === void 0 ? prev.threshold : Number(input.threshold);
+  if (!Number.isInteger(threshold) || threshold < 0 || threshold > 100) throw new Error("The qualifying score must be 0 to 100");
+  const dealValue = input.dealValue === void 0 ? prev.dealValue : Number(String(input.dealValue).replace(/[,$₹\s]/g, ""));
+  if (!Number.isFinite(dealValue) || dealValue < 0 || dealValue > 1e7) throw new Error("The typical deal value must be zero or more");
+  const currency = input.currency === "INR" ? "INR" : input.currency === "USD" ? "USD" : prev.currency;
+  const replyTo = input.replyTo === void 0 ? prev.replyTo ?? "" : text15(input.replyTo, 200).toLowerCase();
+  if (replyTo && !EMAIL4.test(replyTo)) throw new Error("The reply-to email address does not look right");
+  const reminders = input.reminders === void 0 ? prev.reminders : input.reminders === true;
+  if (reminders && !replyTo) throw new Error("Add the email address where prospects' replies should go before switching reminders on");
+  const followUp = cleanFollowUp(input.followUp, prev.followUp ?? DEFAULT_FOLLOW_UP);
+  if (followUp.on && !replyTo) throw new Error("Add the email address where prospects' replies should go before switching follow-up on");
+  const preCall2 = cleanPreCall(input.preCall, prev.preCall ?? { videoUrl: "", pricing: "" });
+  const targets = cleanTargets(input.targets, prev.targets ?? DEFAULT_TARGETS);
+  return {
+    ...prev,
+    headline,
+    intro,
+    vslUrl,
+    threshold,
+    dealValue: Math.round(dealValue),
+    currency,
+    questions: cleanQuestions(input.questions, prev.questions),
+    booking: input.booking === void 0 ? prev.booking : cleanBooking(input.booking, prev.booking),
+    reminders,
+    replyTo,
+    followUp,
+    preCall: preCall2,
+    targets
+  };
+}
+function scoreAnswers(f, raw) {
+  let got = 0, max = 0, knockedOut = "";
+  const answers = [];
+  for (const q of f.questions) {
+    const i = Number(raw[q.id]);
+    const o = Number.isInteger(i) ? q.options[i] : void 0;
+    if (raw[q.id] === void 0 || raw[q.id] === "" || !o) return { ok: false, error: `Please answer: ${q.label}` };
+    got += o.points;
+    max += Math.max(...q.options.map((x) => x.points));
+    if (o.disqualify && !knockedOut) knockedOut = q.label;
+    answers.push({ question: q.label, answer: o.label, points: o.points });
+  }
+  const score = max > 0 ? Math.round(got / max * 100) : 100;
+  return { ok: true, scored: { score, qualified: !knockedOut && score >= f.threshold, knockedOut, answers } };
+}
+function zoneParts(ts, tz) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ts)).filter((x) => x.type !== "literal").map((x) => [x.type, Number(x.value)]));
+  return { y: p.year, m: p.month, d: p.day, h: p.hour % 24, min: p.minute, s: p.second };
+}
+var offsetAt = (ts, tz) => {
+  const p = zoneParts(ts, tz);
+  return Date.UTC(p.y, p.m - 1, p.d, p.h, p.min, p.s) - Math.floor(ts / 1e3) * 1e3;
+};
+function zonedToUtc(y, m, d, hh, mm, tz) {
+  const guess = Date.UTC(y, m - 1, d, hh, mm);
+  let t = guess - offsetAt(guess, tz);
+  t = guess - offsetAt(t, tz);
+  return t;
+}
+function parseLocal(local, tz) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(local ?? ""));
+  if (!m || !validTimeZone(tz)) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
+  return zonedToUtc(y, mo, d, h, mi, tz);
+}
+function whenText(iso, tz) {
+  return new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(iso));
+}
+var dayText = (iso, tz) => new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "long", month: "long", day: "numeric" }).format(new Date(iso));
+var timeText = (iso, tz) => new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+var clash = (start, minutes, appts, perSlot, ignore) => appts.filter((a) => a.id !== ignore && a.status === "booked" && !a.outcome && start < Date.parse(a.at) + a.minutes * 6e4 && Date.parse(a.at) < start + minutes * 6e4).length >= Math.max(1, perSlot);
+function openSlots(b, appts, now, max = 40, ignore) {
+  const out = [];
+  const earliest = now.getTime() + b.noticeHours * 36e5;
+  const today = zoneParts(now.getTime(), b.tz);
+  const [sh, sm] = b.start.split(":").map(Number);
+  const [eh, em] = b.end.split(":").map(Number);
+  for (let i = 0; i <= b.horizonDays && out.length < max; i++) {
+    const date = new Date(Date.UTC(today.y, today.m - 1, today.d + i));
+    if (!b.days.includes(date.getUTCDay())) continue;
+    for (let t = sh * 60 + sm; t + b.minutes <= eh * 60 + em && out.length < max; t += b.minutes) {
+      const at = zonedToUtc(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), Math.floor(t / 60), t % 60, b.tz);
+      if (at < earliest || clash(at, b.minutes, appts, b.perSlot ?? 1, ignore)) continue;
+      out.push(new Date(at).toISOString());
+    }
+  }
+  return out;
+}
+var DEFAULT_STATE = () => ({ funnel: null, home: false, spend: {}, quals: [], appts: [], signals: [], nurture: [], optedOut: [], terms: {}, payments: [], clients: {} });
+function computeAppt(events) {
+  const s = DEFAULT_STATE();
+  const byId = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    const d = e.detail;
+    switch (e.action) {
+      case "appt.funnel": {
+        const f = d.funnel;
+        if (f && typeof f.id === "string") s.funnel = { ...withDefaults(f), since: s.funnel && s.funnel.id === f.id ? s.funnel.since : e.at };
+        break;
+      }
+      case "appt.home":
+        s.home = d.on !== false;
+        break;
+      case "appt.spend": {
+        const month = String(d.month ?? "");
+        const amount = Number(d.amount);
+        if (/^\d{4}-\d{2}$/.test(month) && Number.isFinite(amount) && amount >= 0) s.spend[month] = amount;
+        break;
+      }
+      case "appt.qualified":
+        s.quals.push({
+          id: String(d.id ?? ""),
+          contactId: String(d.contactId ?? ""),
+          at: e.at,
+          score: d.score == null ? null : Number(d.score),
+          qualified: d.qualified === true,
+          knockedOut: String(d.knockedOut ?? ""),
+          answers: Array.isArray(d.answers) ? d.answers : [],
+          keyHash: String(d.keyHash ?? ""),
+          by: e.actor,
+          fbc: String(d.fbc ?? ""),
+          ip: String(d.ip ?? ""),
+          ua: String(d.ua ?? ""),
+          source: String(d.source ?? ""),
+          campaign: String(d.campaign ?? ""),
+          sourceUrl: String(d.sourceUrl ?? ""),
+          metaLeadId: String(d.metaLeadId ?? "")
+        });
+        break;
+      case "appt.booked": {
+        const a = {
+          id: String(d.id ?? ""),
+          contactId: String(d.contactId ?? ""),
+          at: String(d.at ?? ""),
+          minutes: Number(d.minutes) || 30,
+          bookedAt: e.at,
+          via: d.via === "owner" ? "owner" : "funnel",
+          keyHash: String(d.keyHash ?? ""),
+          status: "booked",
+          cancelledAt: null,
+          confirmedAt: null,
+          reminders: [],
+          outcome: null,
+          outcomeAt: null
+        };
+        byId.set(a.id, a);
+        s.appts.push(a);
+        break;
+      }
+      case "appt.confirmed": {
+        const a = byId.get(String(d.apptId));
+        if (a) a.confirmedAt = e.at;
+        break;
+      }
+      case "appt.cancelled": {
+        const a = byId.get(String(d.apptId));
+        if (a) {
+          a.status = "cancelled";
+          a.cancelledAt = e.at;
+        }
+        break;
+      }
+      case "appt.outcome": {
+        const a = byId.get(String(d.apptId));
+        if (a) {
+          a.outcome = d.showed === true ? "showed" : d.showed === false ? "no-show" : null;
+          a.outcomeAt = a.outcome ? e.at : null;
+        }
+        break;
+      }
+      case "appt.reminder": {
+        const a = byId.get(String(d.apptId));
+        if (a) a.reminders.push({ kind: String(d.kind), at: e.at, sent: d.sent === true, detail: String(d.detail ?? "") });
+        break;
+      }
+      case "appt.nurture":
+        s.nurture.push({ contactId: String(d.contactId ?? ""), track: String(d.track), step: Number(d.step) || 0, at: e.at, sent: d.sent === true });
+        break;
+      case "appt.optout": {
+        const id = String(d.contactId ?? "");
+        if (id && !s.optedOut.includes(id)) s.optedOut.push(id);
+        break;
+      }
+      case "appt.terms": {
+        const id = String(d.contactId ?? "");
+        if (id) s.terms[id] = { contactId: id, kind: d.kind === "plan" ? "plan" : "pif", total: Number(d.total) || 0, installments: Math.max(1, Number(d.installments) || 1), at: e.at };
+        break;
+      }
+      case "appt.paid":
+        s.payments.push({ contactId: String(d.contactId ?? ""), amount: Number(d.amount) || 0, at: String(d.paidAt ?? e.at), note: String(d.note ?? "") });
+        break;
+      case "appt.client": {
+        const id = String(d.contactId ?? "");
+        const prev = s.clients[id];
+        if (id) s.clients[id] = { contactId: id, model: ["coaching", "dwy", "dfy"].includes(String(d.model)) ? d.model : "dfy", manager: String(d.manager ?? ""), monthly: Number(d.monthly) || 0, since: prev?.since ?? e.at, churnedAt: prev?.churnedAt ?? null, churnReason: prev?.churnReason ?? "" };
+        break;
+      }
+      case "appt.churn": {
+        const c = s.clients[String(d.contactId ?? "")];
+        if (c) {
+          c.churnedAt = d.back === true ? null : e.at;
+          c.churnReason = d.back === true ? "" : String(d.reason ?? "");
+        }
+        break;
+      }
+      case "appt.signal":
+        s.signals.push({ contactId: String(d.contactId ?? ""), event: String(d.event), at: e.at, status: d.status === "sent" ? "sent" : d.status === "skipped" ? "skipped" : "failed", detail: String(d.detail ?? "") });
+        break;
+    }
+  }
+  return s;
+}
+async function loadAppt(store2, orgId) {
+  return computeAppt(await store2.listAuditByActions(orgId, APPT_EVENTS));
+}
+var record10 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+function newKey() {
+  const b = globalThis.crypto.getRandomValues(new Uint8Array(18));
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+async function sha256Hex(s) {
+  const h = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(h), (x) => x.toString(16).padStart(2, "0")).join("");
+}
+var keyMatches = async (key2, hash) => /^[0-9a-f]{36}$/.test(key2) && hash.length === 64 && await sha256Hex(key2) === hash;
+var funnelUrl = (f) => `${f.origin}/q/${f.id}`;
+async function ensureFunnel(store2, orgId, origin, by, currency = "USD", state) {
+  const s = state ?? await loadAppt(store2, orgId);
+  if (s.funnel) return s.funnel;
+  const f = { ...defaultFunnel(newFormId(orgId), cleanOrigin(origin), nowIso(), currency), replyTo: EMAIL4.test(by) ? by.toLowerCase() : "" };
+  await record10(store2, orgId, by, "appt.funnel", { funnel: f, summary: "Qualification funnel made: only qualified leads can book a call" });
+  return f;
+}
+async function saveFunnel(store2, orgId, input, origin, by) {
+  const { funnel } = await loadAppt(store2, orgId);
+  if (!funnel) throw new Error("The funnel is not set up yet");
+  let f = cleanFunnel(input, funnel);
+  let summary = "Qualification funnel updated";
+  if (input.change === "off") {
+    f = { ...f, on: false };
+    summary = "Qualification funnel turned off";
+  } else if (input.change === "on") {
+    f = { ...f, on: true };
+    summary = "Qualification funnel turned on";
+  } else if (input.change === "new") {
+    f = { ...f, id: newFormId(orgId), origin: cleanOrigin(origin), on: true };
+    summary = "Qualification funnel given a new link; the old link stopped working";
+  }
+  if (input.reminders !== void 0 && f.reminders !== funnel.reminders) summary = f.reminders ? "Appointment confirmations and reminders switched on" : "Appointment confirmations and reminders switched off";
+  if (f.followUp.on && !f.followUp.since) {
+    f = { ...f, followUp: { ...f.followUp, since: nowIso() } };
+    summary = `Follow-up emails switched on for ${f.followUp.days} days`;
+  } else if (!f.followUp.on && funnel.followUp?.on) summary = "Follow-up emails switched off";
+  await record10(store2, orgId, by, "appt.funnel", { funnel: f, summary });
+  return f;
+}
+async function findOpenFunnel(store2, funnelId) {
+  if (!FORM_ID_RE.test(funnelId)) return null;
+  const orgId = orgFromFormId(funnelId);
+  if (!orgId) return null;
+  const state = await loadAppt(store2, orgId);
+  return state.funnel && state.funnel.id === funnelId && state.funnel.on ? { orgId, state, funnel: state.funnel } : null;
+}
+async function setHome(store2, orgId, on, by) {
+  await record10(store2, orgId, by, "appt.home", { on, summary: on ? `This funnel now answers "Book a call" on sixxab.ai and uses SIXXAB's Meta pixel` : 'This funnel no longer answers "Book a call" on sixxab.ai' });
+}
+async function saveSpend(store2, orgId, month, amount, by) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error("Pick the month, like 2026-12");
+  const n = Number(String(amount ?? "").replace(/[,$₹\s]/g, ""));
+  if (!Number.isFinite(n) || n < 0 || n > 1e8) throw new Error("Ad spend must be zero or more");
+  await record10(store2, orgId, by, "appt.spend", { month, amount: Math.round(n * 100) / 100, summary: `Ad spend for ${month} set to ${Math.round(n)}` });
+}
+function capped2(state, t) {
+  const recent = state.quals.filter((q) => q.by === FUNNEL_ACTOR);
+  return recent.filter((q) => t - Date.parse(q.at) < 36e5).length >= FUNNEL_LIMITS.perHour || recent.filter((q) => t - Date.parse(q.at) < 864e5).length >= FUNNEL_LIMITS.perDay;
+}
+var META_SOURCES = ["facebook", "instagram", "meta", "fb", "ig", "messenger", "audience_network"];
+var fromMeta = (a) => Boolean(a.fbc) || META_SOURCES.includes(a.source.toLowerCase());
+function fbcFrom(fbclid, openedAt) {
+  const id = String(fbclid ?? "").trim();
+  return /^[\w-]{10,500}$/.test(id) && Number.isFinite(openedAt) && openedAt > 0 ? `fb.1.${Math.floor(openedAt)}.${id}` : "";
+}
+async function recordQualification(store2, orgId, contactId4, contactName, scored, attr, by) {
+  const id = newId();
+  const key2 = newKey();
+  await record10(store2, orgId, by, "appt.qualified", {
+    id,
+    contactId: contactId4,
+    score: scored.score,
+    qualified: scored.qualified,
+    knockedOut: scored.knockedOut,
+    answers: scored.answers.slice(0, 6),
+    keyHash: await sha256Hex(key2),
+    fbc: attr.fbc.slice(0, 600),
+    ip: attr.ip.slice(0, 64),
+    ua: attr.ua.slice(0, 400),
+    source: attr.source.slice(0, 40),
+    campaign: attr.campaign.slice(0, 120),
+    sourceUrl: attr.sourceUrl.slice(0, 300),
+    ...attr.metaLeadId && /^\d{15,17}$/.test(attr.metaLeadId) ? { metaLeadId: attr.metaLeadId } : {},
+    summary: `${contactName}: ${scored.qualified ? "qualified" : "filtered out"} by the funnel (score ${scored.score}/100)`
+  });
+  const lines = scored.answers.map((a) => `${a.question} ${a.answer} (${a.points})`).join("; ");
+  await record10(store2, orgId, by, "crm.note", { contactId: contactId4, kind: "research", note: `Qualification funnel: score ${scored.score}/100, ${scored.qualified ? "qualified to book a call" : `filtered out${scored.knockedOut ? ` (answer to "${scored.knockedOut}")` : ""}`}. ${lines}`.slice(0, 2e3), summary: `Note on ${contactName}` });
+  if (scored.qualified) await record10(store2, orgId, by, "crm.stage", { contactId: contactId4, stage: "qualified", summary: `${contactName}: qualified` });
+  return { id, key: key2 };
+}
+async function qualifyByOwner(store2, orgId, contact, metaLeadId, by) {
+  const id = String(metaLeadId ?? "").replace(/\D/g, "");
+  if (id && !/^\d{15,17}$/.test(id)) throw new Error("A Meta lead id is 15 to 17 digits");
+  await record10(store2, orgId, by, "appt.qualified", {
+    id: newId(),
+    contactId: contact.id,
+    score: null,
+    qualified: true,
+    knockedOut: "",
+    answers: [],
+    keyHash: "",
+    fbc: "",
+    ip: "",
+    ua: "",
+    source: id ? "facebook" : "",
+    campaign: "",
+    sourceUrl: "",
+    ...id ? { metaLeadId: id } : {},
+    summary: `${contact.name}: marked qualified by the owner`
+  });
+  if (contact.stage === "lead" || contact.stage === "contacted") await record10(store2, orgId, by, "crm.stage", { contactId: contact.id, stage: "qualified", summary: `${contact.name}: qualified` });
+}
+var latestQual = (s, contactId4) => [...s.quals].reverse().find((q) => q.contactId === contactId4) ?? null;
+var isQualified = (s, contactId4) => s.quals.some((q) => q.contactId === contactId4 && q.qualified);
+var apptsFor = (s, contactId4) => s.appts.filter((a) => a.contactId === contactId4);
+var currentAppt = (s, contactId4) => [...apptsFor(s, contactId4)].reverse().find((a) => a.status === "booked") ?? null;
+var BookingError = class extends Error {
+};
+async function bookFromFunnel(store2, orgId, state, qualId, key2, slot, now, secret) {
+  const f = state.funnel;
+  if (!f || f.booking.mode !== "slots") throw new BookingError("Booking is not open on this page");
+  const q = state.quals.find((x) => x.id === qualId);
+  if (!q || !q.qualified || !await qualKeyOk(q, key2, secret)) throw new BookingError("This booking link is not valid any more");
+  const existing = currentAppt(state, q.contactId);
+  if (existing && Date.parse(existing.at) > now.getTime()) throw new BookingError(`You already have a call booked for ${whenText(existing.at, f.booking.tz)}`);
+  if (!openSlots(f.booking, state.appts, now, 500).includes(slot)) throw new BookingError("That time was just taken. Please pick another.");
+  return book(store2, orgId, q.contactId, slot, f.booking.minutes, "funnel", FUNNEL_ACTOR, f.booking.tz);
+}
+async function book(store2, orgId, contactId4, at, minutes, via, by, tz) {
+  const key2 = newKey();
+  const appt = {
+    id: newId(),
+    contactId: contactId4,
+    at,
+    minutes,
+    bookedAt: nowIso(),
+    via,
+    keyHash: await sha256Hex(key2),
+    status: "booked",
+    cancelledAt: null,
+    confirmedAt: null,
+    reminders: [],
+    outcome: null,
+    outcomeAt: null
+  };
+  await record10(store2, orgId, by, "appt.booked", { id: appt.id, contactId: contactId4, at, minutes, via, keyHash: appt.keyHash, summary: `Call booked for ${whenText(at, tz)}` });
+  await record10(store2, orgId, by, "crm.note", { contactId: contactId4, kind: "meeting", note: `Call booked for ${whenText(at, tz)} (${minutes} minutes)${via === "owner" ? ", logged by the owner" : ", booked on the funnel page"}.`, summary: "Call booked" });
+  return { appt, key: key2 };
+}
+async function linkKey(secret, apptId) {
+  return hmacKey(secret, `appt-link:${apptId}`);
+}
+async function hmacKey(secret, purpose) {
+  if (!secret) throw new Error("No secret for email links");
+  const enc2 = new TextEncoder();
+  const k = await globalThis.crypto.subtle.importKey("raw", enc2.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await globalThis.crypto.subtle.sign("HMAC", k, enc2.encode(purpose));
+  return Array.from(new Uint8Array(sig), (x) => x.toString(16).padStart(2, "0")).join("").slice(0, 36);
+}
+var bookKey = (secret, qualId) => hmacKey(secret, `book:${qualId}`);
+var optOutKey = (secret, orgId, contactId4) => hmacKey(secret, `optout:${orgId}:${contactId4}`);
+async function qualKeyOk(q, key2, secret) {
+  if (!/^[0-9a-f]{36}$/.test(key2)) return false;
+  if (q.keyHash && await keyMatches(key2, q.keyHash)) return true;
+  return Boolean(secret) && await bookKey(secret, q.id) === key2;
+}
+async function apptForLink(state, secret, apptId, key2) {
+  const a = state.appts.find((x) => x.id === apptId);
+  if (!a || !/^[0-9a-f]{36}$/.test(key2) || await linkKey(secret, apptId) !== key2) return null;
+  if (a.status === "cancelled") {
+    const later = state.appts.filter((x) => x.contactId === a.contactId && x.status === "booked" && x.bookedAt >= (a.cancelledAt ?? a.bookedAt));
+    return later[later.length - 1] ?? a;
+  }
+  return a;
+}
+async function confirmAppt(store2, orgId, a, by = FUNNEL_ACTOR) {
+  if (a.confirmedAt || a.status !== "booked") return;
+  await record10(store2, orgId, by, "appt.confirmed", { apptId: a.id, contactId: a.contactId, summary: "Call confirmed by the prospect" });
+}
+async function moveAppt(store2, orgId, state, a, slot, now, by) {
+  const f = state.funnel;
+  if (!f) throw new BookingError("Booking is not open");
+  if (a.status !== "booked" || a.outcome) throw new BookingError("This call can no longer be moved");
+  if (!openSlots(f.booking, state.appts, now, 500, a.id).includes(slot)) throw new BookingError("That time was just taken. Please pick another.");
+  await record10(store2, orgId, by, "appt.cancelled", { apptId: a.id, contactId: a.contactId, reason: "moved", summary: "Call moved to another time" });
+  return (await book(store2, orgId, a.contactId, slot, a.minutes, a.via, by, f.booking.tz)).appt;
+}
+async function rebookAppt(store2, orgId, state, missed, slot, now) {
+  const f = state.funnel;
+  if (!f || f.booking.mode !== "slots") throw new BookingError("Booking is not open on this page");
+  if (!isQualified(state, missed.contactId)) throw new BookingError("This booking link is not valid any more");
+  const existing = currentAppt(state, missed.contactId);
+  if (existing && !existing.outcome && Date.parse(existing.at) > now.getTime()) throw new BookingError(`You already have a call booked for ${whenText(existing.at, f.booking.tz)}`);
+  if (!openSlots(f.booking, state.appts, now, 500).includes(slot)) throw new BookingError("That time was just taken. Please pick another.");
+  return (await book(store2, orgId, missed.contactId, slot, f.booking.minutes, "funnel", FUNNEL_ACTOR, f.booking.tz)).appt;
+}
+async function cancelAppt(store2, orgId, a, reason, by) {
+  if (a.status !== "booked") return;
+  await record10(store2, orgId, by, "appt.cancelled", { apptId: a.id, contactId: a.contactId, reason: text15(reason, 200), summary: "Call cancelled" });
+}
+async function logBooking(store2, orgId, state, contactId4, local, minutes, by) {
+  const tz = state.funnel?.booking.tz ?? DEFAULT_BOOKING.tz;
+  const at = parseLocal(local, tz);
+  if (at === null) throw new Error("Pick the date and time of the call");
+  const m = minutes === void 0 || minutes === "" ? state.funnel?.booking.minutes ?? 30 : Number(minutes);
+  if (!MINUTES.includes(m)) throw new Error(`A call lasts one of: ${MINUTES.join(", ")} minutes`);
+  const prev = currentAppt(state, contactId4);
+  if (prev && !prev.outcome) await cancelAppt(store2, orgId, prev, "replaced by a new booking", by);
+  return (await book(store2, orgId, contactId4, new Date(at).toISOString(), m, "owner", by, tz)).appt;
+}
+async function setOutcome(store2, orgId, a, showed, by, now = Date.now()) {
+  if (a.status !== "booked") throw new Error("That call was cancelled");
+  if (Date.parse(a.at) > now) throw new Error("You can mark who showed up once the call time has come");
+  await record10(store2, orgId, by, "appt.outcome", { apptId: a.id, contactId: a.contactId, showed, summary: showed ? "Showed up for the call" : "Did not show up for the call" });
+  await record10(store2, orgId, by, showed ? "crm.touch" : "crm.note", { contactId: a.contactId, kind: showed ? "meeting" : "note", note: showed ? "Showed up for the booked call" : "Did not show up for the booked call", summary: showed ? "Touched base" : "Note" });
+}
+async function recordReminder(store2, orgId, a, kind, sent, detail, by = REMINDER_ACTOR) {
+  await record10(store2, orgId, by, "appt.reminder", { apptId: a.id, contactId: a.contactId, kind, sent, detail: text15(detail, 200), summary: `${REMINDER_LABEL[kind]} ${sent ? "sent" : "not sent"}` });
+}
+var REMINDER_LABEL = { confirm: "Booking confirmation", "day-before": "Day-before reminder", final: "Final reminder", rebook: "Rebooking email" };
+function icsFor(a, title, description, origin) {
+  const fmt2 = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const esc3 = (s) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  const start = Date.parse(a.at);
+  const host = (() => {
+    try {
+      return new URL(origin).host;
+    } catch {
+      return "sixxab.ai";
+    }
+  })();
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//SIXXAB AI//Appointments//EN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${a.id}@${host}`,
+    `DTSTAMP:${fmt2(Date.now())}`,
+    `DTSTART:${fmt2(start)}`,
+    `DTEND:${fmt2(start + a.minutes * 6e4)}`,
+    `SUMMARY:${esc3(title)}`,
+    `DESCRIPTION:${esc3(description)}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+    ""
+  ].join("\r\n");
+}
+function googleCalendarLink(a, title, details) {
+  const fmt2 = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const start = Date.parse(a.at);
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${fmt2(start)}/${fmt2(start + a.minutes * 6e4)}`, details }).toString()}`;
+}
+var base64 = (s) => {
+  let bin = "";
+  for (const b of new TextEncoder().encode(s)) bin += String.fromCharCode(b);
+  return btoa(bin);
+};
+var line3 = (v, max = 120) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+function preCallText(p) {
+  if (!p) return "";
+  const out = [];
+  if (p.videoUrl && videoFor(p.videoUrl)) out.push(`Before the call, please watch this short video: ${p.videoUrl}`);
+  if (p.pricing.trim()) out.push(`What it costs:
+${p.pricing.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim()}`);
+  return out.join("\n\n");
+}
+function reminderMail(kind, a, c, o) {
+  if (!c.email || !EMAIL4.test(c.email)) return null;
+  const business = line3(o.business, 80) || "our team";
+  const first2 = line3(c.name, 60).split(" ")[0] || "there";
+  const when = whenText(a.at, o.tz);
+  const title = `Call with ${business}`;
+  const where = line3(o.where, 200);
+  const sign = `
+
+${business}`;
+  const manage = `Confirm you're coming, or pick another time: ${o.manageUrl}`;
+  if (kind === "rebook") {
+    return { to: [c.email], subject: `Want to pick a new time with ${business}?`, text: `Hi ${first2},
+
+We missed you on our call ${when}. No problem: if you'd still like to talk, pick a new time here:
+${o.bookUrl ?? o.manageUrl}
+
+If now isn't a good moment, just reply and let us know.${sign}`, ...o.replyTo ? { replyTo: o.replyTo } : {} };
+  }
+  const cal = googleCalendarLink(a, title, where);
+  const subject = kind === "confirm" ? `You're booked: call with ${business}, ${when}` : kind === "day-before" ? `Reminder: your call with ${business} is ${when}` : `See you soon: your call with ${business}, ${when}`;
+  const opening = kind === "confirm" ? `Thanks for booking a call with ${business}. You're all set.` : kind === "day-before" ? `A quick reminder about your call with ${business}.` : `Your call with ${business} is coming up soon.`;
+  const before = kind === "final" ? "" : preCallText(o.preCall);
+  const body = `Hi ${first2},
+
+${opening}
+
+When: ${when} (${a.minutes} minutes)
+How: ${where}
+
+${manage}
+
+${before ? `${before}
+
+` : ""}Add it to Google Calendar: ${cal}
+
+If you need anything before then, just reply to this email.${sign}`;
+  const attachments = kind === "confirm" ? [{ filename: "call.ics", content: base64(icsFor(a, title, `${where}
+${o.manageUrl}`, o.origin)) }] : void 0;
+  return { to: [c.email], subject, text: body, ...o.replyTo ? { replyTo: o.replyTo } : {}, ...attachments ? { attachments } : {} };
+}
+var manageUrl = (f, a, key2) => `${funnelUrl(f)}?a=${a.id}&k=${key2}`;
+var NURTURE_DAYS = { 21: [1, 3, 6, 10, 14, 21], 30: [1, 3, 6, 10, 14, 21, 30] };
+var NURTURE_ACTOR = "Follow-up emails";
+var TRACK_LABEL = {
+  book: "Qualified, not booked yet",
+  rebook: "Missed their call",
+  decide: "Had the call, deciding",
+  invite: "Enquired, not through the funnel yet"
+};
+var DAY5 = 864e5;
+function dueNurture(state, crm, now) {
+  const f = state.funnel;
+  if (!f?.followUp?.on || !f.followUp.since || !f.on) return [];
+  const t = now.getTime();
+  const since = Date.parse(f.followUp.since);
+  const steps = NURTURE_DAYS[f.followUp.days] ?? NURTURE_DAYS[21];
+  const out = [];
+  for (const c of crm.contacts) {
+    if (!c.email || !EMAIL4.test(c.email) || c.stage === "won" || c.stage === "lost" || state.optedOut.includes(c.id)) continue;
+    if (!INBOUND_SOURCES.includes(c.source) && !state.quals.some((q) => q.contactId === c.id && q.by === FUNNEL_ACTOR)) continue;
+    const list4 = apptsFor(state, c.id);
+    const live = list4.find((a) => a.status === "booked" && !a.outcome);
+    if (live) continue;
+    const held = [...list4].reverse().find((a) => a.status === "booked" && a.outcome);
+    const qual = state.quals.find((q) => q.contactId === c.id && q.qualified);
+    let track = null, start = "", apptId = "";
+    if (held?.outcome === "showed") {
+      track = "decide";
+      start = held.outcomeAt ?? held.at;
+      apptId = held.id;
+    } else if (held?.outcome === "no-show") {
+      track = "rebook";
+      start = held.at;
+      apptId = held.id;
+    } else if (!list4.length && qual && qual.by === FUNNEL_ACTOR) {
+      track = "book";
+      start = qual.at;
+    } else if (!list4.length && !state.quals.some((q) => q.contactId === c.id)) {
+      track = "invite";
+      start = c.createdAt;
+    }
+    if (!track || !start || Date.parse(start) < since) continue;
+    if (track === "book" && f.booking.mode !== "slots") continue;
+    const elapsed = t - Date.parse(start);
+    if (elapsed > (f.followUp.days + 1) * DAY5) continue;
+    if (held && held.reminders.some((r) => r.kind === "rebook" && t - Date.parse(r.at) < 20 * 36e5)) continue;
+    const sent = state.nurture.filter((n) => n.contactId === c.id && n.track === track);
+    if (sent.some((n) => t - Date.parse(n.at) < 20 * 36e5)) continue;
+    const last = sent.reduce((m, n) => Math.max(m, n.step), -1);
+    let step = -1;
+    steps.forEach((d, i) => {
+      if (elapsed >= d * DAY5) step = i;
+    });
+    if (step <= last) continue;
+    out.push({ contact: c, track, step, start, qualId: qual?.id ?? "", apptId });
+  }
+  return out.sort((a, b) => a.start.localeCompare(b.start));
+}
+async function optOut(store2, orgId, contactId4, name, by = NURTURE_ACTOR) {
+  await record10(store2, orgId, by, "appt.optout", { contactId: contactId4, summary: `${name || "A contact"} asked for no more follow-up emails` });
+}
+async function setTerms(store2, orgId, c, input, by) {
+  if (c.stage !== "won") throw new Error("Record how a deal pays once it is won");
+  const kind = input.kind === "plan" ? "plan" : "pif";
+  const total = Number(String(input.total ?? "").replace(/[,$₹\s]/g, ""));
+  if (!Number.isFinite(total) || total <= 0 || total > 1e8) throw new Error("The deal total must be more than zero");
+  const installments = kind === "pif" ? 1 : Number(input.installments);
+  if (kind === "plan" && (!Number.isInteger(installments) || installments < 2 || installments > 24)) throw new Error("A payment plan has 2 to 24 payments");
+  const t = { contactId: c.id, kind, total: Math.round(total * 100) / 100, installments, at: nowIso() };
+  await record10(store2, orgId, by, "appt.terms", { contactId: c.id, kind, total: t.total, installments, summary: `${c.name}: ${kind === "pif" ? "paid in full" : `payment plan of ${installments}`} for ${Math.round(t.total)}` });
+  return t;
+}
+async function logPayment(store2, orgId, c, input, by, now = Date.now()) {
+  const amount = Number(String(input.amount ?? "").replace(/[,$₹\s]/g, ""));
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1e8) throw new Error("The amount must be more than zero");
+  const day = String(input.paidOn ?? "").trim();
+  let paidAt = new Date(now).toISOString();
+  if (day) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T12:00:00Z`))) throw new Error("Pick the day it was paid");
+    if (Date.parse(`${day}T00:00:00Z`) > now) throw new Error("A payment can't be in the future");
+    paidAt = `${day}T12:00:00.000Z`;
+  }
+  await record10(store2, orgId, by, "appt.paid", { contactId: c.id, amount: Math.round(amount * 100) / 100, paidAt, note: text15(input.note, 160), summary: `${c.name}: payment of ${Math.round(amount)} received` });
+}
+function balanceFor(state, contactId4) {
+  const terms = state.terms[contactId4] ?? null;
+  const mine = state.payments.filter((p) => p.contactId === contactId4);
+  const paid = Math.round(mine.reduce((s, p) => s + p.amount, 0) * 100) / 100;
+  const outstanding = terms ? Math.max(0, Math.round((terms.total - paid) * 100) / 100) : 0;
+  const each = terms ? Math.round(terms.total / terms.installments * 100) / 100 : 0;
+  return { terms, paid, outstanding, paymentsMade: mine.length, nextAmount: outstanding > 0 ? Math.min(each, outstanding) : 0 };
+}
+async function setClient(store2, orgId, c, input, by) {
+  if (c.stage !== "won") throw new Error("Set up delivery once the deal is won");
+  const model = ["coaching", "dwy", "dfy"].includes(String(input.model)) ? input.model : null;
+  if (!model) throw new Error("Pick coaching, done with you, or done for you");
+  const manager = text15(input.manager, 80);
+  if (model === "dfy" && !manager) throw new Error("Done-for-you clients need an account manager");
+  const monthly = Number(String(input.monthly ?? "0").replace(/[,$₹\s]/g, "") || 0);
+  if (!Number.isFinite(monthly) || monthly < 0 || monthly > 1e7) throw new Error("The monthly fee must be zero or more");
+  await record10(store2, orgId, by, "appt.client", { contactId: c.id, model, manager, monthly: Math.round(monthly * 100) / 100, summary: `${c.name}: ${MODEL_LABEL[model]}${manager ? `, account manager ${manager}` : ""}` });
+}
+async function churnClient(store2, orgId, state, c, reason, back, by) {
+  const cl = state.clients[c.id];
+  if (!cl) throw new Error("Set up this client's delivery first");
+  if (back ? !cl.churnedAt : cl.churnedAt) return;
+  await record10(store2, orgId, by, "appt.churn", { contactId: c.id, back, reason: back ? "" : text15(reason, 200), summary: back ? `${c.name} is a client again` : `${c.name} stopped being a client` });
+}
+function board(state, crm, metaLeadIds = /* @__PURE__ */ new Set()) {
+  const ids = /* @__PURE__ */ new Set([...state.quals.map((q) => q.contactId), ...state.appts.map((a) => a.contactId), ...metaLeadIds]);
+  const byId = new Map(crm.contacts.map((c) => [c.id, c]));
+  const cards = [];
+  for (const id of ids) {
+    const c = byId.get(id);
+    if (!c) continue;
+    const q = latestQual(state, id);
+    const qualified = isQualified(state, id);
+    const list4 = apptsFor(state, id);
+    const latest = [...list4].reverse().find((a) => a.status === "booked") ?? null;
+    let stage;
+    if (c.stage === "won") stage = "won";
+    else if (c.stage === "lost") stage = "lost";
+    else if (list4.some((a) => a.outcome === "showed")) stage = "showed";
+    else if (latest && !latest.outcome) stage = "booked";
+    else if (latest?.outcome === "no-show") stage = "no-show";
+    else if (qualified) stage = "qualified";
+    else if (q) stage = "filtered";
+    else stage = "new";
+    cards.push({
+      contactId: id,
+      name: c.name,
+      company: c.company,
+      email: c.email,
+      phone: c.phone,
+      stage,
+      crmStage: c.stage,
+      score: q?.score ?? null,
+      qualifiedAt: state.quals.find((x) => x.contactId === id && x.qualified)?.at ?? null,
+      knockedOut: q?.knockedOut ?? "",
+      appt: latest ?? list4[list4.length - 1] ?? null,
+      value: c.value,
+      signals: [...new Set(state.signals.filter((s) => s.contactId === id && s.status === "sent").map((s) => s.event))],
+      fromMeta: metaLeadIds.has(id) || state.quals.some((x) => x.contactId === id && fromMeta(x))
+    });
+  }
+  return cards.sort((a, b) => (b.appt?.at ?? b.qualifiedAt ?? "").localeCompare(a.appt?.at ?? a.qualifiedAt ?? ""));
+}
+var monthOf = (iso) => iso.slice(0, 7);
+var thisMonth = (now) => now.toISOString().slice(0, 7);
+function prevMonth(m) {
+  const [y, mo] = m.split("-").map(Number);
+  return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, "0")}`;
+}
+function computeMetrics(state, crm, month, now) {
+  const inPeriod = (iso) => Boolean(iso) && (month === "all" || monthOf(String(iso)) === month);
+  const byId = new Map(crm.contacts.map((c) => [c.id, c]));
+  const spend = month === "all" ? Object.values(state.spend).reduce((s, x) => s + x, 0) : state.spend[month] ?? 0;
+  const firstQual = /* @__PURE__ */ new Map();
+  for (const q of state.quals) if (!firstQual.has(q.contactId) && q.by === FUNNEL_ACTOR) firstQual.set(q.contactId, q);
+  const leads = [...firstQual.values()].filter((q) => inPeriod(q.at) && byId.has(q.contactId));
+  const qualifiedLeads = leads.filter((q) => isQualified(state, q.contactId));
+  const bookedContacts = new Set(state.appts.filter((a) => inPeriod(a.bookedAt) && (a.status === "booked" || a.outcome) && isQualified(state, a.contactId) && byId.has(a.contactId)).map((a) => a.contactId));
+  const held = state.appts.filter((a) => a.status === "booked" && inPeriod(a.at) && Date.parse(a.at) <= now.getTime() && byId.has(a.contactId));
+  const showed = held.filter((a) => a.outcome === "showed");
+  const noShow = held.filter((a) => a.outcome === "no-show");
+  const showedContacts = new Set(showed.map((a) => a.contactId));
+  const funnelContacts = /* @__PURE__ */ new Set([...state.quals.map((q) => q.contactId), ...state.appts.map((a) => a.contactId)]);
+  const wonDeals = [...funnelContacts].map((id) => byId.get(id)).filter((c) => Boolean(c && c.stage === "won" && inPeriod(c.customer?.wonAt ?? c.updatedAt)));
+  const closedRevenue = wonDeals.reduce((s, c) => s + c.value, 0);
+  const pipelineValue = [...bookedContacts].map((id) => byId.get(id)).filter((c) => c.stage !== "lost").reduce((s, c) => s + (c.value > 0 ? c.value : state.funnel?.dealValue ?? 0), 0);
+  const pct2 = (a, b) => b > 0 ? Math.round(a / b * 100) : null;
+  let adsPerDay = null;
+  if (month !== "all" && spend > 0) {
+    const [y, mo] = month.split("-").map(Number);
+    const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    const sofar = month === thisMonth(now) ? now.getUTCDate() : days;
+    adsPerDay = Math.round(spend / Math.max(1, sofar) * 100) / 100;
+  }
+  const termsIn = Object.values(state.terms).filter((x) => inPeriod(x.at) && byId.has(x.contactId));
+  const outstanding = Object.keys(state.terms).filter((id) => byId.has(id)).reduce((sum, id) => sum + balanceFor(state, id).outstanding, 0);
+  const clients = Object.values(state.clients).filter((c) => byId.has(c.contactId));
+  const live = clients.filter((c) => !c.churnedAt);
+  const byModel = { coaching: 0, dwy: 0, dfy: 0 };
+  for (const c of live) byModel[c.model] += 1;
+  const churned = clients.filter((c) => inPeriod(c.churnedAt)).length;
+  const startOf = month === "all" ? null : `${month}-01T00:00:00.000Z`;
+  const atStart = startOf ? clients.filter((c) => c.since < startOf && (!c.churnedAt || c.churnedAt >= startOf)).length : 0;
+  const r22 = (n) => Math.round(n * 100) / 100;
+  return {
+    month,
+    currency: state.funnel?.currency ?? "USD",
+    spend,
+    funnelLeads: leads.length,
+    qualified: qualifiedLeads.length,
+    filterRate: pct2(leads.length - qualifiedLeads.length, leads.length),
+    booked: bookedContacts.size,
+    costPerQualifiedAppt: spend > 0 && bookedContacts.size ? Math.round(spend / bookedContacts.size * 100) / 100 : null,
+    showed: showed.length,
+    noShow: noShow.length,
+    awaitingOutcome: held.filter((a) => !a.outcome).length,
+    showRate: pct2(showed.length, showed.length + noShow.length),
+    won: wonDeals.length,
+    closeRate: pct2([...showedContacts].filter((id) => byId.get(id)?.stage === "won").length, showedContacts.size),
+    pipelineValue,
+    closedRevenue,
+    roi: spend > 0 ? Math.round(closedRevenue / spend * 10) / 10 : null,
+    adsPerDay,
+    followUps: state.nurture.filter((n) => n.sent && inPeriod(n.at)).length,
+    optOuts: state.optedOut.length,
+    contracted: r22(termsIn.reduce((sum, x) => sum + x.total, 0)),
+    collected: r22(state.payments.filter((p) => inPeriod(p.at) && byId.has(p.contactId)).reduce((sum, p) => sum + p.amount, 0)),
+    outstanding: r22(outstanding),
+    paidInFull: termsIn.filter((x) => x.kind === "pif").length,
+    onPlans: termsIn.filter((x) => x.kind === "plan").length,
+    activeClients: live.length,
+    monthlyFees: r22(live.reduce((sum, c) => sum + c.monthly, 0)),
+    byModel,
+    churned,
+    churnRate: startOf ? pct2(churned, atStart) : null
+  };
+}
+function apptActions(state, cards, now) {
+  const t = now.getTime();
+  const tz = state.funnel?.booking.tz ?? DEFAULT_BOOKING.tz;
+  const out = [];
+  for (const c of cards) {
+    const a = c.appt;
+    if (c.stage === "booked" && a && Date.parse(a.at) + a.minutes * 6e4 <= t) out.push({ key: `outcome:${a.id}`, kind: "outcome", contactId: c.contactId, apptId: a.id, title: `Did ${c.name} show up?`, why: `Their call was ${whenText(a.at, tz)}. Marking it keeps the show-up rate true.`, due: a.at });
+    else if (c.stage === "booked" && a && !a.confirmedAt && Date.parse(a.at) - t < 24 * 36e5) out.push({ key: `confirm:${a.id}`, kind: "confirm", contactId: c.contactId, apptId: a.id, title: `${c.name} hasn't confirmed yet`, why: `Their call is ${whenText(a.at, tz)}. A quick call or text the day before lifts show-up.`, due: a.at });
+    else if (c.stage === "qualified" && c.qualifiedAt && t - Date.parse(c.qualifiedAt) > 2 * 36e5) out.push({ key: `call:${c.contactId}`, kind: "call", contactId: c.contactId, title: `Call ${c.name}: qualified but not booked`, why: `Scored ${c.score ?? "by hand"}${c.score != null ? "/100" : ""} and hasn't picked a time. Qualified leads cool fast.`, due: c.qualifiedAt });
+    else if (c.stage === "no-show" && a && !a.reminders.some((r) => r.kind === "rebook") && !state.nurture.some((n) => n.contactId === c.contactId && n.track === "rebook")) out.push({ key: `rebook:${a.id}`, kind: "rebook", contactId: c.contactId, apptId: a.id, title: `Win back ${c.name}`, why: "They missed their call. A short note with a new booking link brings many back.", due: a.at });
+    else if (c.stage === "won") {
+      const bal = balanceFor(state, c.contactId);
+      const won = c.appt?.outcomeAt ?? c.appt?.at ?? new Date(t).toISOString();
+      if (!bal.terms) out.push({ key: `terms:${c.contactId}`, kind: "terms", contactId: c.contactId, title: `How is ${c.name} paying?`, why: "Record paid in full or a payment plan, so collected and owed money stay true.", due: won });
+      else if (!state.clients[c.contactId]) out.push({ key: `client:${c.contactId}`, kind: "client", contactId: c.contactId, title: `Set up delivery for ${c.name}`, why: "Pick coaching, done with you or done for you, and their account manager.", due: bal.terms.at });
+      else if (bal.outstanding > 0) {
+        const last = [...state.payments].reverse().find((p) => p.contactId === c.contactId)?.at ?? bal.terms.at;
+        if (t - Date.parse(last) > 31 * DAY5) out.push({ key: `collect:${c.contactId}`, kind: "collect", contactId: c.contactId, title: `Collect from ${c.name}`, why: `${Math.round(bal.outstanding)} still owed on their plan and no payment recorded for a month.`, due: last });
+      }
+    }
+  }
+  return out.sort((a, b) => a.due.localeCompare(b.due)).slice(0, 20);
+}
+
+// core/meta-capi.ts
+var META_ACTOR = "Meta feedback loop";
+var META_DEFAULT_VERSION = "v25.0";
+var META_TIMEOUT_MS = 6e3;
+var BATCH = 50;
+function metaConfig(env2) {
+  const pixelId = (env2.META_PIXEL_ID ?? "").trim();
+  const token2 = (env2.META_CAPI_TOKEN ?? "").trim();
+  if (!/^\d{5,20}$/.test(pixelId) || token2.length < 20 || /\s/.test(token2)) return null;
+  const version = (env2.META_API_VERSION ?? "").trim();
+  const testCode = (env2.META_TEST_EVENT_CODE ?? "").trim();
+  return { pixelId, token: token2, version: /^v\d{1,3}\.\d$/.test(version) ? version : META_DEFAULT_VERSION, testCode: /^TEST\w{1,40}$/.test(testCode) ? testCode : "" };
+}
+function metaStatus(env2) {
+  const cfg = metaConfig(env2);
+  return { ready: Boolean(cfg), pixelSet: /^\d{5,20}$/.test((env2.META_PIXEL_ID ?? "").trim()), tokenSet: Boolean((env2.META_CAPI_TOKEN ?? "").trim()), testing: Boolean(cfg?.testCode) };
+}
+var key = (contactId4, event) => `${contactId4}:${event}`;
+function pendingSignals(state, crm) {
+  const done = /* @__PURE__ */ new Set();
+  const failures = /* @__PURE__ */ new Map();
+  for (const s of state.signals) {
+    const k = key(s.contactId, s.event);
+    if (s.status === "failed") failures.set(k, (failures.get(k) ?? 0) + 1);
+    else done.add(k);
+  }
+  const out = [];
+  const add = (p) => {
+    const k = key(p.contactId, p.event);
+    if (done.has(k) || (failures.get(k) ?? 0) >= MAX_SIGNAL_FAILURES || !Number.isFinite(p.eventTime)) return;
+    out.push(p);
+  };
+  const byId = new Map(crm.contacts.map((c) => [c.id, c]));
+  for (const c of byId.values()) {
+    if (!isQualified(state, c.id)) continue;
+    const quals = state.quals.filter((q) => q.contactId === c.id);
+    const firstQualified = quals.find((q) => q.qualified) ?? null;
+    const match = quals.find((q) => q.fbc || q.ua) ?? quals.find((q) => q.metaLeadId) ?? firstQualified;
+    const merged = match && firstQualified ? { ...match, metaLeadId: match.metaLeadId || quals.find((q) => q.metaLeadId)?.metaLeadId || "" } : match;
+    if (firstQualified) add({ contactId: c.id, event: "Lead", eventTime: Date.parse(firstQualified.at), eventId: key(c.id, "Lead"), value: null, currency: "", qual: merged, viaFunnel: Boolean(firstQualified.ua) });
+    const firstBooking = state.appts.find((a) => a.contactId === c.id);
+    if (firstBooking) add({ contactId: c.id, event: "Schedule", eventTime: Date.parse(firstBooking.bookedAt), eventId: key(c.id, "Schedule"), value: null, currency: "", qual: merged, viaFunnel: firstBooking.via === "funnel" });
+    if (c.stage === "won") {
+      const value = c.value > 0 ? c.value : state.funnel?.dealValue ?? 0;
+      add({ contactId: c.id, event: "Purchase", eventTime: Date.parse(c.customer?.wonAt ?? c.updatedAt), eventId: key(c.id, "Purchase"), value, currency: state.funnel?.currency ?? "USD", qual: merged, viaFunnel: false });
+    }
+  }
+  return out.sort((a, b) => a.eventTime - b.eventTime);
+}
+var norm2 = {
+  email: (s) => s.trim().toLowerCase(),
+  phone: (s) => s.replace(/\D/g, "").replace(/^0+/, ""),
+  name: (s) => s.trim().toLowerCase().replace(/[^\p{L}]/gu, "")
+};
+async function buildEvent(p, c) {
+  const user = {};
+  const q = p.qual;
+  const leadId = q?.metaLeadId && /^\d{15,17}$/.test(q.metaLeadId) ? q.metaLeadId : "";
+  if (c.email && /@/.test(c.email)) user.em = [await sha256Hex(norm2.email(c.email))];
+  const phone = norm2.phone(c.phone || "");
+  if (phone.length >= 7) user.ph = [await sha256Hex(phone)];
+  const [first2, ...rest] = c.name.split(/\s+/).filter(Boolean);
+  if (first2 && (user.em || user.ph)) user.fn = [await sha256Hex(norm2.name(first2))];
+  if (rest.length && (user.em || user.ph)) user.ln = [await sha256Hex(norm2.name(rest[rest.length - 1]))];
+  if (leadId) user.lead_id = leadId;
+  if (q?.fbc) user.fbc = q.fbc;
+  if (!user.em && !user.ph && !leadId && !user.fbc) return null;
+  user.external_id = [await sha256Hex(c.id)];
+  const website = p.viaFunnel && Boolean(q?.ua) && !leadId;
+  if (website) {
+    user.client_user_agent = q.ua;
+    if (q.ip) user.client_ip_address = q.ip;
+  }
+  const custom = website ? {} : { event_source: "crm", lead_event_source: "SIXXAB AI CRM" };
+  if (p.event === "Purchase") {
+    custom.value = Math.round((p.value ?? 0) * 100) / 100;
+    custom.currency = p.currency || "USD";
+  }
+  return {
+    event_name: p.event,
+    event_time: Math.floor(p.eventTime / 1e3),
+    event_id: p.eventId,
+    action_source: website ? "website" : "system_generated",
+    ...website && q?.sourceUrl ? { event_source_url: q.sourceUrl } : {},
+    user_data: user,
+    ...Object.keys(custom).length ? { custom_data: custom } : {}
+  };
+}
+function metaBody(events, cfg) {
+  return JSON.stringify({ data: events, access_token: cfg.token, ...cfg.testCode ? { test_event_code: cfg.testCode } : {} }).replace(/"lead_id":"(\d{15,17})"/g, '"lead_id":$1');
+}
+var signal = (store2, orgId, p, status, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: META_ACTOR, action: "appt.signal", taskId: null, detail: {
+  contactId: p.contactId,
+  event: p.event,
+  status,
+  detail: detail.slice(0, 300),
+  summary: `${p.event} ${status === "sent" ? "sent to Meta" : status === "skipped" ? "not sent to Meta" : "failed to reach Meta"}`
+} });
+function metaError(status, body, token2) {
+  let msg = "";
+  try {
+    msg = String(JSON.parse(body).error?.message ?? "");
+  } catch {
+  }
+  return `Meta ${status}: ${(msg || body).split(token2).join("[token]").slice(0, 200)}`;
+}
+async function flushSignals(store2, orgId, state, crm, cfg, opts) {
+  const r = { ready: Boolean(cfg), sent: 0, skipped: 0, failed: 0, detail: "" };
+  if (opts.healthcare) return { ...r, ready: false, detail: "Healthcare businesses never send lead data to Meta" };
+  if (!cfg) return { ...r, detail: "Add META_PIXEL_ID and META_CAPI_TOKEN in Vercel to switch the Meta feedback loop on" };
+  if (!state.home) return { ...r, ready: false, detail: "Only the business marked as SIXXAB's own uses SIXXAB's Meta pixel" };
+  const now = (opts.now ?? /* @__PURE__ */ new Date()).getTime();
+  const byId = new Map(crm.contacts.map((c) => [c.id, c]));
+  const due = [];
+  try {
+    for (const p of pendingSignals(state, crm).slice(0, opts.limit ?? 200)) {
+      const c = byId.get(p.contactId);
+      if (!c) continue;
+      if (now - p.eventTime > SIGNAL_MAX_AGE_MS) {
+        await signal(store2, orgId, p, "skipped", "Older than the 7 days Meta accepts");
+        r.skipped++;
+        continue;
+      }
+      const event = await buildEvent(p, c);
+      if (!event) {
+        await signal(store2, orgId, p, "skipped", "No email, phone, Meta lead id or ad click to match on");
+        r.skipped++;
+        continue;
+      }
+      due.push({ p, event });
+    }
+    const fetchImpl = opts.fetchImpl ?? fetch;
+    for (let i = 0; i < due.length; i += BATCH) {
+      const batch = due.slice(i, i + BATCH);
+      let detail = "";
+      let ok = false;
+      try {
+        const res = await fetchImpl(`https://graph.facebook.com/${cfg.version}/${cfg.pixelId}/events`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: metaBody(batch.map((b) => b.event), cfg),
+          signal: AbortSignal.timeout(META_TIMEOUT_MS)
+        });
+        const body = await res.text().catch(() => "");
+        ok = res.ok;
+        if (ok) {
+          let received = "";
+          try {
+            received = String(JSON.parse(body).events_received ?? "");
+          } catch {
+          }
+          detail = `Meta received ${received || "the"} event${received === "1" ? "" : "s"}${cfg.testCode ? " (test events)" : ""}`;
+        } else detail = metaError(res.status, body, cfg.token);
+      } catch (e) {
+        detail = (e instanceof Error ? e.message : String(e)).split(cfg.token).join("[token]");
+      }
+      for (const b of batch) await signal(store2, orgId, b.p, ok ? "sent" : "failed", detail);
+      if (ok) r.sent += batch.length;
+      else r.failed += batch.length;
+      r.detail = detail;
+    }
+  } catch (e) {
+    r.detail = e instanceof Error ? e.message : String(e);
+  }
+  if (!r.detail) r.detail = "Nothing new to send";
+  return r;
+}
+
+// server/appointments-send.ts
+function linkSecret(env2 = process.env) {
+  return env2.APPT_LINK_SECRET?.trim() || env2.SUPABASE_SERVICE_ROLE_KEY?.trim() || env2.CRON_SECRET?.trim() || "";
+}
+function senderFor(business, env2 = process.env) {
+  const from = env2.MAIL_FROM?.trim();
+  if (!from) return void 0;
+  const addr = /<([^<>\s]+@[^<>\s]+)>/.exec(from)?.[1] ?? (/^[^\s<>]+@[^\s<>]+$/.test(from) ? from : "");
+  const name = business.replace(/["<>\\\r\n]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  return addr && name ? `${name} <${addr}>` : void 0;
+}
+async function sendApptMail(store2, orgId, state, contact, appt, kind, o) {
+  const f = state.funnel;
+  if (!f) return { sent: false, detail: "The funnel is not set up" };
+  const env2 = o.env ?? process.env;
+  const secret = linkSecret(env2);
+  if (!secret) return { sent: false, detail: "No secret is set for manage links" };
+  const url2 = manageUrl(f, appt, await linkKey(secret, appt.id));
+  const mail = reminderMail(kind, appt, contact, { business: o.business, replyTo: f.replyTo || void 0, tz: f.booking.tz, where: f.booking.where, manageUrl: url2, bookUrl: url2, origin: f.origin, preCall: f.preCall });
+  const result = mail ? await sendMail(mail, env2, o.fetchImpl ?? fetch, senderFor(o.business, env2)) : { sent: false, detail: "No email address on file" };
+  await recordReminder(store2, orgId, appt, kind, result.sent, result.detail, o.by);
+  return result;
+}
+async function feedMeta(s, orgId, o = {}) {
+  const cfg = metaConfig(o.env ?? process.env);
+  if (!cfg) return null;
+  try {
+    const state = await loadAppt(s, orgId);
+    if (!state.home) return null;
+    const healthcare = o.healthcare ?? isHealthcare(await loadBusinessProfile(s, orgId));
+    return await flushSignals(s, orgId, state, await loadCrm(s, orgId), cfg, { healthcare, fetchImpl: o.fetchImpl, limit: o.limit ?? 20 });
+  } catch (e) {
+    console.error("meta feedback", orgId, e);
+    return null;
+  }
+}
+
 // server/routes/crm.ts
 async function checkNonSolicit(store2, orgId, contact) {
   const guard = await ventureGuard(store2, orgId).catch(() => null);
@@ -10435,8 +11603,11 @@ var POST6 = handle(async (request) => {
       case "contact":
         await checkNonSolicit(store2, orgId, b.contact);
         return json({ crm: await upsertContact(store2, orgId, b.contact ?? {}, label5) });
-      case "stage":
-        return json({ crm: await setDealStage(store2, orgId, id, b.stage, label5) });
+      case "stage": {
+        const crm = await setDealStage(store2, orgId, id, b.stage, label5);
+        if (b.stage === "won") await feedMeta(store2, orgId);
+        return json({ crm });
+      }
       case "touch":
         await logTouch(store2, orgId, id, String(b.note ?? ""), label5, b.kind);
         return json({ crm: await crmView(store2, orgId) });
@@ -10454,20 +11625,20 @@ var POST6 = handle(async (request) => {
       case "remove":
         return json({ crm: await removeContact(store2, orgId, id, label5) });
       case "apollo_search": {
-        const key = apolloFor(label5);
-        if (!key) throw new HttpError(403, "Apollo is available to SIXXAB admins once APOLLO_API_KEY is set");
-        return json(await apolloSearch(key, b.filters ?? {}));
+        const key2 = apolloFor(label5);
+        if (!key2) throw new HttpError(403, "Apollo is available to SIXXAB admins once APOLLO_API_KEY is set");
+        return json(await apolloSearch(key2, b.filters ?? {}));
       }
       case "apollo_import": {
         if (!apolloFor(label5)) throw new HttpError(403, "Apollo is available to SIXXAB admins once APOLLO_API_KEY is set");
         return json({ ...await importApolloPeople(store2, orgId, b.people ?? [], label5), crm: await loadCrm(store2, orgId) });
       }
       case "apollo_enrich": {
-        const key = apolloFor(label5);
-        if (!key) throw new HttpError(403, "Apollo is available to SIXXAB admins once APOLLO_API_KEY is set");
+        const key2 = apolloFor(label5);
+        if (!key2) throw new HttpError(403, "Apollo is available to SIXXAB admins once APOLLO_API_KEY is set");
         const c = (await loadCrm(store2, orgId)).contacts.find((x) => x.id === id);
         if (!c) throw new HttpError(404, "Contact not found");
-        const r = await apolloEnrich(key, c.apolloId ?? "");
+        const r = await apolloEnrich(key2, c.apolloId ?? "");
         await store2.audit({ id: newId(), orgId, at: nowIso(), actor: label5, action: "apollo.enriched", taskId: null, detail: { contactId: id, found: Boolean(r.email), status: r.status, summary: `Apollo email ${r.email ? "found" : "not found"} for ${c.name} (1 credit)` } });
         if (!r.email) return json({ crm: await loadCrm(store2, orgId), found: false, status: r.status });
         return json({ crm: await setContactEmail(store2, orgId, id, r.email, label5), found: true, status: r.status });
@@ -10552,13 +11723,13 @@ var PRIORITIES = ["low", "normal", "high", "urgent"];
 var CHANNELS3 = ["email", "whatsapp", "phone", "website", "walk-in"];
 var SUPPORT_EVENTS = ["support.ticket", "support.status", "support.note"];
 var SLA_ORDER = ["urgent", "high", "normal", "low"];
-var text15 = (v, max) => String(v ?? "").trim().slice(0, max);
+var text16 = (v, max) => String(v ?? "").trim().slice(0, max);
 var oneOf2 = (list4, v, fallback) => list4.includes(String(v)) ? String(v) : fallback;
-var record10 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var record11 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
 async function openTicket(store2, orgId, input, by) {
-  const subject = text15(input.subject, 160);
-  const customer = text15(input.customer, 120);
-  const message = text15(input.message, 4e3);
+  const subject = text16(input.subject, 160);
+  const customer = text16(input.customer, 120);
+  const message = text16(input.message, 4e3);
   if (!subject || !customer || !message) throw new Error("A ticket needs a subject, a customer and their message");
   const number = (await loadSupport(store2, orgId)).tickets.reduce((m, t) => Math.max(m, t.number), 1e3) + 1;
   const ticket = {
@@ -10566,27 +11737,27 @@ async function openTicket(store2, orgId, input, by) {
     number,
     subject,
     customer,
-    contact: text15(input.contact, 200),
+    contact: text16(input.contact, 200),
     channel: oneOf2(CHANNELS3, input.channel, "email"),
     priority: oneOf2(PRIORITIES, input.priority, "normal"),
     message
   };
-  await record10(store2, orgId, by, "support.ticket", { ticket, summary: `Ticket #${number} opened: ${subject}` });
+  await record11(store2, orgId, by, "support.ticket", { ticket, summary: `Ticket #${number} opened: ${subject}` });
   return loadSupport(store2, orgId);
 }
 async function setTicketStatus(store2, orgId, id, status, by) {
   if (!TICKET_STATUSES.includes(status)) throw new Error(`status must be one of: ${TICKET_STATUSES.join(", ")}`);
   const t = (await loadSupport(store2, orgId)).tickets.find((x) => x.id === id);
   if (!t) throw new Error("Ticket not found");
-  await record10(store2, orgId, by, "support.status", { ticketId: id, status, summary: `Ticket #${t.number} ${status}` });
+  await record11(store2, orgId, by, "support.status", { ticketId: id, status, summary: `Ticket #${t.number} ${status}` });
   return loadSupport(store2, orgId);
 }
 async function addTicketNote(store2, orgId, id, note, by) {
   const t = (await loadSupport(store2, orgId)).tickets.find((x) => x.id === id);
   if (!t) throw new Error("Ticket not found");
-  const body = text15(note, 4e3);
+  const body = text16(note, 4e3);
   if (!body) throw new Error("Write a note first");
-  await record10(store2, orgId, by, "support.note", { ticketId: id, text: body, summary: `Note on ticket #${t.number}` });
+  await record11(store2, orgId, by, "support.note", { ticketId: id, text: body, summary: `Note on ticket #${t.number}` });
   return loadSupport(store2, orgId);
 }
 async function loadSupport(store2, orgId) {
@@ -10613,23 +11784,23 @@ function computeSupport(events) {
   }
   const tickets = [...map.values()].sort((a, b) => (a.status === "resolved" ? 1 : 0) - (b.status === "resolved" ? 1 : 0) || SLA_ORDER.indexOf(a.priority) - SLA_ORDER.indexOf(b.priority) || a.createdAt.localeCompare(b.createdAt));
   const hours = tickets.filter((t) => t.resolvedAt).map((t) => (Date.parse(t.resolvedAt) - Date.parse(t.createdAt)) / 36e5).sort((a, b) => a - b);
-  const open2 = tickets.filter((t) => t.status === "open");
+  const open3 = tickets.filter((t) => t.status === "open");
   return {
     tickets,
     totals: {
-      open: open2.length,
+      open: open3.length,
       waiting: tickets.filter((t) => t.status === "waiting").length,
       resolved: tickets.filter((t) => t.status === "resolved").length,
-      urgent: open2.filter((t) => t.priority === "urgent" || t.priority === "high").length,
+      urgent: open3.filter((t) => t.priority === "urgent" || t.priority === "high").length,
       medianHoursToResolve: hours.length ? Math.round(hours[Math.floor(hours.length / 2)] * 10) / 10 : null
     },
-    replyGoal: replyGoal(open2.slice(0, 8))
+    replyGoal: replyGoal(open3.slice(0, 8))
   };
 }
-function replyGoal(open2) {
-  const emailable = open2.filter((t) => t.channel === "email" && /@/.test(t.contact));
-  if (!open2.length) return "";
-  const lines = open2.map((t) => `- #${t.number} [${t.priority}] ${t.subject}, from ${t.customer}${t.contact ? ` <${t.contact}>` : ""} via ${t.channel}: "${t.notes.at(-1)?.text.slice(0, 400) ?? ""}"`);
+function replyGoal(open3) {
+  const emailable = open3.filter((t) => t.channel === "email" && /@/.test(t.contact));
+  if (!open3.length) return "";
+  const lines = open3.map((t) => `- #${t.number} [${t.priority}] ${t.subject}, from ${t.customer}${t.contact ? ` <${t.contact}>` : ""} via ${t.channel}: "${t.notes.at(-1)?.text.slice(0, 400) ?? ""}"`);
   return `Draft a reply for each open ticket below: answer the question accurately and kindly, say what happens next, and never guess. For tickets that arrived by email with an address, queue the reply with send_message (channel "email"); each waits for the owner's approval. For the rest, save the drafts as one note titled "Support: reply drafts". Never give medical, legal or financial advice, and never ask for or repeat medical details: hand those to staff.${emailable.length ? "" : " None of these can be emailed directly."}
 ${lines.join("\n")}`;
 }
@@ -10695,7 +11866,7 @@ var VERTICALS = {
 var LIMITS2 = { answers: 40, question: 200, answer: 600, template: 320, promise: 80 };
 var HOURS_RE = /^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-4]):([0-5]\d)$/;
 var DEFAULT_TEMPLATE = "Sorry we missed your call at {business}. Reply here and we will get back to you{booking}.";
-var text16 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+var text17 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 function defaultSettings(profile) {
   const india = /india|bharat/i.test(`${profile?.location ?? ""} ${profile?.markets ?? ""} ${profile?.currency ?? ""}`) || /inr|₹/i.test(profile?.currency ?? "");
   return {
@@ -10740,9 +11911,9 @@ function cleanHours(v, day) {
   if (s === "24h" || s === "00:00-24:00") return "24h";
   const m = HOURS_RE.exec(s);
   if (!m) throw new Error(`${DAY_NAMES[day]} hours must look like 09:00-18:00, 24h, or be left empty for closed`);
-  const open2 = Number(m[1]) * 60 + Number(m[2]);
+  const open3 = Number(m[1]) * 60 + Number(m[2]);
   const close = Number(m[3]) * 60 + Number(m[4]);
-  if (close > 1440 || close <= open2) throw new Error(`${DAY_NAMES[day]} closes before it opens`);
+  if (close > 1440 || close <= open3) throw new Error(`${DAY_NAMES[day]} closes before it opens`);
   return s;
 }
 function cleanPhone(v, label5) {
@@ -10773,10 +11944,10 @@ function cleanSettings(input, base) {
   const rawHours = input.hours && typeof input.hours === "object" ? input.hours : base.hours;
   const hours = Object.fromEntries(DAYS.map((d) => [d, cleanHours(rawHours[d], d)]));
   const tb = input.textBack && typeof input.textBack === "object" ? input.textBack : base.textBack;
-  const template = text16(tb.template, LIMITS2.template) || DEFAULT_TEMPLATE;
+  const template = text17(tb.template, LIMITS2.template) || DEFAULT_TEMPLATE;
   if (/https?:\/\//i.test(template)) throw new Error("Put the booking link in the booking field; the text uses it through {booking}");
   const rawAnswers = Array.isArray(input.answers) ? input.answers : base.answers;
-  const answers = rawAnswers.map((x) => ({ q: text16(x?.q, LIMITS2.question), a: text16(x?.a, LIMITS2.answer) })).filter((x) => x.q && x.a);
+  const answers = rawAnswers.map((x) => ({ q: text17(x?.q, LIMITS2.question), a: text17(x?.a, LIMITS2.answer) })).filter((x) => x.q && x.a);
   if (answers.length > LIMITS2.answers) throw new Error(`Keep it to ${LIMITS2.answers} approved answers`);
   const pick3 = (k) => input[k] === void 0 ? base[k] : input[k];
   return {
@@ -10787,8 +11958,8 @@ function cleanSettings(input, base) {
     hours,
     transferNumber: cleanPhone(pick3("transferNumber"), "The transfer number"),
     onCallNumber: cleanPhone(pick3("onCallNumber"), "The on-call number"),
-    callbackOpen: text16(pick3("callbackOpen"), LIMITS2.promise) || base.callbackOpen,
-    callbackClosed: text16(pick3("callbackClosed"), LIMITS2.promise) || base.callbackClosed,
+    callbackOpen: text17(pick3("callbackOpen"), LIMITS2.promise) || base.callbackOpen,
+    callbackClosed: text17(pick3("callbackClosed"), LIMITS2.promise) || base.callbackClosed,
     bookingUrl: cleanUrl(pick3("bookingUrl")),
     textBack: { on: tb.on === true, template },
     answers
@@ -10982,18 +12153,18 @@ var ACCOUNT_EVENTS = ["acct.entry", "acct.removed"];
 var DATE_RE2 = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 var MAX_AMOUNT = 1e11;
 var round2 = (n) => Math.round(n * 100) / 100;
-var text17 = (v, max) => String(v ?? "").trim().slice(0, max);
-var record11 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var text18 = (v, max) => String(v ?? "").trim().slice(0, max);
+var record12 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
 async function addEntry(store2, orgId, input, by, currency = "USD") {
   if (input.kind !== "income" && input.kind !== "expense") throw new Error("kind must be income or expense");
-  const date = text17(input.date, 10);
+  const date = text18(input.date, 10);
   if (!DATE_RE2.test(date)) throw new Error("date must look like 2026-11-04");
   const amount = Number(String(input.amount).replace(/[,$₹\s]/g, ""));
   if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT) throw new Error("amount must be more than zero");
   const cats = input.kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
   const category = cats.includes(input.category) ? input.category : input.kind === "income" ? "other income" : "other";
-  const entry = { id: newId(), kind: input.kind, date, amount: round2(amount), category, party: text17(input.party, 120), note: text17(input.note, 300) };
-  await record11(store2, orgId, by, "acct.entry", { entry, summary: `${input.kind === "income" ? "Income" : "Expense"} recorded: ${entry.amount} ${currency} (${category})` });
+  const entry = { id: newId(), kind: input.kind, date, amount: round2(amount), category, party: text18(input.party, 120), note: text18(input.note, 300) };
+  await record12(store2, orgId, by, "acct.entry", { entry, summary: `${input.kind === "income" ? "Income" : "Expense"} recorded: ${entry.amount} ${currency} (${category})` });
   return loadAccounts(store2, orgId, currency);
 }
 var RULES = [
@@ -11028,22 +12199,22 @@ async function importStatement(store2, orgId, csv, by, currency = "USD") {
     }
     const kind = signed < 0 ? "expense" : "income";
     const amount = round2(Math.abs(signed));
-    const key = `${date}|${amount}|${description}`;
-    if (existing.has(key)) {
+    const key2 = `${date}|${amount}|${description}`;
+    if (existing.has(key2)) {
       skipped++;
       continue;
     }
-    existing.add(key);
+    existing.add(key2);
     const category = categorize(description, kind);
     if (category === "other" || category === "other income") uncategorized++;
     const entry = { id: newId(), kind, date, amount, category, party: "", note: description };
-    await record11(store2, orgId, by, "acct.entry", { entry, source: "statement", summary: `Imported ${kind}: ${amount} ${currency} (${category})` });
+    await record12(store2, orgId, by, "acct.entry", { entry, source: "statement", summary: `Imported ${kind}: ${amount} ${currency} (${category})` });
     added++;
   }
   return { added, skipped, uncategorized };
 }
 async function removeEntry(store2, orgId, id, by, currency = "USD") {
-  await record11(store2, orgId, by, "acct.removed", { entryId: id, summary: "Ledger entry removed" });
+  await record12(store2, orgId, by, "acct.removed", { entryId: id, summary: "Ledger entry removed" });
   return loadAccounts(store2, orgId, currency);
 }
 async function loadAccounts(store2, orgId, currency = "USD", today = /* @__PURE__ */ new Date()) {
@@ -11124,7 +12295,7 @@ __export(marketing_exports, {
 });
 
 // core/marketingflow.ts
-var DAY5 = 864e5;
+var DAY6 = 864e5;
 function unanswered(contacts) {
   return contacts.filter((c) => isInbound(c) && c.stage === "lead" && !c.lastTouch && !c.history.some((h) => h.by === "Speed-to-Lead"));
 }
@@ -11136,7 +12307,7 @@ function marketingFlow(i, now = Date.now()) {
   const drafts = i.posts.filter((p) => p.status === "draft").length;
   const sent = i.posts.filter((p) => p.status === "sent").length;
   const waitingList = unanswered(i.contacts);
-  const fresh = waitingList.filter((c) => now - Date.parse(c.createdAt) <= ENQUIRY_FRESH_DAYS * DAY5).length;
+  const fresh = waitingList.filter((c) => now - Date.parse(c.createdAt) <= ENQUIRY_FRESH_DAYS * DAY6).length;
   const inbound = i.contacts.filter(isInbound);
   const handedOff = inbound.filter((c) => c.stage !== "lead").length;
   const actions = [];
@@ -11761,8 +12932,8 @@ async function inboundKeyOk(given, want) {
   for (let i = 0; i < u.length; i++) d |= u[i] ^ v[i];
   return d === 0;
 }
-async function receiveInbound(request, s, orgIds, key, now = /* @__PURE__ */ new Date()) {
-  if (!await inboundKeyOk(request.headers.get("x-inbound-key") ?? "", key)) throw new HttpError(401, "Wrong inbound key");
+async function receiveInbound(request, s, orgIds, key2, now = /* @__PURE__ */ new Date()) {
+  if (!await inboundKeyOk(request.headers.get("x-inbound-key") ?? "", key2)) throw new HttpError(401, "Wrong inbound key");
   const b = await readJson(request, 16e3);
   const orgId = String(b.orgId ?? "");
   if (!UUID_RE2.test(orgId) || !(await orgIds()).includes(orgId)) throw new HttpError(404, "No such business");
@@ -11781,8 +12952,511 @@ var POST12 = handle((request) => {
   return receiveInbound(request, s, () => s.listOrgIds(), process.env.INBOUND_KEY);
 });
 
+// server/routes/appointments.ts
+var appointments_exports = {};
+__export(appointments_exports, {
+  GET: () => GET13,
+  POST: () => POST13
+});
+var KINDS = ["confirm", "day-before", "final", "rebook"];
+async function view2(store2, orgId, label5, origin, now = /* @__PURE__ */ new Date()) {
+  const profile = await loadBusinessProfile(store2, orgId);
+  const currency = profile?.currency === "INR" ? "INR" : "USD";
+  let [state, crm, leads] = await Promise.all([loadAppt(store2, orgId), loadCrm(store2, orgId), loadLeads(store2, orgId)]);
+  if (!state.funnel) {
+    await ensureFunnel(store2, orgId, origin, label5, currency, state);
+    state = await loadAppt(store2, orgId);
+  }
+  const metaIds = new Set(leads.leads.filter((l) => l.source === "meta" || l.paid).map((l) => l.contactId));
+  const cards = board(state, crm, metaIds);
+  const month = thisMonth(now);
+  const env2 = process.env;
+  const healthcare = isHealthcare(profile);
+  return {
+    funnel: state.funnel,
+    url: state.funnel ? funnelUrl(state.funnel) : "",
+    business: profile?.name?.trim() || "",
+    board: cards,
+    actions: apptActions(state, cards, now),
+    metrics: { month: computeMetrics(state, crm, month, now), prev: computeMetrics(state, crm, prevMonth(month), now), all: computeMetrics(state, crm, "all", now) },
+    spend: state.spend,
+    home: state.home,
+    admin: isAdmin(label5, env2.ADMIN_EMAILS),
+    healthcare,
+    meta: { ...metaStatus(env2), sends: state.home && !healthcare, recent: state.signals.slice(-12).reverse() },
+    mail: { enabled: mailEnabled(env2), sender: Boolean(env2.MAIL_FROM?.trim()) },
+    // Follow-up: who gets the next emails, and the latest sent.
+    followUp: {
+      due: dueNurture(state, crm, now).slice(0, 50).map((d) => ({ contactId: d.contact.id, name: d.contact.name, track: d.track, label: TRACK_LABEL[d.track], step: d.step + 1 })),
+      recent: state.nurture.slice(-15).reverse().map((n) => ({ ...n, name: crm.contacts.find((c) => c.id === n.contactId)?.name ?? "", label: TRACK_LABEL[n.track] })),
+      optedOut: state.optedOut.length
+    },
+    // Money and delivery for each won deal from the funnel.
+    clients: cards.filter((c) => c.stage === "won").map((c) => ({ contactId: c.contactId, name: c.name, company: c.company, value: c.value, balance: balanceFor(state, c.contactId), client: state.clients[c.contactId] ?? null }))
+  };
+}
+var findAppt = (state, id) => {
+  const a = state.appts.find((x) => x.id === String(id ?? ""));
+  if (!a) throw new HttpError(404, "That call was not found");
+  return a;
+};
+var findContact = (crm, id) => {
+  const c = crm.contacts.find((x) => x.id === String(id ?? ""));
+  if (!c) throw new HttpError(404, "Contact not found");
+  return c;
+};
+var GET13 = handle(async (request) => {
+  const { orgId, label: label5, store: store2 } = await requireUser(request);
+  return json(await view2(store2, orgId, label5, new URL(request.url).origin));
+});
+var POST13 = handle(async (request) => {
+  const { orgId, label: label5, store: store2 } = await requireUser(request);
+  const origin = new URL(request.url).origin;
+  const b = await readJson(request);
+  const now = /* @__PURE__ */ new Date();
+  const done = async (extra = {}) => json({ ...await view2(store2, orgId, label5, origin, now), ...extra });
+  try {
+    switch (b.action) {
+      case "save":
+        await saveFunnel(store2, orgId, b.funnel ?? {}, origin, label5);
+        return done();
+      case "change": {
+        if (!["off", "on", "new"].includes(String(b.change))) throw new HttpError(400, "change must be off, on or new");
+        await saveFunnel(store2, orgId, { change: b.change }, origin, label5);
+        return done();
+      }
+      case "spend":
+        await saveSpend(store2, orgId, String(b.month ?? ""), b.amount, label5);
+        return done();
+      case "home": {
+        if (!isAdmin(label5, process.env.ADMIN_EMAILS)) throw new HttpError(403, "Only SIXXAB admins can choose which funnel answers sixxab.ai's Book a call");
+        const s = store2;
+        const first2 = b.on && s.firstOrgWithAction ? await s.firstOrgWithAction("appt.home") : null;
+        if (first2 && first2 !== orgId && (await loadAppt(store2, first2)).home) throw new HttpError(409, "Another workspace already answers sixxab.ai's Book a call");
+        await setHome(store2, orgId, b.on === true, label5);
+        return done();
+      }
+      case "qualify": {
+        const crm = await loadCrm(store2, orgId);
+        await qualifyByOwner(store2, orgId, findContact(crm, b.contactId), String(b.metaLeadId ?? ""), label5);
+        await feedMeta(store2, orgId);
+        return done();
+      }
+      case "log_booking": {
+        const [state, crm] = await Promise.all([loadAppt(store2, orgId), loadCrm(store2, orgId)]);
+        findContact(crm, b.contactId);
+        await logBooking(store2, orgId, state, String(b.contactId), String(b.local ?? ""), b.minutes, label5);
+        await feedMeta(store2, orgId);
+        return done();
+      }
+      case "slots": {
+        const state = await loadAppt(store2, orgId);
+        if (!state.funnel) throw new HttpError(400, "The funnel is not set up yet");
+        return json({ slots: openSlots(state.funnel.booking, state.appts, now, 60, b.apptId ? String(b.apptId) : void 0), tz: state.funnel.booking.tz });
+      }
+      case "move": {
+        const state = await loadAppt(store2, orgId);
+        await moveAppt(store2, orgId, state, findAppt(state, b.apptId), String(b.slot ?? ""), now, label5);
+        return done();
+      }
+      case "cancel": {
+        const state = await loadAppt(store2, orgId);
+        await cancelAppt(store2, orgId, findAppt(state, b.apptId), "cancelled by the owner", label5);
+        return done();
+      }
+      case "outcome": {
+        const state = await loadAppt(store2, orgId);
+        await setOutcome(store2, orgId, findAppt(state, b.apptId), b.showed === true, label5, now.getTime());
+        return done();
+      }
+      case "remind": {
+        const kind = KINDS.find((k) => k === b.kind);
+        if (!kind) throw new HttpError(400, `kind must be one of: ${KINDS.join(", ")}`);
+        const [state, crm, profile] = await Promise.all([loadAppt(store2, orgId), loadCrm(store2, orgId), loadBusinessProfile(store2, orgId)]);
+        const a = findAppt(state, b.apptId);
+        if (!state.funnel?.replyTo) throw new HttpError(400, "Add the email address where prospects' replies should go first (Funnel settings)");
+        const r = await sendApptMail(store2, orgId, state, findContact(crm, a.contactId), a, kind, { business: profile?.name?.trim() || "our team", by: label5 });
+        return done({ sent: r.sent, detail: r.sent ? `${REMINDER_LABEL[kind]} sent` : r.detail });
+      }
+      case "won": {
+        const crm = await loadCrm(store2, orgId);
+        const c = findContact(crm, b.contactId);
+        if (b.value !== void 0 && b.value !== "") {
+          const v = Number(String(b.value).replace(/[,$₹\s]/g, ""));
+          if (!Number.isFinite(v) || v < 0 || v > 1e8) throw new HttpError(400, "The deal value must be zero or more");
+          await updateContactFields(store2, orgId, c, { value: Math.round(v) }, label5, `Deal value for ${c.name} set to ${Math.round(v)}`);
+        }
+        if (c.stage !== "won") await setDealStage(store2, orgId, c.id, "won", label5);
+        await feedMeta(store2, orgId);
+        return done();
+      }
+      case "terms": {
+        const crm = await loadCrm(store2, orgId);
+        await setTerms(store2, orgId, findContact(crm, b.contactId), { kind: b.kind, total: b.total, installments: b.installments }, label5);
+        return done();
+      }
+      case "paid": {
+        const crm = await loadCrm(store2, orgId);
+        await logPayment(store2, orgId, findContact(crm, b.contactId), { amount: b.amount, paidOn: b.paidOn, note: b.note }, label5, now.getTime());
+        return done();
+      }
+      case "client": {
+        const crm = await loadCrm(store2, orgId);
+        await setClient(store2, orgId, findContact(crm, b.contactId), { model: b.model, manager: b.manager, monthly: b.monthly }, label5);
+        return done();
+      }
+      case "churn": {
+        const [state, crm] = await Promise.all([loadAppt(store2, orgId), loadCrm(store2, orgId)]);
+        await churnClient(store2, orgId, state, findContact(crm, b.contactId), b.reason, b.back === true, label5);
+        return done();
+      }
+      case "meta_send": {
+        const r = await feedMeta(store2, orgId, { limit: 200 });
+        return done({ sent: Boolean(r && r.sent), detail: r?.detail ?? "The Meta feedback loop is not switched on for this workspace" });
+      }
+      default:
+        throw new HttpError(400, "Unknown action");
+    }
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    throw new HttpError(400, e instanceof Error ? e.message : "Could not update appointments");
+  }
+});
+
+// server/routes/funnel.ts
+var funnel_exports = {};
+__export(funnel_exports, {
+  GET: () => GET14,
+  POST: () => POST14,
+  showFunnel: () => showFunnel,
+  submitFunnel: () => submitFunnel
+});
+var MAX_BODY3 = 16e3;
+var MIN_FILL_MS2 = 2500;
+var MAX_AGE_MS2 = 24 * 36e5;
+var esc2 = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var STYLE2 = `
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f5f7;color:#16181d}
+main{max-width:34rem;margin:0 auto;padding:2rem 1rem 3rem}h1{font-size:1.6rem;line-height:1.2;margin:0 0 .4rem}h2{font-size:1.1rem;margin:0 0 .6rem}p{margin:.25rem 0 1rem}
+.card{background:#fff;border-radius:16px;padding:1.25rem;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:1rem}label{display:block;margin:0 0 .9rem;font-weight:600;font-size:.95rem}
+input[type=text],input[type=email],input[type=tel]{display:block;width:100%;margin-top:.3rem;padding:.7rem .8rem;border:1px solid #cdd1d8;border-radius:10px;font:inherit;background:#fff;color:inherit}
+fieldset{border:0;padding:0;margin:0 0 1.1rem}legend{font-weight:700;margin-bottom:.45rem;padding:0}
+.opt{display:flex;gap:.6rem;align-items:center;font-weight:400;padding:.6rem .75rem;border:1px solid #dfe2e7;border-radius:10px;margin:0 0 .4rem;cursor:pointer}
+.opt input{margin:0;width:1.1rem;height:1.1rem;flex:none}.check{display:flex;gap:.6rem;align-items:flex-start;font-weight:400}.check input{margin-top:.3rem}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.4rem}.slots .opt{justify-content:center;margin:0}
+button,.btn{display:block;width:100%;padding:.85rem;border:0;border-radius:10px;background:#3b5bdb;color:#fff;font:inherit;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}
+.btn.quiet,button.quiet{background:transparent;color:#3b5bdb;border:1px solid #c5cff5;margin-top:.5rem}
+.muted{color:#5c6370;font-size:.85rem}.err{background:#fff0f0;color:#a61e1e;border-radius:10px;padding:.6rem .8rem}.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+.video{position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000;margin-bottom:1rem}.video iframe,.video video{position:absolute;inset:0;width:100%;height:100%;border:0}
+.when{font-size:1.15rem;font-weight:700;margin:.2rem 0 .6rem}
+@media (prefers-color-scheme:dark){body{background:#101215;color:#eceef1}.card{background:#1a1d22;box-shadow:none}input[type=text],input[type=email],input[type=tel]{background:#101215;border-color:#3a3f47}.opt{border-color:#3a3f47}.muted{color:#9aa1ab}.err{background:#3a1717;color:#ffb3b3}.btn.quiet,button.quiet{color:#a5b4fc;border-color:#3a4166}}`;
+function page2(title, body, status = 200) {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc2(title)}</title><style>${STYLE2}</style></head><body><main>${body}</main></body></html>`;
+  return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" } });
+}
+var gone2 = () => page2("Page not available", `<div class="card"><h1>This page isn't available</h1><p>The link may have changed. Please contact the business directly.</p></div>`, 404);
+var linkGone = () => page2("Link not valid", `<div class="card"><h1>This link isn't valid any more</h1><p>Please use the link in your most recent email, or reply to it and the team will help.</p></div>`, 404);
+async function open2(s, funnelId) {
+  const found = await findOpenFunnel(s, funnelId);
+  if (!found) return null;
+  const profile = await loadBusinessProfile(s, found.orgId);
+  return { s, ...found, business: profile?.name?.trim() || "our team", healthcare: isHealthcare(profile) };
+}
+function attrFrom(params, cookie, now) {
+  const s = (params.get("s") ?? params.get("utm_source") ?? "").toLowerCase().replace(/[^a-z_]/g, "").slice(0, 30);
+  const c = (params.get("c") ?? params.get("utm_campaign") ?? "").replace(/[^\w .:-]/g, "").trim().slice(0, 100);
+  const fromCookie = /(?:^|;\s*)_fbc=(fb\.1\.\d{10,13}\.[\w-]{10,500})/.exec(cookie)?.[1] ?? "";
+  const fbc = (params.get("fbc") ?? "").match(/^fb\.1\.\d{10,13}\.[\w-]{10,500}$/)?.[0] ?? (params.get("fbclid") ? fbcFrom(params.get("fbclid") ?? "", now) : fromCookie);
+  return { s, c, fbc };
+}
+var clientIp = (r) => (r.headers.get("x-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64) || (r.headers.get("x-real-ip") ?? "").slice(0, 64);
+function video(f) {
+  const v = videoFor(f.vslUrl);
+  if (!v) return "";
+  if (v.kind === "youtube" || v.kind === "vimeo") return `<div class="video"><iframe src="${esc2(v.src)}" title="Video" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  if (v.kind === "file") return `<div class="video"><video src="${esc2(v.src)}" controls playsinline preload="metadata"></video></div>`;
+  return `<p><a class="btn quiet" href="${esc2(v.src)}" target="_blank" rel="noopener noreferrer">Watch the video first</a></p>`;
+}
+function privacy(o) {
+  const meta = o.state.home && !o.healthcare && metaConfig(process.env) ? ` If you qualify, we also let Meta know in a protected (hashed) form so our ads reach people like you; people who don't qualify are never shared.` : "";
+  return `<p class="muted">Your answers and details go only to ${esc2(o.business)}.${meta}</p>`;
+}
+function funnelPage(o, attr, values = {}, error = "") {
+  const f = o.funnel;
+  const v = (k) => esc2(values[k] ?? "");
+  const hidden = Object.entries(attr).filter(([, x]) => x).map(([k, x]) => `<input type="hidden" name="${k}" value="${esc2(x)}">`).join("");
+  const questions = f.questions.map((q) => `<fieldset><legend>${esc2(q.label)}</legend>${q.options.map((opt, i) => `<label class="opt"><input type="radio" name="${q.id}" value="${i}" required${values.answers?.[q.id] === String(i) ? " checked" : ""}> <span>${esc2(opt.label)}</span></label>`).join("")}</fieldset>`).join("");
+  const name = esc2(o.business);
+  return page2(f.headline, `
+<h1>${esc2(f.headline)}</h1>${f.intro ? `<p>${esc2(f.intro)}</p>` : ""}
+${video(f)}
+<form class="card" method="post" action="/q/${esc2(f.id)}">
+${error ? `<p class="err" role="alert">${esc2(error)}</p>` : ""}
+${questions}
+<h2>Your details</h2>
+<label>Your name<input type="text" name="name" autocomplete="name" maxlength="120" required value="${v("name")}"></label>
+<label>Email<input type="email" name="email" autocomplete="email" maxlength="200" required value="${v("email")}"></label>
+<label>Phone<input type="tel" name="phone" autocomplete="tel" maxlength="20" value="${v("phone")}"></label>
+${o.healthcare ? `<p class="muted">Please don't share medical details here; the team will talk with you directly.</p>` : ""}
+<div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+<input type="hidden" name="t" value="${Date.now()}">${hidden}
+<label class="check"><input type="checkbox" name="consent" value="yes" required> <span>I agree that ${name} may contact me about booking a call.</span></label>
+<button type="submit">See if I qualify</button>
+${privacy(o)}
+</form>`, error ? 400 : 200);
+}
+function slotPicker(o, now, hidden, step, label5, ignore, error = "") {
+  const b = o.funnel.booking;
+  const own = ignore ? o.state.appts.find((x) => x.id === ignore)?.at : void 0;
+  const slots = openSlots(b, o.state.appts, now, 41, ignore).filter((iso) => iso !== own).slice(0, 40);
+  if (!slots.length) return `<div class="card"><h2>No open times right now</h2><p>${esc2(o.business)} will contact you to find a time that works.</p></div>`;
+  const days = /* @__PURE__ */ new Map();
+  for (const iso of slots) {
+    const d = dayText(iso, b.tz);
+    days.set(d, [...days.get(d) ?? [], iso]);
+  }
+  const zone = whenText(slots[0], b.tz).split(" ").pop();
+  const fields = Object.entries(hidden).map(([k, x]) => `<input type="hidden" name="${k}" value="${esc2(x)}">`).join("");
+  return `<form class="card" method="post" action="/q/${esc2(o.funnel.id)}">
+${error ? `<p class="err" role="alert">${esc2(error)}</p>` : ""}
+<h2>${esc2(label5)}</h2><p class="muted">${b.minutes}-minute call. Times are in ${esc2(zone ?? b.tz)} (${esc2(b.tz.replace(/_/g, " "))}).</p>
+${[...days.entries()].map(([day, list4]) => `<fieldset><legend>${esc2(day)}</legend><div class="slots">${list4.map((iso) => `<label class="opt"><input type="radio" name="slot" value="${esc2(iso)}" required> <span>${esc2(timeText(iso, b.tz))}</span></label>`).join("")}</div></fieldset>`).join("")}
+<input type="hidden" name="step" value="${esc2(step)}">${fields}
+<button type="submit">Book this time</button>
+</form>`;
+}
+function qualifiedPage(o, first2, qualId, key2, now, existing, error = "") {
+  const b = o.funnel.booking;
+  const hi = `<h1>Good news${first2 ? `, ${esc2(first2)}` : ""}: you qualify</h1>`;
+  if (existing) return page2("You qualify", `${hi}<div class="card"><p>You already have a call booked:</p><p class="when">${esc2(whenText(existing.appt.at, b.tz))}</p><a class="btn" href="${esc2(existing.url)}">Confirm or change it</a></div>`);
+  if (b.mode === "link") return page2("You qualify", `${hi}<div class="card"><p>Pick a time for your call with ${esc2(o.business)}:</p><a class="btn" href="${esc2(b.link)}" target="_blank" rel="noopener noreferrer">Choose a time</a><p class="muted">If you don't get to it, ${esc2(o.business)} will contact you.</p></div>`);
+  return page2("Pick a time", `${hi}<p>Pick a time for your call with ${esc2(o.business)}.</p>${slotPicker(o, now, { qid: qualId, k: key2 }, "book", "Choose a time", void 0, error)}`, error ? 409 : 200);
+}
+var thanksPage = (o, first2) => page2("Thank you", `<div class="card"><h1>Thank you${first2 ? `, ${esc2(first2)}` : ""}</h1><p>${esc2(o.business)} has your answers. It doesn't look like a call is the right next step just yet, but they may be in touch with something that fits better.</p></div>`);
+function preCall(o) {
+  const p = o.funnel.preCall;
+  if (!p || !p.videoUrl && !p.pricing.trim()) return "";
+  const v = p.videoUrl ? videoFor(p.videoUrl) : null;
+  const player = !v ? "" : v.kind === "youtube" || v.kind === "vimeo" ? `<div class="video"><iframe src="${esc2(v.src)}" title="Before your call" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : v.kind === "file" ? `<div class="video"><video src="${esc2(v.src)}" controls playsinline preload="metadata"></video></div>` : `<p><a class="btn quiet" href="${esc2(v.src)}" target="_blank" rel="noopener noreferrer">Watch before your call</a></p>`;
+  const pricing = p.pricing.trim() ? `<h2>What it costs</h2><p>${esc2(p.pricing.trim()).replace(/\n/g, "<br>")}</p>` : "";
+  return `<div class="card"><h2>Before your call</h2>${player}${pricing}</div>`;
+}
+function bookedPage(o, a, url2, emailed) {
+  const b = o.funnel.booking;
+  return page2("You're booked", `<div class="card"><h1>You're booked</h1><p class="when">${esc2(whenText(a.at, b.tz))}</p><p>${a.minutes}-minute call with ${esc2(o.business)}. ${esc2(b.where)}</p>
+${emailed ? "<p>We've emailed you the details with a calendar invite.</p>" : ""}
+<a class="btn quiet" href="${esc2(url2)}">Save this link to confirm or change your call</a></div>${preCall(o)}`);
+}
+async function optOutTarget(s, funnelId, contactId4, key2, env2) {
+  const orgId = orgFromFormId(funnelId);
+  const secret = linkSecret(env2);
+  if (!orgId || !secret || !/^[\w-]{1,64}$/.test(contactId4) || !/^[0-9a-f]{36}$/.test(key2) || await optOutKey(secret, orgId, contactId4) !== key2) return null;
+  const [state, crm, profile] = await Promise.all([loadAppt(s, orgId), loadCrm(s, orgId), loadBusinessProfile(s, orgId)]);
+  const c = crm.contacts.find((x) => x.id === contactId4);
+  return { orgId, state, name: c?.name ?? "", business: profile?.name?.trim() || "this business" };
+}
+var optedOutPage = (business) => page2("Unsubscribed", `<div class="card"><h1>You're unsubscribed</h1><p>You won't get more follow-up emails from ${esc2(business)}. If you have a call booked, you'll still get its confirmation and reminders.</p></div>`);
+function managePage(o, a, key2, now, note = "", error = "") {
+  const b = o.funnel.booking;
+  const hidden = `<input type="hidden" name="a" value="${esc2(a.id)}"><input type="hidden" name="k" value="${esc2(key2)}">`;
+  const notice = note ? `<p role="status">${esc2(note)}</p>` : "";
+  if (a.status === "cancelled") return page2("Call cancelled", `<div class="card"><h1>Your call is cancelled</h1>${notice}<p>If you'd like to talk after all, reply to any of our emails.</p></div>`);
+  if (a.outcome === "showed") return page2("Thanks for the call", `<div class="card"><h1>Thanks for the call</h1><p>${esc2(o.business)} will follow up with you directly.</p></div>`);
+  if (a.outcome === "no-show" || Date.parse(a.at) + a.minutes * 6e4 < now.getTime()) {
+    if (b.mode === "link") return page2("Pick a new time", `<div class="card"><h1>Pick a new time</h1><a class="btn" href="${esc2(b.link)}" target="_blank" rel="noopener noreferrer">Choose a time</a></div>`);
+    return page2("Pick a new time", `<h1>Pick a new time</h1><p>Your call was ${esc2(whenText(a.at, b.tz))}. Choose another time below.</p>${slotPicker(o, now, { a: a.id, k: key2 }, "rebook", "Choose a time", void 0, error)}`, error ? 409 : 200);
+  }
+  return page2("Your call", `<div class="card"><h1>Your call with ${esc2(o.business)}</h1>${notice}<p class="when">${esc2(whenText(a.at, b.tz))}</p><p>${a.minutes} minutes. ${esc2(b.where)}</p>
+${a.confirmedAt ? `<p class="muted">You've confirmed. See you then.</p>` : `<form method="post" action="/q/${esc2(o.funnel.id)}"><input type="hidden" name="step" value="confirm">${hidden}<button type="submit">I'll be there</button></form>`}
+</div>
+${b.mode === "slots" ? slotPicker(o, now, { a: a.id, k: key2 }, "move", "Need another time?", a.id, error) : ""}
+<form class="card" method="post" action="/q/${esc2(o.funnel.id)}"><input type="hidden" name="step" value="cancel">${hidden}<button class="quiet" type="submit">Cancel my call</button></form>`, error ? 409 : 200);
+}
+async function confirmBooking(o, a, env2, fetchImpl) {
+  if (!o.funnel.reminders) return false;
+  try {
+    const [state, crm] = await Promise.all([loadAppt(o.s, o.orgId), loadCrm(o.s, o.orgId)]);
+    const c = crm.contacts.find((x) => x.id === a.contactId);
+    const fresh = state.appts.find((x) => x.id === a.id) ?? a;
+    if (!c) return false;
+    return (await sendApptMail(o.s, o.orgId, state, c, fresh, "confirm", { business: o.business, env: env2, fetchImpl, by: FUNNEL_ACTOR })).sent;
+  } catch (e) {
+    console.error("booking confirmation", o.orgId, e);
+    return false;
+  }
+}
+async function showFunnel(request, s, d = {}) {
+  const url2 = new URL(request.url);
+  const env2 = d.env ?? process.env;
+  const now = d.now ?? Date.now();
+  if (url2.searchParams.get("home") === "1") return homeRedirect(url2, s);
+  const unsub = url2.searchParams.get("u");
+  if (unsub) {
+    const key2 = url2.searchParams.get("k") ?? "";
+    const t = await optOutTarget(s, url2.searchParams.get("f") ?? "", unsub, key2, env2);
+    if (!t) return linkGone();
+    if (t.state.optedOut.includes(unsub)) return optedOutPage(t.business);
+    return page2("Unsubscribe", `<form class="card" method="post" action="/q/${esc2(url2.searchParams.get("f") ?? "")}"><h1>Stop follow-up emails?</h1><p>You won't get more follow-up emails from ${esc2(t.business)}.</p>
+<input type="hidden" name="step" value="optout"><input type="hidden" name="u" value="${esc2(unsub)}"><input type="hidden" name="k" value="${esc2(key2)}"><button type="submit">Unsubscribe</button></form>`);
+  }
+  const o = await open2(s, url2.searchParams.get("f") ?? "");
+  if (!o) return gone2();
+  const qid = url2.searchParams.get("b");
+  if (qid) {
+    const key2 = url2.searchParams.get("k") ?? "";
+    const q = o.state.quals.find((x) => x.id === qid);
+    if (!q || !q.qualified || !await qualKeyOk(q, key2, linkSecret(env2))) return linkGone();
+    const first2 = (await loadCrm(o.s, o.orgId)).contacts.find((c) => c.id === q.contactId)?.name.split(" ")[0] ?? "";
+    const existing = currentAppt(o.state, q.contactId);
+    const secret = linkSecret(env2);
+    if (existing && !existing.outcome && Date.parse(existing.at) > now && secret) return qualifiedPage(o, first2, qid, key2, new Date(now), { appt: existing, url: manageUrl(o.funnel, existing, await linkKey(secret, existing.id)) });
+    return qualifiedPage(o, first2, qid, key2, new Date(now), null);
+  }
+  const apptId = url2.searchParams.get("a");
+  if (apptId) {
+    const key2 = url2.searchParams.get("k") ?? "";
+    const secret = linkSecret(env2);
+    const a = secret ? await apptForLink(o.state, secret, apptId, key2) : null;
+    if (!a) return linkGone();
+    return managePage(o, a, a.id === apptId ? key2 : await linkKey(secret, a.id), new Date(now), a.id === apptId ? "" : "Your call was moved to this time.");
+  }
+  return funnelPage(o, attrFrom(url2.searchParams, request.headers.get("cookie") ?? "", now));
+}
+async function submitFunnel(request, s, d = {}) {
+  const url2 = new URL(request.url);
+  const env2 = d.env ?? process.env;
+  const fetchImpl = d.fetchImpl ?? fetch;
+  const now = d.now ?? Date.now();
+  const raw = await request.text();
+  if (raw.length > MAX_BODY3) return page2("Too long", '<div class="card"><h1>That was too long</h1><p>Please go back and try again.</p></div>', 413);
+  const body = new URLSearchParams(raw);
+  const step = body.get("step") ?? "answers";
+  const unsub = step === "optout" ? body.get("u") : url2.searchParams.get("u");
+  if (unsub) {
+    const t = await optOutTarget(s, url2.searchParams.get("f") ?? "", unsub, (step === "optout" ? body.get("k") : url2.searchParams.get("k")) ?? "", env2);
+    if (!t) return linkGone();
+    if (!t.state.optedOut.includes(unsub)) await optOut(s, t.orgId, unsub, t.name);
+    return optedOutPage(t.business);
+  }
+  const o = await open2(s, url2.searchParams.get("f") ?? "");
+  if (!o) return gone2();
+  const at = new Date(now);
+  const secret = linkSecret(env2);
+  if (step === "book") {
+    const qid = body.get("qid") ?? "";
+    const key3 = body.get("k") ?? "";
+    try {
+      const { appt } = await bookFromFunnel(o.s, o.orgId, o.state, qid, key3, body.get("slot") ?? "", at, secret);
+      const emailed = await confirmBooking(o, appt, env2, fetchImpl);
+      await feedMeta(o.s, o.orgId, { env: env2, fetchImpl, healthcare: o.healthcare });
+      return bookedPage(o, appt, secret ? manageUrl(o.funnel, appt, await linkKey(secret, appt.id)) : funnelUrl(o.funnel), emailed);
+    } catch (e) {
+      if (!(e instanceof BookingError)) throw e;
+      const q = o.state.quals.find((x) => x.id === qid);
+      if (!q || !q.qualified || !await qualKeyOk(q, key3, secret)) return linkGone();
+      const first3 = (await loadCrm(o.s, o.orgId)).contacts.find((c) => c.id === q.contactId)?.name.split(" ")[0] ?? "";
+      const existing2 = currentAppt(o.state, q.contactId);
+      if (existing2 && Date.parse(existing2.at) > now && secret) return qualifiedPage(o, first3, qid, key3, at, { appt: existing2, url: manageUrl(o.funnel, existing2, await linkKey(secret, existing2.id)) });
+      return qualifiedPage(o, first3, qid, key3, at, null, e.message);
+    }
+  }
+  if (step === "confirm" || step === "move" || step === "cancel" || step === "rebook") {
+    const key3 = body.get("k") ?? "";
+    const a = secret ? await apptForLink(o.state, secret, body.get("a") ?? "", key3) : null;
+    if (!a || a.id !== body.get("a")) return linkGone();
+    try {
+      if (step === "confirm") {
+        await confirmAppt(o.s, o.orgId, a);
+        return managePage(o, { ...a, confirmedAt: new Date(now).toISOString() }, key3, at, "Thanks for confirming. See you then.");
+      }
+      if (step === "cancel") {
+        await cancelAppt(o.s, o.orgId, a, "cancelled by the prospect", FUNNEL_ACTOR);
+        return managePage(o, { ...a, status: "cancelled" }, key3, at);
+      }
+      const moved = step === "move" ? await moveAppt(o.s, o.orgId, o.state, a, body.get("slot") ?? "", at, FUNNEL_ACTOR) : await rebookAppt(o.s, o.orgId, o.state, a, body.get("slot") ?? "", at);
+      const emailed = await confirmBooking(o, moved, env2, fetchImpl);
+      if (step === "rebook") await feedMeta(o.s, o.orgId, { env: env2, fetchImpl, healthcare: o.healthcare });
+      return bookedPage(o, moved, manageUrl(o.funnel, moved, await linkKey(secret, moved.id)), emailed);
+    } catch (e) {
+      if (!(e instanceof BookingError)) throw e;
+      return managePage(o, a, key3, at, "", e.message);
+    }
+  }
+  const attr = attrFrom(body, "", now);
+  const answers = {};
+  for (const q of o.funnel.questions) answers[q.id] = body.get(q.id) ?? "";
+  const values = { name: body.get("name") ?? "", email: body.get("email") ?? "", phone: body.get("phone") ?? "", answers };
+  if (body.get("website")) return thanksPage(o, "");
+  const age = now - Number(body.get("t"));
+  if (!Number.isFinite(age) || age > MAX_AGE_MS2) return funnelPage(o, attr, values, "This page was open a long time. Please press the button again.");
+  if (age < MIN_FILL_MS2) return funnelPage(o, attr, values, "That was quick. Please check your answers and press the button again.");
+  const scored = scoreAnswers(o.funnel, answers);
+  if (!scored.ok) return funnelPage(o, attr, values, scored.error);
+  const checked = checkLead({ name: values.name, email: values.email, phone: values.phone, consent: body.get("consent") ?? "", message: "" }, o.healthcare);
+  if (!checked.ok) return funnelPage(o, attr, values, checked.error);
+  if (!checked.lead.email) return funnelPage(o, attr, values, "Please add your email address so we can send you the details.");
+  if (capped2(o.state, now)) {
+    return page2("Please try later", `<div class="card"><h1>Please try again later</h1><p>${esc2(o.business)} has had a lot of requests in a short time. Please try again in a while or contact them directly.</p></div>`, 429);
+  }
+  const meta = fromMeta({ fbc: attr.fbc, source: attr.s });
+  const lead = checked.lead;
+  const what = `${meta ? "Meta ad " : ""}qualification funnel`;
+  const { contactId: contactId4 } = await recordEnquiry(o.s, o.orgId, {
+    name: lead.name,
+    email: lead.email,
+    phone: lead.phone,
+    message: "",
+    contactSource: meta ? "ads" : "website",
+    what,
+    leadSource: meta ? "meta" : attr.s || "direct",
+    paid: meta,
+    postId: "",
+    formId: o.funnel.id,
+    channel: "funnel",
+    ref: "",
+    by: FUNNEL_ACTOR
+  });
+  const sourceUrl = funnelUrl(o.funnel);
+  const { id: qualId, key: key2 } = await recordQualification(o.s, o.orgId, contactId4, lead.name, scored.scored, {
+    fbc: attr.fbc,
+    ip: clientIp(request),
+    ua: (request.headers.get("user-agent") ?? "").slice(0, 400),
+    source: meta && !attr.s ? "facebook" : attr.s,
+    campaign: attr.c,
+    sourceUrl
+  }, FUNNEL_ACTOR);
+  const first2 = lead.name.split(" ")[0];
+  if (!scored.scored.qualified) return thanksPage(o, first2);
+  await feedMeta(o.s, o.orgId, { env: env2, fetchImpl, healthcare: o.healthcare });
+  const existing = currentAppt(o.state, contactId4);
+  const upcoming = existing && Date.parse(existing.at) > now && secret ? { appt: existing, url: manageUrl(o.funnel, existing, await linkKey(secret, existing.id)) } : null;
+  return qualifiedPage(o, first2, qualId, key2, at, upcoming);
+}
+async function homeRedirect(url2, s) {
+  const keep = new URLSearchParams();
+  for (const k of ["fbclid", "utm_source", "utm_campaign", "s", "c"]) {
+    const v = url2.searchParams.get(k);
+    if (v) keep.set(k, v.slice(0, 500));
+  }
+  const go = (to) => new Response(null, { status: 302, headers: { location: to, "cache-control": "no-store" } });
+  try {
+    const finder = s.firstOrgWithAction;
+    const orgId = finder ? await finder.call(s, "appt.home") : null;
+    if (orgId) {
+      const st = await loadAppt(s, orgId);
+      if (st.home && st.funnel?.on) return go(`/q/${st.funnel.id}${keep.size ? `?${keep.toString()}` : ""}`);
+    }
+  } catch (e) {
+    console.error("book a call", e);
+  }
+  const booking = publicConfig().bookingUrl;
+  return go(booking && /^https:\/\//.test(booking) ? booking : "/");
+}
+var GET14 = handle((request) => showFunnel(request, store()));
+var POST14 = handle((request) => submitFunnel(request, store()));
+
 // server/api/platform.ts
-var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports };
+var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports };
 function dispatch(method) {
   return async (request) => {
     const url2 = new URL(request.url);
@@ -11794,9 +13468,9 @@ function dispatch(method) {
     return handler(request);
   };
 }
-var GET13 = dispatch("GET");
-var POST13 = dispatch("POST");
+var GET15 = dispatch("GET");
+var POST15 = dispatch("POST");
 export {
-  GET13 as GET,
-  POST13 as POST
+  GET15 as GET,
+  POST15 as POST
 };

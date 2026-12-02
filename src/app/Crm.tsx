@@ -14,6 +14,7 @@ import { LeadAgents, type LeadgenState } from './LeadAgents';
 import { SalesFlow } from './SalesFlow';
 import { Fold, reveal } from './Fold';
 import { ResearchMapper } from './ResearchMapper';
+import { Appointments } from './Appointments';
 import { researchImpact, RESEARCH_SCORER } from '../../core/research-score';
 import { researchGoal } from '../../core/research';
 import type { FlowOrg, FlowStage, NextAction } from '../../core/salesflow-state';
@@ -211,6 +212,7 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
     <div className="stack">
       <SalesFlow crm={crm} busy={!!busy} post={post} reload={reload} goApprovals={goApprovals} open={openCustomer} admin={data.admin} />
       {msg && <p className="error" role="alert">{msg}</p>}
+      <Appointments />
       <LogEnquiry busy={!!busy} post={post} />
 
       <Fold id="import" title="Import leads and research" hint={impact.researched ? `${impact.researched} researched · ${impact.workNow} moved on to Outreach` : 'Excel, CSV or a research file'}>

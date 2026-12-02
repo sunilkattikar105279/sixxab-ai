@@ -7,8 +7,10 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/api/:route(me|admin|governance|billing|raise|crm|support|accounts|marketing|payments|inbound|network)", "destination": "/api/platform?route=:route" },
+    { "source": "/api/:route(me|admin|governance|billing|raise|crm|support|accounts|marketing|payments|inbound|network|appointments)", "destination": "/api/platform?route=:route" },
     { "source": "/l/:form([A-Za-z0-9_-]+)", "destination": "/api/platform?route=leads&form=:form" },
+    { "source": "/q/:f([A-Za-z0-9_-]+)", "destination": "/api/platform?route=funnel&f=:f" },
+    { "source": "/appointments/book", "destination": "/api/platform?route=funnel&home=1" },
     { "source": "/app/:path*", "destination": "/app/index.html" },
     { "source": "/marketing/:path*", "destination": "/marketing/index.html" },
     { "source": "/apply", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo/apply" },
@@ -34,7 +36,7 @@
         { "key": "X-Frame-Options", "value": "DENY" },
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
         { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https://d8j0ntlcm91z4.cloudfront.net https://media.viewmax.io; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https://d8j0ntlcm91z4.cloudfront.net https://media.viewmax.io; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" }
       ]
     },
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },

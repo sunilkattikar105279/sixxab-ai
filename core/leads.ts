@@ -154,7 +154,7 @@ export function checkLead(i: LeadInput, healthcare: boolean): { ok: true; lead: 
 }
 
 /** One enquiry, whichever way it came in, ready to record. */
-interface Entry {
+export interface Entry {
   name: string; email: string; phone: string; message: string; contactSource: string; what: string;
   leadSource: string; paid: boolean; postId: string; formId: string; channel: string; ref: string; by: string;
 }
@@ -163,7 +163,7 @@ const capped = (state: LeadsState, t: number) =>
   state.leads.filter((l) => t - Date.parse(l.at) < 3_600_000).length >= LIMITS.perHour || state.leads.filter((l) => t - Date.parse(l.at) < 86_400_000).length >= LIMITS.perDay;
 
 /** Writes an enquiry: a new deal at the lead stage, or a note on the deal that already has this email or phone. */
-async function recordEnquiry(store: Store, orgId: string, e: Entry): Promise<{ contactId: string; repeat: boolean }> {
+export async function recordEnquiry(store: Store, orgId: string, e: Entry): Promise<{ contactId: string; repeat: boolean }> {
   const crm = await loadCrm(store, orgId);
   const match = crm.contacts.find((c) => (e.email && c.email.toLowerCase() === e.email) || (e.phone && digits(c.phone).length >= 7 && digits(c.phone) === digits(e.phone)));
   let contactId: string;

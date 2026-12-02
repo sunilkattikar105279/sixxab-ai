@@ -1,8 +1,9 @@
 // One function for the account and admin endpoints, to stay within Vercel Hobby's 12-function limit.
 // vercel.json rewrites /api/me, /api/admin, /api/governance, /api/billing, /api/raise, /api/crm, /api/support, /api/accounts,
 // /api/marketing, /api/payments (provider webhooks), /api/inbound (calls, WhatsApp and email from the attendant) and /api/network
-// (the CxO Network) here with
-// ?route=<name>, and the public lead forms /l/<id> with ?route=leads.
+// (the CxO Network) and /api/appointments (qualified appointments) here with
+// ?route=<name>, the public lead forms /l/<id> with ?route=leads, and the qualification funnels /q/<id> and
+// /appointments/book (sixxab.ai's own Book a call) with ?route=funnel.
 // Each route module keeps its own auth checks (requireUser / requireAdmin).
 import * as admin from '../routes/admin.js';
 import * as billing from '../routes/billing.js';
@@ -17,10 +18,12 @@ import * as payments from '../routes/payments.js';
 import * as leads from '../routes/leads.js';
 import * as inbound from '../routes/inbound.js';
 import * as network from '../routes/network.js';
+import * as appointments from '../routes/appointments.js';
+import * as funnel from '../routes/funnel.js';
 import { json } from '../context.js';
 
 type Handler = (request: Request) => Promise<Response>;
-const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network };
+const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel };
 
 function dispatch(method: 'GET' | 'POST'): Handler {
   return async (request) => {

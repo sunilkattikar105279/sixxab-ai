@@ -16,6 +16,7 @@ import type { NextAction } from '../../core/salesflow-state.js';
 import { newId, nowIso, type Store } from '../../core/store.js';
 import { handle, HttpError, json, readJson, requireUser } from '../context.js';
 import { ventureGuard } from './network.js';
+import { feedMeta } from '../appointments-send.js';
 import type { SupabaseStore } from '../../core/supabase-store.js';
 
 /** A partner's own workspace can't add a client its owner met through SIXXAB (the CxO Network non-solicit rule). */
@@ -82,7 +83,12 @@ export const POST = handle(async (request) => {
   try {
     switch (b.action) {
       case 'contact': await checkNonSolicit(store, orgId, b.contact); return json({ crm: await upsertContact(store, orgId, b.contact ?? ({} as ContactInput), label) });
-      case 'stage': return json({ crm: await setDealStage(store, orgId, id, b.stage as DealStage, label) });
+      case 'stage': {
+        const crm = await setDealStage(store, orgId, id, b.stage as DealStage, label);
+        // A qualified deal won: the Meta feedback loop tells Meta about the revenue (SIXXAB's own workspace only, once set up).
+        if (b.stage === 'won') await feedMeta(store, orgId);
+        return json({ crm });
+      }
       case 'touch': await logTouch(store, orgId, id, String(b.note ?? ''), label, b.kind); return json({ crm: await crmView(store, orgId) });
       case 'inbound': {
         const checked = checkInbound({ ...(b.enquiry ?? {}), ref: undefined }, isHealthcare(await loadBusinessProfile(store, orgId)));

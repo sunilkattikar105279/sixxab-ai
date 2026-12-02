@@ -147,6 +147,8 @@ for (const [slug, doc] of Object.entries(legalSrc)) {
 }
 // Investor relations page (static; describes the business only, no offering terms).
 fs.writeFileSync(path.join(dist, 'investors.html'), page({ title: 'Investors | SIXXAB AI', desc: 'SIXXAB AI investor relations: the autonomous business platform for founders.', pathName: '/investors', body: fs.readFileSync('content/investors.html', 'utf8'), css: lcName }));
+// Qualified appointments offer page (static). Kept out of search until it goes live.
+fs.writeFileSync(path.join(dist, 'appointments.html'), page({ title: 'Qualified sales appointments | SIXXAB AI', desc: 'AI-powered Meta advertising, pre-qualified VSL funnels and sales optimization that deliver qualified bookings, month after month.', pathName: '/appointments', body: fs.readFileSync('content/appointments.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 fs.writeFileSync(path.join(dist, '404.html'), page({ title: 'Not found | SIXXAB AI', body: '<main class="legal"><h1>Page not found</h1><p><a href="/">Go to the SIXXAB AI home page</a></p></main>', css: acName }));
 
 // 5. PWA: icons, manifest, service worker, OG image, robots, sitemap

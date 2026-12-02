@@ -15,7 +15,8 @@ export function mailEnabled(env: Record<string, string | undefined>): boolean {
   return Boolean(env.RESEND_API_KEY?.trim());
 }
 
-export async function sendMail(mail: Mail, env: Record<string, string | undefined> = process.env, fetchImpl: typeof fetch = fetch): Promise<MailResult> {
+/** from: a sender name and address for this email, in place of MAIL_FROM (for example a business's own name on its reminders). */
+export async function sendMail(mail: Mail, env: Record<string, string | undefined> = process.env, fetchImpl: typeof fetch = fetch, from?: string): Promise<MailResult> {
   const key = env.RESEND_API_KEY?.trim();
   if (!key) return { sent: false, detail: 'RESEND_API_KEY is not set, so no email was sent' };
   if (!mail.to.length) return { sent: false, detail: 'No recipients' };
@@ -23,7 +24,7 @@ export async function sendMail(mail: Mail, env: Record<string, string | undefine
     const res = await fetchImpl(RESEND_URL, {
       method: 'POST',
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: env.MAIL_FROM?.trim() || DEFAULT_FROM, to: mail.to, subject: mail.subject, text: mail.text, ...(mail.replyTo ? { reply_to: mail.replyTo } : {}) }),
+      body: JSON.stringify({ from: from ?? (env.MAIL_FROM?.trim() || DEFAULT_FROM), to: mail.to, subject: mail.subject, text: mail.text, ...(mail.replyTo ? { reply_to: mail.replyTo } : {}), ...(mail.attachments?.length ? { attachments: mail.attachments.slice(0, 3) } : {}), ...(mail.headers && Object.keys(mail.headers).length ? { headers: mail.headers } : {}) }),
       signal: AbortSignal.timeout(MAIL_TIMEOUT_MS),
     });
     const body = await res.text().catch(() => '');

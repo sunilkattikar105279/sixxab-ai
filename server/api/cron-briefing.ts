@@ -1,11 +1,16 @@
 // GET /api/cron-briefing → Vercel Cron: build every company's morning briefing, then let the sales autopilot
 // prepare up to 3 drafts for companies that switched it on (drafts only: nothing is sent), and run the weekly
-// prospect search where it is on (prospects wait for the owner's tick). Protected by CRON_SECRET.
+// prospect search where it is on (prospects wait for the owner's tick). It also sends booked prospects the day-before and
+// final reminders where the owner switched reminders on, and the Meta feedback loop's events for SIXXAB's own workspace.
+// Protected by CRON_SECRET.
 import { buildBriefing } from '../../core/briefing.js';
 import { runAutofind, runAutopilot } from '../../core/autopilot.js';
 import { loadCrm } from '../../core/crm.js';
 import { AnthropicClient, modelsFromEnv } from '../../core/model.js';
 import { depsFor, handle, HttpError, json, store } from '../context.js';
+import { dueNurture, dueReminders, loadAppt } from '../../core/appointments.js';
+import { isHealthcare, loadBusinessProfile } from '../../core/profile.js';
+import { feedMeta, sendApptMail, sendNurture } from '../appointments-send.js';
 
 export const GET = handle(async (request) => {
   const secret = process.env.CRON_SECRET;
@@ -15,6 +20,32 @@ export const GET = handle(async (request) => {
   const model = key ? new AnthropicClient({ apiKey: key, models: modelsFromEnv(process.env) }) : undefined;
   const started = Date.now();
   const orgs = await s.listOrgIds();
+  // Appointment reminders and the Meta feedback loop first: they are quick, and a reminder must not wait on the briefings.
+  let reminders = 0, metaSent = 0, followUps = 0;
+  for (const orgId of orgs) {
+    try {
+      const state = await loadAppt(s, orgId);
+      const due = dueReminders(state, new Date());
+      if (!due.length && !state.home && !state.funnel?.followUp?.on) continue;
+      const profile = await loadBusinessProfile(s, orgId);
+      const business = profile?.name?.trim() || 'our team';
+      const crm = due.length || state.funnel?.followUp?.on ? await loadCrm(s, orgId) : null;
+      if (crm && due.length) {
+        for (const { appt, kind } of due.slice(0, 50)) {
+          const c = crm.contacts.find((x) => x.id === appt.contactId);
+          if (!c) continue;
+          if ((await sendApptMail(s, orgId, state, c, appt, kind, { business })).sent) reminders++;
+        }
+      }
+      // Follow-up emails: at most 50 per business per day, after the reminders.
+      if (crm && state.funnel?.followUp?.on) {
+        for (const d of dueNurture(state, crm, new Date()).slice(0, 50)) if ((await sendNurture(s, orgId, state, d, { business })).sent) followUps++;
+      }
+      if (state.home) metaSent += (await feedMeta(s, orgId, { healthcare: isHealthcare(profile), limit: 500 }))?.sent ?? 0;
+    } catch (e) {
+      console.error('appointments failed', orgId, e);
+    }
+  }
   let ok = 0;
   for (const orgId of orgs) {
     try {
@@ -49,5 +80,5 @@ export const GET = handle(async (request) => {
       }
     }
   }
-  return json({ orgs: orgs.length, built: ok, autopilotDrafts: drafted, prospectSearches: searched });
+  return json({ orgs: orgs.length, built: ok, autopilotDrafts: drafted, prospectSearches: searched, reminders, followUps, metaSent });
 });

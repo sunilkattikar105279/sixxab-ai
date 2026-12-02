@@ -82,8 +82,8 @@ async function buildBriefing(store2, orgId, now = /* @__PURE__ */ new Date(), mo
         messages: [{ role: "user", content: JSON.stringify({ shipped, needsYou, learned }) }],
         maxTokens: 300
       });
-      const text7 = resp.content.filter((b) => b.type === "text").map((b) => b.text).join(" ").trim();
-      if (text7) summary = text7;
+      const text8 = resp.content.filter((b) => b.type === "text").map((b) => b.text).join(" ").trim();
+      if (text8) summary = text8;
     } catch {
     }
   }
@@ -145,8 +145,8 @@ function cleanIcp(input) {
 }
 var domainOf = (w) => w.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
 var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-function cleanProspect(input, key) {
-  const p = { key, status: "pending" };
+function cleanProspect(input, key2) {
+  const p = { key: key2, status: "pending" };
   for (const f of PROSPECT_FIELDS) p[f] = text(input[f], f === "whyFit" ? 1e3 : f === "sourcePage" ? 300 : 200);
   if (!p.company) throw new Error("Each prospect needs its business name");
   if (!p.sourcePage) throw new Error(`Cite the page you found ${p.company} on`);
@@ -247,13 +247,13 @@ function crmIssues(deals, now = Date.now()) {
     if (c.stage === "lead" && !c.email && !c.phone) add(c, "No email or phone yet, so nobody can reach them.");
     if (c.stage === "lead" && c.sequence?.steps.some((s) => s.sentAt)) add(c, "An outreach step was sent but the deal is still a new lead.");
     if (open && c.stage !== "lead" && now - Date.parse(c.lastTouch ?? c.createdAt) >= STALE_DAYS * 864e5) add(c, `No touch in ${STALE_DAYS}+ days.`);
-    for (const key of [c.website && `w:${c.website.toLowerCase()}`, c.company && `c:${c.company.toLowerCase().trim()}`].filter(Boolean)) {
-      const other = seen.get(key);
+    for (const key2 of [c.website && `w:${c.website.toLowerCase()}`, c.company && `c:${c.company.toLowerCase().trim()}`].filter(Boolean)) {
+      const other = seen.get(key2);
       if (other && other.id !== c.id) {
         add(c, `Looks like a duplicate of ${other.company || other.name}.`);
         break;
       }
-      seen.set(key, c);
+      seen.set(key2, c);
     }
   }
   return out;
@@ -2709,16 +2709,16 @@ async function draftPosts(store2, orgId, input, by) {
   if (creative.status !== "approved") throw new Error("Approve the ad in the ad studio before drafting posts");
   const networks = [...new Set((Array.isArray(input.networks) ? input.networks : [input.networks]).filter((n) => NETWORK_IDS.includes(n)))];
   if (!networks.length) throw new Error("Pick at least one network");
-  const text7 = typeof input.text === "string" ? input.text.trim() : "";
-  if (!text7) throw new Error("Write the caption");
-  const withLink = (n, id) => input.leadLink && LINK_NETWORKS.includes(n) && !text7.includes(input.leadLink) ? `${text7}
+  const text8 = typeof input.text === "string" ? input.text.trim() : "";
+  if (!text8) throw new Error("Write the caption");
+  const withLink = (n, id) => input.leadLink && LINK_NETWORKS.includes(n) && !text8.includes(input.leadLink) ? `${text8}
 
-${postLeadLink(input.leadLink, n, id)}` : text7;
+${postLeadLink(input.leadLink, n, id)}` : text8;
   const ids = networks.map(() => newId());
   networks.forEach((n, i) => {
     if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind === "video" ? "videos" : "images"} here`);
     const full = withLink(n, ids[i]);
-    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text7 ? " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
+    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text8 ? " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
   });
   for (const [i, network] of networks.entries()) {
     const id = ids[i];
@@ -2959,17 +2959,17 @@ var field = (input, name, max = 4e3) => {
   return t.slice(0, max);
 };
 function parseLinkedInComment(input) {
-  let text7 = input.trim();
+  let text8 = input.trim();
   try {
-    text7 = decodeURIComponent(text7);
+    text8 = decodeURIComponent(text8);
   } catch {
   }
-  const m = text7.match(/urn:li:comment:\((?:urn:li:)?(activity|ugcPost|share):(\d+),(\d+)\)/);
+  const m = text8.match(/urn:li:comment:\((?:urn:li:)?(activity|ugcPost|share):(\d+),(\d+)\)/);
   if (m) {
     const threadUrn2 = `urn:li:${m[1]}:${m[2]}`;
     return { threadUrn: threadUrn2, commentUrn: `urn:li:comment:(${threadUrn2},${m[3]})` };
   }
-  const d = text7.match(/urn:li:fsd_comment:\((\d+),urn:li:(activity|ugcPost|share):(\d+)\)/);
+  const d = text8.match(/urn:li:fsd_comment:\((\d+),urn:li:(activity|ugcPost|share):(\d+)\)/);
   if (!d) return null;
   const threadUrn = `urn:li:${d[2]}:${d[3]}`;
   return { threadUrn, commentUrn: `urn:li:comment:(${threadUrn},${d[1]})` };
@@ -3120,9 +3120,9 @@ function toolsFor(agent) {
 }
 var WEBHOOK_TIMEOUT_MS = 3e4;
 var RECEIPT_MAX = 500;
-function parseReceipt(text7) {
+function parseReceipt(text8) {
   try {
-    const body = JSON.parse(text7);
+    const body = JSON.parse(text8);
     if (!body || typeof body !== "object") return void 0;
     const { ok, message } = body;
     return {
@@ -3231,20 +3231,20 @@ var PROFILE_PREFIX = "Business profile";
 var LEGACY_PREFIX = "Company profile";
 var MAX_FIELD = 1e3;
 function profileText(p) {
-  const lines = PROFILE_FIELDS.map(({ key, label: label5 }) => {
-    const v = (p[key] ?? "").toString().replace(/\s+/g, " ").trim().slice(0, MAX_FIELD);
+  const lines = PROFILE_FIELDS.map(({ key: key2, label: label5 }) => {
+    const v = (p[key2] ?? "").toString().replace(/\s+/g, " ").trim().slice(0, MAX_FIELD);
     return v ? `${label5}: ${v}` : null;
   }).filter(Boolean);
   return [PROFILE_PREFIX, ...lines].join("\n");
 }
-function parseProfile(text7) {
+function parseProfile(text8) {
   const out = {};
-  for (const line of text7.split("\n").slice(1)) {
-    const i = line.indexOf(": ");
+  for (const line2 of text8.split("\n").slice(1)) {
+    const i = line2.indexOf(": ");
     if (i < 0) continue;
-    const label5 = line.slice(0, i);
+    const label5 = line2.slice(0, i);
     const field2 = PROFILE_FIELDS.find((f) => f.label === label5) ?? PROFILE_FIELDS.find((f) => f.aliases?.includes(label5));
-    if (field2) out[field2.key] = line.slice(i + 2);
+    if (field2) out[field2.key] = line2.slice(i + 2);
   }
   return out;
 }
@@ -3706,9 +3706,9 @@ var PRICES = {
 var round = (n) => Math.round(n * 1e6) / 1e6;
 var WEB_SEARCH_USD = 0.01;
 function costUsd(model, inputTokens, outputTokens) {
-  const key = Object.keys(PRICES).find((k) => model === k || model.startsWith(`${k}-`));
-  if (!key) return null;
-  const p = PRICES[key];
+  const key2 = Object.keys(PRICES).find((k) => model === k || model.startsWith(`${k}-`));
+  if (!key2) return null;
+  const p = PRICES[key2];
   const long = p.longOver !== void 0 && inputTokens > p.longOver;
   return round((inputTokens * (long ? p.longIn : p.in) + outputTokens * (long ? p.longOut : p.out)) / 1e6);
 }
@@ -4010,7 +4010,7 @@ function toOrQuery(query) {
   const words = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && w !== "and" && w !== "the" && w !== "for").slice(0, 12);
   return [...new Set(words)].join(" or ");
 }
-var isLegacyJwt = (key) => key.startsWith("eyJ") && key.split(".").length === 3;
+var isLegacyJwt = (key2) => key2.startsWith("eyJ") && key2.split(".").length === 3;
 var snake = (s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 var camel = (s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 var toRow = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== void 0).map(([k, v]) => [snake(k), v]));
@@ -4038,8 +4038,8 @@ var SupabaseStore = class {
       }
     });
     if (!res.ok) throw new Error(`Supabase ${res.status} on ${path.split("?")[0]}: ${(await res.text()).slice(0, 300)}`);
-    const text7 = await res.text();
-    return text7 ? JSON.parse(text7) : [];
+    const text8 = await res.text();
+    return text8 ? JSON.parse(text8) : [];
   }
   one(rows, what) {
     if (!rows[0]) throw new Error(`${what} not found`);
@@ -4057,8 +4057,8 @@ var SupabaseStore = class {
     });
     return [...have, ...missing.map((t) => ({ ...t, orgId }))];
   }
-  async setTaskTypeLevel(orgId, key, level) {
-    await this.req(`task_types?org_id=eq.${orgId}&key=eq.${encodeURIComponent(key)}`, { method: "PATCH", body: JSON.stringify({ level }) });
+  async setTaskTypeLevel(orgId, key2, level) {
+    await this.req(`task_types?org_id=eq.${orgId}&key=eq.${encodeURIComponent(key2)}`, { method: "PATCH", body: JSON.stringify({ level }) });
   }
   async createTask(task) {
     return this.one(await this.req("tasks", { method: "POST", body: JSON.stringify(toRow(task)) }), "Task");
@@ -4240,9 +4240,9 @@ var HttpError = class extends Error {
 };
 function store() {
   const url2 = supabaseUrl();
-  const key = env("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url2 || !key) throw new HttpError(503, "The platform database is not configured yet");
-  return new SupabaseStore(url2, key);
+  const key2 = env("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url2 || !key2) throw new HttpError(503, "The platform database is not configured yet");
+  return new SupabaseStore(url2, key2);
 }
 async function depsFor(s, orgId, label5) {
   const apiKey = env("ANTHROPIC_API_KEY");
@@ -4273,15 +4273,742 @@ function handle(fn) {
   };
 }
 
+// core/appointments.ts
+var APPT_ORG_EVENTS = ["appt.funnel", "appt.spend", "appt.home"];
+var APPT_DEAL_EVENTS = ["appt.qualified", "appt.booked", "appt.confirmed", "appt.cancelled", "appt.outcome", "appt.reminder", "appt.signal", "appt.nurture", "appt.optout", "appt.terms", "appt.paid", "appt.client", "appt.churn"];
+var APPT_EVENTS = [...APPT_ORG_EVENTS, ...APPT_DEAL_EVENTS];
+var FUNNEL_ACTOR = "Qualification funnel";
+var REMINDER_ACTOR = "Appointment reminders";
+var SIGNAL_MAX_AGE_MS = 7 * 864e5;
+var MAX_SIGNAL_FAILURES = 3;
+var DEFAULT_TARGETS = { costLow: 50, costHigh: 300, showRate: 85, closeLow: 40, closeHigh: 60, churn: 10, adsDailyLow: 20, adsDailyHigh: 30 };
+var DEFAULT_BOOKING = {
+  mode: "slots",
+  link: "",
+  minutes: 30,
+  tz: "America/Chicago",
+  days: [1, 2, 3, 4, 5],
+  start: "09:00",
+  end: "17:00",
+  noticeHours: 12,
+  horizonDays: 14,
+  where: "We will call you on the phone number you gave us.",
+  perSlot: 1
+};
+var DEFAULT_FOLLOW_UP = { on: false, days: 21, address: "", since: null };
+function withDefaults(f) {
+  return {
+    ...f,
+    replyTo: f.replyTo ?? "",
+    booking: { ...DEFAULT_BOOKING, ...f.booking },
+    followUp: { ...DEFAULT_FOLLOW_UP, ...f.followUp ?? {} },
+    preCall: { ...{ videoUrl: "", pricing: "" }, ...f.preCall ?? {} },
+    targets: { ...DEFAULT_TARGETS, ...f.targets ?? {} }
+  };
+}
+var text7 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+var EMAIL2 = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[a-z]{2,}$/i;
+var VIDEO_FILE_HOSTS = ["media.viewmax.io", "d8j0ntlcm91z4.cloudfront.net"];
+function videoFor(url2) {
+  if (!url2) return null;
+  let u;
+  try {
+    u = new URL(url2);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:") return null;
+  const host = u.hostname.replace(/^www\.|^m\./, "");
+  const yt = host === "youtu.be" ? u.pathname.slice(1) : host === "youtube.com" ? u.searchParams.get("v") ?? u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1] ?? "" : "";
+  if (/^[\w-]{6,20}$/.test(yt)) return { kind: "youtube", src: `https://www.youtube-nocookie.com/embed/${yt}?rel=0` };
+  const vm = host === "vimeo.com" ? u.pathname.match(/^\/(\d{5,12})/)?.[1] : host === "player.vimeo.com" ? u.pathname.match(/^\/video\/(\d{5,12})/)?.[1] : "";
+  if (vm) return { kind: "vimeo", src: `https://player.vimeo.com/video/${vm}` };
+  if (VIDEO_FILE_HOSTS.includes(u.hostname) && /\.(mp4|webm|mov)$/i.test(u.pathname)) return { kind: "file", src: u.toString() };
+  return { kind: "link", src: u.toString() };
+}
+function whenText(iso, tz) {
+  return new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(iso));
+}
+var active = (a) => a.status === "booked" && !a.outcome;
+var DEFAULT_STATE = () => ({ funnel: null, home: false, spend: {}, quals: [], appts: [], signals: [], nurture: [], optedOut: [], terms: {}, payments: [], clients: {} });
+function computeAppt(events) {
+  const s = DEFAULT_STATE();
+  const byId = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    const d = e.detail;
+    switch (e.action) {
+      case "appt.funnel": {
+        const f = d.funnel;
+        if (f && typeof f.id === "string") s.funnel = { ...withDefaults(f), since: s.funnel && s.funnel.id === f.id ? s.funnel.since : e.at };
+        break;
+      }
+      case "appt.home":
+        s.home = d.on !== false;
+        break;
+      case "appt.spend": {
+        const month = String(d.month ?? "");
+        const amount = Number(d.amount);
+        if (/^\d{4}-\d{2}$/.test(month) && Number.isFinite(amount) && amount >= 0) s.spend[month] = amount;
+        break;
+      }
+      case "appt.qualified":
+        s.quals.push({
+          id: String(d.id ?? ""),
+          contactId: String(d.contactId ?? ""),
+          at: e.at,
+          score: d.score == null ? null : Number(d.score),
+          qualified: d.qualified === true,
+          knockedOut: String(d.knockedOut ?? ""),
+          answers: Array.isArray(d.answers) ? d.answers : [],
+          keyHash: String(d.keyHash ?? ""),
+          by: e.actor,
+          fbc: String(d.fbc ?? ""),
+          ip: String(d.ip ?? ""),
+          ua: String(d.ua ?? ""),
+          source: String(d.source ?? ""),
+          campaign: String(d.campaign ?? ""),
+          sourceUrl: String(d.sourceUrl ?? ""),
+          metaLeadId: String(d.metaLeadId ?? "")
+        });
+        break;
+      case "appt.booked": {
+        const a = {
+          id: String(d.id ?? ""),
+          contactId: String(d.contactId ?? ""),
+          at: String(d.at ?? ""),
+          minutes: Number(d.minutes) || 30,
+          bookedAt: e.at,
+          via: d.via === "owner" ? "owner" : "funnel",
+          keyHash: String(d.keyHash ?? ""),
+          status: "booked",
+          cancelledAt: null,
+          confirmedAt: null,
+          reminders: [],
+          outcome: null,
+          outcomeAt: null
+        };
+        byId.set(a.id, a);
+        s.appts.push(a);
+        break;
+      }
+      case "appt.confirmed": {
+        const a = byId.get(String(d.apptId));
+        if (a) a.confirmedAt = e.at;
+        break;
+      }
+      case "appt.cancelled": {
+        const a = byId.get(String(d.apptId));
+        if (a) {
+          a.status = "cancelled";
+          a.cancelledAt = e.at;
+        }
+        break;
+      }
+      case "appt.outcome": {
+        const a = byId.get(String(d.apptId));
+        if (a) {
+          a.outcome = d.showed === true ? "showed" : d.showed === false ? "no-show" : null;
+          a.outcomeAt = a.outcome ? e.at : null;
+        }
+        break;
+      }
+      case "appt.reminder": {
+        const a = byId.get(String(d.apptId));
+        if (a) a.reminders.push({ kind: String(d.kind), at: e.at, sent: d.sent === true, detail: String(d.detail ?? "") });
+        break;
+      }
+      case "appt.nurture":
+        s.nurture.push({ contactId: String(d.contactId ?? ""), track: String(d.track), step: Number(d.step) || 0, at: e.at, sent: d.sent === true });
+        break;
+      case "appt.optout": {
+        const id = String(d.contactId ?? "");
+        if (id && !s.optedOut.includes(id)) s.optedOut.push(id);
+        break;
+      }
+      case "appt.terms": {
+        const id = String(d.contactId ?? "");
+        if (id) s.terms[id] = { contactId: id, kind: d.kind === "plan" ? "plan" : "pif", total: Number(d.total) || 0, installments: Math.max(1, Number(d.installments) || 1), at: e.at };
+        break;
+      }
+      case "appt.paid":
+        s.payments.push({ contactId: String(d.contactId ?? ""), amount: Number(d.amount) || 0, at: String(d.paidAt ?? e.at), note: String(d.note ?? "") });
+        break;
+      case "appt.client": {
+        const id = String(d.contactId ?? "");
+        const prev = s.clients[id];
+        if (id) s.clients[id] = { contactId: id, model: ["coaching", "dwy", "dfy"].includes(String(d.model)) ? d.model : "dfy", manager: String(d.manager ?? ""), monthly: Number(d.monthly) || 0, since: prev?.since ?? e.at, churnedAt: prev?.churnedAt ?? null, churnReason: prev?.churnReason ?? "" };
+        break;
+      }
+      case "appt.churn": {
+        const c = s.clients[String(d.contactId ?? "")];
+        if (c) {
+          c.churnedAt = d.back === true ? null : e.at;
+          c.churnReason = d.back === true ? "" : String(d.reason ?? "");
+        }
+        break;
+      }
+      case "appt.signal":
+        s.signals.push({ contactId: String(d.contactId ?? ""), event: String(d.event), at: e.at, status: d.status === "sent" ? "sent" : d.status === "skipped" ? "skipped" : "failed", detail: String(d.detail ?? "") });
+        break;
+    }
+  }
+  return s;
+}
+async function loadAppt(store2, orgId) {
+  return computeAppt(await store2.listAuditByActions(orgId, APPT_EVENTS));
+}
+var record5 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+async function sha256Hex(s) {
+  const h = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(h), (x) => x.toString(16).padStart(2, "0")).join("");
+}
+var funnelUrl = (f) => `${f.origin}/q/${f.id}`;
+var isQualified = (s, contactId4) => s.quals.some((q) => q.contactId === contactId4 && q.qualified);
+var apptsFor = (s, contactId4) => s.appts.filter((a) => a.contactId === contactId4);
+async function linkKey(secret, apptId) {
+  return hmacKey(secret, `appt-link:${apptId}`);
+}
+async function hmacKey(secret, purpose) {
+  if (!secret) throw new Error("No secret for email links");
+  const enc = new TextEncoder();
+  const k = await globalThis.crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await globalThis.crypto.subtle.sign("HMAC", k, enc.encode(purpose));
+  return Array.from(new Uint8Array(sig), (x) => x.toString(16).padStart(2, "0")).join("").slice(0, 36);
+}
+var bookKey = (secret, qualId) => hmacKey(secret, `book:${qualId}`);
+var optOutKey = (secret, orgId, contactId4) => hmacKey(secret, `optout:${orgId}:${contactId4}`);
+function dueReminders(state, now) {
+  if (!state.funnel?.reminders) return [];
+  const t = now.getTime();
+  const out = [];
+  for (const a of state.appts) {
+    if (!active(a)) continue;
+    const start = Date.parse(a.at);
+    if (start <= t) continue;
+    const had = (k) => a.reminders.some((r) => r.kind === k);
+    const left = start - t;
+    if (!had("confirm") && t - Date.parse(a.bookedAt) < 2 * 864e5) out.push({ appt: a, kind: "confirm" });
+    else if (left > 18 * 36e5 && left <= 42 * 36e5 && !had("day-before")) out.push({ appt: a, kind: "day-before" });
+    else if (left <= 18 * 36e5 && !had("final") && t - Date.parse(a.bookedAt) >= 3 * 36e5) out.push({ appt: a, kind: "final" });
+  }
+  return out;
+}
+async function recordReminder(store2, orgId, a, kind, sent, detail, by = REMINDER_ACTOR) {
+  await record5(store2, orgId, by, "appt.reminder", { apptId: a.id, contactId: a.contactId, kind, sent, detail: text7(detail, 200), summary: `${REMINDER_LABEL[kind]} ${sent ? "sent" : "not sent"}` });
+}
+var REMINDER_LABEL = { confirm: "Booking confirmation", "day-before": "Day-before reminder", final: "Final reminder", rebook: "Rebooking email" };
+function icsFor(a, title, description, origin) {
+  const fmt = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const esc = (s) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  const start = Date.parse(a.at);
+  const host = (() => {
+    try {
+      return new URL(origin).host;
+    } catch {
+      return "sixxab.ai";
+    }
+  })();
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//SIXXAB AI//Appointments//EN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${a.id}@${host}`,
+    `DTSTAMP:${fmt(Date.now())}`,
+    `DTSTART:${fmt(start)}`,
+    `DTEND:${fmt(start + a.minutes * 6e4)}`,
+    `SUMMARY:${esc(title)}`,
+    `DESCRIPTION:${esc(description)}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+    ""
+  ].join("\r\n");
+}
+function googleCalendarLink(a, title, details) {
+  const fmt = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const start = Date.parse(a.at);
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${fmt(start)}/${fmt(start + a.minutes * 6e4)}`, details }).toString()}`;
+}
+var base64 = (s) => {
+  let bin = "";
+  for (const b of new TextEncoder().encode(s)) bin += String.fromCharCode(b);
+  return btoa(bin);
+};
+var line = (v, max = 120) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+function preCallText(p) {
+  if (!p) return "";
+  const out = [];
+  if (p.videoUrl && videoFor(p.videoUrl)) out.push(`Before the call, please watch this short video: ${p.videoUrl}`);
+  if (p.pricing.trim()) out.push(`What it costs:
+${p.pricing.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim()}`);
+  return out.join("\n\n");
+}
+function reminderMail(kind, a, c, o) {
+  if (!c.email || !EMAIL2.test(c.email)) return null;
+  const business = line(o.business, 80) || "our team";
+  const first2 = line(c.name, 60).split(" ")[0] || "there";
+  const when = whenText(a.at, o.tz);
+  const title = `Call with ${business}`;
+  const where = line(o.where, 200);
+  const sign = `
+
+${business}`;
+  const manage = `Confirm you're coming, or pick another time: ${o.manageUrl}`;
+  if (kind === "rebook") {
+    return { to: [c.email], subject: `Want to pick a new time with ${business}?`, text: `Hi ${first2},
+
+We missed you on our call ${when}. No problem: if you'd still like to talk, pick a new time here:
+${o.bookUrl ?? o.manageUrl}
+
+If now isn't a good moment, just reply and let us know.${sign}`, ...o.replyTo ? { replyTo: o.replyTo } : {} };
+  }
+  const cal = googleCalendarLink(a, title, where);
+  const subject = kind === "confirm" ? `You're booked: call with ${business}, ${when}` : kind === "day-before" ? `Reminder: your call with ${business} is ${when}` : `See you soon: your call with ${business}, ${when}`;
+  const opening = kind === "confirm" ? `Thanks for booking a call with ${business}. You're all set.` : kind === "day-before" ? `A quick reminder about your call with ${business}.` : `Your call with ${business} is coming up soon.`;
+  const before = kind === "final" ? "" : preCallText(o.preCall);
+  const body = `Hi ${first2},
+
+${opening}
+
+When: ${when} (${a.minutes} minutes)
+How: ${where}
+
+${manage}
+
+${before ? `${before}
+
+` : ""}Add it to Google Calendar: ${cal}
+
+If you need anything before then, just reply to this email.${sign}`;
+  const attachments = kind === "confirm" ? [{ filename: "call.ics", content: base64(icsFor(a, title, `${where}
+${o.manageUrl}`, o.origin)) }] : void 0;
+  return { to: [c.email], subject, text: body, ...o.replyTo ? { replyTo: o.replyTo } : {}, ...attachments ? { attachments } : {} };
+}
+var manageUrl = (f, a, key2) => `${funnelUrl(f)}?a=${a.id}&k=${key2}`;
+var NURTURE_DAYS = { 21: [1, 3, 6, 10, 14, 21], 30: [1, 3, 6, 10, 14, 21, 30] };
+var NURTURE_ACTOR = "Follow-up emails";
+var TRACK_LABEL = {
+  book: "Qualified, not booked yet",
+  rebook: "Missed their call",
+  decide: "Had the call, deciding",
+  invite: "Enquired, not through the funnel yet"
+};
+var DAY2 = 864e5;
+function dueNurture(state, crm, now) {
+  const f = state.funnel;
+  if (!f?.followUp?.on || !f.followUp.since || !f.on) return [];
+  const t = now.getTime();
+  const since = Date.parse(f.followUp.since);
+  const steps = NURTURE_DAYS[f.followUp.days] ?? NURTURE_DAYS[21];
+  const out = [];
+  for (const c of crm.contacts) {
+    if (!c.email || !EMAIL2.test(c.email) || c.stage === "won" || c.stage === "lost" || state.optedOut.includes(c.id)) continue;
+    if (!INBOUND_SOURCES.includes(c.source) && !state.quals.some((q) => q.contactId === c.id && q.by === FUNNEL_ACTOR)) continue;
+    const list2 = apptsFor(state, c.id);
+    const live = list2.find((a) => a.status === "booked" && !a.outcome);
+    if (live) continue;
+    const held = [...list2].reverse().find((a) => a.status === "booked" && a.outcome);
+    const qual = state.quals.find((q) => q.contactId === c.id && q.qualified);
+    let track = null, start = "", apptId = "";
+    if (held?.outcome === "showed") {
+      track = "decide";
+      start = held.outcomeAt ?? held.at;
+      apptId = held.id;
+    } else if (held?.outcome === "no-show") {
+      track = "rebook";
+      start = held.at;
+      apptId = held.id;
+    } else if (!list2.length && qual && qual.by === FUNNEL_ACTOR) {
+      track = "book";
+      start = qual.at;
+    } else if (!list2.length && !state.quals.some((q) => q.contactId === c.id)) {
+      track = "invite";
+      start = c.createdAt;
+    }
+    if (!track || !start || Date.parse(start) < since) continue;
+    if (track === "book" && f.booking.mode !== "slots") continue;
+    const elapsed = t - Date.parse(start);
+    if (elapsed > (f.followUp.days + 1) * DAY2) continue;
+    if (held && held.reminders.some((r) => r.kind === "rebook" && t - Date.parse(r.at) < 20 * 36e5)) continue;
+    const sent = state.nurture.filter((n) => n.contactId === c.id && n.track === track);
+    if (sent.some((n) => t - Date.parse(n.at) < 20 * 36e5)) continue;
+    const last = sent.reduce((m, n) => Math.max(m, n.step), -1);
+    let step = -1;
+    steps.forEach((d, i) => {
+      if (elapsed >= d * DAY2) step = i;
+    });
+    if (step <= last) continue;
+    out.push({ contact: c, track, step, start, qualId: qual?.id ?? "", apptId });
+  }
+  return out.sort((a, b) => a.start.localeCompare(b.start));
+}
+async function recordNurture(store2, orgId, d, sent, detail) {
+  await record5(store2, orgId, NURTURE_ACTOR, "appt.nurture", { contactId: d.contact.id, track: d.track, step: d.step, sent, detail: text7(detail, 200), summary: `${d.contact.name}: follow-up email ${d.step + 1} (${TRACK_LABEL[d.track].toLowerCase()}) ${sent ? "sent" : "not sent"}` });
+}
+function nurtureMail(d, c, o) {
+  if (!c.email || !EMAIL2.test(c.email)) return null;
+  const business = line(o.business, 80) || "our team";
+  const first2 = line(c.name, 60).split(" ")[0] || "there";
+  const pick = (list2) => list2[Math.min(d.step, list2.length - 1)];
+  const link = o.link;
+  const before = preCallText(o.preCall);
+  const lines = {
+    book: [
+      { subject: `Your call with ${business} is one click away`, body: `You qualified for a call with ${business} but haven't picked a time yet. It takes a minute:
+${link}` },
+      { subject: "A quick question", body: `Is there anything stopping you from booking your ${o.minutes}-minute call? If the times don't suit you, reply with a few that do.
+
+Or pick one here:
+${link}` },
+      ...before ? [{ subject: `Before you book with ${business}`, body: `${before}
+
+When you're ready, pick a time:
+${link}` }] : [],
+      { subject: "Still interested?", body: `We're keeping a spot open for you. If now isn't the right time, just reply "later" and we'll stop for now.
+
+Pick a time:
+${link}` },
+      { subject: "Last note from us about your call", body: `This is the last reminder about your call. If you'd still like to talk, the link below stays open:
+${link}` }
+    ],
+    rebook: [
+      { subject: `Want to pick a new time with ${business}?`, body: `We missed you on our call. No problem: pick a new time here:
+${link}` },
+      { subject: "Another time?", body: `Life gets busy. If you'd still like the call, choose a time that works better:
+${link}` },
+      { subject: "Shall we try again?", body: `We'd still be glad to talk. Reply with a time that suits you, or pick one here:
+${link}` },
+      { subject: "Closing the loop", body: `This is our last note about rebooking. The link stays open if you change your mind:
+${link}` }
+    ],
+    decide: [
+      { subject: `Thanks for the call with ${business}`, body: `Thanks for taking the time to talk. If any questions came up afterwards, just reply and we'll answer them.${before ? `
+
+${before}` : ""}` },
+      { subject: "Any questions?", body: "People often think of a question or two after the call. Reply with yours and we'll get back to you quickly." },
+      { subject: "Where things stand", body: `Have you had a chance to decide? Reply "yes", "not yet" or "no", and we'll take it from there.` },
+      { subject: "Last check-in", body: `This is our last check-in for now. If the timing is better later, reply any time and ${business} will pick it up.` }
+    ],
+    invite: [
+      { subject: `Thanks for getting in touch with ${business}`, body: `Thanks for reaching out. The quickest next step is a short set of questions; if we're a fit, you can book a call straight away:
+${link}` },
+      { subject: "See if a call makes sense", body: `It takes about two minutes to see whether a call with ${business} is the right next step:
+${link}` },
+      { subject: "Still looking?", body: `If you're still looking for help, start here:
+${link}
+
+Or just reply with your question.` },
+      { subject: "Last note from us", body: `This is our last note for now. The link stays open if you want to pick it up later:
+${link}` }
+    ]
+  };
+  const m = pick(lines[d.track]);
+  const foot = `
+
+${business}
+
+--
+You're getting this because you contacted ${business}. To stop these emails: ${o.optOutUrl}
+${line(o.address, 200)}`;
+  return {
+    to: [c.email],
+    subject: m.subject,
+    text: `Hi ${first2},
+
+${m.body}${foot}`,
+    ...o.replyTo ? { replyTo: o.replyTo } : {},
+    headers: { "List-Unsubscribe": `<${o.optOutUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+  };
+}
+
+// core/meta-capi.ts
+var META_ACTOR = "Meta feedback loop";
+var META_DEFAULT_VERSION = "v25.0";
+var META_TIMEOUT_MS = 6e3;
+var BATCH = 50;
+function metaConfig(env2) {
+  const pixelId = (env2.META_PIXEL_ID ?? "").trim();
+  const token = (env2.META_CAPI_TOKEN ?? "").trim();
+  if (!/^\d{5,20}$/.test(pixelId) || token.length < 20 || /\s/.test(token)) return null;
+  const version = (env2.META_API_VERSION ?? "").trim();
+  const testCode = (env2.META_TEST_EVENT_CODE ?? "").trim();
+  return { pixelId, token, version: /^v\d{1,3}\.\d$/.test(version) ? version : META_DEFAULT_VERSION, testCode: /^TEST\w{1,40}$/.test(testCode) ? testCode : "" };
+}
+var key = (contactId4, event) => `${contactId4}:${event}`;
+function pendingSignals(state, crm) {
+  const done = /* @__PURE__ */ new Set();
+  const failures = /* @__PURE__ */ new Map();
+  for (const s of state.signals) {
+    const k = key(s.contactId, s.event);
+    if (s.status === "failed") failures.set(k, (failures.get(k) ?? 0) + 1);
+    else done.add(k);
+  }
+  const out = [];
+  const add = (p) => {
+    const k = key(p.contactId, p.event);
+    if (done.has(k) || (failures.get(k) ?? 0) >= MAX_SIGNAL_FAILURES || !Number.isFinite(p.eventTime)) return;
+    out.push(p);
+  };
+  const byId = new Map(crm.contacts.map((c) => [c.id, c]));
+  for (const c of byId.values()) {
+    if (!isQualified(state, c.id)) continue;
+    const quals = state.quals.filter((q) => q.contactId === c.id);
+    const firstQualified = quals.find((q) => q.qualified) ?? null;
+    const match = quals.find((q) => q.fbc || q.ua) ?? quals.find((q) => q.metaLeadId) ?? firstQualified;
+    const merged = match && firstQualified ? { ...match, metaLeadId: match.metaLeadId || quals.find((q) => q.metaLeadId)?.metaLeadId || "" } : match;
+    if (firstQualified) add({ contactId: c.id, event: "Lead", eventTime: Date.parse(firstQualified.at), eventId: key(c.id, "Lead"), value: null, currency: "", qual: merged, viaFunnel: Boolean(firstQualified.ua) });
+    const firstBooking = state.appts.find((a) => a.contactId === c.id);
+    if (firstBooking) add({ contactId: c.id, event: "Schedule", eventTime: Date.parse(firstBooking.bookedAt), eventId: key(c.id, "Schedule"), value: null, currency: "", qual: merged, viaFunnel: firstBooking.via === "funnel" });
+    if (c.stage === "won") {
+      const value = c.value > 0 ? c.value : state.funnel?.dealValue ?? 0;
+      add({ contactId: c.id, event: "Purchase", eventTime: Date.parse(c.customer?.wonAt ?? c.updatedAt), eventId: key(c.id, "Purchase"), value, currency: state.funnel?.currency ?? "USD", qual: merged, viaFunnel: false });
+    }
+  }
+  return out.sort((a, b) => a.eventTime - b.eventTime);
+}
+var norm = {
+  email: (s) => s.trim().toLowerCase(),
+  phone: (s) => s.replace(/\D/g, "").replace(/^0+/, ""),
+  name: (s) => s.trim().toLowerCase().replace(/[^\p{L}]/gu, "")
+};
+async function buildEvent(p, c) {
+  const user = {};
+  const q = p.qual;
+  const leadId = q?.metaLeadId && /^\d{15,17}$/.test(q.metaLeadId) ? q.metaLeadId : "";
+  if (c.email && /@/.test(c.email)) user.em = [await sha256Hex(norm.email(c.email))];
+  const phone = norm.phone(c.phone || "");
+  if (phone.length >= 7) user.ph = [await sha256Hex(phone)];
+  const [first2, ...rest] = c.name.split(/\s+/).filter(Boolean);
+  if (first2 && (user.em || user.ph)) user.fn = [await sha256Hex(norm.name(first2))];
+  if (rest.length && (user.em || user.ph)) user.ln = [await sha256Hex(norm.name(rest[rest.length - 1]))];
+  if (leadId) user.lead_id = leadId;
+  if (q?.fbc) user.fbc = q.fbc;
+  if (!user.em && !user.ph && !leadId && !user.fbc) return null;
+  user.external_id = [await sha256Hex(c.id)];
+  const website = p.viaFunnel && Boolean(q?.ua) && !leadId;
+  if (website) {
+    user.client_user_agent = q.ua;
+    if (q.ip) user.client_ip_address = q.ip;
+  }
+  const custom = website ? {} : { event_source: "crm", lead_event_source: "SIXXAB AI CRM" };
+  if (p.event === "Purchase") {
+    custom.value = Math.round((p.value ?? 0) * 100) / 100;
+    custom.currency = p.currency || "USD";
+  }
+  return {
+    event_name: p.event,
+    event_time: Math.floor(p.eventTime / 1e3),
+    event_id: p.eventId,
+    action_source: website ? "website" : "system_generated",
+    ...website && q?.sourceUrl ? { event_source_url: q.sourceUrl } : {},
+    user_data: user,
+    ...Object.keys(custom).length ? { custom_data: custom } : {}
+  };
+}
+function metaBody(events, cfg) {
+  return JSON.stringify({ data: events, access_token: cfg.token, ...cfg.testCode ? { test_event_code: cfg.testCode } : {} }).replace(/"lead_id":"(\d{15,17})"/g, '"lead_id":$1');
+}
+var signal = (store2, orgId, p, status, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: META_ACTOR, action: "appt.signal", taskId: null, detail: {
+  contactId: p.contactId,
+  event: p.event,
+  status,
+  detail: detail.slice(0, 300),
+  summary: `${p.event} ${status === "sent" ? "sent to Meta" : status === "skipped" ? "not sent to Meta" : "failed to reach Meta"}`
+} });
+function metaError(status, body, token) {
+  let msg = "";
+  try {
+    msg = String(JSON.parse(body).error?.message ?? "");
+  } catch {
+  }
+  return `Meta ${status}: ${(msg || body).split(token).join("[token]").slice(0, 200)}`;
+}
+async function flushSignals(store2, orgId, state, crm, cfg, opts) {
+  const r = { ready: Boolean(cfg), sent: 0, skipped: 0, failed: 0, detail: "" };
+  if (opts.healthcare) return { ...r, ready: false, detail: "Healthcare businesses never send lead data to Meta" };
+  if (!cfg) return { ...r, detail: "Add META_PIXEL_ID and META_CAPI_TOKEN in Vercel to switch the Meta feedback loop on" };
+  if (!state.home) return { ...r, ready: false, detail: "Only the business marked as SIXXAB's own uses SIXXAB's Meta pixel" };
+  const now = (opts.now ?? /* @__PURE__ */ new Date()).getTime();
+  const byId = new Map(crm.contacts.map((c) => [c.id, c]));
+  const due = [];
+  try {
+    for (const p of pendingSignals(state, crm).slice(0, opts.limit ?? 200)) {
+      const c = byId.get(p.contactId);
+      if (!c) continue;
+      if (now - p.eventTime > SIGNAL_MAX_AGE_MS) {
+        await signal(store2, orgId, p, "skipped", "Older than the 7 days Meta accepts");
+        r.skipped++;
+        continue;
+      }
+      const event = await buildEvent(p, c);
+      if (!event) {
+        await signal(store2, orgId, p, "skipped", "No email, phone, Meta lead id or ad click to match on");
+        r.skipped++;
+        continue;
+      }
+      due.push({ p, event });
+    }
+    const fetchImpl = opts.fetchImpl ?? fetch;
+    for (let i = 0; i < due.length; i += BATCH) {
+      const batch = due.slice(i, i + BATCH);
+      let detail = "";
+      let ok = false;
+      try {
+        const res = await fetchImpl(`https://graph.facebook.com/${cfg.version}/${cfg.pixelId}/events`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: metaBody(batch.map((b) => b.event), cfg),
+          signal: AbortSignal.timeout(META_TIMEOUT_MS)
+        });
+        const body = await res.text().catch(() => "");
+        ok = res.ok;
+        if (ok) {
+          let received = "";
+          try {
+            received = String(JSON.parse(body).events_received ?? "");
+          } catch {
+          }
+          detail = `Meta received ${received || "the"} event${received === "1" ? "" : "s"}${cfg.testCode ? " (test events)" : ""}`;
+        } else detail = metaError(res.status, body, cfg.token);
+      } catch (e) {
+        detail = (e instanceof Error ? e.message : String(e)).split(cfg.token).join("[token]");
+      }
+      for (const b of batch) await signal(store2, orgId, b.p, ok ? "sent" : "failed", detail);
+      if (ok) r.sent += batch.length;
+      else r.failed += batch.length;
+      r.detail = detail;
+    }
+  } catch (e) {
+    r.detail = e instanceof Error ? e.message : String(e);
+  }
+  if (!r.detail) r.detail = "Nothing new to send";
+  return r;
+}
+
+// server/mail.ts
+var RESEND_URL = "https://api.resend.com/emails";
+var DEFAULT_FROM = "SIXXAB CxO Network <onboarding@resend.dev>";
+var MAIL_TIMEOUT_MS = 5e3;
+async function sendMail(mail, env2 = process.env, fetchImpl = fetch, from) {
+  const key2 = env2.RESEND_API_KEY?.trim();
+  if (!key2) return { sent: false, detail: "RESEND_API_KEY is not set, so no email was sent" };
+  if (!mail.to.length) return { sent: false, detail: "No recipients" };
+  try {
+    const res = await fetchImpl(RESEND_URL, {
+      method: "POST",
+      headers: { authorization: `Bearer ${key2}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: from ?? (env2.MAIL_FROM?.trim() || DEFAULT_FROM), to: mail.to, subject: mail.subject, text: mail.text, ...mail.replyTo ? { reply_to: mail.replyTo } : {}, ...mail.attachments?.length ? { attachments: mail.attachments.slice(0, 3) } : {}, ...mail.headers && Object.keys(mail.headers).length ? { headers: mail.headers } : {} }),
+      signal: AbortSignal.timeout(MAIL_TIMEOUT_MS)
+    });
+    const body = await res.text().catch(() => "");
+    if (!res.ok) return { sent: false, detail: `Resend ${res.status}: ${body.slice(0, 200)}` };
+    let id = "";
+    try {
+      id = String(JSON.parse(body).id ?? "");
+    } catch {
+    }
+    return { sent: true, detail: id ? `Resend ${id}` : "sent" };
+  } catch (e) {
+    return { sent: false, detail: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+// server/appointments-send.ts
+function linkSecret(env2 = process.env) {
+  return env2.APPT_LINK_SECRET?.trim() || env2.SUPABASE_SERVICE_ROLE_KEY?.trim() || env2.CRON_SECRET?.trim() || "";
+}
+function senderFor(business, env2 = process.env) {
+  const from = env2.MAIL_FROM?.trim();
+  if (!from) return void 0;
+  const addr = /<([^<>\s]+@[^<>\s]+)>/.exec(from)?.[1] ?? (/^[^\s<>]+@[^\s<>]+$/.test(from) ? from : "");
+  const name = business.replace(/["<>\\\r\n]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  return addr && name ? `${name} <${addr}>` : void 0;
+}
+async function sendApptMail(store2, orgId, state, contact, appt, kind, o) {
+  const f = state.funnel;
+  if (!f) return { sent: false, detail: "The funnel is not set up" };
+  const env2 = o.env ?? process.env;
+  const secret = linkSecret(env2);
+  if (!secret) return { sent: false, detail: "No secret is set for manage links" };
+  const url2 = manageUrl(f, appt, await linkKey(secret, appt.id));
+  const mail = reminderMail(kind, appt, contact, { business: o.business, replyTo: f.replyTo || void 0, tz: f.booking.tz, where: f.booking.where, manageUrl: url2, bookUrl: url2, origin: f.origin, preCall: f.preCall });
+  const result = mail ? await sendMail(mail, env2, o.fetchImpl ?? fetch, senderFor(o.business, env2)) : { sent: false, detail: "No email address on file" };
+  await recordReminder(store2, orgId, appt, kind, result.sent, result.detail, o.by);
+  return result;
+}
+async function optOutUrl(state, orgId, contactId4, secret) {
+  const f = state.funnel;
+  return `${funnelUrl(f)}?u=${encodeURIComponent(contactId4)}&k=${await optOutKey(secret, orgId, contactId4)}`;
+}
+async function sendNurture(store2, orgId, state, due, o) {
+  const f = state.funnel;
+  if (!f) return { sent: false, detail: "The funnel is not set up" };
+  const env2 = o.env ?? process.env;
+  const secret = linkSecret(env2);
+  if (!secret) return { sent: false, detail: "No secret is set for email links" };
+  const appt = state.appts.find((a) => a.id === due.apptId);
+  const link = due.track === "book" && due.qualId ? `${funnelUrl(f)}?b=${due.qualId}&k=${await bookKey(secret, due.qualId)}` : due.track === "rebook" && appt ? manageUrl(f, appt, await linkKey(secret, appt.id)) : `${funnelUrl(f)}?s=email&c=follow-up`;
+  const mail = nurtureMail(due, due.contact, {
+    business: o.business,
+    replyTo: f.replyTo || void 0,
+    address: f.followUp.address,
+    link,
+    optOutUrl: await optOutUrl(state, orgId, due.contact.id, secret),
+    preCall: f.preCall,
+    minutes: f.booking.minutes
+  });
+  const result = mail ? await sendMail(mail, env2, o.fetchImpl ?? fetch, senderFor(o.business, env2)) : { sent: false, detail: "No email address on file" };
+  await recordNurture(store2, orgId, due, result.sent, result.detail);
+  return result;
+}
+async function feedMeta(s, orgId, o = {}) {
+  const cfg = metaConfig(o.env ?? process.env);
+  if (!cfg) return null;
+  try {
+    const state = await loadAppt(s, orgId);
+    if (!state.home) return null;
+    const healthcare = o.healthcare ?? isHealthcare(await loadBusinessProfile(s, orgId));
+    return await flushSignals(s, orgId, state, await loadCrm(s, orgId), cfg, { healthcare, fetchImpl: o.fetchImpl, limit: o.limit ?? 20 });
+  } catch (e) {
+    console.error("meta feedback", orgId, e);
+    return null;
+  }
+}
+
 // server/api/cron-briefing.ts
 var GET = handle(async (request) => {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) throw new HttpError(401, "Unauthorized");
   const s = store();
-  const key = process.env.ANTHROPIC_API_KEY;
-  const model = key ? new AnthropicClient({ apiKey: key, models: modelsFromEnv(process.env) }) : void 0;
+  const key2 = process.env.ANTHROPIC_API_KEY;
+  const model = key2 ? new AnthropicClient({ apiKey: key2, models: modelsFromEnv(process.env) }) : void 0;
   const started = Date.now();
   const orgs = await s.listOrgIds();
+  let reminders = 0, metaSent = 0, followUps = 0;
+  for (const orgId of orgs) {
+    try {
+      const state = await loadAppt(s, orgId);
+      const due = dueReminders(state, /* @__PURE__ */ new Date());
+      if (!due.length && !state.home && !state.funnel?.followUp?.on) continue;
+      const profile = await loadBusinessProfile(s, orgId);
+      const business = profile?.name?.trim() || "our team";
+      const crm = due.length || state.funnel?.followUp?.on ? await loadCrm(s, orgId) : null;
+      if (crm && due.length) {
+        for (const { appt, kind } of due.slice(0, 50)) {
+          const c = crm.contacts.find((x) => x.id === appt.contactId);
+          if (!c) continue;
+          if ((await sendApptMail(s, orgId, state, c, appt, kind, { business })).sent) reminders++;
+        }
+      }
+      if (crm && state.funnel?.followUp?.on) {
+        for (const d of dueNurture(state, crm, /* @__PURE__ */ new Date()).slice(0, 50)) if ((await sendNurture(s, orgId, state, d, { business })).sent) followUps++;
+      }
+      if (state.home) metaSent += (await feedMeta(s, orgId, { healthcare: isHealthcare(profile), limit: 500 }))?.sent ?? 0;
+    } catch (e) {
+      console.error("appointments failed", orgId, e);
+    }
+  }
   let ok = 0;
   for (const orgId of orgs) {
     try {
@@ -4292,7 +5019,7 @@ var GET = handle(async (request) => {
     }
   }
   let drafted = 0;
-  if (key) {
+  if (key2) {
     for (const orgId of orgs) {
       if (Date.now() - started > 15e4) break;
       try {
@@ -4304,7 +5031,7 @@ var GET = handle(async (request) => {
     }
   }
   let searched = 0;
-  if (key) {
+  if (key2) {
     for (const orgId of orgs) {
       if (Date.now() - started > 17e4) break;
       try {
@@ -4316,7 +5043,7 @@ var GET = handle(async (request) => {
       }
     }
   }
-  return json({ orgs: orgs.length, built: ok, autopilotDrafts: drafted, prospectSearches: searched });
+  return json({ orgs: orgs.length, built: ok, autopilotDrafts: drafted, prospectSearches: searched, reminders, followUps, metaSent });
 });
 export {
   GET
