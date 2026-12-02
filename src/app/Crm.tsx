@@ -212,7 +212,7 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
     <div className="stack">
       <SalesFlow crm={crm} busy={!!busy} post={post} reload={reload} goApprovals={goApprovals} open={openCustomer} admin={data.admin} />
       {msg && <p className="error" role="alert">{msg}</p>}
-      <Appointments />
+      <Appointments goApprovals={goApprovals} />
       <LogEnquiry busy={!!busy} post={post} />
 
       <Fold id="import" title="Import leads and research" hint={impact.researched ? `${impact.researched} researched · ${impact.workNow} moved on to Outreach` : 'Excel, CSV or a research file'}>

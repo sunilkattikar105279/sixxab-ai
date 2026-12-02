@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { api } from '../lib/auth';
 import { money } from './AgentRun';
+import { AdsFlow, type AdsView } from './AdsFlow';
 import { Fold, reveal } from './Fold';
 import { useLoad } from './useLoad';
 import { Spinner } from './ui';
@@ -20,6 +21,7 @@ interface View {
   mail: { enabled: boolean; sender: boolean };
   followUp: { due: { contactId: string; name: string; track: Track; label: string; step: number }[]; recent: (NurtureSent & { name: string; label: string })[]; optedOut: number };
   clients: { contactId: string; name: string; company: string; value: number; balance: Balance; client: Client | null }[];
+  ads: AdsView;
 }
 
 const STAGES: ApptStage[] = ['new', 'qualified', 'booked', 'showed', 'won'];
@@ -31,7 +33,7 @@ const when = (iso: string, tz: string) => new Intl.DateTimeFormat('en-US', { tim
 
 type Post = (key: string, body: Record<string, unknown>, ok?: string) => Promise<boolean>;
 
-export function Appointments() {
+export function Appointments({ goApprovals }: { goApprovals: () => void }) {
   const { data, error, reload } = useLoad<View>('/api/appointments');
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -58,6 +60,7 @@ export function Appointments() {
   return (
     <>
       <Overview v={data} busy={busy} post={post} note={note} />
+      <AdsFlow key={data.ads.brief.savedAt ?? 'new'} a={data.ads} currency={m.currency} busy={busy} post={post} reload={reload} goApprovals={goApprovals} />
       <ApptBoard v={data} busy={busy} post={post} />
       <FunnelSettings v={data} busy={busy} post={post} />
       <FollowUp v={data} busy={busy} post={post} />

@@ -1309,6 +1309,19 @@ var AGENTS = [
     instructions: `You write ad creatives for a small business's marketing plan and queue each one with save_creative_brief. For each ad, write a visual brief a video or image model can follow (who is in it, what happens, the setting, light and mood), a headline of up to 8 words, a primary text of one or two sentences and a call to action. Match the format to where it runs: 4:5 or 1:1 for feed images, 9:16 for Reels, Stories and TikTok. Use real people and places that fit the business, no real brand logos, and no on-screen text in a video. Never invent prices, discounts, guarantees, results or reviews; write [OFFER] where an offer belongs, and respect the claims to avoid. Queue only as many ads as the goal asks. Making, posting and paying for ads is never your job. ${SHARED_RULES}`
   },
   {
+    id: "ads-agent",
+    name: "Ads Agent",
+    layer: "department",
+    stage: 2,
+    reportsTo: "cmo",
+    job: "Works from the customer's approved ads brief (offer, price, audience, goal, budget) and writes each round of image ads and UGC video scripts for the Viewmax studio. Never posts or spends.",
+    modelTier: "worker",
+    tools: ["recall", "save_creative_brief"],
+    usesModel: true,
+    maxTurns: 10,
+    instructions: `You are the Ads Agent for a small business. The owner has approved a brief with their offer, price, audience, area, goal and budget; work only from it. Queue each ad with save_creative_brief. For an image ad (kind image, format 4:5), write a visual brief a model can follow (who is in it, what happens, the setting, light and mood), a headline of up to 8 words, one or two sentences of ad text and the button. For a UGC video ad (kind ugc), describe the presenter, the setting and the mood in the brief, and write the script they say to camera: two or three short spoken sentences, 40 words at most, with a hook, the offer and the next step, the way a real customer talks. Use only the price and proof in the brief; never invent prices, discounts, guarantees, results, reviews or numbers, and respect what the brief says to avoid. No real brand logos. Queue exactly as many of each kind as the goal asks. Making, posting and paying for ads is never your job. ${SHARED_RULES}`
+  },
+  {
     id: "social-publisher",
     name: "Social Publisher",
     layer: "department",
@@ -2606,6 +2619,8 @@ async function loadMarketing(store2, orgId, profile, inrPerUsd = 85) {
 // core/creatives.ts
 var CREATIVE_FORMATS = ["4:5", "1:1", "9:16", "16:9"];
 var CREATIVE_CTAS = ["Book now", "Call now", "Get a quote", "Send a message", "Learn more", "Shop now"];
+var UGC_MAX_WORDS = 40;
+var KIND_LABEL = { image: "image", video: "video", ugc: "UGC video" };
 var CREATIVE_EVENTS = ["creative.requested", "creative.made", "creative.failed", "creative.decided", "creative.admin"];
 var text5 = (v, max) => typeof v === "string" ? v.trim().replace(/\s+\n/g, "\n").slice(0, max) : "";
 function computeCreatives(events, planId, now = /* @__PURE__ */ new Date(), unlimited = false) {
@@ -2624,6 +2639,7 @@ function computeCreatives(events, planId, now = /* @__PURE__ */ new Date(), unli
         headline: String(d.headline ?? ""),
         primaryText: String(d.primaryText ?? ""),
         cta: String(d.cta ?? ""),
+        script: String(d.script ?? ""),
         status: "queued",
         requestedBy: e.actor,
         requestedAt: e.at,
@@ -2653,7 +2669,7 @@ function computeCreatives(events, planId, now = /* @__PURE__ */ new Date(), unli
     images: unlimited ? big : plan?.images ?? 0,
     videos: unlimited ? big : plan?.videos ?? 0,
     usedImages: thisMonth.filter((c) => c.kind === "image").length,
-    usedVideos: thisMonth.filter((c) => c.kind === "video").length,
+    usedVideos: thisMonth.filter((c) => c.kind !== "image").length,
     month,
     planName: unlimited ? "SIXXAB admin" : plan?.name ?? null
   };
@@ -2670,9 +2686,15 @@ async function loadCreatives(store2, orgId, planId, unlimited = false) {
   return computeCreatives(await store2.listAuditByActions(orgId, CREATIVE_EVENTS), planId, /* @__PURE__ */ new Date(), unlimited);
 }
 async function requestCreative(store2, orgId, input, state, by) {
-  const kind = input.kind === "video" ? "video" : input.kind === "image" ? "image" : null;
-  if (!kind) throw new Error("Pick an image or a video");
-  const format = CREATIVE_FORMATS.includes(String(input.format)) ? input.format : kind === "video" ? "9:16" : "4:5";
+  const kind = input.kind === "video" || input.kind === "image" || input.kind === "ugc" ? input.kind : null;
+  if (!kind) throw new Error("Pick an image, a video or a UGC video");
+  const format = kind === "ugc" ? "9:16" : CREATIVE_FORMATS.includes(String(input.format)) ? input.format : kind === "video" ? "9:16" : "4:5";
+  const script = kind === "ugc" ? text5(input.script, 400) : "";
+  if (kind === "ugc") {
+    const words = script.split(/\s+/).filter(Boolean).length;
+    if (words < 8) throw new Error("Write the words the presenter says: two or three short sentences");
+    if (words > UGC_MAX_WORDS) throw new Error(`Keep the script to ${UGC_MAX_WORDS} words or fewer, so the presenter finishes in about 15 seconds`);
+  }
   const brief = text5(input.brief, 1200);
   if (brief.length < 10) throw new Error("Describe the ad in a sentence or two: who is in it, what happens and the mood");
   const headline = text5(input.headline, 60);
@@ -2681,11 +2703,13 @@ async function requestCreative(store2, orgId, input, state, by) {
   const a = state.allowance;
   if (!a.planName) throw new Error("Pick a marketing plan first; ads come out of its monthly images and videos");
   if (kind === "image" && a.usedImages >= a.images) throw new Error(`This month's ${a.images} images are used. More come on the 1st, or move up a plan.`);
-  if (kind === "video" && a.usedVideos >= a.videos) throw new Error(`This month's ${a.videos} videos are used. More come on the 1st, or move up a plan.`);
+  if (kind !== "image" && a.usedVideos >= a.videos) throw new Error(`This month's ${a.videos} videos are used. More come on the 1st, or move up a plan.`);
   const id = newId();
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "creative.requested", taskId: null, detail: { id, kind, format, brief, headline, primaryText, cta, summary: `Queued a ${kind === "video" ? "video" : "image"} ad: ${headline || brief.slice(0, 60)}` } });
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "creative.requested", taskId: null, detail: { id, kind, format, brief, headline, primaryText, cta, ...script ? { script } : {}, summary: `Queued a ${KIND_LABEL[kind]} ad: ${headline || brief.slice(0, 60)}` } });
   return id;
 }
+var adCampaign = (creativeId) => `ad-${creativeId.replace(/-/g, "").slice(0, 8)}`;
+var adLink = (funnelLink, creativeId, network = "instagram") => `${funnelLink}?s=${network}&c=${adCampaign(creativeId)}`;
 
 // core/publishing.ts
 var NETWORKS = {
@@ -2700,7 +2724,7 @@ var NETWORKS = {
   google: { label: "Google Business Profile", maxChars: 1500, image: true, video: false, ayrshare: "gmb", postiz: ["gmb"] }
 };
 var NETWORK_IDS = Object.keys(NETWORKS);
-var fits = (network, kind) => kind === "video" ? NETWORKS[network].video : NETWORKS[network].image;
+var fits = (network, kind) => kind !== "image" ? NETWORKS[network].video : NETWORKS[network].image;
 var LINK_NETWORKS = ["facebook", "linkedin", "x", "threads", "google"];
 var postLeadLink = (formUrl2, network, postId) => `${formUrl2}?s=${network}&p=${postId.replace(/-/g, "").slice(0, 8)}`;
 async function draftPosts(store2, orgId, input, by) {
@@ -2711,14 +2735,16 @@ async function draftPosts(store2, orgId, input, by) {
   if (!networks.length) throw new Error("Pick at least one network");
   const text8 = typeof input.text === "string" ? input.text.trim() : "";
   if (!text8) throw new Error("Write the caption");
-  const withLink = (n, id) => input.leadLink && LINK_NETWORKS.includes(n) && !text8.includes(input.leadLink) ? `${text8}
+  const base = input.funnelLink || input.leadLink;
+  const linkFor = (n, id) => input.funnelLink ? adLink(input.funnelLink, creative.id, n) : postLeadLink(input.leadLink, n, id);
+  const withLink = (n, id) => base && LINK_NETWORKS.includes(n) && !text8.includes(base) ? `${text8}
 
-${postLeadLink(input.leadLink, n, id)}` : text8;
+${linkFor(n, id)}` : text8;
   const ids = networks.map(() => newId());
   networks.forEach((n, i) => {
-    if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind === "video" ? "videos" : "images"} here`);
+    if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind !== "image" ? "videos" : "images"} here`);
     const full = withLink(n, ids[i]);
-    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text8 ? " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
+    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text8 ? input.funnelLink ? " with the booking link" : " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
   });
   for (const [i, network] of networks.entries()) {
     const id = ids[i];
@@ -2773,6 +2799,461 @@ async function loadLeads(store2, orgId) {
   return computeLeads(await store2.listAuditByActions(orgId, LEAD_EVENTS));
 }
 
+// core/appointments.ts
+var APPT_ORG_EVENTS = ["appt.funnel", "appt.spend", "appt.home"];
+var APPT_DEAL_EVENTS = ["appt.qualified", "appt.booked", "appt.confirmed", "appt.cancelled", "appt.outcome", "appt.reminder", "appt.signal", "appt.nurture", "appt.optout", "appt.terms", "appt.paid", "appt.client", "appt.churn"];
+var APPT_EVENTS = [...APPT_ORG_EVENTS, ...APPT_DEAL_EVENTS];
+var FUNNEL_ACTOR = "Qualification funnel";
+var REMINDER_ACTOR = "Appointment reminders";
+var SIGNAL_MAX_AGE_MS = 7 * 864e5;
+var MAX_SIGNAL_FAILURES = 3;
+var DEFAULT_TARGETS = { costLow: 50, costHigh: 300, showRate: 85, closeLow: 40, closeHigh: 60, churn: 10, adsDailyLow: 20, adsDailyHigh: 30 };
+var DEFAULT_BOOKING = {
+  mode: "slots",
+  link: "",
+  minutes: 30,
+  tz: "America/Chicago",
+  days: [1, 2, 3, 4, 5],
+  start: "09:00",
+  end: "17:00",
+  noticeHours: 12,
+  horizonDays: 14,
+  where: "We will call you on the phone number you gave us.",
+  perSlot: 1
+};
+var DEFAULT_FOLLOW_UP = { on: false, days: 21, address: "", since: null };
+function withDefaults(f) {
+  return {
+    ...f,
+    replyTo: f.replyTo ?? "",
+    booking: { ...DEFAULT_BOOKING, ...f.booking },
+    followUp: { ...DEFAULT_FOLLOW_UP, ...f.followUp ?? {} },
+    preCall: { ...{ videoUrl: "", pricing: "" }, ...f.preCall ?? {} },
+    targets: { ...DEFAULT_TARGETS, ...f.targets ?? {} }
+  };
+}
+var text6 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+var EMAIL2 = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[a-z]{2,}$/i;
+var VIDEO_FILE_HOSTS = ["media.viewmax.io", "d8j0ntlcm91z4.cloudfront.net"];
+function videoFor(url2) {
+  if (!url2) return null;
+  let u;
+  try {
+    u = new URL(url2);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:") return null;
+  const host = u.hostname.replace(/^www\.|^m\./, "");
+  const yt = host === "youtu.be" ? u.pathname.slice(1) : host === "youtube.com" ? u.searchParams.get("v") ?? u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1] ?? "" : "";
+  if (/^[\w-]{6,20}$/.test(yt)) return { kind: "youtube", src: `https://www.youtube-nocookie.com/embed/${yt}?rel=0` };
+  const vm = host === "vimeo.com" ? u.pathname.match(/^\/(\d{5,12})/)?.[1] : host === "player.vimeo.com" ? u.pathname.match(/^\/video\/(\d{5,12})/)?.[1] : "";
+  if (vm) return { kind: "vimeo", src: `https://player.vimeo.com/video/${vm}` };
+  if (VIDEO_FILE_HOSTS.includes(u.hostname) && /\.(mp4|webm|mov)$/i.test(u.pathname)) return { kind: "file", src: u.toString() };
+  return { kind: "link", src: u.toString() };
+}
+function whenText(iso, tz) {
+  return new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(iso));
+}
+var active = (a) => a.status === "booked" && !a.outcome;
+var DEFAULT_STATE = () => ({ funnel: null, home: false, spend: {}, quals: [], appts: [], signals: [], nurture: [], optedOut: [], terms: {}, payments: [], clients: {} });
+function computeAppt(events) {
+  const s = DEFAULT_STATE();
+  const byId = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    const d = e.detail;
+    switch (e.action) {
+      case "appt.funnel": {
+        const f = d.funnel;
+        if (f && typeof f.id === "string") s.funnel = { ...withDefaults(f), since: s.funnel && s.funnel.id === f.id ? s.funnel.since : e.at };
+        break;
+      }
+      case "appt.home":
+        s.home = d.on !== false;
+        break;
+      case "appt.spend": {
+        const month = String(d.month ?? "");
+        const amount = Number(d.amount);
+        if (/^\d{4}-\d{2}$/.test(month) && Number.isFinite(amount) && amount >= 0) s.spend[month] = amount;
+        break;
+      }
+      case "appt.qualified":
+        s.quals.push({
+          id: String(d.id ?? ""),
+          contactId: String(d.contactId ?? ""),
+          at: e.at,
+          score: d.score == null ? null : Number(d.score),
+          qualified: d.qualified === true,
+          knockedOut: String(d.knockedOut ?? ""),
+          answers: Array.isArray(d.answers) ? d.answers : [],
+          keyHash: String(d.keyHash ?? ""),
+          by: e.actor,
+          fbc: String(d.fbc ?? ""),
+          ip: String(d.ip ?? ""),
+          ua: String(d.ua ?? ""),
+          source: String(d.source ?? ""),
+          campaign: String(d.campaign ?? ""),
+          sourceUrl: String(d.sourceUrl ?? ""),
+          metaLeadId: String(d.metaLeadId ?? "")
+        });
+        break;
+      case "appt.booked": {
+        const a = {
+          id: String(d.id ?? ""),
+          contactId: String(d.contactId ?? ""),
+          at: String(d.at ?? ""),
+          minutes: Number(d.minutes) || 30,
+          bookedAt: e.at,
+          via: d.via === "owner" ? "owner" : "funnel",
+          keyHash: String(d.keyHash ?? ""),
+          status: "booked",
+          cancelledAt: null,
+          confirmedAt: null,
+          reminders: [],
+          outcome: null,
+          outcomeAt: null
+        };
+        byId.set(a.id, a);
+        s.appts.push(a);
+        break;
+      }
+      case "appt.confirmed": {
+        const a = byId.get(String(d.apptId));
+        if (a) a.confirmedAt = e.at;
+        break;
+      }
+      case "appt.cancelled": {
+        const a = byId.get(String(d.apptId));
+        if (a) {
+          a.status = "cancelled";
+          a.cancelledAt = e.at;
+        }
+        break;
+      }
+      case "appt.outcome": {
+        const a = byId.get(String(d.apptId));
+        if (a) {
+          a.outcome = d.showed === true ? "showed" : d.showed === false ? "no-show" : null;
+          a.outcomeAt = a.outcome ? e.at : null;
+        }
+        break;
+      }
+      case "appt.reminder": {
+        const a = byId.get(String(d.apptId));
+        if (a) a.reminders.push({ kind: String(d.kind), at: e.at, sent: d.sent === true, detail: String(d.detail ?? "") });
+        break;
+      }
+      case "appt.nurture":
+        s.nurture.push({ contactId: String(d.contactId ?? ""), track: String(d.track), step: Number(d.step) || 0, at: e.at, sent: d.sent === true });
+        break;
+      case "appt.optout": {
+        const id = String(d.contactId ?? "");
+        if (id && !s.optedOut.includes(id)) s.optedOut.push(id);
+        break;
+      }
+      case "appt.terms": {
+        const id = String(d.contactId ?? "");
+        if (id) s.terms[id] = { contactId: id, kind: d.kind === "plan" ? "plan" : "pif", total: Number(d.total) || 0, installments: Math.max(1, Number(d.installments) || 1), at: e.at };
+        break;
+      }
+      case "appt.paid":
+        s.payments.push({ contactId: String(d.contactId ?? ""), amount: Number(d.amount) || 0, at: String(d.paidAt ?? e.at), note: String(d.note ?? "") });
+        break;
+      case "appt.client": {
+        const id = String(d.contactId ?? "");
+        const prev = s.clients[id];
+        if (id) s.clients[id] = { contactId: id, model: ["coaching", "dwy", "dfy"].includes(String(d.model)) ? d.model : "dfy", manager: String(d.manager ?? ""), monthly: Number(d.monthly) || 0, since: prev?.since ?? e.at, churnedAt: prev?.churnedAt ?? null, churnReason: prev?.churnReason ?? "" };
+        break;
+      }
+      case "appt.churn": {
+        const c = s.clients[String(d.contactId ?? "")];
+        if (c) {
+          c.churnedAt = d.back === true ? null : e.at;
+          c.churnReason = d.back === true ? "" : String(d.reason ?? "");
+        }
+        break;
+      }
+      case "appt.signal":
+        s.signals.push({ contactId: String(d.contactId ?? ""), event: String(d.event), at: e.at, status: d.status === "sent" ? "sent" : d.status === "skipped" ? "skipped" : "failed", detail: String(d.detail ?? "") });
+        break;
+    }
+  }
+  return s;
+}
+async function loadAppt(store2, orgId) {
+  return computeAppt(await store2.listAuditByActions(orgId, APPT_EVENTS));
+}
+var record5 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+async function sha256Hex(s) {
+  const h = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(h), (x) => x.toString(16).padStart(2, "0")).join("");
+}
+var funnelUrl = (f) => `${f.origin}/q/${f.id}`;
+var isQualified = (s, contactId4) => s.quals.some((q) => q.contactId === contactId4 && q.qualified);
+var apptsFor = (s, contactId4) => s.appts.filter((a) => a.contactId === contactId4);
+async function linkKey(secret, apptId) {
+  return hmacKey(secret, `appt-link:${apptId}`);
+}
+async function hmacKey(secret, purpose) {
+  if (!secret) throw new Error("No secret for email links");
+  const enc = new TextEncoder();
+  const k = await globalThis.crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await globalThis.crypto.subtle.sign("HMAC", k, enc.encode(purpose));
+  return Array.from(new Uint8Array(sig), (x) => x.toString(16).padStart(2, "0")).join("").slice(0, 36);
+}
+var bookKey = (secret, qualId) => hmacKey(secret, `book:${qualId}`);
+var optOutKey = (secret, orgId, contactId4) => hmacKey(secret, `optout:${orgId}:${contactId4}`);
+function dueReminders(state, now) {
+  if (!state.funnel?.reminders) return [];
+  const t = now.getTime();
+  const out = [];
+  for (const a of state.appts) {
+    if (!active(a)) continue;
+    const start = Date.parse(a.at);
+    if (start <= t) continue;
+    const had = (k) => a.reminders.some((r) => r.kind === k);
+    const left = start - t;
+    if (!had("confirm") && t - Date.parse(a.bookedAt) < 2 * 864e5) out.push({ appt: a, kind: "confirm" });
+    else if (left > 18 * 36e5 && left <= 42 * 36e5 && !had("day-before")) out.push({ appt: a, kind: "day-before" });
+    else if (left <= 18 * 36e5 && !had("final") && t - Date.parse(a.bookedAt) >= 3 * 36e5) out.push({ appt: a, kind: "final" });
+  }
+  return out;
+}
+async function recordReminder(store2, orgId, a, kind, sent, detail, by = REMINDER_ACTOR) {
+  await record5(store2, orgId, by, "appt.reminder", { apptId: a.id, contactId: a.contactId, kind, sent, detail: text6(detail, 200), summary: `${REMINDER_LABEL[kind]} ${sent ? "sent" : "not sent"}` });
+}
+var REMINDER_LABEL = { confirm: "Booking confirmation", "day-before": "Day-before reminder", final: "Final reminder", rebook: "Rebooking email" };
+function icsFor(a, title, description, origin) {
+  const fmt = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const esc = (s) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  const start = Date.parse(a.at);
+  const host = (() => {
+    try {
+      return new URL(origin).host;
+    } catch {
+      return "sixxab.ai";
+    }
+  })();
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//SIXXAB AI//Appointments//EN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${a.id}@${host}`,
+    `DTSTAMP:${fmt(Date.now())}`,
+    `DTSTART:${fmt(start)}`,
+    `DTEND:${fmt(start + a.minutes * 6e4)}`,
+    `SUMMARY:${esc(title)}`,
+    `DESCRIPTION:${esc(description)}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+    ""
+  ].join("\r\n");
+}
+function googleCalendarLink(a, title, details) {
+  const fmt = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const start = Date.parse(a.at);
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${fmt(start)}/${fmt(start + a.minutes * 6e4)}`, details }).toString()}`;
+}
+var base64 = (s) => {
+  let bin = "";
+  for (const b of new TextEncoder().encode(s)) bin += String.fromCharCode(b);
+  return btoa(bin);
+};
+var line = (v, max = 120) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+function preCallText(p) {
+  if (!p) return "";
+  const out = [];
+  if (p.videoUrl && videoFor(p.videoUrl)) out.push(`Before the call, please watch this short video: ${p.videoUrl}`);
+  if (p.pricing.trim()) out.push(`What it costs:
+${p.pricing.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim()}`);
+  return out.join("\n\n");
+}
+function reminderMail(kind, a, c, o) {
+  if (!c.email || !EMAIL2.test(c.email)) return null;
+  const business = line(o.business, 80) || "our team";
+  const first2 = line(c.name, 60).split(" ")[0] || "there";
+  const when = whenText(a.at, o.tz);
+  const title = `Call with ${business}`;
+  const where = line(o.where, 200);
+  const sign = `
+
+${business}`;
+  const manage = `Confirm you're coming, or pick another time: ${o.manageUrl}`;
+  if (kind === "rebook") {
+    return { to: [c.email], subject: `Want to pick a new time with ${business}?`, text: `Hi ${first2},
+
+We missed you on our call ${when}. No problem: if you'd still like to talk, pick a new time here:
+${o.bookUrl ?? o.manageUrl}
+
+If now isn't a good moment, just reply and let us know.${sign}`, ...o.replyTo ? { replyTo: o.replyTo } : {} };
+  }
+  const cal = googleCalendarLink(a, title, where);
+  const subject = kind === "confirm" ? `You're booked: call with ${business}, ${when}` : kind === "day-before" ? `Reminder: your call with ${business} is ${when}` : `See you soon: your call with ${business}, ${when}`;
+  const opening = kind === "confirm" ? `Thanks for booking a call with ${business}. You're all set.` : kind === "day-before" ? `A quick reminder about your call with ${business}.` : `Your call with ${business} is coming up soon.`;
+  const before = kind === "final" ? "" : preCallText(o.preCall);
+  const body = `Hi ${first2},
+
+${opening}
+
+When: ${when} (${a.minutes} minutes)
+How: ${where}
+
+${manage}
+
+${before ? `${before}
+
+` : ""}Add it to Google Calendar: ${cal}
+
+If you need anything before then, just reply to this email.${sign}`;
+  const attachments = kind === "confirm" ? [{ filename: "call.ics", content: base64(icsFor(a, title, `${where}
+${o.manageUrl}`, o.origin)) }] : void 0;
+  return { to: [c.email], subject, text: body, ...o.replyTo ? { replyTo: o.replyTo } : {}, ...attachments ? { attachments } : {} };
+}
+var manageUrl = (f, a, key2) => `${funnelUrl(f)}?a=${a.id}&k=${key2}`;
+var NURTURE_DAYS = { 21: [1, 3, 6, 10, 14, 21], 30: [1, 3, 6, 10, 14, 21, 30] };
+var NURTURE_ACTOR = "Follow-up emails";
+var TRACK_LABEL = {
+  book: "Qualified, not booked yet",
+  rebook: "Missed their call",
+  decide: "Had the call, deciding",
+  invite: "Enquired, not through the funnel yet"
+};
+var DAY2 = 864e5;
+function dueNurture(state, crm, now) {
+  const f = state.funnel;
+  if (!f?.followUp?.on || !f.followUp.since || !f.on) return [];
+  const t = now.getTime();
+  const since = Date.parse(f.followUp.since);
+  const steps = NURTURE_DAYS[f.followUp.days] ?? NURTURE_DAYS[21];
+  const out = [];
+  for (const c of crm.contacts) {
+    if (!c.email || !EMAIL2.test(c.email) || c.stage === "won" || c.stage === "lost" || state.optedOut.includes(c.id)) continue;
+    if (!INBOUND_SOURCES.includes(c.source) && !state.quals.some((q) => q.contactId === c.id && q.by === FUNNEL_ACTOR)) continue;
+    const list2 = apptsFor(state, c.id);
+    const live = list2.find((a) => a.status === "booked" && !a.outcome);
+    if (live) continue;
+    const held = [...list2].reverse().find((a) => a.status === "booked" && a.outcome);
+    const qual = state.quals.find((q) => q.contactId === c.id && q.qualified);
+    let track = null, start = "", apptId = "";
+    if (held?.outcome === "showed") {
+      track = "decide";
+      start = held.outcomeAt ?? held.at;
+      apptId = held.id;
+    } else if (held?.outcome === "no-show") {
+      track = "rebook";
+      start = held.at;
+      apptId = held.id;
+    } else if (!list2.length && qual && qual.by === FUNNEL_ACTOR) {
+      track = "book";
+      start = qual.at;
+    } else if (!list2.length && !state.quals.some((q) => q.contactId === c.id)) {
+      track = "invite";
+      start = c.createdAt;
+    }
+    if (!track || !start || Date.parse(start) < since) continue;
+    if (track === "book" && f.booking.mode !== "slots") continue;
+    const elapsed = t - Date.parse(start);
+    if (elapsed > (f.followUp.days + 1) * DAY2) continue;
+    if (held && held.reminders.some((r) => r.kind === "rebook" && t - Date.parse(r.at) < 20 * 36e5)) continue;
+    const sent = state.nurture.filter((n) => n.contactId === c.id && n.track === track);
+    if (sent.some((n) => t - Date.parse(n.at) < 20 * 36e5)) continue;
+    const last = sent.reduce((m, n) => Math.max(m, n.step), -1);
+    let step = -1;
+    steps.forEach((d, i) => {
+      if (elapsed >= d * DAY2) step = i;
+    });
+    if (step <= last) continue;
+    out.push({ contact: c, track, step, start, qualId: qual?.id ?? "", apptId });
+  }
+  return out.sort((a, b) => a.start.localeCompare(b.start));
+}
+async function recordNurture(store2, orgId, d, sent, detail) {
+  await record5(store2, orgId, NURTURE_ACTOR, "appt.nurture", { contactId: d.contact.id, track: d.track, step: d.step, sent, detail: text6(detail, 200), summary: `${d.contact.name}: follow-up email ${d.step + 1} (${TRACK_LABEL[d.track].toLowerCase()}) ${sent ? "sent" : "not sent"}` });
+}
+function nurtureMail(d, c, o) {
+  if (!c.email || !EMAIL2.test(c.email)) return null;
+  const business = line(o.business, 80) || "our team";
+  const first2 = line(c.name, 60).split(" ")[0] || "there";
+  const pick = (list2) => list2[Math.min(d.step, list2.length - 1)];
+  const link = o.link;
+  const before = preCallText(o.preCall);
+  const lines = {
+    book: [
+      { subject: `Your call with ${business} is one click away`, body: `You qualified for a call with ${business} but haven't picked a time yet. It takes a minute:
+${link}` },
+      { subject: "A quick question", body: `Is there anything stopping you from booking your ${o.minutes}-minute call? If the times don't suit you, reply with a few that do.
+
+Or pick one here:
+${link}` },
+      ...before ? [{ subject: `Before you book with ${business}`, body: `${before}
+
+When you're ready, pick a time:
+${link}` }] : [],
+      { subject: "Still interested?", body: `We're keeping a spot open for you. If now isn't the right time, just reply "later" and we'll stop for now.
+
+Pick a time:
+${link}` },
+      { subject: "Last note from us about your call", body: `This is the last reminder about your call. If you'd still like to talk, the link below stays open:
+${link}` }
+    ],
+    rebook: [
+      { subject: `Want to pick a new time with ${business}?`, body: `We missed you on our call. No problem: pick a new time here:
+${link}` },
+      { subject: "Another time?", body: `Life gets busy. If you'd still like the call, choose a time that works better:
+${link}` },
+      { subject: "Shall we try again?", body: `We'd still be glad to talk. Reply with a time that suits you, or pick one here:
+${link}` },
+      { subject: "Closing the loop", body: `This is our last note about rebooking. The link stays open if you change your mind:
+${link}` }
+    ],
+    decide: [
+      { subject: `Thanks for the call with ${business}`, body: `Thanks for taking the time to talk. If any questions came up afterwards, just reply and we'll answer them.${before ? `
+
+${before}` : ""}` },
+      { subject: "Any questions?", body: "People often think of a question or two after the call. Reply with yours and we'll get back to you quickly." },
+      { subject: "Where things stand", body: `Have you had a chance to decide? Reply "yes", "not yet" or "no", and we'll take it from there.` },
+      { subject: "Last check-in", body: `This is our last check-in for now. If the timing is better later, reply any time and ${business} will pick it up.` }
+    ],
+    invite: [
+      { subject: `Thanks for getting in touch with ${business}`, body: `Thanks for reaching out. The quickest next step is a short set of questions; if we're a fit, you can book a call straight away:
+${link}` },
+      { subject: "See if a call makes sense", body: `It takes about two minutes to see whether a call with ${business} is the right next step:
+${link}` },
+      { subject: "Still looking?", body: `If you're still looking for help, start here:
+${link}
+
+Or just reply with your question.` },
+      { subject: "Last note from us", body: `This is our last note for now. The link stays open if you want to pick it up later:
+${link}` }
+    ]
+  };
+  const m = pick(lines[d.track]);
+  const foot = `
+
+${business}
+
+--
+You're getting this because you contacted ${business}. To stop these emails: ${o.optOutUrl}
+${line(o.address, 200)}`;
+  return {
+    to: [c.email],
+    subject: m.subject,
+    text: `Hi ${first2},
+
+${m.body}${foot}`,
+    ...o.replyTo ? { replyTo: o.replyTo } : {},
+    headers: { "List-Unsubscribe": `<${o.optOutUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+  };
+}
+
+// core/adbrief.ts
+async function liveFunnelLink(store2, orgId) {
+  const f = (await loadAppt(store2, orgId)).funnel;
+  return f?.on ? funnelUrl(f) : void 0;
+}
+
 // core/ads.ts
 var ADS_EVENT = "ads.plan";
 var AD_PLATFORMS = {
@@ -2784,7 +3265,7 @@ var AD_PLATFORMS = {
 };
 var AD_PLATFORM_IDS = Object.keys(AD_PLATFORMS);
 var AD_OBJECTIVES = ["leads", "calls", "messages", "traffic"];
-var text6 = (v, max) => String(v ?? "").trim().slice(0, max);
+var text7 = (v, max) => String(v ?? "").trim().slice(0, max);
 function cleanAdsPlan(raw, approved, budget) {
   if (!(budget > 0)) throw new Error("Add a monthly ad budget to the marketing assessment before planning paid ads");
   const i = raw ?? {};
@@ -2792,7 +3273,7 @@ function cleanAdsPlan(raw, approved, budget) {
   if (!list2.length) throw new Error("A plan needs at least one campaign");
   const ok = new Set(approved.map((c) => c.id));
   const campaigns = list2.map((c) => {
-    const platform = text6(c.platform, 20).toLowerCase();
+    const platform = text7(c.platform, 20).toLowerCase();
     if (!AD_PLATFORMS[platform]) throw new Error(`platform must be one of: ${AD_PLATFORM_IDS.join(", ")}`);
     const objective = AD_OBJECTIVES.includes(String(c.objective)) ? String(c.objective) : "leads";
     const dailyBudget = Math.round(Number(c.dailyBudget) * 100) / 100;
@@ -2801,11 +3282,11 @@ function cleanAdsPlan(raw, approved, budget) {
     if (!(days >= 3 && days <= 31)) throw new Error("Each campaign runs 3 to 31 days");
     const creativeIds = (Array.isArray(c.creativeIds) ? c.creativeIds : []).map(String).filter((id) => ok.has(id)).slice(0, 4);
     if (platform !== "google" && !creativeIds.length) throw new Error(`The ${AD_PLATFORMS[platform].label} campaign needs at least one approved ad`);
-    return { platform, objective, audience: text6(c.audience, 300), dailyBudget, days, creativeIds, why: text6(c.why, 300), total: Math.round(dailyBudget * days * 100) / 100 };
+    return { platform, objective, audience: text7(c.audience, 300), dailyBudget, days, creativeIds, why: text7(c.why, 300), total: Math.round(dailyBudget * days * 100) / 100 };
   });
   const total = Math.round(campaigns.reduce((s, c) => s + c.total, 0) * 100) / 100;
   if (total > budget) throw new Error(`The campaigns add up to ${total}; the monthly ad budget is ${budget}. Trim the daily budgets or the days.`);
-  return { summary: text6(i.summary, 600), campaigns, total, budget };
+  return { summary: text7(i.summary, 600), campaigns, total, budget };
 }
 async function saveAdsPlan(store2, orgId, raw, approved, budget, by) {
   const plan = cleanAdsPlan(raw, approved, budget);
@@ -2858,11 +3339,12 @@ var MARKETING_TOOLS = {
   save_creative_brief: {
     spec: {
       name: "save_creative_brief",
-      description: "Queue one ad creative for the studio: an image or a short video, its shape, a visual brief and the ad copy. It counts against the plan's monthly images and videos. Nothing is made, posted or spent here; the studio makes it and the owner approves it on the Marketing tab.",
+      description: "Queue one ad creative for the studio: an image, a short video with no speech, or a UGC video ad where a presenter says a short script to camera; its shape, a visual brief and the ad copy. It counts against the plan's monthly images and videos (a UGC ad counts as a video). Nothing is made, posted or spent here; the studio makes it and the owner approves it on the Marketing tab.",
       input_schema: {
         type: "object",
         properties: {
-          kind: { type: "string", enum: ["image", "video"] },
+          kind: { type: "string", enum: ["image", "video", "ugc"] },
+          script: { type: "string", description: "UGC only: the exact words the presenter says, 8 to 40 words, two or three short spoken sentences. Name the offer and the next step. No prices, results or claims the owner has not given." },
           format: { type: "string", enum: [...CREATIVE_FORMATS], description: "4:5 or 1:1 for feed images, 9:16 for Reels, Stories and TikTok, 16:9 for YouTube" },
           brief: { type: "string", description: "Who is in it, what happens, the setting, light and mood. No real brand logos; no on-screen text in a video." },
           headline: { type: "string", description: "Up to 8 words" },
@@ -2872,19 +3354,19 @@ var MARKETING_TOOLS = {
         required: ["kind", "brief", "headline", "primaryText", "cta"]
       }
     },
-    summarize: (i) => `Queue a ${i.kind === "video" ? "video" : "image"} ad for the studio`,
+    summarize: (i) => `Queue a ${KIND_LABEL[i.kind] ?? "image"} ad for the studio`,
     execute: async (i, ctx) => {
       const m = await loadMarketing(ctx.store, ctx.orgId, null);
       const planId = m.subscription?.status === "active" ? m.subscription.planId : null;
       const state = await loadCreatives(ctx.store, ctx.orgId, planId);
       await requestCreative(ctx.store, ctx.orgId, i, state, ctx.agent.name);
-      return `Queued the ${i.kind === "video" ? "video" : "image"} ad "${String(i.headline ?? "").slice(0, 60)}" for the studio. The owner approves it once it is made.`;
+      return `Queued the ${KIND_LABEL[i.kind] ?? "image"} ad "${String(i.headline ?? "").slice(0, 60)}" for the studio. The owner approves it once it is made.`;
     }
   },
   draft_social_post: {
     spec: {
       name: "draft_social_post",
-      description: "Save a draft social post for one network from an approved ad: the ad's image or video with a caption written for that network. On Facebook, LinkedIn, X, Threads and Google the business's lead form link is added at the end, so leave room for about 75 characters there and write no link yourself. Nothing is posted; the owner publishes each draft from the Marketing tab, now or at a time they pick.",
+      description: "Save a draft social post for one network from an approved ad: the ad's image or video with a caption written for that network. On Facebook, LinkedIn, X, Threads and Google the business's booking or lead form link is added at the end, so leave room for about 75 characters there and write no link yourself. Nothing is posted; the owner publishes each draft from the Marketing tab, now or at a time they pick.",
       input_schema: {
         type: "object",
         properties: {
@@ -2898,8 +3380,10 @@ var MARKETING_TOOLS = {
     summarize: (i) => `Draft a ${NETWORKS[i.network]?.label ?? "social"} post`,
     execute: async (i, ctx) => {
       const { form } = await loadLeads(ctx.store, ctx.orgId);
-      const leadLink = form?.on && LINK_NETWORKS.includes(i.network) ? formUrl(form) : void 0;
-      await draftPosts(ctx.store, ctx.orgId, { creativeId: i.creativeId, networks: [i.network], text: i.text, leadLink }, ctx.agent.name);
+      const linkable = LINK_NETWORKS.includes(i.network);
+      const leadLink = form?.on && linkable ? formUrl(form) : void 0;
+      const funnelLink = linkable ? await liveFunnelLink(ctx.store, ctx.orgId) : void 0;
+      await draftPosts(ctx.store, ctx.orgId, { creativeId: i.creativeId, networks: [i.network], text: i.text, leadLink, funnelLink }, ctx.agent.name);
       return `Drafted the ${NETWORKS[i.network].label} post. The owner publishes it from the Marketing tab.`;
     }
   },
@@ -4270,455 +4754,6 @@ function handle(fn) {
       console.error(err);
       return json({ error: "Something went wrong. Please try again." }, 500);
     }
-  };
-}
-
-// core/appointments.ts
-var APPT_ORG_EVENTS = ["appt.funnel", "appt.spend", "appt.home"];
-var APPT_DEAL_EVENTS = ["appt.qualified", "appt.booked", "appt.confirmed", "appt.cancelled", "appt.outcome", "appt.reminder", "appt.signal", "appt.nurture", "appt.optout", "appt.terms", "appt.paid", "appt.client", "appt.churn"];
-var APPT_EVENTS = [...APPT_ORG_EVENTS, ...APPT_DEAL_EVENTS];
-var FUNNEL_ACTOR = "Qualification funnel";
-var REMINDER_ACTOR = "Appointment reminders";
-var SIGNAL_MAX_AGE_MS = 7 * 864e5;
-var MAX_SIGNAL_FAILURES = 3;
-var DEFAULT_TARGETS = { costLow: 50, costHigh: 300, showRate: 85, closeLow: 40, closeHigh: 60, churn: 10, adsDailyLow: 20, adsDailyHigh: 30 };
-var DEFAULT_BOOKING = {
-  mode: "slots",
-  link: "",
-  minutes: 30,
-  tz: "America/Chicago",
-  days: [1, 2, 3, 4, 5],
-  start: "09:00",
-  end: "17:00",
-  noticeHours: 12,
-  horizonDays: 14,
-  where: "We will call you on the phone number you gave us.",
-  perSlot: 1
-};
-var DEFAULT_FOLLOW_UP = { on: false, days: 21, address: "", since: null };
-function withDefaults(f) {
-  return {
-    ...f,
-    replyTo: f.replyTo ?? "",
-    booking: { ...DEFAULT_BOOKING, ...f.booking },
-    followUp: { ...DEFAULT_FOLLOW_UP, ...f.followUp ?? {} },
-    preCall: { ...{ videoUrl: "", pricing: "" }, ...f.preCall ?? {} },
-    targets: { ...DEFAULT_TARGETS, ...f.targets ?? {} }
-  };
-}
-var text7 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
-var EMAIL2 = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[a-z]{2,}$/i;
-var VIDEO_FILE_HOSTS = ["media.viewmax.io", "d8j0ntlcm91z4.cloudfront.net"];
-function videoFor(url2) {
-  if (!url2) return null;
-  let u;
-  try {
-    u = new URL(url2);
-  } catch {
-    return null;
-  }
-  if (u.protocol !== "https:") return null;
-  const host = u.hostname.replace(/^www\.|^m\./, "");
-  const yt = host === "youtu.be" ? u.pathname.slice(1) : host === "youtube.com" ? u.searchParams.get("v") ?? u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/)?.[1] ?? "" : "";
-  if (/^[\w-]{6,20}$/.test(yt)) return { kind: "youtube", src: `https://www.youtube-nocookie.com/embed/${yt}?rel=0` };
-  const vm = host === "vimeo.com" ? u.pathname.match(/^\/(\d{5,12})/)?.[1] : host === "player.vimeo.com" ? u.pathname.match(/^\/video\/(\d{5,12})/)?.[1] : "";
-  if (vm) return { kind: "vimeo", src: `https://player.vimeo.com/video/${vm}` };
-  if (VIDEO_FILE_HOSTS.includes(u.hostname) && /\.(mp4|webm|mov)$/i.test(u.pathname)) return { kind: "file", src: u.toString() };
-  return { kind: "link", src: u.toString() };
-}
-function whenText(iso, tz) {
-  return new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(iso));
-}
-var active = (a) => a.status === "booked" && !a.outcome;
-var DEFAULT_STATE = () => ({ funnel: null, home: false, spend: {}, quals: [], appts: [], signals: [], nurture: [], optedOut: [], terms: {}, payments: [], clients: {} });
-function computeAppt(events) {
-  const s = DEFAULT_STATE();
-  const byId = /* @__PURE__ */ new Map();
-  for (const e of events) {
-    const d = e.detail;
-    switch (e.action) {
-      case "appt.funnel": {
-        const f = d.funnel;
-        if (f && typeof f.id === "string") s.funnel = { ...withDefaults(f), since: s.funnel && s.funnel.id === f.id ? s.funnel.since : e.at };
-        break;
-      }
-      case "appt.home":
-        s.home = d.on !== false;
-        break;
-      case "appt.spend": {
-        const month = String(d.month ?? "");
-        const amount = Number(d.amount);
-        if (/^\d{4}-\d{2}$/.test(month) && Number.isFinite(amount) && amount >= 0) s.spend[month] = amount;
-        break;
-      }
-      case "appt.qualified":
-        s.quals.push({
-          id: String(d.id ?? ""),
-          contactId: String(d.contactId ?? ""),
-          at: e.at,
-          score: d.score == null ? null : Number(d.score),
-          qualified: d.qualified === true,
-          knockedOut: String(d.knockedOut ?? ""),
-          answers: Array.isArray(d.answers) ? d.answers : [],
-          keyHash: String(d.keyHash ?? ""),
-          by: e.actor,
-          fbc: String(d.fbc ?? ""),
-          ip: String(d.ip ?? ""),
-          ua: String(d.ua ?? ""),
-          source: String(d.source ?? ""),
-          campaign: String(d.campaign ?? ""),
-          sourceUrl: String(d.sourceUrl ?? ""),
-          metaLeadId: String(d.metaLeadId ?? "")
-        });
-        break;
-      case "appt.booked": {
-        const a = {
-          id: String(d.id ?? ""),
-          contactId: String(d.contactId ?? ""),
-          at: String(d.at ?? ""),
-          minutes: Number(d.minutes) || 30,
-          bookedAt: e.at,
-          via: d.via === "owner" ? "owner" : "funnel",
-          keyHash: String(d.keyHash ?? ""),
-          status: "booked",
-          cancelledAt: null,
-          confirmedAt: null,
-          reminders: [],
-          outcome: null,
-          outcomeAt: null
-        };
-        byId.set(a.id, a);
-        s.appts.push(a);
-        break;
-      }
-      case "appt.confirmed": {
-        const a = byId.get(String(d.apptId));
-        if (a) a.confirmedAt = e.at;
-        break;
-      }
-      case "appt.cancelled": {
-        const a = byId.get(String(d.apptId));
-        if (a) {
-          a.status = "cancelled";
-          a.cancelledAt = e.at;
-        }
-        break;
-      }
-      case "appt.outcome": {
-        const a = byId.get(String(d.apptId));
-        if (a) {
-          a.outcome = d.showed === true ? "showed" : d.showed === false ? "no-show" : null;
-          a.outcomeAt = a.outcome ? e.at : null;
-        }
-        break;
-      }
-      case "appt.reminder": {
-        const a = byId.get(String(d.apptId));
-        if (a) a.reminders.push({ kind: String(d.kind), at: e.at, sent: d.sent === true, detail: String(d.detail ?? "") });
-        break;
-      }
-      case "appt.nurture":
-        s.nurture.push({ contactId: String(d.contactId ?? ""), track: String(d.track), step: Number(d.step) || 0, at: e.at, sent: d.sent === true });
-        break;
-      case "appt.optout": {
-        const id = String(d.contactId ?? "");
-        if (id && !s.optedOut.includes(id)) s.optedOut.push(id);
-        break;
-      }
-      case "appt.terms": {
-        const id = String(d.contactId ?? "");
-        if (id) s.terms[id] = { contactId: id, kind: d.kind === "plan" ? "plan" : "pif", total: Number(d.total) || 0, installments: Math.max(1, Number(d.installments) || 1), at: e.at };
-        break;
-      }
-      case "appt.paid":
-        s.payments.push({ contactId: String(d.contactId ?? ""), amount: Number(d.amount) || 0, at: String(d.paidAt ?? e.at), note: String(d.note ?? "") });
-        break;
-      case "appt.client": {
-        const id = String(d.contactId ?? "");
-        const prev = s.clients[id];
-        if (id) s.clients[id] = { contactId: id, model: ["coaching", "dwy", "dfy"].includes(String(d.model)) ? d.model : "dfy", manager: String(d.manager ?? ""), monthly: Number(d.monthly) || 0, since: prev?.since ?? e.at, churnedAt: prev?.churnedAt ?? null, churnReason: prev?.churnReason ?? "" };
-        break;
-      }
-      case "appt.churn": {
-        const c = s.clients[String(d.contactId ?? "")];
-        if (c) {
-          c.churnedAt = d.back === true ? null : e.at;
-          c.churnReason = d.back === true ? "" : String(d.reason ?? "");
-        }
-        break;
-      }
-      case "appt.signal":
-        s.signals.push({ contactId: String(d.contactId ?? ""), event: String(d.event), at: e.at, status: d.status === "sent" ? "sent" : d.status === "skipped" ? "skipped" : "failed", detail: String(d.detail ?? "") });
-        break;
-    }
-  }
-  return s;
-}
-async function loadAppt(store2, orgId) {
-  return computeAppt(await store2.listAuditByActions(orgId, APPT_EVENTS));
-}
-var record5 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
-async function sha256Hex(s) {
-  const h = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return Array.from(new Uint8Array(h), (x) => x.toString(16).padStart(2, "0")).join("");
-}
-var funnelUrl = (f) => `${f.origin}/q/${f.id}`;
-var isQualified = (s, contactId4) => s.quals.some((q) => q.contactId === contactId4 && q.qualified);
-var apptsFor = (s, contactId4) => s.appts.filter((a) => a.contactId === contactId4);
-async function linkKey(secret, apptId) {
-  return hmacKey(secret, `appt-link:${apptId}`);
-}
-async function hmacKey(secret, purpose) {
-  if (!secret) throw new Error("No secret for email links");
-  const enc = new TextEncoder();
-  const k = await globalThis.crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = await globalThis.crypto.subtle.sign("HMAC", k, enc.encode(purpose));
-  return Array.from(new Uint8Array(sig), (x) => x.toString(16).padStart(2, "0")).join("").slice(0, 36);
-}
-var bookKey = (secret, qualId) => hmacKey(secret, `book:${qualId}`);
-var optOutKey = (secret, orgId, contactId4) => hmacKey(secret, `optout:${orgId}:${contactId4}`);
-function dueReminders(state, now) {
-  if (!state.funnel?.reminders) return [];
-  const t = now.getTime();
-  const out = [];
-  for (const a of state.appts) {
-    if (!active(a)) continue;
-    const start = Date.parse(a.at);
-    if (start <= t) continue;
-    const had = (k) => a.reminders.some((r) => r.kind === k);
-    const left = start - t;
-    if (!had("confirm") && t - Date.parse(a.bookedAt) < 2 * 864e5) out.push({ appt: a, kind: "confirm" });
-    else if (left > 18 * 36e5 && left <= 42 * 36e5 && !had("day-before")) out.push({ appt: a, kind: "day-before" });
-    else if (left <= 18 * 36e5 && !had("final") && t - Date.parse(a.bookedAt) >= 3 * 36e5) out.push({ appt: a, kind: "final" });
-  }
-  return out;
-}
-async function recordReminder(store2, orgId, a, kind, sent, detail, by = REMINDER_ACTOR) {
-  await record5(store2, orgId, by, "appt.reminder", { apptId: a.id, contactId: a.contactId, kind, sent, detail: text7(detail, 200), summary: `${REMINDER_LABEL[kind]} ${sent ? "sent" : "not sent"}` });
-}
-var REMINDER_LABEL = { confirm: "Booking confirmation", "day-before": "Day-before reminder", final: "Final reminder", rebook: "Rebooking email" };
-function icsFor(a, title, description, origin) {
-  const fmt = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const esc = (s) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-  const start = Date.parse(a.at);
-  const host = (() => {
-    try {
-      return new URL(origin).host;
-    } catch {
-      return "sixxab.ai";
-    }
-  })();
-  return [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//SIXXAB AI//Appointments//EN",
-    "METHOD:PUBLISH",
-    "BEGIN:VEVENT",
-    `UID:${a.id}@${host}`,
-    `DTSTAMP:${fmt(Date.now())}`,
-    `DTSTART:${fmt(start)}`,
-    `DTEND:${fmt(start + a.minutes * 6e4)}`,
-    `SUMMARY:${esc(title)}`,
-    `DESCRIPTION:${esc(description)}`,
-    "END:VEVENT",
-    "END:VCALENDAR",
-    ""
-  ].join("\r\n");
-}
-function googleCalendarLink(a, title, details) {
-  const fmt = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const start = Date.parse(a.at);
-  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${fmt(start)}/${fmt(start + a.minutes * 6e4)}`, details }).toString()}`;
-}
-var base64 = (s) => {
-  let bin = "";
-  for (const b of new TextEncoder().encode(s)) bin += String.fromCharCode(b);
-  return btoa(bin);
-};
-var line = (v, max = 120) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
-function preCallText(p) {
-  if (!p) return "";
-  const out = [];
-  if (p.videoUrl && videoFor(p.videoUrl)) out.push(`Before the call, please watch this short video: ${p.videoUrl}`);
-  if (p.pricing.trim()) out.push(`What it costs:
-${p.pricing.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim()}`);
-  return out.join("\n\n");
-}
-function reminderMail(kind, a, c, o) {
-  if (!c.email || !EMAIL2.test(c.email)) return null;
-  const business = line(o.business, 80) || "our team";
-  const first2 = line(c.name, 60).split(" ")[0] || "there";
-  const when = whenText(a.at, o.tz);
-  const title = `Call with ${business}`;
-  const where = line(o.where, 200);
-  const sign = `
-
-${business}`;
-  const manage = `Confirm you're coming, or pick another time: ${o.manageUrl}`;
-  if (kind === "rebook") {
-    return { to: [c.email], subject: `Want to pick a new time with ${business}?`, text: `Hi ${first2},
-
-We missed you on our call ${when}. No problem: if you'd still like to talk, pick a new time here:
-${o.bookUrl ?? o.manageUrl}
-
-If now isn't a good moment, just reply and let us know.${sign}`, ...o.replyTo ? { replyTo: o.replyTo } : {} };
-  }
-  const cal = googleCalendarLink(a, title, where);
-  const subject = kind === "confirm" ? `You're booked: call with ${business}, ${when}` : kind === "day-before" ? `Reminder: your call with ${business} is ${when}` : `See you soon: your call with ${business}, ${when}`;
-  const opening = kind === "confirm" ? `Thanks for booking a call with ${business}. You're all set.` : kind === "day-before" ? `A quick reminder about your call with ${business}.` : `Your call with ${business} is coming up soon.`;
-  const before = kind === "final" ? "" : preCallText(o.preCall);
-  const body = `Hi ${first2},
-
-${opening}
-
-When: ${when} (${a.minutes} minutes)
-How: ${where}
-
-${manage}
-
-${before ? `${before}
-
-` : ""}Add it to Google Calendar: ${cal}
-
-If you need anything before then, just reply to this email.${sign}`;
-  const attachments = kind === "confirm" ? [{ filename: "call.ics", content: base64(icsFor(a, title, `${where}
-${o.manageUrl}`, o.origin)) }] : void 0;
-  return { to: [c.email], subject, text: body, ...o.replyTo ? { replyTo: o.replyTo } : {}, ...attachments ? { attachments } : {} };
-}
-var manageUrl = (f, a, key2) => `${funnelUrl(f)}?a=${a.id}&k=${key2}`;
-var NURTURE_DAYS = { 21: [1, 3, 6, 10, 14, 21], 30: [1, 3, 6, 10, 14, 21, 30] };
-var NURTURE_ACTOR = "Follow-up emails";
-var TRACK_LABEL = {
-  book: "Qualified, not booked yet",
-  rebook: "Missed their call",
-  decide: "Had the call, deciding",
-  invite: "Enquired, not through the funnel yet"
-};
-var DAY2 = 864e5;
-function dueNurture(state, crm, now) {
-  const f = state.funnel;
-  if (!f?.followUp?.on || !f.followUp.since || !f.on) return [];
-  const t = now.getTime();
-  const since = Date.parse(f.followUp.since);
-  const steps = NURTURE_DAYS[f.followUp.days] ?? NURTURE_DAYS[21];
-  const out = [];
-  for (const c of crm.contacts) {
-    if (!c.email || !EMAIL2.test(c.email) || c.stage === "won" || c.stage === "lost" || state.optedOut.includes(c.id)) continue;
-    if (!INBOUND_SOURCES.includes(c.source) && !state.quals.some((q) => q.contactId === c.id && q.by === FUNNEL_ACTOR)) continue;
-    const list2 = apptsFor(state, c.id);
-    const live = list2.find((a) => a.status === "booked" && !a.outcome);
-    if (live) continue;
-    const held = [...list2].reverse().find((a) => a.status === "booked" && a.outcome);
-    const qual = state.quals.find((q) => q.contactId === c.id && q.qualified);
-    let track = null, start = "", apptId = "";
-    if (held?.outcome === "showed") {
-      track = "decide";
-      start = held.outcomeAt ?? held.at;
-      apptId = held.id;
-    } else if (held?.outcome === "no-show") {
-      track = "rebook";
-      start = held.at;
-      apptId = held.id;
-    } else if (!list2.length && qual && qual.by === FUNNEL_ACTOR) {
-      track = "book";
-      start = qual.at;
-    } else if (!list2.length && !state.quals.some((q) => q.contactId === c.id)) {
-      track = "invite";
-      start = c.createdAt;
-    }
-    if (!track || !start || Date.parse(start) < since) continue;
-    if (track === "book" && f.booking.mode !== "slots") continue;
-    const elapsed = t - Date.parse(start);
-    if (elapsed > (f.followUp.days + 1) * DAY2) continue;
-    if (held && held.reminders.some((r) => r.kind === "rebook" && t - Date.parse(r.at) < 20 * 36e5)) continue;
-    const sent = state.nurture.filter((n) => n.contactId === c.id && n.track === track);
-    if (sent.some((n) => t - Date.parse(n.at) < 20 * 36e5)) continue;
-    const last = sent.reduce((m, n) => Math.max(m, n.step), -1);
-    let step = -1;
-    steps.forEach((d, i) => {
-      if (elapsed >= d * DAY2) step = i;
-    });
-    if (step <= last) continue;
-    out.push({ contact: c, track, step, start, qualId: qual?.id ?? "", apptId });
-  }
-  return out.sort((a, b) => a.start.localeCompare(b.start));
-}
-async function recordNurture(store2, orgId, d, sent, detail) {
-  await record5(store2, orgId, NURTURE_ACTOR, "appt.nurture", { contactId: d.contact.id, track: d.track, step: d.step, sent, detail: text7(detail, 200), summary: `${d.contact.name}: follow-up email ${d.step + 1} (${TRACK_LABEL[d.track].toLowerCase()}) ${sent ? "sent" : "not sent"}` });
-}
-function nurtureMail(d, c, o) {
-  if (!c.email || !EMAIL2.test(c.email)) return null;
-  const business = line(o.business, 80) || "our team";
-  const first2 = line(c.name, 60).split(" ")[0] || "there";
-  const pick = (list2) => list2[Math.min(d.step, list2.length - 1)];
-  const link = o.link;
-  const before = preCallText(o.preCall);
-  const lines = {
-    book: [
-      { subject: `Your call with ${business} is one click away`, body: `You qualified for a call with ${business} but haven't picked a time yet. It takes a minute:
-${link}` },
-      { subject: "A quick question", body: `Is there anything stopping you from booking your ${o.minutes}-minute call? If the times don't suit you, reply with a few that do.
-
-Or pick one here:
-${link}` },
-      ...before ? [{ subject: `Before you book with ${business}`, body: `${before}
-
-When you're ready, pick a time:
-${link}` }] : [],
-      { subject: "Still interested?", body: `We're keeping a spot open for you. If now isn't the right time, just reply "later" and we'll stop for now.
-
-Pick a time:
-${link}` },
-      { subject: "Last note from us about your call", body: `This is the last reminder about your call. If you'd still like to talk, the link below stays open:
-${link}` }
-    ],
-    rebook: [
-      { subject: `Want to pick a new time with ${business}?`, body: `We missed you on our call. No problem: pick a new time here:
-${link}` },
-      { subject: "Another time?", body: `Life gets busy. If you'd still like the call, choose a time that works better:
-${link}` },
-      { subject: "Shall we try again?", body: `We'd still be glad to talk. Reply with a time that suits you, or pick one here:
-${link}` },
-      { subject: "Closing the loop", body: `This is our last note about rebooking. The link stays open if you change your mind:
-${link}` }
-    ],
-    decide: [
-      { subject: `Thanks for the call with ${business}`, body: `Thanks for taking the time to talk. If any questions came up afterwards, just reply and we'll answer them.${before ? `
-
-${before}` : ""}` },
-      { subject: "Any questions?", body: "People often think of a question or two after the call. Reply with yours and we'll get back to you quickly." },
-      { subject: "Where things stand", body: `Have you had a chance to decide? Reply "yes", "not yet" or "no", and we'll take it from there.` },
-      { subject: "Last check-in", body: `This is our last check-in for now. If the timing is better later, reply any time and ${business} will pick it up.` }
-    ],
-    invite: [
-      { subject: `Thanks for getting in touch with ${business}`, body: `Thanks for reaching out. The quickest next step is a short set of questions; if we're a fit, you can book a call straight away:
-${link}` },
-      { subject: "See if a call makes sense", body: `It takes about two minutes to see whether a call with ${business} is the right next step:
-${link}` },
-      { subject: "Still looking?", body: `If you're still looking for help, start here:
-${link}
-
-Or just reply with your question.` },
-      { subject: "Last note from us", body: `This is our last note for now. The link stays open if you want to pick it up later:
-${link}` }
-    ]
-  };
-  const m = pick(lines[d.track]);
-  const foot = `
-
-${business}
-
---
-You're getting this because you contacted ${business}. To stop these emails: ${o.optOutUrl}
-${line(o.address, 200)}`;
-  return {
-    to: [c.email],
-    subject: m.subject,
-    text: `Hi ${first2},
-
-${m.body}${foot}`,
-    ...o.replyTo ? { replyTo: o.replyTo } : {},
-    headers: { "List-Unsubscribe": `<${o.optOutUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
   };
 }
 

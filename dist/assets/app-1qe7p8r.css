@@ -545,3 +545,8 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 /* Qualified appointments: a number against its target */
 .cost-tiles .good { color: var(--good); }
 .cost-tiles .warn { color: var(--gold); }
+/* Appointments and the ads flow: plain good / needs-you text. */
+.small.good, span.good { color: var(--good); }
+.small.warn, span.warn { color: var(--gold); }
+#appt-ads h3 { margin-top: 18px; }
+#appt-ads code { word-break: break-all; }
