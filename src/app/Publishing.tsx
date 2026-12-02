@@ -24,7 +24,7 @@ const NET: Record<Network, { label: string; max: number; image: boolean; video: 
 const IDS = Object.keys(NET) as Network[];
 // Mirrors LINK_NETWORKS in core/publishing.ts: where a link in the caption can be clicked.
 const LINKABLE: Network[] = ['facebook', 'linkedin', 'x', 'threads', 'google'];
-const fits = (n: Network, kind: Creative['kind']) => (kind === 'video' ? NET[n].video : NET[n].image);
+const fits = (n: Network, kind: Creative['kind']) => (kind !== 'image' ? NET[n].video : NET[n].image);
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const caption = (c: Creative) => [c.headline, c.primaryText, c.cta].filter(Boolean).join('\n\n');
 
@@ -97,7 +97,7 @@ export function Publishing({ publishing, setup, linked, creatives, goal, admin, 
               <label className="field"><span>Ad</span>
                 <select value={adId} onChange={(e) => pickAd(e.target.value)}>
                   <option value="">Pick an approved ad</option>
-                  {approved.map((c) => <option key={c.id} value={c.id}>{c.kind === 'video' ? 'Video' : 'Image'} · {c.headline || c.brief.slice(0, 50)}</option>)}
+                  {approved.map((c) => <option key={c.id} value={c.id}>{c.kind === 'image' ? 'Image' : c.kind === 'ugc' ? 'UGC video' : 'Video'} · {c.headline || c.brief.slice(0, 50)}</option>)}
                 </select>
               </label>
               {ad && (
@@ -112,7 +112,7 @@ export function Publishing({ publishing, setup, linked, creatives, goal, admin, 
                     <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
                   </label>
                   {leadFormUrl && nets.some((n) => LINKABLE.includes(n)) && (
-                    <label className="small"><input type="checkbox" checked={withLink} onChange={(e) => setWithLink(e.target.checked)} /> End {nets.filter((n) => LINKABLE.includes(n)).map((n) => NET[n].label).join(', ')} with your lead form link, so enquiries land in the CRM</label>
+                    <label className="small"><input type="checkbox" checked={withLink} onChange={(e) => setWithLink(e.target.checked)} /> End {nets.filter((n) => LINKABLE.includes(n)).map((n) => NET[n].label).join(', ')} with your booking link (or lead form link), so enquiries land in the CRM</label>
                   )}
                   <div className="row-end">
                     <button type="button" className="btn-primary" disabled={!!busy || !nets.length || !text.trim() || (limit > 0 && text.length > limit)}

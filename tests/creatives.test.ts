@@ -35,7 +35,7 @@ test('allowance: no plan means no ads; a plan caps images and videos each month;
 
   const starter = await loadCreatives(s, ORG, 'starter');
   assert.deepEqual([starter.allowance.images, starter.allowance.videos], [20, 4]);
-  await assert.rejects(requestCreative(s, ORG, { kind: 'gif', brief: 'x'.repeat(20) }, starter, 'owner'), /image or a video/);
+  await assert.rejects(requestCreative(s, ORG, { kind: 'gif', brief: 'x'.repeat(20) }, starter, 'owner'), /an image, a video or a UGC video/);
   await assert.rejects(requestCreative(s, ORG, { kind: 'image', brief: 'short' }, starter, 'owner'), /Describe the ad/);
   for (let i = 0; i < 4; i++) await requestCreative(s, ORG, brief('video'), await loadCreatives(s, ORG, 'starter'), 'owner');
   const full = await loadCreatives(s, ORG, 'starter');

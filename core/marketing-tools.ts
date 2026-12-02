@@ -2,7 +2,8 @@
 // draft social posts onto the business's Marketing tab for the owner, so they have no task type (still audited).
 import type { Tool } from './tools.js';
 import { CHECK_ITEMS, loadMarketing, num, saveTailoredPlan, saveValidation } from './marketing.js';
-import { CREATIVE_CTAS, CREATIVE_FORMATS, loadCreatives, requestCreative } from './creatives.js';
+import { liveFunnelLink } from './adbrief.js';
+import { CREATIVE_CTAS, CREATIVE_FORMATS, KIND_LABEL, loadCreatives, requestCreative, type CreativeKind } from './creatives.js';
 import { NETWORKS, NETWORK_IDS, draftPosts, LINK_NETWORKS } from './publishing.js';
 import { formUrl, loadLeads } from './leads.js';
 import { AD_OBJECTIVES, AD_PLATFORM_IDS, saveAdsPlan } from './ads.js';
@@ -50,11 +51,12 @@ export const MARKETING_TOOLS: Record<string, Tool> = {
   save_creative_brief: {
     spec: {
       name: 'save_creative_brief',
-      description: 'Queue one ad creative for the studio: an image or a short video, its shape, a visual brief and the ad copy. It counts against the plan\'s monthly images and videos. Nothing is made, posted or spent here; the studio makes it and the owner approves it on the Marketing tab.',
+      description: 'Queue one ad creative for the studio: an image, a short video with no speech, or a UGC video ad where a presenter says a short script to camera; its shape, a visual brief and the ad copy. It counts against the plan\'s monthly images and videos (a UGC ad counts as a video). Nothing is made, posted or spent here; the studio makes it and the owner approves it on the Marketing tab.',
       input_schema: {
         type: 'object',
         properties: {
-          kind: { type: 'string', enum: ['image', 'video'] },
+          kind: { type: 'string', enum: ['image', 'video', 'ugc'] },
+          script: { type: 'string', description: 'UGC only: the exact words the presenter says, 8 to 40 words, two or three short spoken sentences. Name the offer and the next step. No prices, results or claims the owner has not given.' },
           format: { type: 'string', enum: [...CREATIVE_FORMATS], description: '4:5 or 1:1 for feed images, 9:16 for Reels, Stories and TikTok, 16:9 for YouTube' },
           brief: { type: 'string', description: 'Who is in it, what happens, the setting, light and mood. No real brand logos; no on-screen text in a video.' },
           headline: { type: 'string', description: 'Up to 8 words' },
@@ -64,19 +66,19 @@ export const MARKETING_TOOLS: Record<string, Tool> = {
         required: ['kind', 'brief', 'headline', 'primaryText', 'cta'],
       },
     },
-    summarize: (i) => `Queue a ${i.kind === 'video' ? 'video' : 'image'} ad for the studio`,
+    summarize: (i) => `Queue a ${KIND_LABEL[i.kind as CreativeKind] ?? 'image'} ad for the studio`,
     execute: async (i, ctx) => {
       const m = await loadMarketing(ctx.store, ctx.orgId, null);
       const planId = m.subscription?.status === 'active' ? m.subscription.planId : null;
       const state = await loadCreatives(ctx.store, ctx.orgId, planId);
       await requestCreative(ctx.store, ctx.orgId, i, state, ctx.agent.name);
-      return `Queued the ${i.kind === 'video' ? 'video' : 'image'} ad "${String(i.headline ?? '').slice(0, 60)}" for the studio. The owner approves it once it is made.`;
+      return `Queued the ${KIND_LABEL[i.kind as CreativeKind] ?? 'image'} ad "${String(i.headline ?? '').slice(0, 60)}" for the studio. The owner approves it once it is made.`;
     },
   },
   draft_social_post: {
     spec: {
       name: 'draft_social_post',
-      description: 'Save a draft social post for one network from an approved ad: the ad\'s image or video with a caption written for that network. On Facebook, LinkedIn, X, Threads and Google the business\'s lead form link is added at the end, so leave room for about 75 characters there and write no link yourself. Nothing is posted; the owner publishes each draft from the Marketing tab, now or at a time they pick.',
+      description: 'Save a draft social post for one network from an approved ad: the ad\'s image or video with a caption written for that network. On Facebook, LinkedIn, X, Threads and Google the business\'s booking or lead form link is added at the end, so leave room for about 75 characters there and write no link yourself. Nothing is posted; the owner publishes each draft from the Marketing tab, now or at a time they pick.',
       input_schema: {
         type: 'object',
         properties: {
@@ -90,8 +92,10 @@ export const MARKETING_TOOLS: Record<string, Tool> = {
     summarize: (i) => `Draft a ${NETWORKS[i.network as keyof typeof NETWORKS]?.label ?? 'social'} post`,
     execute: async (i, ctx) => {
       const { form } = await loadLeads(ctx.store, ctx.orgId);
-      const leadLink = form?.on && LINK_NETWORKS.includes(i.network as never) ? formUrl(form) : undefined;
-      await draftPosts(ctx.store, ctx.orgId, { creativeId: i.creativeId, networks: [i.network], text: i.text, leadLink }, ctx.agent.name);
+      const linkable = LINK_NETWORKS.includes(i.network as never);
+      const leadLink = form?.on && linkable ? formUrl(form) : undefined;
+      const funnelLink = linkable ? await liveFunnelLink(ctx.store, ctx.orgId) : undefined;
+      await draftPosts(ctx.store, ctx.orgId, { creativeId: i.creativeId, networks: [i.network], text: i.text, leadLink, funnelLink }, ctx.agent.name);
       return `Drafted the ${NETWORKS[i.network as keyof typeof NETWORKS].label} post. The owner publishes it from the Marketing tab.`;
     },
   },

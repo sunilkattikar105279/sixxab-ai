@@ -4,7 +4,7 @@
 // The SIXXAB admin links each business to its social accounts in the service (an Ayrshare profile, or Postiz channels).
 // Everything is an append-only audit event; keys stay in env (AYRSHARE_API_KEY, or POSTIZ_API_KEY with POSTIZ_URL).
 import { newId, nowIso, type Store } from './store.js';
-import { loadCreatives, type Creative } from './creatives.js';
+import { adLink, loadCreatives, type Creative } from './creatives.js';
 
 export type Network = 'instagram' | 'facebook' | 'tiktok' | 'linkedin' | 'x' | 'youtube' | 'threads' | 'google';
 export type PublishProvider = 'ayrshare' | 'postiz';
@@ -145,7 +145,7 @@ export async function loadPublishing(store: Store, orgId: string): Promise<Publi
 }
 
 /** Whether an ad's media fits a network (TikTok and YouTube take video; Google takes images). */
-export const fits = (network: Network, kind: Creative['kind']): boolean => (kind === 'video' ? NETWORKS[network].video : NETWORKS[network].image);
+export const fits = (network: Network, kind: Creative['kind']): boolean => (kind !== 'image' ? NETWORKS[network].video : NETWORKS[network].image);
 
 /** Drafts one post per network from an approved ad. Sends nothing. */
 /** Networks where a link in the caption can be clicked. Instagram, TikTok and YouTube Shorts take the link in the bio instead. */
@@ -158,7 +158,7 @@ export const postLeadLink = (formUrl: string, network: Network, postId: string) 
  * Saves one draft per network. With leadLink (the business's lead form address), posts on networks with clickable links end
  * with a tracked link, so enquiries from that post land in the CRM marked with where they came from.
  */
-export async function draftPosts(store: Store, orgId: string, input: { creativeId?: unknown; networks?: unknown; text?: unknown; leadLink?: string }, by: string): Promise<string[]> {
+export async function draftPosts(store: Store, orgId: string, input: { creativeId?: unknown; networks?: unknown; text?: unknown; leadLink?: string; funnelLink?: string }, by: string): Promise<string[]> {
   const creative = (await loadCreatives(store, orgId, null)).creatives.find((c) => c.id === input.creativeId);
   if (!creative) throw new Error('Pick an ad from the ad studio');
   if (creative.status !== 'approved') throw new Error('Approve the ad in the ad studio before drafting posts');
@@ -166,12 +166,15 @@ export async function draftPosts(store: Store, orgId: string, input: { creativeI
   if (!networks.length) throw new Error('Pick at least one network');
   const text = typeof input.text === 'string' ? input.text.trim() : '';
   if (!text) throw new Error('Write the caption');
-  const withLink = (n: Network, id: string) => (input.leadLink && LINK_NETWORKS.includes(n) && !text.includes(input.leadLink) ? `${text}\n\n${postLeadLink(input.leadLink, n, id)}` : text);
+  // The appointments funnel, when it is on, takes the click instead of the lead form, tagged with the ad so its bookings trace back to it.
+  const base = input.funnelLink || input.leadLink;
+  const linkFor = (n: Network, id: string) => (input.funnelLink ? adLink(input.funnelLink, creative.id, n) : postLeadLink(input.leadLink!, n, id));
+  const withLink = (n: Network, id: string) => (base && LINK_NETWORKS.includes(n) && !text.includes(base) ? `${text}\n\n${linkFor(n, id)}` : text);
   const ids = networks.map(() => newId());
   networks.forEach((n, i) => {
-    if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind === 'video' ? 'videos' : 'images'} here`);
+    if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind !== 'image' ? 'videos' : 'images'} here`);
     const full = withLink(n, ids[i]);
-    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text ? ' with the lead form link' : ''}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
+    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text ? (input.funnelLink ? ' with the booking link' : ' with the lead form link') : ''}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
   });
   for (const [i, network] of networks.entries()) {
     const id = ids[i];
@@ -204,7 +207,7 @@ async function readJsonSafe(res: Response): Promise<Record<string, unknown>> {
 }
 
 async function sendAyrshare(env: PublishEnv, link: Extract<PublishLink, { provider: 'ayrshare' }>, p: SocialPost, when: string | null, fetchImpl: typeof fetch): Promise<SendResult> {
-  const body: Record<string, unknown> = { post: p.text, platforms: [NETWORKS[p.network].ayrshare], mediaUrls: [p.mediaUrl], isVideo: p.kind === 'video', idempotencyKey: p.attempts ? `${p.id}-${p.attempts}` : p.id };
+  const body: Record<string, unknown> = { post: p.text, platforms: [NETWORKS[p.network].ayrshare], mediaUrls: [p.mediaUrl], isVideo: p.kind !== 'image', idempotencyKey: p.attempts ? `${p.id}-${p.attempts}` : p.id };
   if (when) body.scheduleDate = when;
   if (p.network === 'youtube') body.youTubeOptions = { title: (p.headline || p.text).slice(0, 100) };
   const res = await fetchImpl('https://api.ayrshare.com/api/post', {

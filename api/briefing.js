@@ -1899,6 +1899,8 @@ async function loadMarketing(store2, orgId, profile, inrPerUsd = 85) {
 // core/creatives.ts
 var CREATIVE_FORMATS = ["4:5", "1:1", "9:16", "16:9"];
 var CREATIVE_CTAS = ["Book now", "Call now", "Get a quote", "Send a message", "Learn more", "Shop now"];
+var UGC_MAX_WORDS = 40;
+var KIND_LABEL = { image: "image", video: "video", ugc: "UGC video" };
 var CREATIVE_EVENTS = ["creative.requested", "creative.made", "creative.failed", "creative.decided", "creative.admin"];
 var text5 = (v, max) => typeof v === "string" ? v.trim().replace(/\s+\n/g, "\n").slice(0, max) : "";
 function computeCreatives(events, planId, now = /* @__PURE__ */ new Date(), unlimited = false) {
@@ -1917,6 +1919,7 @@ function computeCreatives(events, planId, now = /* @__PURE__ */ new Date(), unli
         headline: String(d.headline ?? ""),
         primaryText: String(d.primaryText ?? ""),
         cta: String(d.cta ?? ""),
+        script: String(d.script ?? ""),
         status: "queued",
         requestedBy: e.actor,
         requestedAt: e.at,
@@ -1946,7 +1949,7 @@ function computeCreatives(events, planId, now = /* @__PURE__ */ new Date(), unli
     images: unlimited ? big : plan?.images ?? 0,
     videos: unlimited ? big : plan?.videos ?? 0,
     usedImages: thisMonth.filter((c) => c.kind === "image").length,
-    usedVideos: thisMonth.filter((c) => c.kind === "video").length,
+    usedVideos: thisMonth.filter((c) => c.kind !== "image").length,
     month,
     planName: unlimited ? "SIXXAB admin" : plan?.name ?? null
   };
@@ -1963,9 +1966,15 @@ async function loadCreatives(store2, orgId, planId, unlimited = false) {
   return computeCreatives(await store2.listAuditByActions(orgId, CREATIVE_EVENTS), planId, /* @__PURE__ */ new Date(), unlimited);
 }
 async function requestCreative(store2, orgId, input, state, by) {
-  const kind = input.kind === "video" ? "video" : input.kind === "image" ? "image" : null;
-  if (!kind) throw new Error("Pick an image or a video");
-  const format = CREATIVE_FORMATS.includes(String(input.format)) ? input.format : kind === "video" ? "9:16" : "4:5";
+  const kind = input.kind === "video" || input.kind === "image" || input.kind === "ugc" ? input.kind : null;
+  if (!kind) throw new Error("Pick an image, a video or a UGC video");
+  const format = kind === "ugc" ? "9:16" : CREATIVE_FORMATS.includes(String(input.format)) ? input.format : kind === "video" ? "9:16" : "4:5";
+  const script = kind === "ugc" ? text5(input.script, 400) : "";
+  if (kind === "ugc") {
+    const words = script.split(/\s+/).filter(Boolean).length;
+    if (words < 8) throw new Error("Write the words the presenter says: two or three short sentences");
+    if (words > UGC_MAX_WORDS) throw new Error(`Keep the script to ${UGC_MAX_WORDS} words or fewer, so the presenter finishes in about 15 seconds`);
+  }
   const brief = text5(input.brief, 1200);
   if (brief.length < 10) throw new Error("Describe the ad in a sentence or two: who is in it, what happens and the mood");
   const headline = text5(input.headline, 60);
@@ -1974,11 +1983,13 @@ async function requestCreative(store2, orgId, input, state, by) {
   const a = state.allowance;
   if (!a.planName) throw new Error("Pick a marketing plan first; ads come out of its monthly images and videos");
   if (kind === "image" && a.usedImages >= a.images) throw new Error(`This month's ${a.images} images are used. More come on the 1st, or move up a plan.`);
-  if (kind === "video" && a.usedVideos >= a.videos) throw new Error(`This month's ${a.videos} videos are used. More come on the 1st, or move up a plan.`);
+  if (kind !== "image" && a.usedVideos >= a.videos) throw new Error(`This month's ${a.videos} videos are used. More come on the 1st, or move up a plan.`);
   const id = newId();
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "creative.requested", taskId: null, detail: { id, kind, format, brief, headline, primaryText, cta, summary: `Queued a ${kind === "video" ? "video" : "image"} ad: ${headline || brief.slice(0, 60)}` } });
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "creative.requested", taskId: null, detail: { id, kind, format, brief, headline, primaryText, cta, ...script ? { script } : {}, summary: `Queued a ${KIND_LABEL[kind]} ad: ${headline || brief.slice(0, 60)}` } });
   return id;
 }
+var adCampaign = (creativeId) => `ad-${creativeId.replace(/-/g, "").slice(0, 8)}`;
+var adLink = (funnelLink, creativeId, network = "instagram") => `${funnelLink}?s=${network}&c=${adCampaign(creativeId)}`;
 
 // core/publishing.ts
 var NETWORKS = {
@@ -1993,7 +2004,7 @@ var NETWORKS = {
   google: { label: "Google Business Profile", maxChars: 1500, image: true, video: false, ayrshare: "gmb", postiz: ["gmb"] }
 };
 var NETWORK_IDS = Object.keys(NETWORKS);
-var fits = (network, kind) => kind === "video" ? NETWORKS[network].video : NETWORKS[network].image;
+var fits = (network, kind) => kind !== "image" ? NETWORKS[network].video : NETWORKS[network].image;
 var LINK_NETWORKS = ["facebook", "linkedin", "x", "threads", "google"];
 var postLeadLink = (formUrl2, network, postId) => `${formUrl2}?s=${network}&p=${postId.replace(/-/g, "").slice(0, 8)}`;
 async function draftPosts(store2, orgId, input, by) {
@@ -2004,14 +2015,16 @@ async function draftPosts(store2, orgId, input, by) {
   if (!networks.length) throw new Error("Pick at least one network");
   const text7 = typeof input.text === "string" ? input.text.trim() : "";
   if (!text7) throw new Error("Write the caption");
-  const withLink = (n, id) => input.leadLink && LINK_NETWORKS.includes(n) && !text7.includes(input.leadLink) ? `${text7}
+  const base = input.funnelLink || input.leadLink;
+  const linkFor = (n, id) => input.funnelLink ? adLink(input.funnelLink, creative.id, n) : postLeadLink(input.leadLink, n, id);
+  const withLink = (n, id) => base && LINK_NETWORKS.includes(n) && !text7.includes(base) ? `${text7}
 
-${postLeadLink(input.leadLink, n, id)}` : text7;
+${linkFor(n, id)}` : text7;
   const ids = networks.map(() => newId());
   networks.forEach((n, i) => {
-    if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind === "video" ? "videos" : "images"} here`);
+    if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind !== "image" ? "videos" : "images"} here`);
     const full = withLink(n, ids[i]);
-    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text7 ? " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
+    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text7 ? input.funnelLink ? " with the booking link" : " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
   });
   for (const [i, network] of networks.entries()) {
     const id = ids[i];
@@ -2064,6 +2077,171 @@ function computeLeads(events) {
 }
 async function loadLeads(store2, orgId) {
   return computeLeads(await store2.listAuditByActions(orgId, LEAD_EVENTS));
+}
+
+// core/appointments.ts
+var APPT_ORG_EVENTS = ["appt.funnel", "appt.spend", "appt.home"];
+var APPT_DEAL_EVENTS = ["appt.qualified", "appt.booked", "appt.confirmed", "appt.cancelled", "appt.outcome", "appt.reminder", "appt.signal", "appt.nurture", "appt.optout", "appt.terms", "appt.paid", "appt.client", "appt.churn"];
+var APPT_EVENTS = [...APPT_ORG_EVENTS, ...APPT_DEAL_EVENTS];
+var SIGNAL_MAX_AGE_MS = 7 * 864e5;
+var DEFAULT_TARGETS = { costLow: 50, costHigh: 300, showRate: 85, closeLow: 40, closeHigh: 60, churn: 10, adsDailyLow: 20, adsDailyHigh: 30 };
+var DEFAULT_BOOKING = {
+  mode: "slots",
+  link: "",
+  minutes: 30,
+  tz: "America/Chicago",
+  days: [1, 2, 3, 4, 5],
+  start: "09:00",
+  end: "17:00",
+  noticeHours: 12,
+  horizonDays: 14,
+  where: "We will call you on the phone number you gave us.",
+  perSlot: 1
+};
+var DEFAULT_FOLLOW_UP = { on: false, days: 21, address: "", since: null };
+function withDefaults(f) {
+  return {
+    ...f,
+    replyTo: f.replyTo ?? "",
+    booking: { ...DEFAULT_BOOKING, ...f.booking },
+    followUp: { ...DEFAULT_FOLLOW_UP, ...f.followUp ?? {} },
+    preCall: { ...{ videoUrl: "", pricing: "" }, ...f.preCall ?? {} },
+    targets: { ...DEFAULT_TARGETS, ...f.targets ?? {} }
+  };
+}
+var DEFAULT_STATE = () => ({ funnel: null, home: false, spend: {}, quals: [], appts: [], signals: [], nurture: [], optedOut: [], terms: {}, payments: [], clients: {} });
+function computeAppt(events) {
+  const s = DEFAULT_STATE();
+  const byId = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    const d = e.detail;
+    switch (e.action) {
+      case "appt.funnel": {
+        const f = d.funnel;
+        if (f && typeof f.id === "string") s.funnel = { ...withDefaults(f), since: s.funnel && s.funnel.id === f.id ? s.funnel.since : e.at };
+        break;
+      }
+      case "appt.home":
+        s.home = d.on !== false;
+        break;
+      case "appt.spend": {
+        const month = String(d.month ?? "");
+        const amount = Number(d.amount);
+        if (/^\d{4}-\d{2}$/.test(month) && Number.isFinite(amount) && amount >= 0) s.spend[month] = amount;
+        break;
+      }
+      case "appt.qualified":
+        s.quals.push({
+          id: String(d.id ?? ""),
+          contactId: String(d.contactId ?? ""),
+          at: e.at,
+          score: d.score == null ? null : Number(d.score),
+          qualified: d.qualified === true,
+          knockedOut: String(d.knockedOut ?? ""),
+          answers: Array.isArray(d.answers) ? d.answers : [],
+          keyHash: String(d.keyHash ?? ""),
+          by: e.actor,
+          fbc: String(d.fbc ?? ""),
+          ip: String(d.ip ?? ""),
+          ua: String(d.ua ?? ""),
+          source: String(d.source ?? ""),
+          campaign: String(d.campaign ?? ""),
+          sourceUrl: String(d.sourceUrl ?? ""),
+          metaLeadId: String(d.metaLeadId ?? "")
+        });
+        break;
+      case "appt.booked": {
+        const a = {
+          id: String(d.id ?? ""),
+          contactId: String(d.contactId ?? ""),
+          at: String(d.at ?? ""),
+          minutes: Number(d.minutes) || 30,
+          bookedAt: e.at,
+          via: d.via === "owner" ? "owner" : "funnel",
+          keyHash: String(d.keyHash ?? ""),
+          status: "booked",
+          cancelledAt: null,
+          confirmedAt: null,
+          reminders: [],
+          outcome: null,
+          outcomeAt: null
+        };
+        byId.set(a.id, a);
+        s.appts.push(a);
+        break;
+      }
+      case "appt.confirmed": {
+        const a = byId.get(String(d.apptId));
+        if (a) a.confirmedAt = e.at;
+        break;
+      }
+      case "appt.cancelled": {
+        const a = byId.get(String(d.apptId));
+        if (a) {
+          a.status = "cancelled";
+          a.cancelledAt = e.at;
+        }
+        break;
+      }
+      case "appt.outcome": {
+        const a = byId.get(String(d.apptId));
+        if (a) {
+          a.outcome = d.showed === true ? "showed" : d.showed === false ? "no-show" : null;
+          a.outcomeAt = a.outcome ? e.at : null;
+        }
+        break;
+      }
+      case "appt.reminder": {
+        const a = byId.get(String(d.apptId));
+        if (a) a.reminders.push({ kind: String(d.kind), at: e.at, sent: d.sent === true, detail: String(d.detail ?? "") });
+        break;
+      }
+      case "appt.nurture":
+        s.nurture.push({ contactId: String(d.contactId ?? ""), track: String(d.track), step: Number(d.step) || 0, at: e.at, sent: d.sent === true });
+        break;
+      case "appt.optout": {
+        const id = String(d.contactId ?? "");
+        if (id && !s.optedOut.includes(id)) s.optedOut.push(id);
+        break;
+      }
+      case "appt.terms": {
+        const id = String(d.contactId ?? "");
+        if (id) s.terms[id] = { contactId: id, kind: d.kind === "plan" ? "plan" : "pif", total: Number(d.total) || 0, installments: Math.max(1, Number(d.installments) || 1), at: e.at };
+        break;
+      }
+      case "appt.paid":
+        s.payments.push({ contactId: String(d.contactId ?? ""), amount: Number(d.amount) || 0, at: String(d.paidAt ?? e.at), note: String(d.note ?? "") });
+        break;
+      case "appt.client": {
+        const id = String(d.contactId ?? "");
+        const prev = s.clients[id];
+        if (id) s.clients[id] = { contactId: id, model: ["coaching", "dwy", "dfy"].includes(String(d.model)) ? d.model : "dfy", manager: String(d.manager ?? ""), monthly: Number(d.monthly) || 0, since: prev?.since ?? e.at, churnedAt: prev?.churnedAt ?? null, churnReason: prev?.churnReason ?? "" };
+        break;
+      }
+      case "appt.churn": {
+        const c = s.clients[String(d.contactId ?? "")];
+        if (c) {
+          c.churnedAt = d.back === true ? null : e.at;
+          c.churnReason = d.back === true ? "" : String(d.reason ?? "");
+        }
+        break;
+      }
+      case "appt.signal":
+        s.signals.push({ contactId: String(d.contactId ?? ""), event: String(d.event), at: e.at, status: d.status === "sent" ? "sent" : d.status === "skipped" ? "skipped" : "failed", detail: String(d.detail ?? "") });
+        break;
+    }
+  }
+  return s;
+}
+async function loadAppt(store2, orgId) {
+  return computeAppt(await store2.listAuditByActions(orgId, APPT_EVENTS));
+}
+var funnelUrl = (f) => `${f.origin}/q/${f.id}`;
+
+// core/adbrief.ts
+async function liveFunnelLink(store2, orgId) {
+  const f = (await loadAppt(store2, orgId)).funnel;
+  return f?.on ? funnelUrl(f) : void 0;
 }
 
 // core/ads.ts
@@ -2151,11 +2329,12 @@ var MARKETING_TOOLS = {
   save_creative_brief: {
     spec: {
       name: "save_creative_brief",
-      description: "Queue one ad creative for the studio: an image or a short video, its shape, a visual brief and the ad copy. It counts against the plan's monthly images and videos. Nothing is made, posted or spent here; the studio makes it and the owner approves it on the Marketing tab.",
+      description: "Queue one ad creative for the studio: an image, a short video with no speech, or a UGC video ad where a presenter says a short script to camera; its shape, a visual brief and the ad copy. It counts against the plan's monthly images and videos (a UGC ad counts as a video). Nothing is made, posted or spent here; the studio makes it and the owner approves it on the Marketing tab.",
       input_schema: {
         type: "object",
         properties: {
-          kind: { type: "string", enum: ["image", "video"] },
+          kind: { type: "string", enum: ["image", "video", "ugc"] },
+          script: { type: "string", description: "UGC only: the exact words the presenter says, 8 to 40 words, two or three short spoken sentences. Name the offer and the next step. No prices, results or claims the owner has not given." },
           format: { type: "string", enum: [...CREATIVE_FORMATS], description: "4:5 or 1:1 for feed images, 9:16 for Reels, Stories and TikTok, 16:9 for YouTube" },
           brief: { type: "string", description: "Who is in it, what happens, the setting, light and mood. No real brand logos; no on-screen text in a video." },
           headline: { type: "string", description: "Up to 8 words" },
@@ -2165,19 +2344,19 @@ var MARKETING_TOOLS = {
         required: ["kind", "brief", "headline", "primaryText", "cta"]
       }
     },
-    summarize: (i) => `Queue a ${i.kind === "video" ? "video" : "image"} ad for the studio`,
+    summarize: (i) => `Queue a ${KIND_LABEL[i.kind] ?? "image"} ad for the studio`,
     execute: async (i, ctx) => {
       const m = await loadMarketing(ctx.store, ctx.orgId, null);
       const planId = m.subscription?.status === "active" ? m.subscription.planId : null;
       const state = await loadCreatives(ctx.store, ctx.orgId, planId);
       await requestCreative(ctx.store, ctx.orgId, i, state, ctx.agent.name);
-      return `Queued the ${i.kind === "video" ? "video" : "image"} ad "${String(i.headline ?? "").slice(0, 60)}" for the studio. The owner approves it once it is made.`;
+      return `Queued the ${KIND_LABEL[i.kind] ?? "image"} ad "${String(i.headline ?? "").slice(0, 60)}" for the studio. The owner approves it once it is made.`;
     }
   },
   draft_social_post: {
     spec: {
       name: "draft_social_post",
-      description: "Save a draft social post for one network from an approved ad: the ad's image or video with a caption written for that network. On Facebook, LinkedIn, X, Threads and Google the business's lead form link is added at the end, so leave room for about 75 characters there and write no link yourself. Nothing is posted; the owner publishes each draft from the Marketing tab, now or at a time they pick.",
+      description: "Save a draft social post for one network from an approved ad: the ad's image or video with a caption written for that network. On Facebook, LinkedIn, X, Threads and Google the business's booking or lead form link is added at the end, so leave room for about 75 characters there and write no link yourself. Nothing is posted; the owner publishes each draft from the Marketing tab, now or at a time they pick.",
       input_schema: {
         type: "object",
         properties: {
@@ -2191,8 +2370,10 @@ var MARKETING_TOOLS = {
     summarize: (i) => `Draft a ${NETWORKS[i.network]?.label ?? "social"} post`,
     execute: async (i, ctx) => {
       const { form } = await loadLeads(ctx.store, ctx.orgId);
-      const leadLink = form?.on && LINK_NETWORKS.includes(i.network) ? formUrl(form) : void 0;
-      await draftPosts(ctx.store, ctx.orgId, { creativeId: i.creativeId, networks: [i.network], text: i.text, leadLink }, ctx.agent.name);
+      const linkable = LINK_NETWORKS.includes(i.network);
+      const leadLink = form?.on && linkable ? formUrl(form) : void 0;
+      const funnelLink = linkable ? await liveFunnelLink(ctx.store, ctx.orgId) : void 0;
+      await draftPosts(ctx.store, ctx.orgId, { creativeId: i.creativeId, networks: [i.network], text: i.text, leadLink, funnelLink }, ctx.agent.name);
       return `Drafted the ${NETWORKS[i.network].label} post. The owner publishes it from the Marketing tab.`;
     }
   },

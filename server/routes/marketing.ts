@@ -27,6 +27,7 @@ import { loadCrm } from '../../core/crm.js';
 import { salesContext } from '../../core/channels.js';
 import { marketingFlow } from '../../core/marketingflow.js';
 import { goLiveChecklist, goLiveEnv } from '../../core/golive.js';
+import { liveFunnelLink } from '../../core/adbrief.js';
 import { creativesGoal, decideCreative, failCreative, loadCreatives, markAdminStudio, requestCreative, saveCreativeResult, studioQueue } from '../../core/creatives.js';
 import {
   channelNetworks, discardPost, draftPosts, linkedNetworks, listPostizChannels, loadPublishing, loadPublishLink, publicLink, publishDraft, publishingGoal,
@@ -236,7 +237,7 @@ export const POST = handle(async (request) => {
     }
     if (b.action === 'draft_posts') {
       const { form } = await loadLeads(store, orgId);
-      await draftPosts(store, orgId, { creativeId: b.creativeId, networks: b.networks, text: b.text, leadLink: b.leadLink && form?.on ? formUrl(form) : undefined }, label);
+      await draftPosts(store, orgId, { creativeId: b.creativeId, networks: b.networks, text: b.text, leadLink: b.leadLink && form?.on ? formUrl(form) : undefined, funnelLink: b.leadLink ? await liveFunnelLink(store, orgId) : undefined }, label);
       return json(await view(store, orgId, label, new URL(request.url).origin));
     }
     if (b.action === 'lead_form') {
