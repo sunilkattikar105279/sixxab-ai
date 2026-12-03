@@ -12,8 +12,8 @@ export type CreativeStatus = 'queued' | 'made' | 'approved' | 'rejected' | 'fail
 export const CREATIVE_FORMATS = ['4:5', '1:1', '9:16', '16:9'] as const;
 export type CreativeFormat = (typeof CREATIVE_FORMATS)[number];
 export const CREATIVE_CTAS = ['Book now', 'Call now', 'Get a quote', 'Send a message', 'Learn more', 'Shop now'];
-/** Where finished creatives may live. Viewmax serves its generations from this host. */
-export const MEDIA_HOSTS = ['media.viewmax.io'];
+/** Where finished creatives may live. Viewmax now serves its generations from media.everygen.ai; older links use media.viewmax.io. */
+export const MEDIA_HOSTS = ['media.everygen.ai', 'media.viewmax.io'];
 /** Credits a creative costs on the studio's default models (Nano Banana 2 image; Kling 3.0 Turbo 8-second 720p video;
  *  a 10-second UGC ad on MiniMax H3 Max at 768p with sound, quoted by Viewmax on 2026-12-02). */
 export const CREDITS = { image: 2, video: 15, ugc: 14 } as const;

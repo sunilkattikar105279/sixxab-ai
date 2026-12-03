@@ -11,7 +11,7 @@ import { AgentRun } from './AgentRun';
 
 const FORMATS: [string, string][] = [['4:5', 'Feed, 4:5'], ['1:1', 'Square, 1:1'], ['9:16', 'Reels and Stories, 9:16'], ['16:9', 'Wide, 16:9']];
 const CTAS = ['Book now', 'Call now', 'Get a quote', 'Send a message', 'Learn more', 'Shop now'];
-const MEDIA = /^https:\/\/media\.viewmax\.io\/[^?#]+\.(jpe?g|png|webp|mp4|mov|webm)$/i;
+const MEDIA = /^https:\/\/media\.(everygen\.ai|viewmax\.io)\/[^?#]+\.(jpe?g|png|webp|mp4|mov|webm)$/i;
 const STATUS: Record<Creative['status'], string> = { queued: 'waiting for the studio', made: 'ready for your yes', approved: 'approved', rejected: 'rejected', failed: 'could not be made' };
 const blank = { kind: 'image', format: '4:5', brief: '', headline: '', primaryText: '', cta: 'Book now', script: '' };
 export const KIND_NAME: Record<CreativeKind, string> = { image: 'Image', video: 'Video', ugc: 'UGC video' };
@@ -125,7 +125,7 @@ export function AdStudio({ creatives, goal, admin, studio, reload, goApprovals }
                   <span className="muted small">{j.brief}</span>
                   {j.script && <span className="small"><em>Script: “{j.script}”</em></span>}
                   <div className="row-end">
-                    <input aria-label="Finished Viewmax link" placeholder="https://media.viewmax.io/…" value={links[j.id] ?? ''} onChange={(e) => setLinks({ ...links, [j.id]: e.target.value })} />
+                    <input aria-label="Finished Viewmax link" placeholder="https://media.everygen.ai/…" value={links[j.id] ?? ''} onChange={(e) => setLinks({ ...links, [j.id]: e.target.value })} />
                     <button type="button" className="btn-primary" disabled={!!busy || !MEDIA.test((links[j.id] ?? '').trim())} onClick={() => post(`s:${j.id}`, { action: 'studio_save', orgId: j.orgId, id: j.id, mediaUrl: (links[j.id] ?? '').trim(), credits: STUDIO_MODEL[j.kind][1], model: STUDIO_MODEL[j.kind][0] })}>Save</button>
                     <button type="button" className="btn-ghost" disabled={!!busy} onClick={() => post(`s:${j.id}`, { action: 'studio_fail', orgId: j.orgId, id: j.id, reason: 'The studio could not make this one. Try a simpler brief.' })}>Couldn't make it</button>
                   </div>

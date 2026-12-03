@@ -15,9 +15,12 @@ const IMG = 'https://media.viewmax.io/users/u1/generated/abc.jpg';
 const VID = 'https://media.viewmax.io/users/u1/sora-videos/1/clip.mp4';
 const brief = (kind: 'image' | 'video', headline = 'Fresh bread, every morning') => ({ kind, brief: 'A baker hands a warm loaf to a smiling customer at dawn', headline, primaryText: 'Come by before 9.', cta: 'Book now' });
 
-test('media links: only https on Viewmax media, with no login, query or odd file type', () => {
+test('media links: only https on Viewmax media (old and new host), with no login, query or odd file type', () => {
   assert.equal(mediaUrlOk(IMG), IMG);
   assert.equal(mediaUrlOk(VID), VID);
+  const NEW = 'https://media.everygen.ai/users/u1/generated/abc.jpg';
+  assert.equal(mediaUrlOk(NEW), NEW);
+  assert.equal(mediaUrlOk('https://media.everygen.ai.evil.example/a.jpg'), '');
   assert.equal(mediaUrlOk('http://media.viewmax.io/a.jpg'), '');
   assert.equal(mediaUrlOk('https://evil.example/a.jpg'), '');
   assert.equal(mediaUrlOk('https://media.viewmax.io.evil.example/a.jpg'), '');
@@ -67,7 +70,7 @@ test('studio and approval: results only for queued ads; approving marks ready an
   const c = (await loadCreatives(s, ORG, 'growth')).creatives[0];
   assert.equal(c.status, 'queued');
   await assert.rejects(decideCreative(s, ORG, c.id, 'approved', '', 'owner'), /Only a finished creative/);
-  await assert.rejects(saveCreativeResult(s, ORG, { id: c.id, mediaUrl: 'https://evil.example/x.jpg' }, 'Ad studio'), /must be https on media.viewmax.io/);
+  await assert.rejects(saveCreativeResult(s, ORG, { id: c.id, mediaUrl: 'https://evil.example/x.jpg' }, 'Ad studio'), /must be https on media.everygen.ai or media.viewmax.io/);
   await saveCreativeResult(s, ORG, { id: c.id, mediaUrl: IMG, model: 'Nano Banana 2', credits: 2 }, 'Ad studio');
   await assert.rejects(saveCreativeResult(s, ORG, { id: c.id, mediaUrl: IMG }, 'Ad studio'), /not waiting to be made/);
   let st = await loadCreatives(s, ORG, 'growth');

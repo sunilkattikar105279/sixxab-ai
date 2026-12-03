@@ -2697,7 +2697,7 @@ async function syncAgencySales(store2, adminOrgId, orgIds, names, by) {
 // core/creatives.ts
 var CREATIVE_FORMATS = ["4:5", "1:1", "9:16", "16:9"];
 var CREATIVE_CTAS = ["Book now", "Call now", "Get a quote", "Send a message", "Learn more", "Shop now"];
-var MEDIA_HOSTS = ["media.viewmax.io"];
+var MEDIA_HOSTS = ["media.everygen.ai", "media.viewmax.io"];
 var UGC_MAX_WORDS = 40;
 var KIND_LABEL = { image: "image", video: "video", ugc: "UGC video" };
 var CREATIVE_EVENTS = ["creative.requested", "creative.made", "creative.failed", "creative.decided", "creative.admin"];
@@ -6951,7 +6951,7 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-03T01:19:44.677Z",
+  "builtAt": "2026-12-03T01:26:48.594Z",
   "files": 166,
   "lines": 27898,
   "tests": 287,
