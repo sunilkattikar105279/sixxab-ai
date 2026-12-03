@@ -10,19 +10,32 @@ registration at https://money.sixxab.com (education-focused AI money agents).
 
 Destinations: Instagram @sixxab_money, Instagram @sunil.kattikar (first-person caption), LinkedIn, YouTube (once the money.sixxab channel is connected).
 
-## Script shape (~70–80 s, Sunil's saved voice `L7tT740N5q2sYIWMTehF`, speed 0.95)
+## Script shape: same structure as the Dec 3 clone draft, split in two
 
-1. **Clone open (≤4.5 s, on camera):** greet + one hook question to the viewer ("Hi, I'm Sunil. Why did the Dow rise seven days in a row while Nvidia fell?").
-2. **Tape (graph + cards):** the close in plain words, 2–3 lines.
-3. **Why it moved:** the one critical news story, explained simply (education, no hype).
-4. **Clone middle (≤4.5 s, on camera):** "Here's what this means for your money" or a one-line lesson.
-5. **Ranges (US only):** Pivot agent's SPY/QQQ zones as if/then scenarios, "levels can fail". No India levels (SEBI).
-6. **Quant radar (US names only):** top 5 model scores, "data, not a recommendation". No India stock names.
-7. **Money lesson (education):** one concept tied to today (breadth, rotation, rupee, rate decisions…) in 2 sentences.
-8. **Tide:** M2 line.
-9. **Clone close (≤9.5 s, on camera):** connect + CTA: "Comment your question. I read every one. Register free at money.sixxab.com and let our AI money agents teach you step by step. Educational, not financial advice."
+Sunil's saved voice `L7tT740N5q2sYIWMTehF`, speed 0.95, ~70–80 s.
 
-Evening brief: replace 5–6 with an India sector/rupee card and a world card; keep the lesson, Tide and CTA.
+**Morning (US focus)**
+1. Clone open (≤4.5 s): "Hi, I'm Sunil." + the day's headline.
+2. US close, line 1 (index/headline move).
+3. US close, line 2 (other indexes, the reason, breadth).
+4. One line: India + world.
+5. Clone middle (≤4.5 s): "Now let's get practical: the ranges and the stocks our model is watching."
+6. Ranges: Pivot SPY/QQQ zones as if/then scenarios.
+7. Quant radar: top 5 US scores, "data, not a recommendation".
+8. Next + Tide.
+9. Clone close (≤9.5 s): one money takeaway + "Follow SIXXAB Money, register free at money.sixxab.com. Educational, not financial advice."
+
+**Evening (India + rest of world)**
+1. Clone open (≤4.5 s): "Hi, I'm Sunil." + the day's India headline.
+2. India close, line 1 (Sensex, Nifty).
+3. India close, line 2 (sectors, rupee, foreign flows if reported).
+4. Asia close.
+5. Clone middle (≤4.5 s): "Now, what the rest of the world is telling us."
+6. Europe close + the world news that matters for India and for the next US session.
+7. What to watch next (RBI, Fed, data) + Tide.
+8. Clone close (≤9.5 s): one money takeaway + "Follow SIXXAB Money, register free at money.sixxab.com. Educational, not financial advice."
+
+No India levels, no India stock names (SEBI). Captions carry the Tide M2 line, "Register free: money.sixxab.com" and "Educational, not financial advice".
 
 ## Clone (lip-sync quality)
 
