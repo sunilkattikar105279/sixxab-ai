@@ -2616,13 +2616,28 @@ async function loadMarketing(store2, orgId, profile, inrPerUsd = 85) {
   return computeMarketing(await store2.listAuditByActions(orgId, MARKETING_EVENTS), profile, inrPerUsd);
 }
 
+// core/publishing.ts
+import { createHash } from "node:crypto";
+
 // core/creatives.ts
 var CREATIVE_FORMATS = ["4:5", "1:1", "9:16", "16:9"];
 var CREATIVE_CTAS = ["Book now", "Call now", "Get a quote", "Send a message", "Learn more", "Shop now"];
+var MEDIA_HOSTS = ["media.everygen.ai", "media.viewmax.io"];
 var UGC_MAX_WORDS = 40;
 var KIND_LABEL = { image: "image", video: "video", ugc: "UGC video" };
 var CREATIVE_EVENTS = ["creative.requested", "creative.made", "creative.failed", "creative.decided", "creative.admin"];
 var text5 = (v, max) => typeof v === "string" ? v.trim().replace(/\s+\n/g, "\n").slice(0, max) : "";
+function mediaUrlOk(raw) {
+  const s = typeof raw === "string" ? raw.trim() : "";
+  try {
+    const u = new URL(s);
+    if (u.protocol !== "https:" || !MEDIA_HOSTS.includes(u.hostname) || u.username || u.password || u.search || u.hash) return "";
+    if (!/\.(jpe?g|png|webp|mp4|mov|webm)$/i.test(u.pathname)) return "";
+    return u.toString();
+  } catch {
+    return "";
+  }
+}
 function computeCreatives(events, planId, now = /* @__PURE__ */ new Date(), unlimited = false) {
   const map = /* @__PURE__ */ new Map();
   const adminWorkspace = events.some((e) => e.action === "creative.admin");
@@ -2716,7 +2731,7 @@ var NETWORKS = {
   instagram: { label: "Instagram", maxChars: 2200, image: true, video: true, ayrshare: "instagram", composio: true },
   facebook: { label: "Facebook Page", maxChars: 5e3, image: true, video: true, ayrshare: "facebook", composio: false },
   tiktok: { label: "TikTok", maxChars: 2200, image: false, video: true, ayrshare: "tiktok", composio: false },
-  linkedin: { label: "LinkedIn", maxChars: 3e3, image: true, video: true, ayrshare: "linkedin", composio: false },
+  linkedin: { label: "LinkedIn", maxChars: 3e3, image: true, video: true, ayrshare: "linkedin", composio: true },
   // Ayrshare needs the business's own X developer keys for X since March 2026, so X has no publishing service here yet.
   x: { label: "X", maxChars: 280, image: true, video: true, ayrshare: null, composio: false },
   youtube: { label: "YouTube Shorts", maxChars: 5e3, image: false, video: true, ayrshare: "youtube", composio: false },
@@ -2725,7 +2740,7 @@ var NETWORKS = {
 };
 var NETWORK_IDS = Object.keys(NETWORKS);
 function publishSetup(env2) {
-  if (env2.COMPOSIO_API_KEY?.trim()) return { provider: "composio", connected: true, note: "Publishing to Instagram through Composio." };
+  if (env2.COMPOSIO_API_KEY?.trim()) return { provider: "composio", connected: true, note: "Publishing to Instagram and LinkedIn through Composio." };
   if (env2.AYRSHARE_API_KEY?.trim()) return { provider: "ayrshare", connected: true, note: "Publishing through Ayrshare." };
   return { provider: null, connected: false, note: "Publishing is not connected yet: it needs a Composio API key." };
 }
@@ -2733,7 +2748,19 @@ var LINK_EVENT = "publishing.link";
 function publicLink(link) {
   if (!link) return null;
   if (link.provider === "ayrshare") return { provider: "ayrshare", networks: link.networks, channels: {} };
-  if (link.provider === "composio" && link.instagram) return { provider: "composio", networks: ["instagram"], channels: { instagram: `@${link.instagram.username}` } };
+  if (link.provider === "composio") {
+    const networks = [];
+    const channels = {};
+    if (link.instagram) {
+      networks.push("instagram");
+      channels.instagram = `@${link.instagram.username}`;
+    }
+    if (link.linkedin) {
+      networks.push("linkedin");
+      channels.linkedin = link.linkedin.name;
+    }
+    if (networks.length) return { provider: "composio", networks, channels };
+  }
   return null;
 }
 async function loadPublishLink(store2, orgId) {
@@ -2768,11 +2795,11 @@ async function composioApi(env2, path, init, fetchImpl, timeoutMs = 2e4) {
 }
 async function composioTool(env2, slug, account, args, fetchImpl = fetch, timeoutMs = 3e4) {
   const r = await composioApi(env2, `/v3.1/tools/execute/${slug}`, { method: "POST", body: JSON.stringify({ connected_account_id: account.connectedAccountId, user_id: account.userId, arguments: args }) }, fetchImpl, timeoutMs);
-  if (r.successful === false) throw new Error(`Instagram: ${composioError(r, 200)}`);
+  if (r.successful === false) throw new Error(`${slug.startsWith("LINKEDIN") ? "LinkedIn" : "Instagram"}: ${composioError(r, 200)}`);
   return r.data ?? {};
 }
 function pick(d, key2) {
-  for (const o of [d, d.data, d.response_data]) {
+  for (const o of [d, d.data, d.response_data, d.response_dict]) {
     const v = o && typeof o === "object" ? o[key2] : void 0;
     if (typeof v === "string" || typeof v === "number") return String(v);
   }
@@ -2795,6 +2822,8 @@ function computePublishing(events, now = /* @__PURE__ */ new Date()) {
         kind: d.kind,
         mediaUrl: String(d.mediaUrl ?? ""),
         headline: String(d.headline ?? ""),
+        comment: String(d.comment ?? ""),
+        note: "",
         status: "draft",
         draftedBy: e.actor,
         draftedAt: e.at,
@@ -2821,13 +2850,13 @@ function computePublishing(events, now = /* @__PURE__ */ new Date()) {
       if (p.status === "sending" && p.claimedAt && Date.parse(e.at) - Date.parse(p.claimedAt) > STUCK_MS) Object.assign(p, { claim: "", claimedAt: null });
       if (!p.claim) Object.assign(p, { status: "sending", claim: String(d.claim ?? ""), claimedAt: e.at });
     }
-    if (e.action === "post.sent") Object.assign(p, { status: "sent", sentBy: e.actor, sentAt: e.at, scheduledFor: d.scheduledFor ?? p.scheduledFor, provider: d.provider, providerId: String(d.providerId ?? ""), postUrl: String(d.postUrl ?? ""), error: "" });
+    if (e.action === "post.sent") Object.assign(p, { status: "sent", sentBy: e.actor, sentAt: e.at, scheduledFor: d.scheduledFor ?? p.scheduledFor, provider: d.provider, providerId: String(d.providerId ?? ""), postUrl: String(d.postUrl ?? ""), note: String(d.note ?? ""), error: "" });
     if (e.action === "post.failed") Object.assign(p, { status: "failed", error: String(d.reason ?? ""), attempts: p.attempts + 1, claim: "", claimedAt: null });
   }
   const posts = [...map.values()].filter((p) => p.status !== "discarded").reverse();
   for (const p of posts) {
     if (p.status === "sending" && p.claimedAt && now.getTime() - Date.parse(p.claimedAt) > STUCK_MS) {
-      Object.assign(p, { status: "failed", error: "We couldn't confirm this post went out. Check your Instagram before trying again." });
+      Object.assign(p, { status: "failed", error: `We couldn't confirm this post went out. Check your ${NETWORKS[p.network].label} before trying again.` });
     }
   }
   const count = (s) => posts.filter((p) => p.status === s).length;
@@ -2838,6 +2867,8 @@ async function loadPublishing(store2, orgId, now = /* @__PURE__ */ new Date()) {
 }
 var fits = (network, kind) => kind !== "image" ? NETWORKS[network].video : NETWORKS[network].image;
 var LINK_NETWORKS = ["facebook", "linkedin", "x", "threads", "google"];
+var COMMENT_NETWORKS = ["linkedin"];
+var COMMENT_MAX = 1250;
 var postLeadLink = (formUrl2, network, postId) => `${formUrl2}?s=${network}&p=${postId.replace(/-/g, "").slice(0, 8)}`;
 async function draftPosts(store2, orgId, input, by) {
   const creative = (await loadCreatives(store2, orgId, null)).creatives.find((c) => c.id === input.creativeId);
@@ -2849,9 +2880,15 @@ async function draftPosts(store2, orgId, input, by) {
   if (!text8) throw new Error("Write the caption");
   const base = input.funnelLink || input.leadLink;
   const linkFor = (n, id) => input.funnelLink ? adLink(input.funnelLink, creative.id, n) : postLeadLink(input.leadLink, n, id);
-  const withLink = (n, id) => base && LINK_NETWORKS.includes(n) && !text8.includes(base) ? `${text8}
+  const withLink = (n, id) => base && LINK_NETWORKS.includes(n) && !COMMENT_NETWORKS.includes(n) && !text8.includes(base) ? `${text8}
 
 ${linkFor(n, id)}` : text8;
+  const said = typeof input.comment === "string" ? input.comment.trim() : "";
+  const commentFor = (n, id) => {
+    if (!COMMENT_NETWORKS.includes(n)) return "";
+    if (!base || text8.includes(base) || said.includes(base)) return said;
+    return `${said || (input.funnelLink ? "Book a call here:" : "Get in touch here:")} ${linkFor(n, id)}`;
+  };
   const ids = networks.map(() => newId());
   networks.forEach((n, i) => {
     if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind !== "image" ? "videos" : "images"} here`);
@@ -2859,15 +2896,20 @@ ${linkFor(n, id)}` : text8;
     const full = withLink(n, ids[i]);
     if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text8 ? input.funnelLink ? " with the booking link" : " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
     if (n === "instagram" && (full.match(/#[\p{L}\p{N}_]+/gu) ?? []).length > 30) throw new Error("Instagram allows at most 30 hashtags in a caption");
+    const comment = commentFor(n, ids[i]);
+    if (comment.length > COMMENT_MAX) throw new Error(`The first comment is ${comment.length} characters${comment !== said ? input.funnelLink ? " with the booking link" : " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${COMMENT_MAX}`);
   });
   for (const [i, network] of networks.entries()) {
     const id = ids[i];
-    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.drafted", taskId: null, detail: { id, creativeId: creative.id, network, text: withLink(network, id), kind: creative.kind, mediaUrl: creative.mediaUrl, headline: creative.headline, summary: `Drafted a ${NETWORKS[network].label} post for the ad "${creative.headline || creative.brief.slice(0, 40)}"; waiting for the owner's yes` } });
+    const comment = commentFor(network, id);
+    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.drafted", taskId: null, detail: { id, creativeId: creative.id, network, text: withLink(network, id), ...comment ? { comment } : {}, kind: creative.kind, mediaUrl: creative.mediaUrl, headline: creative.headline, summary: `Drafted a ${NETWORKS[network].label} post for the ad "${creative.headline || creative.brief.slice(0, 40)}"; waiting for the owner's yes` } });
   }
   return ids;
 }
 async function sendAyrshare(env2, link, p, fetchImpl) {
-  const body = { post: p.text, platforms: [NETWORKS[p.network].ayrshare], mediaUrls: [p.mediaUrl], isVideo: p.kind !== "image", idempotencyKey: p.attempts ? `${p.id}-${p.attempts}` : p.id };
+  const body = { post: p.comment ? `${p.text}
+
+${p.comment}` : p.text, platforms: [NETWORKS[p.network].ayrshare], mediaUrls: [p.mediaUrl], isVideo: p.kind !== "image", idempotencyKey: p.attempts ? `${p.id}-${p.attempts}` : p.id };
   if (p.network === "youtube") body.youTubeOptions = { title: (p.headline || p.text).slice(0, 100) };
   const res = await fetchImpl("https://api.ayrshare.com/api/post", {
     method: "POST",
@@ -2884,7 +2926,14 @@ async function sendAyrshare(env2, link, p, fetchImpl) {
   return { providerId: String(entry?.id ?? r.id ?? ""), postUrl: typeof first2?.postUrl === "string" && first2.postUrl.startsWith("https://") ? first2.postUrl : "" };
 }
 async function sendComposio(env2, link, p, fetchImpl) {
-  const a = link.instagram;
+  if (p.network === "linkedin") {
+    if (!link.linkedin) throw new Error("LinkedIn isn't linked for this business yet");
+    return sendLinkedIn(env2, link.linkedin, p, fetchImpl);
+  }
+  if (!link.instagram) throw new Error("Instagram isn't linked for this business yet");
+  return sendInstagram(env2, link.instagram, p, fetchImpl);
+}
+async function sendInstagram(env2, a, p, fetchImpl) {
   const video = p.kind !== "image";
   const media = video ? { video_url: p.mediaUrl, media_type: "REELS", share_to_feed: true } : { image_url: p.mediaUrl };
   let container;
@@ -2908,6 +2957,53 @@ async function sendComposio(env2, link, p, fetchImpl) {
   }
   return { providerId: mediaId, postUrl };
 }
+var IMAGE_TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif" };
+var MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+async function stageImage(env2, url2, network, toolSlug, fetchImpl) {
+  const ok = mediaUrlOk(url2);
+  if (!ok) throw new Error("The ad's image isn't on the ad studio's media host");
+  const u = new URL(ok);
+  const mimetype = IMAGE_TYPES[(u.pathname.match(/\.([a-z0-9]+)$/i)?.[1] ?? "").toLowerCase()];
+  if (!mimetype) throw new Error(`${NETWORKS[network].label} takes JPEG, PNG or GIF images, and this ad is not one`);
+  const res = await fetchImpl(ok, { signal: AbortSignal.timeout(2e4) });
+  if (!res.ok) throw new Error(`Couldn't fetch the ad's image (error ${res.status})`);
+  const bytes = await res.arrayBuffer();
+  if (!bytes.byteLength) throw new Error("The ad's image is empty");
+  if (bytes.byteLength > MAX_IMAGE_BYTES) throw new Error("The ad's image is over 20 MB");
+  const name = (u.pathname.split("/").pop() || "ad.jpg").replace(/[^A-Za-z0-9._-]/g, "-").slice(-100);
+  const md5 = createHash("md5").update(new Uint8Array(bytes)).digest("hex");
+  const r = await composioApi(env2, "/v3.1/files/upload/request", { method: "POST", body: JSON.stringify({ toolkit_slug: network, tool_slug: toolSlug, filename: name, mimetype, md5 }) }, fetchImpl);
+  const key2 = String(r.key ?? "");
+  if (!key2) throw new Error("Composio didn't take the ad's image");
+  if (r.type !== "existing") {
+    const put = String(r.new_presigned_url ?? r.newPresignedUrl ?? "");
+    if (!put.startsWith("https://")) throw new Error("Composio didn't give a place to upload the ad's image");
+    const headers = { "content-type": mimetype };
+    if (r.metadata?.storage_backend === "azure_blob_storage") headers["x-ms-blob-type"] = "BlockBlob";
+    const up = await fetchImpl(put, { method: "PUT", headers, body: bytes, signal: AbortSignal.timeout(3e4) });
+    if (!up.ok) throw new Error(`Couldn't upload the ad's image to Composio (error ${up.status})`);
+  }
+  return { name, mimetype, s3key: key2 };
+}
+async function sendLinkedIn(env2, a, p, fetchImpl) {
+  if (p.kind !== "image") throw new Error("LinkedIn posts from here take images for now, and this ad is a video");
+  const image = await stageImage(env2, p.mediaUrl, "linkedin", "LINKEDIN_CREATE_LINKED_IN_POST", fetchImpl);
+  const author = `urn:li:person:${a.personId}`;
+  const d = await composioTool(env2, "LINKEDIN_CREATE_LINKED_IN_POST", a, { author, commentary: p.text, visibility: "PUBLIC", images: [image] }, fetchImpl, 45e3);
+  const urn = JSON.stringify(d).match(/urn:li:(?:share|ugcPost):\d+/)?.[0] ?? "";
+  let note = "";
+  if (p.comment) {
+    if (!urn) note = "The post is out, but LinkedIn didn't say which post it was, so the first comment wasn't added. Add it on LinkedIn.";
+    else {
+      try {
+        await composioTool(env2, "LINKEDIN_CREATE_COMMENT_ON_POST", a, { target_urn: urn, object: urn, actor: author, message: { text: p.comment } }, fetchImpl, 2e4);
+      } catch (e) {
+        note = `The post is out, but the first comment didn't go (${(e instanceof Error ? e.message : "no reason given").slice(0, 160)}). Add it on LinkedIn.`;
+      }
+    }
+  }
+  return { providerId: urn, postUrl: urn ? `https://www.linkedin.com/feed/update/${urn}/` : "", ...note ? { note } : {} };
+}
 async function readyToSend(store2, orgId, p, env2) {
   const setup = publishSetup(env2);
   if (!setup.connected) throw new Error("Publishing isn't connected yet");
@@ -2925,7 +3021,7 @@ async function sendPost(store2, orgId, p, link, env2, by, fetchImpl, now) {
   const owner = p.scheduledBy && by === SCHEDULER ? `, as ${p.scheduledBy} scheduled` : "";
   try {
     const r = link.provider === "composio" ? await sendComposio(env2, link, p, fetchImpl) : await sendAyrshare(env2, link, p, fetchImpl);
-    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.sent", taskId: null, detail: { id: p.id, provider: link.provider, providerId: r.providerId, postUrl: r.postUrl, scheduledFor: p.scheduledFor, summary: `Published the ${NETWORKS[p.network].label} post for "${p.headline || "an ad"}"${owner}` } });
+    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.sent", taskId: null, detail: { id: p.id, provider: link.provider, providerId: r.providerId, postUrl: r.postUrl, ...r.note ? { note: r.note } : {}, scheduledFor: p.scheduledFor, summary: `Published the ${NETWORKS[p.network].label} post for "${p.headline || "an ad"}"${owner}` } });
   } catch (e) {
     const reason = (e instanceof Error ? e.message : "The service did not take the post").slice(0, 300);
     await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.failed", taskId: null, detail: { id: p.id, reason, summary: `The ${NETWORKS[p.network].label} post did not go out: ${reason.slice(0, 120)}` } });
@@ -2954,7 +3050,7 @@ async function publishDue(store2, orgIds, env2, o = {}) {
         out.missed++;
         continue;
       }
-      if (Date.now() - started + (p.kind !== "image" ? 21e4 : 7e4) > budget) {
+      if (Date.now() - started + (p.kind !== "image" ? 21e4 : p.network === "linkedin" ? 14e4 : 7e4) > budget) {
         out.left++;
         continue;
       }

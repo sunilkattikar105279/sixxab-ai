@@ -1,8 +1,8 @@
 // Social publishing on the Marketing tab: approved ads become draft posts, one per network (by hand or with the Social
 // Publisher agent), and the owner publishes each draft now, or schedules it for a time they pick. Each press is the owner's
 // yes for that one post; nothing goes out otherwise. Scheduled posts wait in a queue the owner can cancel from until they go.
-// Each business connects its own Instagram through Composio; the SIXXAB admin can also link an account already connected
-// in Composio, or an Ayrshare profile.
+// Each business connects its own Instagram and LinkedIn through Composio; the SIXXAB admin can also link an Instagram account
+// already connected in Composio, or an Ayrshare profile. On LinkedIn the booking link goes in the post's first comment.
 import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/auth';
 import type { Creative } from '../../core/creatives';
@@ -26,6 +26,10 @@ const NET: Record<Network, { label: string; max: number; image: boolean; video: 
 const IDS = Object.keys(NET) as Network[];
 // Mirrors LINK_NETWORKS in core/publishing.ts: where a link in the caption can be clicked.
 const LINKABLE: Network[] = ['facebook', 'linkedin', 'x', 'threads', 'google'];
+// Mirrors COMMENT_NETWORKS and COMMENT_MAX: where the link goes in the first comment instead of the caption.
+const IN_COMMENT: Network[] = ['linkedin'];
+const COMMENT_MAX = 1250;
+const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : xs[0] ?? '');
 const fits = (n: Network, kind: Creative['kind']) => (kind !== 'image' ? NET[n].video : NET[n].image);
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const caption = (c: Creative) => [c.headline, c.primaryText, c.cta].filter(Boolean).join('\n\n');
@@ -40,27 +44,35 @@ interface Props {
   admin: BusinessLink[] | null; reload: () => void; goApprovals: () => void;
   /** The business's lead form address while the form is on; posts on LINKABLE networks can end with a tracked link to it. */
   leadFormUrl?: string | null;
+  /** The appointments funnel's booking page while it is on; it takes the click instead of the lead form. */
+  bookingUrl?: string | null;
   /** Where the Composio page sends the owner back to: this workspace, or the standalone marketing app. */
   app?: 'workspace' | 'marketing';
 }
 
-/** The owner's own Instagram, connected through Composio: connect, check after coming back, or stop publishing to it. */
-function ConnectInstagram({ link, reload, app }: { link: PublicLink | null; reload: () => void; app: 'workspace' | 'marketing' }) {
+const CONNECT: Record<'instagram' | 'linkedin', string> = {
+  instagram: "Connect your Instagram to publish from here. It must be an Instagram Business or Creator account. You'll sign in on Instagram's own page through Composio, and come back here.",
+  linkedin: "Connect your LinkedIn to publish from here. Posts go to your personal profile; company pages aren't supported yet. You'll sign in on LinkedIn's own page through Composio, and come back here.",
+};
+
+/** The owner's own Instagram or LinkedIn, connected through Composio: connect, check after coming back, or stop publishing to it. */
+function ConnectAccount({ network, link, reload, app }: { network: 'instagram' | 'linkedin'; link: PublicLink | null; reload: () => void; app: 'workspace' | 'marketing' }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const checked = useRef(false);
-  const handle = link?.provider === 'composio' ? link.channels.instagram ?? '' : '';
+  const handle = link?.provider === 'composio' ? link.channels[network] ?? '' : '';
+  const label = NET[network].label;
 
   async function call<T>(key: string, body: Record<string, unknown>): Promise<T | null> {
     setBusy(key); setMsg(null);
     try { return await api<T>('/api/marketing', { method: 'POST', body: JSON.stringify(body) }); } catch (e) { setMsg(e instanceof Error ? e.message : 'Could not reach Composio.'); return null; } finally { setBusy(null); }
   }
-  const check = async () => { if (await call('check', { action: 'composio_check' })) reload(); };
+  const check = async () => { if (await call('check', { action: 'composio_check', network })) reload(); };
 
-  // Back from the Composio page (?composio=instagram): link the account once, then tidy the address.
+  // Back from the Composio page (?composio=instagram or linkedin): link the account once, then tidy the address.
   useEffect(() => {
     const q = new URLSearchParams(location.search);
-    if (checked.current || q.get('composio') !== 'instagram') return;
+    if (checked.current || q.get('composio') !== network) return;
     checked.current = true;
     q.delete('composio'); q.delete('status'); q.delete('connected_account_id');
     history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}`);
@@ -72,16 +84,16 @@ function ConnectInstagram({ link, reload, app }: { link: PublicLink | null; relo
       {msg && <p className="error small" role="alert">{msg}</p>}
       {handle ? (
         <div className="row-end">
-          <p className="small muted" style={{ marginRight: 'auto' }}>Instagram: <strong>{handle}</strong>, connected through Composio.</p>
-          <button type="button" className="btn-ghost" disabled={!!busy} onClick={async () => { if (window.confirm(`Stop publishing to ${handle} from SIXXAB? Scheduled Instagram posts will fail until you connect again.`) && await call('unlink', { action: 'composio_unlink' })) reload(); }}>Disconnect</button>
+          <p className="small muted" style={{ marginRight: 'auto' }}>{label}: <strong>{handle}</strong>, connected through Composio.</p>
+          <button type="button" className="btn-ghost" disabled={!!busy} onClick={async () => { if (window.confirm(`Stop publishing to ${handle} on ${label} from SIXXAB? Scheduled ${label} posts will fail until you connect again.`) && await call('unlink', { action: 'composio_unlink', network })) reload(); }}>Disconnect</button>
         </div>
       ) : (
         <>
-          <p className="notice">Connect your Instagram to publish from here. It must be an Instagram Business or Creator account. You'll sign in on Instagram's own page through Composio, and come back here.</p>
+          <p className="notice">{CONNECT[network]}</p>
           <div className="row-end">
             <button type="button" className="btn-ghost" disabled={!!busy} onClick={check}>{busy === 'check' ? <Spinner label="Checking…" /> : 'I connected it, check again'}</button>
-            <button type="button" className="btn-primary" disabled={!!busy} onClick={async () => { const r = await call<{ url: string }>('connect', { action: 'composio_connect', app }); if (r?.url?.startsWith('https://')) location.assign(r.url); }}>
-              {busy === 'connect' ? <Spinner label="Opening…" /> : 'Connect Instagram'}
+            <button type="button" className="btn-primary" disabled={!!busy} onClick={async () => { const r = await call<{ url: string }>('connect', { action: 'composio_connect', network, app }); if (r?.url?.startsWith('https://')) location.assign(r.url); }}>
+              {busy === 'connect' ? <Spinner label="Opening…" /> : `Connect ${label}`}
             </button>
           </div>
         </>
@@ -90,7 +102,7 @@ function ConnectInstagram({ link, reload, app }: { link: PublicLink | null; relo
   );
 }
 
-export function Publishing({ publishing, setup, linked, link, creatives, goal, admin, reload, goApprovals, leadFormUrl = null, app = 'workspace' }: Props) {
+export function Publishing({ publishing, setup, linked, link, creatives, goal, admin, reload, goApprovals, leadFormUrl = null, bookingUrl = null, app = 'workspace' }: Props) {
   const approved = creatives.filter((c) => c.status === 'approved');
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -98,13 +110,19 @@ export function Publishing({ publishing, setup, linked, link, creatives, goal, a
   const [adId, setAdId] = useState('');
   const [nets, setNets] = useState<Network[]>([]);
   const [text, setText] = useState('');
+  const [comment, setComment] = useState('');
   const [times, setTimes] = useState<Record<string, string>>({});
   const ad = approved.find((c) => c.id === adId) ?? null;
   const [withLink, setWithLink] = useState(true);
-  const linkOn = Boolean(leadFormUrl) && withLink;
-  // The tracked link adds two line breaks, the form address and ?s=<network>&p=<8 characters>.
-  const linkLen = leadFormUrl ? leadFormUrl.length + 25 : 0;
-  const limit = nets.length ? Math.min(...nets.map((n) => NET[n].max - (linkOn && LINKABLE.includes(n) ? linkLen : 0))) : 0;
+  const linkUrl = bookingUrl || leadFormUrl;
+  const linkOn = Boolean(linkUrl) && withLink;
+  // The tracked link adds two line breaks (or a space in a comment), the address and ?s=<network>&<tag of up to 12 characters>.
+  const linkLen = linkUrl ? linkUrl.length + 25 : 0;
+  const limit = nets.length ? Math.min(...nets.map((n) => NET[n].max - (linkOn && LINKABLE.includes(n) && !IN_COMMENT.includes(n) ? linkLen : 0))) : 0;
+  const inComment = nets.some((n) => IN_COMMENT.includes(n));
+  const commentLimit = COMMENT_MAX - (linkOn ? linkLen : 0);
+  const captionNets = nets.filter((n) => LINKABLE.includes(n) && !IN_COMMENT.includes(n)).map((n) => NET[n].label);
+  const linkWhere = [captionNets.length ? `at the end of the ${list(captionNets)} caption${captionNets.length > 1 ? 's' : ''}` : '', inComment ? 'in the first LinkedIn comment' : ''].filter(Boolean).join(', and ');
 
   async function post(key: string, body: Record<string, unknown>, after?: () => void) {
     setBusy(key); setMsg(null); setNotice(null);
@@ -151,7 +169,7 @@ export function Publishing({ publishing, setup, linked, link, creatives, goal, a
         <RefreshButton reload={reload} />
       </div>
       {!setup.connected ? <p className="notice">{setup.provider ? setup.note : 'Publishing to your social accounts isn\'t switched on yet. You can draft posts now; they wait here until it is.'}</p>
-        : setup.provider === 'composio' ? <ConnectInstagram link={link} reload={reload} app={app} />
+        : setup.provider === 'composio' ? <div className="stack-sm"><ConnectAccount network="instagram" link={link} reload={reload} app={app} /><ConnectAccount network="linkedin" link={link} reload={reload} app={app} /></div>
           : linked.length ? <p className="muted small">Linked: {linked.map((n) => NET[n].label).join(', ')}.</p>
             : <p className="notice">Your social accounts aren't linked yet. SIXXAB links them for you, and drafts wait here until then.</p>}
       {msg && <p className="error" role="alert">{msg}</p>}
@@ -180,12 +198,18 @@ export function Publishing({ publishing, setup, linked, link, creatives, goal, a
                   <label className="field"><span>Caption{limit ? <span className="muted small"> · {text.length}/{limit}</span> : null}</span>
                     <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
                   </label>
-                  {leadFormUrl && nets.some((n) => LINKABLE.includes(n)) && (
-                    <label className="small"><input type="checkbox" checked={withLink} onChange={(e) => setWithLink(e.target.checked)} /> End {nets.filter((n) => LINKABLE.includes(n)).map((n) => NET[n].label).join(', ')} with your booking link (or lead form link), so enquiries land in the CRM</label>
+                  {linkUrl && nets.some((n) => LINKABLE.includes(n)) && (
+                    <label className="small"><input type="checkbox" checked={withLink} onChange={(e) => setWithLink(e.target.checked)} /> Add your {bookingUrl ? 'booking link' : 'lead form link'} {linkWhere}, so enquiries land in the CRM</label>
+                  )}
+                  {inComment && (
+                    <label className="field"><span>First comment on LinkedIn{linkOn ? ', before the link' : ''} <span className="muted small"> · {comment.length}/{commentLimit}</span></span>
+                      <textarea rows={2} value={comment} placeholder={linkOn ? (bookingUrl ? 'Book a call here:' : 'Get in touch here:') : 'Optional'} onChange={(e) => setComment(e.target.value)} />
+                      <span className="muted small">LinkedIn shows posts with a link in them to fewer people, so the link goes in the first comment, posted right after the post.</span>
+                    </label>
                   )}
                   <div className="row-end">
-                    <button type="button" className="btn-primary" disabled={!!busy || !nets.length || !text.trim() || (limit > 0 && text.length > limit)}
-                      onClick={() => post('draft', { action: 'draft_posts', creativeId: ad.id, networks: nets, text, leadLink: linkOn }, () => { setAdId(''); setNets([]); setText(''); })}>
+                    <button type="button" className="btn-primary" disabled={!!busy || !nets.length || !text.trim() || (limit > 0 && text.length > limit) || (inComment && comment.length > commentLimit)}
+                      onClick={() => post('draft', { action: 'draft_posts', creativeId: ad.id, networks: nets, text, ...(inComment && comment.trim() ? { comment } : {}), leadLink: linkOn }, () => { setAdId(''); setNets([]); setText(''); setComment(''); })}>
                       {busy === 'draft' ? <Spinner label="Drafting…" /> : `Save ${nets.length > 1 ? `${nets.length} drafts` : 'draft'}`}
                     </button>
                   </div>
@@ -204,6 +228,7 @@ export function Publishing({ publishing, setup, linked, link, creatives, goal, a
               <li key={p.id} className={`mk-post ${p.status}`}>
                 <p className="eyebrow">{NET[p.network].label} · {KIND[p.kind]} · {p.status === 'sending' ? 'going out now' : `scheduled for ${p.scheduledFor ? when(p.scheduledFor) : ''}`}</p>
                 <p className="small mk-post-text">{p.text}</p>
+                {p.comment && <p className="small muted mk-post-text">First comment: {p.comment}</p>}
                 {p.status === 'scheduled' && (
                   <div className="row-end">
                     <button type="button" className="btn-ghost" disabled={!!busy} onClick={() => cancel(p)}>{busy === `c:${p.id}` ? <Spinner label="Cancelling…" /> : 'Cancel'}</button>
@@ -223,7 +248,9 @@ export function Publishing({ publishing, setup, linked, link, creatives, goal, a
               <li key={p.id} className={`mk-post ${p.status}`}>
                 <p className="eyebrow">{NET[p.network].label} · {KIND[p.kind]} · {p.status === 'draft' ? 'draft, waiting for you' : p.status === 'failed' ? 'did not go out' : `published ${p.sentAt ? when(p.sentAt) : ''}${p.scheduledFor ? ' as scheduled' : ''}`}</p>
                 <p className="small mk-post-text">{p.text}</p>
+                {p.comment && <p className="small muted mk-post-text">First comment: {p.comment}</p>}
                 {p.status === 'failed' && <p className="error small">{p.error}</p>}
+                {p.status === 'sent' && p.note && <p className="notice small">{p.note}</p>}
                 {p.status === 'sent' && p.postUrl.startsWith('https://') && <a className="small" href={p.postUrl} target="_blank" rel="noreferrer noopener">View the post</a>}
                 {(p.status === 'draft' || p.status === 'failed') && (
                   <div className="row-end">
@@ -231,7 +258,7 @@ export function Publishing({ publishing, setup, linked, link, creatives, goal, a
                       <input type="datetime-local" min={minTime} value={times[p.id] ?? ''} onChange={(e) => setTimes({ ...times, [p.id]: e.target.value })} disabled={!ready} />
                     </label>
                     <button type="button" className="btn-primary" disabled={!!busy || !ready} title={ready ? '' : 'Publishing for this network isn\'t linked yet'} onClick={() => publish(p)}>
-                      {busy === `p:${p.id}` ? <Spinner label={times[p.id] ? 'Scheduling…' : p.kind !== 'image' ? 'Posting… a video can take a minute or two' : 'Posting…'} /> : times[p.id] ? 'Schedule' : p.status === 'failed' ? 'Try again now' : 'Publish now'}
+                      {busy === `p:${p.id}` ? <Spinner label={times[p.id] ? 'Scheduling…' : p.kind !== 'image' ? 'Posting… a video can take a minute or two' : p.network === 'linkedin' ? 'Posting… uploading the image first' : 'Posting…'} /> : times[p.id] ? 'Schedule' : p.status === 'failed' ? 'Try again now' : 'Publish now'}
                     </button>
                     <button type="button" className="btn-ghost" disabled={!!busy} onClick={() => post(`x:${p.id}`, { action: 'discard_post', id: p.id })}>Discard</button>
                   </div>

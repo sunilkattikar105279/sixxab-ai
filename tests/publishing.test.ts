@@ -1,5 +1,5 @@
 // Social publishing: which service is connected, per-business links that never show the Ayrshare profile key or Composio
-// ids, connecting Instagram through Composio, drafting rules, publish times, sending through Ayrshare and Composio, the
+// ids, connecting Instagram and LinkedIn through Composio, drafting rules (LinkedIn's link in the first comment), publish times, sending through Ayrshare and Composio, the
 // post scheduler's queue (with fetch mocked, so nothing leaves), and the Social Publisher's tool and goal. Nothing is posted.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,8 +8,8 @@ import { getAgent } from '../core/agents.js';
 import { TOOLS } from '../core/tools.js';
 import { decideCreative, loadCreatives, requestCreative, saveCreativeResult } from '../core/creatives.js';
 import {
-  adminLinkComposio, cancelScheduled, channelNetworks, composioConnectLink, composioUser, discardPost, draftPosts, fits, linkComposioInstagram, linkedNetworks,
-  loadPublishing, loadPublishLink, publicLink, publishDraft, publishDue, publishingGoal, publishSetup, scheduleTime, setPublishLink, SCHEDULER,
+  adminLinkComposio, cancelScheduled, channelNetworks, composioConnectLink, composioUser, discardPost, draftPosts, fits, linkComposioInstagram, linkComposioLinkedIn,
+  linkedNetworks, loadPublishing, loadPublishLink, publicLink, publishDraft, publishDue, publishingGoal, publishSetup, scheduleTime, setPublishLink, unlinkComposio, SCHEDULER,
 } from '../core/publishing.js';
 
 const ORG = 'org-shop';
@@ -18,6 +18,8 @@ const VID = 'https://media.viewmax.io/users/u1/sora-videos/1/clip.mp4';
 const AYR = { AYRSHARE_API_KEY: 'ayr-primary-key-123' };
 const CMP = { COMPOSIO_API_KEY: 'cmp-key-456' };
 const IG = { connectedAccountId: 'ca_shop123', userId: 'sixxab-org-shop', igUserId: '17841400000000001', username: 'lonestarbakery' };
+const LI = { connectedAccountId: 'ca_li456', userId: 'sixxab-org-shop', personId: 'n1Eshw2jxh', name: 'Maria Lopez' };
+const FUNNEL = 'https://sixxab.ai/q/funnel123';
 const NOW = new Date('2026-11-24T18:00:00Z');
 
 async function approvedAd(s: MemoryStore, kind: 'image' | 'video' = 'image', approve = true) {
@@ -309,6 +311,134 @@ test('claims: a second sender backs off, and a send that never reported back sho
   let p = (await loadPublishing(s, ORG, later)).posts[0];
   assert.equal(p.status, 'failed');
   assert.match(p.error, /Check your Instagram before trying again/);
+});
+
+test('connecting LinkedIn through Composio: its own auth config, the member id from LinkedIn, and Instagram stays linked', async () => {
+  const s = new MemoryStore();
+  const cfg = mockFetch([{ body: { items: [{ id: 'ac_ig1', status: 'ENABLED', toolkit: { slug: 'instagram' } }, { id: 'ac_li1', status: 'ENABLED', toolkit: { slug: 'linkedin' } }] } }, { status: 201, body: { redirect_url: 'https://connect.composio.dev/link/lk_li' } }]);
+  assert.equal(await composioConnectLink(CMP, ORG, 'https://sixxab.ai/app?tab=marketing&composio=linkedin', cfg.impl, 'linkedin'), 'https://connect.composio.dev/link/lk_li');
+  assert.equal(cfg.calls[0].url, 'https://backend.composio.dev/api/v3/auth_configs?toolkit_slug=linkedin&limit=50');
+  assert.deepEqual(cfg.body(1), { auth_config_id: 'ac_li1', user_id: 'sixxab-org-shop', callback_url: 'https://sixxab.ai/app?tab=marketing&composio=linkedin' });
+  const set = mockFetch([{ status: 201, body: { redirect_url: 'https://connect.composio.dev/link/lk_2' } }]);
+  await composioConnectLink({ ...CMP, COMPOSIO_LINKEDIN_AUTH_CONFIG_ID: 'ac_li_mine', COMPOSIO_INSTAGRAM_AUTH_CONFIG_ID: 'ac_ig_mine' }, ORG, 'https://sixxab.ai/marketing?composio=linkedin', set.impl, 'linkedin');
+  assert.equal(set.body(0).auth_config_id, 'ac_li_mine');
+  await assert.rejects(composioConnectLink(CMP, ORG, 'https://sixxab.ai/app', mockFetch([{ body: { items: [] } }]).impl, 'linkedin'), /no LinkedIn auth config yet: add one in the Composio dashboard \(Auth configs, LinkedIn, Composio managed\)/);
+
+  // Instagram is linked first; LinkedIn joins it.
+  await setPublishLink(s, ORG, { provider: 'composio', instagram: IG }, 'owner');
+  const back = mockFetch([
+    { body: { items: [{ id: 'ca_li456', user_id: 'sixxab-org-shop', status: 'ACTIVE', toolkit: { slug: 'linkedin' } }] } },
+    ok({ response_dict: { sub: 'n1Eshw2jxh', name: 'Maria Lopez', email_verified: true } }),
+  ]);
+  const pub = await linkComposioLinkedIn(s, ORG, CMP, 'owner', back.impl);
+  assert.deepEqual(pub, { provider: 'composio', networks: ['instagram', 'linkedin'], channels: { instagram: '@lonestarbakery', linkedin: 'Maria Lopez' } });
+  assert.match(back.calls[0].url, /toolkit_slugs=linkedin&.*user_ids=sixxab-org-shop$/);
+  assert.equal(back.calls[1].url, 'https://backend.composio.dev/api/v3.1/tools/execute/LINKEDIN_GET_MY_INFO');
+  assert.deepEqual(back.body(1), { connected_account_id: 'ca_li456', user_id: 'sixxab-org-shop', arguments: {} });
+  assert.deepEqual(await loadPublishLink(s, ORG), { provider: 'composio', instagram: IG, linkedin: LI });
+  assert.deepEqual(linkedNetworks(await loadPublishLink(s, ORG), publishSetup(CMP)), ['instagram', 'linkedin']);
+  assert.equal(JSON.stringify(pub).includes('n1Eshw2jxh'), false, 'the browser never sees the member id');
+  // Reconnecting Instagram keeps LinkedIn; an older LinkedIn reply with a person URN also works.
+  await linkComposioInstagram(s, ORG, CMP, 'owner', mockFetch([{ body: { items: [{ id: 'ca_shop123', user_id: 'sixxab-org-shop', status: 'ACTIVE' }] } }, ok({ user_id: '17841400000000001', username: 'lonestarbakery' })]).impl);
+  assert.deepEqual(await loadPublishLink(s, ORG), { provider: 'composio', instagram: IG, linkedin: LI });
+  const s2 = new MemoryStore();
+  await linkComposioLinkedIn(s2, ORG, CMP, 'owner', mockFetch([{ body: { items: [{ id: 'ca_li456', user_id: 'sixxab-org-shop', status: 'ACTIVE' }] } }, ok({ author_id: 'urn:li:person:n1Eshw2jxh', localizedFirstName: 'Maria', localizedLastName: 'Lopez' })]).impl);
+  assert.deepEqual(await loadPublishLink(s2, ORG), { provider: 'composio', linkedin: LI });
+  await assert.rejects(linkComposioLinkedIn(s2, ORG, CMP, 'owner', mockFetch([{ body: { items: [{ id: 'ca_other', user_id: 'sixxab-org-other', status: 'ACTIVE' }] } }]).impl), /No LinkedIn account|LinkedIn isn't connected/);
+
+  // Disconnecting one keeps the other; disconnecting the last clears the link.
+  await unlinkComposio(s, ORG, 'linkedin', 'owner');
+  assert.deepEqual(await loadPublishLink(s, ORG), { provider: 'composio', instagram: IG });
+  await assert.rejects(unlinkComposio(s, ORG, 'linkedin', 'owner'), /No LinkedIn account is connected/);
+  await unlinkComposio(s, ORG, 'instagram', 'owner');
+  assert.equal(await loadPublishLink(s, ORG), null);
+});
+
+test('drafting for LinkedIn: the booking link goes in the first comment, not the caption; other networks keep it in the caption', async () => {
+  const s = new MemoryStore();
+  const img = await approvedAd(s, 'image');
+  const [li, fb] = await draftPosts(s, ORG, { creativeId: img, networks: ['linkedin', 'facebook'], text: 'One founder, ten jobs?', funnelLink: FUNNEL }, 'owner');
+  let st = await loadPublishing(s, ORG);
+  const pl = st.posts.find((p) => p.id === li)!, pf = st.posts.find((p) => p.id === fb)!;
+  assert.equal(pl.text, 'One founder, ten jobs?');
+  assert.match(pl.comment, /^Book a call here: https:\/\/sixxab\.ai\/q\/funnel123\?s=linkedin&c=ad-[a-z0-9]+$/);
+  assert.match(pf.text, /^One founder, ten jobs\?\n\nhttps:\/\/sixxab\.ai\/q\/funnel123\?s=facebook&c=ad-/);
+  assert.equal(pf.comment, '');
+  // The owner's own words go before the link; with no link, only their words.
+  const [own] = await draftPosts(s, ORG, { creativeId: img, networks: ['linkedin'], text: 'Hire your AI team', comment: 'Grab a free 20-minute call:', funnelLink: FUNNEL }, 'owner');
+  const [plain] = await draftPosts(s, ORG, { creativeId: img, networks: ['linkedin'], text: 'No link here', comment: 'What would you hand off first?' }, 'owner');
+  const [none] = await draftPosts(s, ORG, { creativeId: img, networks: ['linkedin'], text: 'Nothing else' }, 'owner');
+  st = await loadPublishing(s, ORG);
+  assert.match(st.posts.find((p) => p.id === own)!.comment, /^Grab a free 20-minute call: https:\/\/sixxab\.ai\/q\/funnel123\?s=linkedin/);
+  assert.equal(st.posts.find((p) => p.id === plain)!.comment, 'What would you hand off first?');
+  assert.equal(st.posts.find((p) => p.id === none)!.comment, '');
+  assert.equal((await s.listAuditByActions(ORG, ['post.drafted'])).find((e) => e.detail.id === none)!.detail.comment, undefined, 'no empty comment is stored');
+  await assert.rejects(draftPosts(s, ORG, { creativeId: img, networks: ['linkedin'], text: 'Long', comment: 'x'.repeat(1240), funnelLink: FUNNEL }, 'owner'), /The first comment is \d+ characters with the booking link; LinkedIn allows 1250/);
+});
+
+/** The calls a LinkedIn post makes, in order: the ad's image, Composio's upload address, the upload, the post, the comment. */
+const liSend = (post: unknown, comment: unknown, upload: Record<string, unknown> = { id: 'f1', key: 'linkedin/LINKEDIN_CREATE_LINKED_IN_POST/abc.jpg', new_presigned_url: 'https://s3.composio.example/put/abc.jpg?sig=1', type: 'new', metadata: { storage_backend: 's3' } }) =>
+  [{ body: 'image-bytes' }, { body: upload }, ...(upload.type === 'existing' ? [] : [{ body: {} }]), post, comment] as { status?: number; body: unknown }[];
+
+test('publishing to LinkedIn through Composio: the image goes to Composio first, then the post as the member, then the first comment', async () => {
+  const s = new MemoryStore();
+  const img = await approvedAd(s, 'image');
+  await setPublishLink(s, ORG, { provider: 'composio', instagram: IG, linkedin: LI }, 'owner');
+  const [id] = await draftPosts(s, ORG, { creativeId: img, networks: ['linkedin'], text: 'One founder, ten jobs?', funnelLink: FUNNEL }, 'owner');
+  const comment = (await loadPublishing(s, ORG)).posts[0].comment;
+  const m = mockFetch(liSend(ok({ response_data: { id: 'urn:li:share:7400000000000000001' } }), ok({ id: 'c1' })));
+  const p = await publishDraft(s, ORG, id, undefined, CMP, 'owner', m.impl, NOW);
+  assert.equal(m.calls[0].url, IMG);
+  assert.equal(m.calls[1].url, 'https://backend.composio.dev/api/v3.1/files/upload/request');
+  const req = m.body(1);
+  assert.deepEqual({ ...req, md5: '' }, { toolkit_slug: 'linkedin', tool_slug: 'LINKEDIN_CREATE_LINKED_IN_POST', filename: 'abc.jpg', mimetype: 'image/jpeg', md5: '' });
+  assert.match(String(req.md5), /^[0-9a-f]{32}$/);
+  assert.equal(m.calls[2].url, 'https://s3.composio.example/put/abc.jpg?sig=1');
+  assert.equal(m.calls[2].init.method, 'PUT');
+  assert.equal(m.header(2, 'content-type'), 'image/jpeg');
+  assert.equal(m.header(2, 'x-api-key'), undefined, 'the Composio key never goes to the upload address');
+  assert.equal(m.calls[3].url.split('/').pop(), 'LINKEDIN_CREATE_LINKED_IN_POST');
+  assert.deepEqual(m.body(3), { connected_account_id: 'ca_li456', user_id: 'sixxab-org-shop', arguments: { author: 'urn:li:person:n1Eshw2jxh', commentary: 'One founder, ten jobs?', visibility: 'PUBLIC', images: [{ name: 'abc.jpg', mimetype: 'image/jpeg', s3key: 'linkedin/LINKEDIN_CREATE_LINKED_IN_POST/abc.jpg' }] } });
+  assert.equal(m.calls[4].url.split('/').pop(), 'LINKEDIN_CREATE_COMMENT_ON_POST');
+  assert.deepEqual(m.body(4).arguments, { target_urn: 'urn:li:share:7400000000000000001', object: 'urn:li:share:7400000000000000001', actor: 'urn:li:person:n1Eshw2jxh', message: { text: comment } });
+  assert.deepEqual([p.status, p.provider, p.providerId, p.postUrl, p.note], ['sent', 'composio', 'urn:li:share:7400000000000000001', 'https://www.linkedin.com/feed/update/urn:li:share:7400000000000000001/', '']);
+
+  // A comment that doesn't go leaves a note; the post still counts as out. A file Composio already has isn't uploaded again.
+  const [id2] = await draftPosts(s, ORG, { creativeId: img, networks: ['linkedin'], text: 'Second', funnelLink: FUNNEL }, 'owner');
+  const m2 = mockFetch(liSend(ok({ id: 'urn:li:ugcPost:7400000000000000002' }), { body: { data: {}, error: 'Comment not allowed', successful: false } }, { key: 'k/abc.jpg', type: 'existing' }));
+  const p2 = await publishDraft(s, ORG, id2, undefined, CMP, 'owner', m2.impl, NOW);
+  assert.equal(m2.calls.length, 4, 'no upload for a file Composio already has');
+  assert.deepEqual([p2.status, p2.providerId], ['sent', 'urn:li:ugcPost:7400000000000000002']);
+  assert.match(p2.note, /The post is out, but the first comment didn't go \(LinkedIn: Comment not allowed\)\. Add it on LinkedIn\./);
+
+  // LinkedIn's own refusal fails the post with its message; a video can't go from here yet.
+  const [id3] = await draftPosts(s, ORG, { creativeId: img, networks: ['linkedin'], text: 'Third' }, 'owner');
+  const bad = mockFetch(liSend({ body: { data: {}, error: 'Member is restricted', successful: false } }, ok({})));
+  await assert.rejects(publishDraft(s, ORG, id3, undefined, CMP, 'owner', bad.impl, NOW), /LinkedIn: Member is restricted/);
+  assert.equal(bad.calls.length, 4, 'no comment after a failed post');
+  const failedImage = mockFetch([{ status: 404, body: {} }]);
+  await assert.rejects(publishDraft(s, ORG, id3, undefined, CMP, 'owner', failedImage.impl, NOW), /Couldn't fetch the ad's image \(error 404\)/);
+  const vid = await approvedAd(s, 'video');
+  const [v] = await draftPosts(s, ORG, { creativeId: vid, networks: ['linkedin'], text: 'Watch' }, 'owner');
+  const nv = mockFetch([]);
+  await assert.rejects(publishDraft(s, ORG, v, undefined, CMP, 'owner', nv.impl, NOW), /LinkedIn posts from here take images for now/);
+  assert.equal(nv.calls.length, 0);
+  // Without LinkedIn linked, nothing is sent.
+  await setPublishLink(s, ORG, { provider: 'composio', instagram: IG }, 'owner');
+  await assert.rejects(publishDraft(s, ORG, id3, undefined, CMP, 'owner', mockFetch([]).impl, NOW), /LinkedIn isn't linked for this business yet/);
+  // A lost LinkedIn send says to check LinkedIn.
+  await s.audit({ id: 'cl', orgId: ORG, at: new Date().toISOString(), actor: SCHEDULER, action: 'post.claimed', taskId: null, detail: { id: id3, claim: 'lost' } });
+  assert.match((await loadPublishing(s, ORG, new Date(Date.now() + 20 * 60_000))).posts.find((x) => x.id === id3)!.error, /Check your LinkedIn before trying again/);
+});
+
+test('LinkedIn through Ayrshare: the first comment goes at the end of the post, as Ayrshare takes one text', async () => {
+  const s = new MemoryStore();
+  const img = await approvedAd(s, 'image');
+  await setPublishLink(s, ORG, { provider: 'ayrshare', profileKey: 'PROFILE-KEY-1234', networks: ['linkedin'] }, 'admin');
+  const [id] = await draftPosts(s, ORG, { creativeId: img, networks: ['linkedin'], text: 'One founder, ten jobs?', funnelLink: FUNNEL }, 'owner');
+  const m = mockFetch([{ body: { status: 'success', posts: [{ status: 'success', id: 'ayr_li_1', postIds: [] }] } }]);
+  await publishDraft(s, ORG, id, undefined, AYR, 'owner', m.impl, NOW);
+  assert.match(String(m.body(0).post), /^One founder, ten jobs\?\n\nBook a call here: https:\/\/sixxab\.ai\/q\/funnel123\?s=linkedin&c=ad-/);
 });
 
 test('agent: the Social Publisher reports to the CMO, only drafts, and its goal covers approved ads without posts', async () => {

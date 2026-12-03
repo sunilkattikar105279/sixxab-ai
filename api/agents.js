@@ -2646,7 +2646,7 @@ var NETWORKS = {
   instagram: { label: "Instagram", maxChars: 2200, image: true, video: true, ayrshare: "instagram", composio: true },
   facebook: { label: "Facebook Page", maxChars: 5e3, image: true, video: true, ayrshare: "facebook", composio: false },
   tiktok: { label: "TikTok", maxChars: 2200, image: false, video: true, ayrshare: "tiktok", composio: false },
-  linkedin: { label: "LinkedIn", maxChars: 3e3, image: true, video: true, ayrshare: "linkedin", composio: false },
+  linkedin: { label: "LinkedIn", maxChars: 3e3, image: true, video: true, ayrshare: "linkedin", composio: true },
   // Ayrshare needs the business's own X developer keys for X since March 2026, so X has no publishing service here yet.
   x: { label: "X", maxChars: 280, image: true, video: true, ayrshare: null, composio: false },
   youtube: { label: "YouTube Shorts", maxChars: 5e3, image: false, video: true, ayrshare: "youtube", composio: false },
@@ -2657,6 +2657,8 @@ var NETWORK_IDS = Object.keys(NETWORKS);
 var STUCK_MS = 15 * 6e4;
 var fits = (network, kind) => kind !== "image" ? NETWORKS[network].video : NETWORKS[network].image;
 var LINK_NETWORKS = ["facebook", "linkedin", "x", "threads", "google"];
+var COMMENT_NETWORKS = ["linkedin"];
+var COMMENT_MAX = 1250;
 var postLeadLink = (formUrl2, network, postId) => `${formUrl2}?s=${network}&p=${postId.replace(/-/g, "").slice(0, 8)}`;
 async function draftPosts(store2, orgId, input, by) {
   const creative = (await loadCreatives(store2, orgId, null)).creatives.find((c) => c.id === input.creativeId);
@@ -2668,9 +2670,15 @@ async function draftPosts(store2, orgId, input, by) {
   if (!text7) throw new Error("Write the caption");
   const base = input.funnelLink || input.leadLink;
   const linkFor = (n, id) => input.funnelLink ? adLink(input.funnelLink, creative.id, n) : postLeadLink(input.leadLink, n, id);
-  const withLink = (n, id) => base && LINK_NETWORKS.includes(n) && !text7.includes(base) ? `${text7}
+  const withLink = (n, id) => base && LINK_NETWORKS.includes(n) && !COMMENT_NETWORKS.includes(n) && !text7.includes(base) ? `${text7}
 
 ${linkFor(n, id)}` : text7;
+  const said = typeof input.comment === "string" ? input.comment.trim() : "";
+  const commentFor = (n, id) => {
+    if (!COMMENT_NETWORKS.includes(n)) return "";
+    if (!base || text7.includes(base) || said.includes(base)) return said;
+    return `${said || (input.funnelLink ? "Book a call here:" : "Get in touch here:")} ${linkFor(n, id)}`;
+  };
   const ids = networks.map(() => newId());
   networks.forEach((n, i) => {
     if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind !== "image" ? "videos" : "images"} here`);
@@ -2678,13 +2686,17 @@ ${linkFor(n, id)}` : text7;
     const full = withLink(n, ids[i]);
     if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text7 ? input.funnelLink ? " with the booking link" : " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
     if (n === "instagram" && (full.match(/#[\p{L}\p{N}_]+/gu) ?? []).length > 30) throw new Error("Instagram allows at most 30 hashtags in a caption");
+    const comment = commentFor(n, ids[i]);
+    if (comment.length > COMMENT_MAX) throw new Error(`The first comment is ${comment.length} characters${comment !== said ? input.funnelLink ? " with the booking link" : " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${COMMENT_MAX}`);
   });
   for (const [i, network] of networks.entries()) {
     const id = ids[i];
-    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.drafted", taskId: null, detail: { id, creativeId: creative.id, network, text: withLink(network, id), kind: creative.kind, mediaUrl: creative.mediaUrl, headline: creative.headline, summary: `Drafted a ${NETWORKS[network].label} post for the ad "${creative.headline || creative.brief.slice(0, 40)}"; waiting for the owner's yes` } });
+    const comment = commentFor(network, id);
+    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.drafted", taskId: null, detail: { id, creativeId: creative.id, network, text: withLink(network, id), ...comment ? { comment } : {}, kind: creative.kind, mediaUrl: creative.mediaUrl, headline: creative.headline, summary: `Drafted a ${NETWORKS[network].label} post for the ad "${creative.headline || creative.brief.slice(0, 40)}"; waiting for the owner's yes` } });
   }
   return ids;
 }
+var MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
 // core/leads.ts
 var FORM_EVENT = "leads.form";

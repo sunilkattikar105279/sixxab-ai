@@ -34,7 +34,7 @@ interface View {
   pendingRazorpay?: { ref: string; planId: string; at: string } | null; inrPerUsd?: number;
   goals: { assessor: string; cmo: string; creatives: string; publishing: string; ads: string }; admin: boolean; agency: Agency | null;
   creatives: CreativesState; studio: StudioJob[] | null;
-  publishing: PublishingState; publishSetup: PublishSetup; publishLink: PublicLink | null; linked: Network[];
+  publishing: PublishingState; publishSetup: PublishSetup; publishLink: PublicLink | null; linked: Network[]; bookingLink?: string | null;
   publishAdmin: { orgId: string; name: string; link: PublicLink | null }[] | null;
   dashboard: Dashboard; leadForm: LeadFormView | null; adsPlan: AdsPlan | null; adPlatforms: Record<string, { label: string; source: string; tool: string }>;
   flow?: MktFlow; golive?: { items: GoLiveItem[]; yours: number; ours: number; done: number } | null;
@@ -218,7 +218,7 @@ export function Marketing({ goApprovals, goCrm = () => location.assign('/app?tab
       </Fold>
 
       <AdStudio creatives={data.creatives} goal={data.goals.creatives} admin={data.admin} studio={data.studio} reload={reload} goApprovals={goApprovals} />
-      <Publishing publishing={data.publishing} setup={data.publishSetup} linked={data.linked} link={data.publishLink} app={app} creatives={data.creatives.creatives} goal={data.goals.publishing} admin={data.publishAdmin} reload={reload} goApprovals={goApprovals} leadFormUrl={data.leadForm?.on ? data.leadForm.url : null} />
+      <Publishing publishing={data.publishing} setup={data.publishSetup} linked={data.linked} link={data.publishLink} app={app} creatives={data.creatives.creatives} goal={data.goals.publishing} admin={data.publishAdmin} reload={reload} goApprovals={goApprovals} leadFormUrl={data.leadForm?.on ? data.leadForm.url : null} bookingUrl={data.bookingLink ?? null} />
 
       {data.admin && data.golive && <GoLive golive={data.golive} />}
 

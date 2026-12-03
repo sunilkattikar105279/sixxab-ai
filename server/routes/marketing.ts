@@ -8,14 +8,16 @@
 //                                                                      the owner presses "Check my payment" after Razorpay
 // POST /api/marketing { action: 'request_creative', creative }      → queue an image or video ad brief for the studio
 // POST /api/marketing { action: 'decide_creative', id, decision }   → approve or reject a finished ad (approving does not publish)
-// POST /api/marketing { action: 'draft_posts', creativeId, networks, text } → draft one social post per network from an approved ad
+// POST /api/marketing { action: 'draft_posts', creativeId, networks, text, comment? } → draft one social post per network from an approved
+//                                                                      ad (comment: LinkedIn's first comment, before the booking link)
 // POST /api/marketing { action: 'discard_post', id }                → drop a draft
 // POST /api/marketing { action: 'publish_draft', id, when? }        → the owner's yes for one post: send it now, or put it on the
 //                                                                      queue for that time (the post scheduler sends it then)
 // POST /api/marketing { action: 'cancel_post', id }                 → take a scheduled post off the queue (back to the drafts)
-// POST /api/marketing { action: 'composio_connect', app? }          → a Composio page where the owner connects their Instagram
-// POST /api/marketing { action: 'composio_check' }                  → link the Instagram account the owner just connected
-// POST /api/marketing { action: 'composio_unlink' }                 → stop publishing to that Instagram account from SIXXAB
+// POST /api/marketing { action: 'composio_connect', network?, app? } → a Composio page where the owner connects their Instagram
+//                                                                      (the default) or their LinkedIn (network: 'linkedin')
+// POST /api/marketing { action: 'composio_check', network? }        → link the account the owner just connected
+// POST /api/marketing { action: 'composio_unlink', network? }       → stop publishing to that account from SIXXAB
 // POST /api/marketing { action: 'lead_form', change: 'off'|'on'|'new' } → turn the public lead form off or on, or give it a new link
 // The view also carries the results dashboard (posts, leads, cost per lead, wins), the lead form and the Ads Manager's plan.
 // Admin only: { action: 'studio_save', orgId, id, mediaUrl, ... } and { action: 'studio_fail', orgId, id, reason } save a studio
@@ -36,8 +38,8 @@ import { goLiveChecklist, goLiveEnv } from '../../core/golive.js';
 import { liveFunnelLink } from '../../core/adbrief.js';
 import { creativesGoal, decideCreative, failCreative, loadCreatives, markAdminStudio, requestCreative, saveCreativeResult, studioQueue } from '../../core/creatives.js';
 import {
-  adminLinkComposio, cancelScheduled, channelNetworks, composioConnectLink, composioInstagramAccounts, discardPost, draftPosts, linkComposioInstagram, linkedNetworks,
-  loadPublishing, loadPublishLink, publicLink, publishDraft, publishingGoal, publishSetup, setPublishLink, type PublishEnv,
+  adminLinkComposio, cancelScheduled, channelNetworks, composioConnectLink, composioInstagramAccounts, composioNetwork, discardPost, draftPosts, linkComposioInstagram,
+  linkComposioLinkedIn, linkedNetworks, loadPublishing, loadPublishLink, publicLink, publishDraft, publishingGoal, publishSetup, setPublishLink, unlinkComposio, type PublishEnv,
 } from '../../core/publishing.js';
 import {
   confirmPaypalSubscription, confirmRazorpaySubscription, confirmStripeSession, createPaypalSubscription, createRazorpaySubscription, createStripeCheckout,
@@ -149,7 +151,7 @@ async function view(store: SupabaseStore, orgId: string, label: string, origin =
   return {
     marketing, plans: MARKETING_PLANS, sections: ASSESSMENT_SECTIONS, payments, pendingRazorpay: pending, inrPerUsd: rate(), creatives,
     flow, golive,
-    publishing, publishSetup: setup, publishLink: publicLink(link), linked,
+    publishing, publishSetup: setup, publishLink: publicLink(link), linked, bookingLink: (await liveFunnelLink(store, orgId)) ?? null,
     dashboard, leadForm: leads.form ? { id: leads.form.id, on: leads.form.on, url: formUrl(leads.form) } : null,
     adsPlan, adPlatforms: AD_PLATFORMS,
     goals,
@@ -209,7 +211,7 @@ interface Body {
   action?: string; answers?: unknown; planId?: string; provider?: string; ref?: string;
   creative?: Record<string, unknown>; id?: string; decision?: string; note?: string;
   orgId?: string; mediaUrl?: string; model?: string; credits?: number; generationId?: string; reason?: string;
-  creativeId?: string; networks?: unknown; text?: string; when?: string; link?: unknown; leadLink?: boolean; change?: string; app?: string;
+  creativeId?: string; networks?: unknown; text?: string; comment?: string; when?: string; link?: unknown; leadLink?: boolean; change?: string; app?: string; network?: string;
 }
 
 export const POST = handle(async (request) => {
@@ -243,7 +245,7 @@ export const POST = handle(async (request) => {
     }
     if (b.action === 'draft_posts') {
       const { form } = await loadLeads(store, orgId);
-      await draftPosts(store, orgId, { creativeId: b.creativeId, networks: b.networks, text: b.text, leadLink: b.leadLink && form?.on ? formUrl(form) : undefined, funnelLink: b.leadLink ? await liveFunnelLink(store, orgId) : undefined }, label);
+      await draftPosts(store, orgId, { creativeId: b.creativeId, networks: b.networks, text: b.text, comment: b.comment, leadLink: b.leadLink && form?.on ? formUrl(form) : undefined, funnelLink: b.leadLink ? await liveFunnelLink(store, orgId) : undefined }, label);
       return json(await view(store, orgId, label, new URL(request.url).origin));
     }
     if (b.action === 'lead_form') {
@@ -264,17 +266,17 @@ export const POST = handle(async (request) => {
       return json(await view(store, orgId, label, new URL(request.url).origin));
     }
     if (b.action === 'composio_connect') {
-      if (publishSetup(pubEnv()).provider !== 'composio') throw new HttpError(400, "Instagram publishing through Composio isn't switched on yet");
-      const back = `${returnBase(request, b.app)}?${b.app === 'marketing' ? '' : 'tab=marketing&'}composio=instagram`;
-      return json({ url: await composioConnectLink(pubEnv(), orgId, back) });
+      const network = composioNetwork(b.network);
+      if (publishSetup(pubEnv()).provider !== 'composio') throw new HttpError(400, `${network === 'linkedin' ? 'LinkedIn' : 'Instagram'} publishing through Composio isn't switched on yet`);
+      const back = `${returnBase(request, b.app)}?${b.app === 'marketing' ? '' : 'tab=marketing&'}composio=${network}`;
+      return json({ url: await composioConnectLink(pubEnv(), orgId, back, fetch, network) });
     }
     if (b.action === 'composio_check') {
-      const instagram = await linkComposioInstagram(store, orgId, pubEnv(), label);
-      return json({ instagram, ...(await view(store, orgId, label, new URL(request.url).origin)) });
+      const account = composioNetwork(b.network) === 'linkedin' ? await linkComposioLinkedIn(store, orgId, pubEnv(), label) : await linkComposioInstagram(store, orgId, pubEnv(), label);
+      return json({ account, instagram: account, ...(await view(store, orgId, label, new URL(request.url).origin)) });
     }
     if (b.action === 'composio_unlink') {
-      if ((await loadPublishLink(store, orgId))?.provider !== 'composio') throw new HttpError(400, 'No Instagram account is connected');
-      await setPublishLink(store, orgId, null, label);
+      await unlinkComposio(store, orgId, composioNetwork(b.network), label);
       return json(await view(store, orgId, label, new URL(request.url).origin));
     }
     if (b.action === 'publishing_link' || b.action === 'publishing_channels') {

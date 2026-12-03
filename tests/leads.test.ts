@@ -136,7 +136,8 @@ test('enquiries: checks, repeat enquiries become notes, paid ads and posts are a
   const [postId] = await draftPosts(s, ORG, { creativeId: creatives[0].id, networks: ['linkedin'], text: 'Warm bread for your team.', leadLink: formUrl(form) }, 'owner');
   const posts = (await loadPublishing(s, ORG)).posts;
   const drafted = posts.find((p) => p.id === postId)!;
-  assert.ok(drafted.text.endsWith(postLeadLink(formUrl(form), 'linkedin', postId)), 'the draft ends with its tracked link');
+  assert.ok(drafted.comment.endsWith(postLeadLink(formUrl(form), 'linkedin', postId)), "the draft's first comment ends with its tracked link");
+  assert.equal(drafted.text, 'Warm bread for your team.', 'on LinkedIn the link stays out of the caption');
 
   const now = new Date('2026-11-24T18:00:00Z');
   const one = checkLead({ name: 'Bo', phone: '(214) 555-0101', consent: 'yes', s: 'linkedin', p: postId.replace(/-/g, '').slice(0, 8), m: 'paid' }, false);
