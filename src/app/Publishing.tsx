@@ -8,6 +8,7 @@ import { api } from '../lib/auth';
 import type { Creative } from '../../core/creatives';
 import type { Network, PublicLink, PublishingState, PublishSetup, SocialPost } from '../../core/publishing';
 import { Fold } from './Fold';
+import { RefreshButton, useAutoRefresh } from './Refresh';
 import { Spinner } from './ui';
 import { AgentRun } from './AgentRun';
 
@@ -139,12 +140,16 @@ export function Publishing({ publishing, setup, linked, link, creatives, goal, a
 
   const queue = publishing.posts.filter((p) => p.status === 'scheduled' || p.status === 'sending').sort((a, b) => Date.parse(a.scheduledFor ?? '') - Date.parse(b.scheduledFor ?? ''));
   const others = publishing.posts.filter((p) => p.status !== 'scheduled' && p.status !== 'sending');
+  useAutoRefresh(queue.length > 0, reload);
   const minTime = localInput(new Date(Date.now() + 11 * 60_000));
   const hint = !setup.connected ? `${publishing.drafts} drafts · not connected yet` : `${publishing.drafts} drafts${publishing.scheduled ? ` · ${publishing.scheduled} scheduled` : ''} · ${publishing.sent} out${publishing.failed ? ` · ${publishing.failed} failed` : ''}`;
 
   return (
     <Fold id="mk-publish" title="Social publishing" hint={hint} open={publishing.drafts > 0 || publishing.failed > 0 || publishing.scheduled > 0}>
-      <p className="muted small">Approved ads become posts for each network. Every post waits for you to press Publish now, or Schedule for a time you pick, and nothing goes out without it. Scheduled posts sit in your queue, where you can cancel them until they go.</p>
+      <div className="row-between">
+        <p className="muted small">Approved ads become posts for each network. Every post waits for you to press Publish now, or Schedule for a time you pick, and nothing goes out without it. Scheduled posts sit in your queue, where you can cancel them until they go.</p>
+        <RefreshButton reload={reload} />
+      </div>
       {!setup.connected ? <p className="notice">{setup.provider ? setup.note : 'Publishing to your social accounts isn\'t switched on yet. You can draft posts now; they wait here until it is.'}</p>
         : setup.provider === 'composio' ? <ConnectInstagram link={link} reload={reload} app={app} />
           : linked.length ? <p className="muted small">Linked: {linked.map((n) => NET[n].label).join(', ')}.</p>

@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { api } from '../lib/auth';
 import type { Creative, CreativeKind, CreativesState, StudioJob } from '../../core/creatives';
 import { Fold } from './Fold';
+import { RefreshButton, useAutoRefresh } from './Refresh';
 import { Spinner } from './ui';
 import { AgentRun } from './AgentRun';
 
@@ -51,6 +52,7 @@ export function AdStudio({ creatives, goal, admin, studio, reload, goApprovals }
   const [links, setLinks] = useState<Record<string, string>>({});
   const a = creatives.allowance;
   const unlimited = a.images >= 9999;
+  useAutoRefresh(creatives.queued > 0, reload);
 
   async function post(key: string, body: Record<string, unknown>, after?: () => void) {
     setBusy(key); setMsg(null);
@@ -66,8 +68,11 @@ export function AdStudio({ creatives, goal, admin, studio, reload, goApprovals }
     : unlimited ? `${creatives.creatives.length} made or queued` : `${a.usedImages}/${a.images} images · ${a.usedVideos}/${a.videos} videos this month`;
 
   return (
-    <Fold id="mk-studio" title="Ad studio" hint={hint} open={creatives.awaiting > 0}>
-      <p className="muted small">Image, short-video and UGC video ads, made with Viewmax from a brief. Each one waits for your yes here, and approving it only marks it ready for publishing.</p>
+    <Fold id="mk-studio" title="Ad studio" hint={hint} open={creatives.awaiting > 0 || (admin && !!studio?.length)}>
+      <div className="row-between">
+        <p className="muted small">Image, short-video and UGC video ads, made with Viewmax from a brief. Each one waits for your yes here, and approving it only marks it ready for publishing.{creatives.queued ? ` ${creatives.queued} waiting for the studio; this checks for them every minute.` : ''}</p>
+        <RefreshButton reload={reload} />
+      </div>
       {msg && <p className="error" role="alert">{msg}</p>}
       {!a.planName ? <p className="muted small">Ads come out of your plan's monthly images and videos, so pick a plan below first.</p> : (
         <>

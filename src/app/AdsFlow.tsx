@@ -11,6 +11,7 @@ import type { Allowance, Creative } from '../../core/creatives';
 import { AgentRun, money } from './AgentRun';
 import { CreativeCard } from './AdStudio';
 import { Fold } from './Fold';
+import { RefreshButton, useAutoRefresh } from './Refresh';
 import { Spinner } from './ui';
 
 export interface AdsView {
@@ -38,6 +39,7 @@ export function AdsFlow({ a, currency, busy, post, reload, goApprovals, goMarket
   const step = !approved ? 'step 1: approve the brief' : made ? `${made} ad${made === 1 ? '' : 's'} waiting for your yes` : queued ? `${queued} with the studio` : live ? `${live} approved` : 'step 2: have the Ads Agent write the ads';
   const r = a.results;
   const days = b.dailyBudget * 30;
+  useAutoRefresh(queued > 0, reload);
 
   return (
     <Fold id="appt-ads" title="Ads: from brief to booked calls" eyebrow="Requirements → Ads Agent → Viewmax → your yes → Instagram → funnel → sales → delivery" hint={step} open={!approved || made > 0}>
@@ -83,9 +85,9 @@ export function AdsFlow({ a, currency, busy, post, reload, goApprovals, goMarket
         </>
       )}
 
-      <h3>3. The studio makes them with Viewmax; you approve each one</h3>
+      <div className="row-between"><h3>3. The studio makes them with Viewmax; you approve each one</h3><RefreshButton reload={reload} /></div>
       <p className="muted small">{a.studioConnected
-        ? 'The studio picks up queued ads, makes images on Nano Banana 2 (about 2 credits each) and UGC videos on MiniMax H3 Max (about 14 credits for 10 seconds), and saves each one here.'
+        ? `Queued ads wait here until a studio run makes them with Viewmax: images on Nano Banana 2 (about 2 credits each) and UGC videos on MiniMax H3 Max (about 14 credits for 10 seconds). Each finished ad shows up here for your yes.${queued ? ` ${queued} waiting for the studio; this list checks for them every minute.` : ''}`
         : 'The studio is not connected yet, so queued ads wait here. Once it is, it makes images on Nano Banana 2 (about 2 Viewmax credits each) and UGC videos on MiniMax H3 Max (about 14 credits for 10 seconds).'}</p>
       {a.creatives.length === 0 ? <p className="muted small">No ads yet.</p> : (
         <div className="mk-creatives">

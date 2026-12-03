@@ -556,3 +556,4 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 .small.warn, span.warn { color: var(--gold); }
 #appt-ads h3 { margin-top: 18px; }
 #appt-ads code { word-break: break-all; }
+.refresh { display: inline-flex; align-items: center; gap: 0.5rem; flex: none; }
