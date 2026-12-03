@@ -802,7 +802,7 @@ function matchDeal(contacts, r) {
   const site = siteKey(r.website);
   const name = companyKey(company);
   const phone = phoneKey(r.phone);
-  const pick4 = (hits, by) => {
+  const pick5 = (hits, by) => {
     const open3 = hits.length > 1 ? hits.filter((c) => c.stage !== "lost") : hits;
     const ids = new Set(open3.map((c) => c.id));
     if (ids.size === 1) return { deal: open3[0], by, reason: "" };
@@ -810,15 +810,15 @@ function matchDeal(contacts, r) {
   };
   if (site) {
     const hits = contacts.filter((c) => siteKey(c.website) === site);
-    if (hits.length) return pick4(hits, "website");
+    if (hits.length) return pick5(hits, "website");
   }
   if (name) {
     const hits = contacts.filter((c) => companyKey(c.company) === name || !c.company && companyKey(c.name) === name);
-    if (hits.length) return pick4(hits, "name");
+    if (hits.length) return pick5(hits, "name");
   }
   if (phone) {
     const hits = contacts.filter((c) => phoneKey(c.phone) === phone);
-    if (hits.length) return pick4(hits, "phone");
+    if (hits.length) return pick5(hits, "phone");
   }
   return { deal: null, by: null, reason: `No deal in the CRM for ${company || "this report"}. Import the lead list first, or pick the customer.` };
 }
@@ -1308,8 +1308,8 @@ async function addNote(store2, orgId, id, kind, note, by) {
   const k = NOTE_KINDS.includes(kind) ? kind : "note";
   const body = text4(note, 8e3);
   if (!body) throw new Error("Write something to add to the history");
-  const touch = TOUCH_KINDS.includes(k);
-  await record(store2, orgId, by, touch ? "crm.touch" : "crm.note", { contactId: id, kind: k, note: body, summary: `${touch ? "Touched base with" : "Note on"} ${c.name}` });
+  const touch2 = TOUCH_KINDS.includes(k);
+  await record(store2, orgId, by, touch2 ? "crm.touch" : "crm.note", { contactId: id, kind: k, note: body, summary: `${touch2 ? "Touched base with" : "Note on"} ${c.name}` });
   return loadCrm(store2, orgId);
 }
 async function qualifyDeal(store2, orgId, id, meddic, callNotes, by) {
@@ -2598,7 +2598,7 @@ function computeMarketing(events, profile, inrPerUsd = 85) {
   const last = payments.at(-1);
   let subscription = null;
   if (last) {
-    const first2 = payments.find((p) => p.subscriptionId === last.subscriptionId && p.provider === last.provider) ?? last;
+    const first3 = payments.find((p) => p.subscriptionId === last.subscriptionId && p.provider === last.provider) ?? last;
     const plan = getMarketingPlan(last.planId);
     subscription = {
       planId: last.planId,
@@ -2607,7 +2607,7 @@ function computeMarketing(events, profile, inrPerUsd = 85) {
       subscriptionId: last.subscriptionId,
       mode: last.mode,
       status: cancelled.has(`${last.provider}:${last.subscriptionId}`) ? "cancelled" : "active",
-      startedAt: first2.at,
+      startedAt: first3.at,
       lastPaidAt: last.at,
       amount: last.amount,
       currency: last.currency
@@ -2672,20 +2672,20 @@ async function syncAgencySales(store2, adminOrgId, orgIds, names, by) {
   const todo = orgIds.filter((id) => id !== adminOrgId && !synced.has(id));
   const firsts = await Promise.all(todo.map(async (orgId) => ({ orgId, first: (await store2.listAuditByActions(orgId, ["marketing.payment"]))[0]?.detail })));
   let added = 0;
-  for (const { orgId, first: first2 } of firsts) {
-    if (!first2) continue;
-    const plan = getMarketingPlan(first2.planId);
+  for (const { orgId, first: first3 } of firsts) {
+    if (!first3) continue;
+    const plan = getMarketingPlan(first3.planId);
     const name = await names(orgId) ?? "Marketing customer";
-    const test = first2.mode === "test";
+    const test = first3.mode === "test";
     const contactId4 = await addNewContact(store2, adminOrgId, {
       name: `${name}${test ? " (test payment)" : ""}`,
       company: name,
-      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(first2.payer ?? "") ? first2.payer : "",
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(first3.payer ?? "") ? first3.payer : "",
       source: "website",
       sourceDetail: `Marketing ${plan?.name ?? ""} plan checkout`.replace("  ", " "),
-      value: first2.amount,
+      value: first3.amount,
       nextStep: "Plan onboarding",
-      notes: `Paid for the Marketing ${plan?.name ?? first2.planId} plan by ${PROVIDER_LABEL[first2.provider] ?? first2.provider}${test ? " in test mode; remove this deal when you are done testing" : ""}.`
+      notes: `Paid for the Marketing ${plan?.name ?? first3.planId} plan by ${PROVIDER_LABEL[first3.provider] ?? first3.provider}${test ? " in test mode; remove this deal when you are done testing" : ""}.`
     }, by, `Marketing customer added: ${name}`);
     await setDealStage(store2, adminOrgId, contactId4, "won", by);
     await store2.audit({ id: newId(), orgId: adminOrgId, at: nowIso(), actor: by, action: "marketing.synced", taskId: null, detail: { customerOrgId: orgId, contactId: contactId4, summary: `${name} added to the CRM as a won deal` } });
@@ -3013,9 +3013,9 @@ async function composioAccountInfo(env2, a, fetchImpl = fetch) {
 async function composioLinkedInInfo(env2, a, fetchImpl = fetch) {
   const d = await composioTool(env2, "LINKEDIN_GET_MY_INFO", a, {}, fetchImpl);
   const personId = pick(d, "sub") || pick(d, "id") || pick(d, "author_id") || (JSON.stringify(d).match(/urn:li:person:([A-Za-z0-9_-]{3,40})/)?.[1] ?? "");
-  const first2 = pick(d, "localizedFirstName") || pick(d, "given_name");
+  const first3 = pick(d, "localizedFirstName") || pick(d, "given_name");
   const last = pick(d, "localizedLastName") || pick(d, "family_name");
-  return cleanLinkedIn({ ...a, personId, name: pick(d, "name") || [first2, last].filter(Boolean).join(" ") });
+  return cleanLinkedIn({ ...a, personId, name: pick(d, "name") || [first3, last].filter(Boolean).join(" ") });
 }
 async function composioLinkNow(store2, orgId) {
   const prev = await loadPublishLink(store2, orgId);
@@ -3185,8 +3185,8 @@ ${p.comment}` : p.text, platforms: [NETWORKS[p.network].ayrshare], mediaUrls: [p
   const errors = entry?.errors ?? r.errors;
   const status = String(entry?.status ?? r.status ?? "");
   if (!res.ok || status === "error") throw new Error(`Ayrshare: ${errors?.[0]?.message ?? `error ${res.status}`}`);
-  const first2 = (entry?.postIds ?? [])[0];
-  return { providerId: String(entry?.id ?? r.id ?? ""), postUrl: typeof first2?.postUrl === "string" && first2.postUrl.startsWith("https://") ? first2.postUrl : "" };
+  const first3 = (entry?.postIds ?? [])[0];
+  return { providerId: String(entry?.id ?? r.id ?? ""), postUrl: typeof first3?.postUrl === "string" && first3.postUrl.startsWith("https://") ? first3.postUrl : "" };
 }
 async function sendComposio(env2, link, p, fetchImpl) {
   if (p.network === "linkedin") {
@@ -3360,9 +3360,9 @@ function b64url(bytes) {
 }
 function newFormId(orgId) {
   if (!UUID_RE.test(orgId)) throw new Error("Unknown business");
-  const hex2 = orgId.replace(/-/g, "");
+  const hex3 = orgId.replace(/-/g, "");
   const bytes = new Uint8Array(16);
-  for (let i = 0; i < 16; i++) bytes[i] = parseInt(hex2.slice(i * 2, i * 2 + 2), 16);
+  for (let i = 0; i < 16; i++) bytes[i] = parseInt(hex3.slice(i * 2, i * 2 + 2), 16);
   const rand = globalThis.crypto.getRandomValues(new Uint8Array(10));
   return b64url(bytes) + Array.from(rand, (b) => B64[b & 63]).join("");
 }
@@ -3379,13 +3379,13 @@ function orgFromFormId(formId) {
       value &= (1 << bits) - 1;
     }
   }
-  const hex2 = bytes.slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
-  return `${hex2.slice(0, 8)}-${hex2.slice(8, 12)}-${hex2.slice(12, 16)}-${hex2.slice(16, 20)}-${hex2.slice(20)}`;
+  const hex3 = bytes.slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex3.slice(0, 8)}-${hex3.slice(8, 12)}-${hex3.slice(12, 16)}-${hex3.slice(16, 20)}-${hex3.slice(20)}`;
 }
 function cleanOrigin(raw) {
   const u = new URL(raw);
-  const local = u.hostname === "localhost" || u.hostname === "127.0.0.1";
-  if (u.protocol !== "https:" && !local) throw new Error("The lead form needs a secure address");
+  const local2 = u.hostname === "localhost" || u.hostname === "127.0.0.1";
+  if (u.protocol !== "https:" && !local2) throw new Error("The lead form needs a secure address");
   return `${u.protocol}//${u.host}`;
 }
 var formUrl = (f) => `${f.origin}/l/${f.id}`;
@@ -3570,10 +3570,10 @@ function weeklyLeads(leads, wonIds, now, weeks = 8) {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const monday = today - (now.getUTCDay() + 6) % 7 * DAY7;
   const rows = Array.from({ length: weeks }, (_, i) => ({ start: new Date(monday - (weeks - 1 - i) * 7 * DAY7).toISOString().slice(0, 10), leads: 0, won: 0 }));
-  const first2 = monday - (weeks - 1) * 7 * DAY7;
+  const first3 = monday - (weeks - 1) * 7 * DAY7;
   for (const l of leads) {
     if (l.repeat) continue;
-    const i = Math.floor((Date.parse(l.at) - first2) / (7 * DAY7));
+    const i = Math.floor((Date.parse(l.at) - first3) / (7 * DAY7));
     if (i < 0 || i >= weeks) continue;
     rows[i].leads++;
     if (wonIds.has(l.contactId)) rows[i].won++;
@@ -3873,8 +3873,8 @@ function zonedToUtc(y, m, d, hh, mm, tz) {
   t = guess - offsetAt(t, tz);
   return t;
 }
-function parseLocal(local, tz) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(local ?? ""));
+function parseLocal(local2, tz) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(local2 ?? ""));
   if (!m || !validTimeZone(tz)) return null;
   const [y, mo, d, h, mi] = m.slice(1).map(Number);
   if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
@@ -4232,9 +4232,9 @@ async function cancelAppt(store2, orgId, a, reason, by) {
   if (a.status !== "booked") return;
   await record5(store2, orgId, by, "appt.cancelled", { apptId: a.id, contactId: a.contactId, reason: text8(reason, 200), summary: "Call cancelled" });
 }
-async function logBooking(store2, orgId, state, contactId4, local, minutes, by) {
+async function logBooking(store2, orgId, state, contactId4, local2, minutes, by) {
   const tz = state.funnel?.booking.tz ?? DEFAULT_BOOKING.tz;
-  const at = parseLocal(local, tz);
+  const at = parseLocal(local2, tz);
   if (at === null) throw new Error("Pick the date and time of the call");
   const m = minutes === void 0 || minutes === "" ? state.funnel?.booking.minutes ?? 30 : Number(minutes);
   if (!MINUTES.includes(m)) throw new Error(`A call lasts one of: ${MINUTES.join(", ")} minutes`);
@@ -4254,7 +4254,7 @@ async function recordReminder(store2, orgId, a, kind, sent, detail, by = REMINDE
 var REMINDER_LABEL = { confirm: "Booking confirmation", "day-before": "Day-before reminder", final: "Final reminder", rebook: "Rebooking email" };
 function icsFor(a, title, description, origin) {
   const fmt2 = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const esc3 = (s) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  const esc4 = (s) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
   const start = Date.parse(a.at);
   const host = (() => {
     try {
@@ -4273,8 +4273,8 @@ function icsFor(a, title, description, origin) {
     `DTSTAMP:${fmt2(Date.now())}`,
     `DTSTART:${fmt2(start)}`,
     `DTEND:${fmt2(start + a.minutes * 6e4)}`,
-    `SUMMARY:${esc3(title)}`,
-    `DESCRIPTION:${esc3(description)}`,
+    `SUMMARY:${esc4(title)}`,
+    `DESCRIPTION:${esc4(description)}`,
     "END:VEVENT",
     "END:VCALENDAR",
     ""
@@ -4302,7 +4302,7 @@ ${p.pricing.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim()}`);
 function reminderMail(kind, a, c, o) {
   if (!c.email || !EMAIL2.test(c.email)) return null;
   const business = line2(o.business, 80) || "our team";
-  const first2 = line2(c.name, 60).split(" ")[0] || "there";
+  const first3 = line2(c.name, 60).split(" ")[0] || "there";
   const when = whenText(a.at, o.tz);
   const title = `Call with ${business}`;
   const where = line2(o.where, 200);
@@ -4311,7 +4311,7 @@ function reminderMail(kind, a, c, o) {
 ${business}`;
   const manage = `Confirm you're coming, or pick another time: ${o.manageUrl}`;
   if (kind === "rebook") {
-    return { to: [c.email], subject: `Want to pick a new time with ${business}?`, text: `Hi ${first2},
+    return { to: [c.email], subject: `Want to pick a new time with ${business}?`, text: `Hi ${first3},
 
 We missed you on our call ${when}. No problem: if you'd still like to talk, pick a new time here:
 ${o.bookUrl ?? o.manageUrl}
@@ -4322,7 +4322,7 @@ If now isn't a good moment, just reply and let us know.${sign}`, ...o.replyTo ? 
   const subject = kind === "confirm" ? `You're booked: call with ${business}, ${when}` : kind === "day-before" ? `Reminder: your call with ${business} is ${when}` : `See you soon: your call with ${business}, ${when}`;
   const opening = kind === "confirm" ? `Thanks for booking a call with ${business}. You're all set.` : kind === "day-before" ? `A quick reminder about your call with ${business}.` : `Your call with ${business} is coming up soon.`;
   const before = kind === "final" ? "" : preCallText(o.preCall);
-  const body = `Hi ${first2},
+  const body = `Hi ${first3},
 
 ${opening}
 
@@ -4729,8 +4729,8 @@ function adsAgentGoal(o) {
 }
 function adResults(state, contacts, creatives) {
   const byId = new Map(contacts.map((c) => [c.id, c]));
-  const first2 = /* @__PURE__ */ new Map();
-  for (const q of state.quals) if (q.by === FUNNEL_ACTOR && !first2.has(q.contactId) && byId.has(q.contactId)) first2.set(q.contactId, q.campaign);
+  const first3 = /* @__PURE__ */ new Map();
+  for (const q of state.quals) if (q.by === FUNNEL_ACTOR && !first3.has(q.contactId) && byId.has(q.contactId)) first3.set(q.contactId, q.campaign);
   const tally = (ids) => {
     const booked = ids.filter((id) => state.appts.some((a) => a.contactId === id && (a.status === "booked" || a.outcome)));
     const won = ids.filter((id) => byId.get(id)?.stage === "won");
@@ -4746,7 +4746,7 @@ function adResults(state, contacts, creatives) {
   const tags = new Map(creatives.map((c) => [adCampaign(c.id), c]));
   const groups = /* @__PURE__ */ new Map();
   const untracked = [];
-  for (const [contactId4, campaign] of first2) {
+  for (const [contactId4, campaign] of first3) {
     if (tags.has(campaign)) groups.set(campaign, [...groups.get(campaign) ?? [], contactId4]);
     else untracked.push(contactId4);
   }
@@ -7087,10 +7087,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-03T14:59:45.540Z",
-  "files": 166,
-  "lines": 28095,
-  "tests": 291,
+  "builtAt": "2026-12-03T19:55:16.026Z",
+  "files": 170,
+  "lines": 29184,
+  "tests": 304,
   "e2e": 14,
   "rlsTables": 9,
   "cspHeader": true,
@@ -9754,10 +9754,10 @@ async function handleRazorpayEvent(store2, env2, event, orgIds) {
     return await recordRazorpay(store2, env2, s, orgId, { ref: s.id, kind: "first", payment }, "razorpay") ? "recorded" : "not charged yet";
   }
   if (event.event === "subscription.charged") {
-    const first2 = (s.paid_count ?? 0) <= 1;
-    if (!first2 && !payment?.id) return "ignored: charge without a payment";
-    const ok = await recordRazorpay(store2, env2, s, orgId, { ref: first2 ? s.id : String(payment?.id), kind: first2 ? "first" : "renewal", payment }, "razorpay");
-    return !ok ? "not charged yet" : first2 ? "recorded" : "recorded renewal";
+    const first3 = (s.paid_count ?? 0) <= 1;
+    if (!first3 && !payment?.id) return "ignored: charge without a payment";
+    const ok = await recordRazorpay(store2, env2, s, orgId, { ref: first3 ? s.id : String(payment?.id), kind: first3 ? "first" : "renewal", payment }, "razorpay");
+    return !ok ? "not charged yet" : first3 ? "recorded" : "recorded renewal";
   }
   if (["subscription.cancelled", "subscription.completed", "subscription.expired"].includes(event.event)) {
     await recordCancellation(store2, orgId, "razorpay", s.id, "razorpay");
@@ -10741,8 +10741,8 @@ function podRequests(net, pod) {
 }
 function qaFactor(ms, from, to) {
   const reviewed = ms.filter((m) => m.qa && within(m.qa.at, from, to));
-  const first2 = reviewed.filter((m) => m.work === "accepted" && m.reworks === 0).length;
-  return { key: "qa", label: "Accepted at QA first time", weight: 0, value: reviewed.length ? first2 / reviewed.length : null, detail: reviewed.length ? `${first2} of ${reviewed.length} milestones` : "No milestone reviewed yet" };
+  const first3 = reviewed.filter((m) => m.work === "accepted" && m.reworks === 0).length;
+  return { key: "qa", label: "Accepted at QA first time", weight: 0, value: reviewed.length ? first3 / reviewed.length : null, detail: reviewed.length ? `${first3} of ${reviewed.length} milestones` : "No milestone reviewed yet" };
 }
 function onTimeFactor(ms, from, to) {
   const done = ms.filter((m) => m.kind !== "outcome" && m.deliveredAt && within(m.deliveredAt, from, to));
@@ -11812,8 +11812,8 @@ async function buildEvent(p, c) {
   if (c.email && /@/.test(c.email)) user.em = [await sha256Hex(norm2.email(c.email))];
   const phone = norm2.phone(c.phone || "");
   if (phone.length >= 7) user.ph = [await sha256Hex(phone)];
-  const [first2, ...rest] = c.name.split(/\s+/).filter(Boolean);
-  if (first2 && (user.em || user.ph)) user.fn = [await sha256Hex(norm2.name(first2))];
+  const [first3, ...rest] = c.name.split(/\s+/).filter(Boolean);
+  if (first3 && (user.em || user.ph)) user.fn = [await sha256Hex(norm2.name(first3))];
   if (rest.length && (user.em || user.ph)) user.ln = [await sha256Hex(norm2.name(rest[rest.length - 1]))];
   if (leadId) user.lead_id = leadId;
   if (q?.fbc) user.fbc = q.fbc;
@@ -12352,18 +12352,18 @@ function cleanSettings(input, base) {
   const rawAnswers = Array.isArray(input.answers) ? input.answers : base.answers;
   const answers = rawAnswers.map((x) => ({ q: text18(x?.q, LIMITS2.question), a: text18(x?.a, LIMITS2.answer) })).filter((x) => x.q && x.a);
   if (answers.length > LIMITS2.answers) throw new Error(`Keep it to ${LIMITS2.answers} approved answers`);
-  const pick4 = (k) => input[k] === void 0 ? base[k] : input[k];
+  const pick5 = (k) => input[k] === void 0 ? base[k] : input[k];
   return {
-    on: pick4("on") === true,
+    on: pick5("on") === true,
     vertical,
     languages,
     timezone,
     hours,
-    transferNumber: cleanPhone(pick4("transferNumber"), "The transfer number"),
-    onCallNumber: cleanPhone(pick4("onCallNumber"), "The on-call number"),
-    callbackOpen: text18(pick4("callbackOpen"), LIMITS2.promise) || base.callbackOpen,
-    callbackClosed: text18(pick4("callbackClosed"), LIMITS2.promise) || base.callbackClosed,
-    bookingUrl: cleanUrl(pick4("bookingUrl")),
+    transferNumber: cleanPhone(pick5("transferNumber"), "The transfer number"),
+    onCallNumber: cleanPhone(pick5("onCallNumber"), "The on-call number"),
+    callbackOpen: text18(pick5("callbackOpen"), LIMITS2.promise) || base.callbackOpen,
+    callbackClosed: text18(pick5("callbackClosed"), LIMITS2.promise) || base.callbackClosed,
+    bookingUrl: cleanUrl(pick5("bookingUrl")),
     textBack: { on: tb.on === true, template },
     answers
   };
@@ -13066,8 +13066,8 @@ async function studioWrite(store2, b, by, ok) {
 }
 function returnBase(request, app) {
   const u = new URL(request.url);
-  const local = u.hostname === "localhost" || u.hostname === "127.0.0.1";
-  if (u.protocol !== "https:" && !local) throw new HttpError(400, "Checkout needs a secure connection");
+  const local2 = u.hostname === "localhost" || u.hostname === "127.0.0.1";
+  if (u.protocol !== "https:" && !local2) throw new HttpError(400, "Checkout needs a secure connection");
   return `${u.protocol}//${u.host}${app === "marketing" ? "/marketing" : "/app"}`;
 }
 var GET10 = handle(async (request) => {
@@ -13254,10 +13254,496 @@ __export(leads_exports, {
   showForm: () => showForm,
   submitForm: () => submitForm
 });
+
+// core/calls.ts
+var SETTINGS_EVENT = "calls.settings";
+var CONSENT_EVENT = "calls.consent";
+var DNC_EVENT = "calls.dnc";
+var CALLBACK_EVENT = "calls.callback";
+var EXPORT_EVENT = "calls.export";
+var JUSTCALL_EVENT = "calls.justcall";
+var CALL_EVENTS = [SETTINGS_EVENT, CONSENT_EVENT, DNC_EVENT, CALLBACK_EVENT, EXPORT_EVENT, JUSTCALL_EVENT];
+var CALLS_ACTOR = "Calling";
+var CONSENT_VERSION = "draft-2026-12-03";
+var DEFAULT_SETTINGS = { consentBox: false, legalName: "", optOutEmail: "", aiCallback: false, justcall: false, updatedAt: null };
+var NOT_US = new Set("204 226 236 249 250 257 263 289 306 343 354 365 367 368 382 387 403 416 418 428 431 437 438 450 460 468 474 506 514 519 548 579 581 584 587 600 604 613 622 639 647 672 683 705 709 742 753 778 780 782 807 819 825 867 873 879 902 905 942 242 246 264 268 284 345 441 473 649 658 664 721 758 767 784 809 829 849 868 869 876 800 833 844 855 866 877 888 900".split(" "));
+function toE164(raw) {
+  const s = String(raw ?? "").trim();
+  const d = s.replace(/\D/g, "");
+  if (s.startsWith("+")) return d.length >= 8 && d.length <= 15 ? `+${d}` : "";
+  if (d.length === 10) return `+1${d}`;
+  if (d.length === 11 && d.startsWith("1")) return `+${d}`;
+  return "";
+}
+function isUsNumber(e164) {
+  const m = /^\+1([2-9]\d\d)([2-9]\d\d)\d{4}$/.exec(e164);
+  return !!m && !NOT_US.has(m[1]) && !/^[2-9]11$/.test(m[1]) && !/^[2-9]11$/.test(m[2]);
+}
+function maskPhone(e164) {
+  const m = /^(\+1|\+\d{1,3})(\d+)(\d{4})$/.exec(e164);
+  return m ? `${m[1]}${"\u2022".repeat(m[2].length)}${m[3]}` : e164;
+}
+var masked = maskPhone;
+function consentText(business, s) {
+  const legal = s.legalName.trim();
+  const who = legal && legal.toLowerCase() !== business.trim().toLowerCase() ? `${legal} (${business.trim()})` : business.trim() || legal;
+  return `I agree that ${who} may call and text me at the phone number above about its services, including calls that use an AI or artificial voice, prerecorded messages and automated dialing. I understand this consent is not a condition of any purchase. Message and data rates may apply. I can opt out at any time by saying "stop calling" on a call, replying STOP to a text, or emailing ${s.optOutEmail.trim()}.`;
+}
+function consentBoxFor(state, business) {
+  const s = state.settings;
+  return s.consentBox && EMAIL_RE2.test(s.optOutEmail) ? consentText(business, s) : null;
+}
+var str6 = (v, max = 200) => String(v ?? "").slice(0, max);
+function computeCalls(events) {
+  let settings = { ...DEFAULT_SETTINGS };
+  const consents = [];
+  const dnc = /* @__PURE__ */ new Map();
+  const callbacks = /* @__PURE__ */ new Map();
+  const exports = [];
+  const seen = [];
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === SETTINGS_EVENT) {
+      settings = {
+        consentBox: d.consentBox === true,
+        legalName: str6(d.legalName, 120),
+        optOutEmail: str6(d.optOutEmail, 200),
+        aiCallback: d.aiCallback === true,
+        justcall: d.justcall === true,
+        updatedAt: e.at
+      };
+    } else if (e.action === CONSENT_EVENT) {
+      consents.push({
+        id: str6(d.id, 40),
+        at: e.at,
+        contactId: str6(d.contactId, 40),
+        name: str6(d.name, 120),
+        phone: str6(d.phone, 20),
+        form: str6(d.form, 40),
+        page: str6(d.page, 300),
+        text: str6(d.text, 2e3),
+        version: str6(d.version, 40),
+        ip: str6(d.ip, 64),
+        ua: str6(d.ua, 400),
+        tz: str6(d.tz, 64),
+        country: str6(d.country, 4)
+      });
+    } else if (e.action === DNC_EVENT) {
+      const phone = str6(d.phone, 20);
+      if (phone) dnc.set(phone, { phone, on: d.on !== false, reason: str6(d.reason, 200), source: str6(d.source, 60), at: e.at, by: str6(e.actor, 120) });
+    } else if (e.action === CALLBACK_EVENT) {
+      const c = d.callback;
+      if (c && typeof c.id === "string") {
+        const prev = callbacks.get(c.id);
+        if (!prev || Number(c.rev) >= prev.rev) callbacks.set(c.id, { ...c, rev: Number(c.rev) || 0 });
+      }
+    } else if (e.action === EXPORT_EVENT) {
+      exports.push({ at: e.at, by: str6(e.actor, 120), count: Number(d.count) || 0, which: str6(d.which, 20) });
+    } else if (e.action === JUSTCALL_EVENT) {
+      const k = str6(d.key, 120);
+      if (k) seen.push(k);
+    }
+  }
+  return {
+    settings,
+    consents: consents.reverse(),
+    dnc: [...dnc.values()].filter((x) => x.on).sort((a, b) => a.at < b.at ? 1 : -1),
+    callbacks: [...callbacks.values()].sort((a, b) => a.createdAt < b.createdAt ? 1 : -1),
+    exports: exports.reverse(),
+    justcallSeen: seen.slice(-1e3)
+  };
+}
+async function loadCalls(store2, orgId) {
+  return computeCalls(await store2.listAuditByActions(orgId, CALL_EVENTS));
+}
+var CallsError = class extends Error {
+};
+async function saveSettings(store2, orgId, input, by, admin) {
+  const cur = (await loadCalls(store2, orgId)).settings;
+  const next = {
+    consentBox: input.consentBox ?? cur.consentBox,
+    legalName: input.legalName !== void 0 ? String(input.legalName).replace(/\s+/g, " ").trim().slice(0, 120) : cur.legalName,
+    optOutEmail: input.optOutEmail !== void 0 ? String(input.optOutEmail).trim().toLowerCase().slice(0, 200) : cur.optOutEmail,
+    aiCallback: input.aiCallback ?? cur.aiCallback,
+    justcall: input.justcall ?? cur.justcall,
+    updatedAt: nowIso()
+  };
+  if (next.optOutEmail && !EMAIL_RE2.test(next.optOutEmail)) throw new CallsError("The opt-out email does not look right.");
+  if (next.consentBox && !next.optOutEmail) throw new CallsError("Add the email people can write to for opting out first: the box names it.");
+  if (!admin && (next.aiCallback && !cur.aiCallback || next.justcall && !cur.justcall)) throw new CallsError("AI call-backs and JustCall use SIXXAB's own accounts, so only an admin can switch them on.");
+  if (next.aiCallback && !next.consentBox) throw new CallsError("Switch the consent box on first: the AI calls only people who ticked it.");
+  const changed = [];
+  if (next.consentBox !== cur.consentBox) changed.push(`consent box ${next.consentBox ? "on" : "off"}`);
+  if (next.aiCallback !== cur.aiCallback) changed.push(`AI call-backs ${next.aiCallback ? "on" : "off"}`);
+  if (next.justcall !== cur.justcall) changed.push(`JustCall link ${next.justcall ? "on" : "off"}`);
+  if (next.legalName !== cur.legalName || next.optOutEmail !== cur.optOutEmail) changed.push("consent wording details");
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: SETTINGS_EVENT, taskId: null, detail: {
+    consentBox: next.consentBox,
+    legalName: next.legalName,
+    optOutEmail: next.optOutEmail,
+    aiCallback: next.aiCallback,
+    justcall: next.justcall,
+    summary: `Calling settings: ${changed.join(", ") || "saved"}`
+  } });
+  return next;
+}
+function onDnc(state, phone) {
+  const p = toE164(phone);
+  return !!p && state.dnc.some((x) => x.phone === p);
+}
+async function setDnc(store2, orgId, rawPhone, on, reason, source, by) {
+  const phone = toE164(rawPhone);
+  if (!phone) throw new CallsError("That phone number does not look right.");
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: DNC_EVENT, taskId: null, detail: {
+    phone,
+    on,
+    reason: String(reason ?? "").replace(/\s+/g, " ").trim().slice(0, 200),
+    source: source.slice(0, 60),
+    summary: on ? `Do not call: ${masked(phone)} (${source})` : `Taken off do not call: ${masked(phone)}`
+  } });
+  return phone;
+}
+var MAINLAND = ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles"];
+var HOUSE_HOURS = { start: 9, end: 18 };
+var FEDERAL = { start: 8, end: 21 };
+function isUsZone(tz) {
+  return /^(America\/(New_York|Detroit|Chicago|Menominee|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Puerto_Rico)|America\/(Indiana|Kentucky|North_Dakota)\/[A-Za-z_]+|Pacific\/Honolulu|US\/[A-Za-z_-]+)$/.test(tz);
+}
+var fmts = /* @__PURE__ */ new Map();
+function local(at, tz) {
+  let f = fmts.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" });
+    fmts.set(tz, f);
+  }
+  const parts = Object.fromEntries(f.formatToParts(at).map((p) => [p.type, p.value]));
+  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday);
+  return { day, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+function inCallingHours(at, tz) {
+  const zones = tz && isUsZone(tz) ? [tz] : MAINLAND;
+  const ok = (z, h, weekdays) => {
+    const l = local(at, z);
+    return (!weekdays || l.day >= 1 && l.day <= 5) && l.minutes >= h.start * 60 && l.minutes <= h.end * 60 - 15;
+  };
+  return zones.every((z) => ok(z, HOUSE_HOURS, true)) && MAINLAND.every((z) => ok(z, FEDERAL, false));
+}
+function nextCallingTime(from, tz) {
+  const step = 15 * 6e4;
+  let t = new Date(Math.ceil(from.getTime() / 6e4) * 6e4);
+  for (let i = 0; i < 8 * 96; i++) {
+    if (inCallingHours(t, tz)) return t;
+    t = new Date(Math.ceil((t.getTime() + 1) / step) * step);
+  }
+  return t;
+}
+var envOf = (env2, k) => (env2[k] ?? "").trim();
+function retellSetup(env2) {
+  const key2 = envOf(env2, "RETELL_API_KEY").length >= 10;
+  const from = isUsNumber(toE164(envOf(env2, "RETELL_FROM_NUMBER")));
+  return { key: key2, from, agent: !!envOf(env2, "RETELL_AGENT_ID"), ready: key2 && from };
+}
+var RETELL_API = "https://api.retellai.com";
+async function withTimeout(ms, run) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    return await run(ctl.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function placeRetellCall(cb, business, env2, fetchImpl, orgId) {
+  const from = toE164(envOf(env2, "RETELL_FROM_NUMBER"));
+  const agent = envOf(env2, "RETELL_AGENT_ID");
+  const body = {
+    from_number: from,
+    to_number: cb.phone,
+    ...agent ? { override_agent_id: agent } : {},
+    metadata: { orgId, contactId: cb.contactId, callbackId: cb.id, purpose: "speed-to-lead" },
+    retell_llm_dynamic_variables: { first_name: cb.name.split(" ")[0] || "there", business_name: business, callback_number: from },
+    idempotency_key: `cb-${cb.id}-${cb.tries + 1}`.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 120),
+    honor_internal_dnc: true
+  };
+  try {
+    const res = await withTimeout(8e3, (signal2) => fetchImpl(`${RETELL_API}/v2/create-phone-call`, {
+      method: "POST",
+      signal: signal2,
+      headers: { authorization: `Bearer ${envOf(env2, "RETELL_API_KEY")}`, "content-type": "application/json" },
+      body: JSON.stringify(body)
+    }));
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.call_id) return { ok: true, callId: String(data.call_id).slice(0, 80) };
+    const why = String(data.message ?? data.error_message ?? "").slice(0, 160);
+    return { ok: false, retry: res.status === 429 || res.status >= 500, error: `Retell said ${res.status}${why ? `: ${why}` : ""}` };
+  } catch (e) {
+    return { ok: false, retry: true, error: e instanceof Error && e.name === "AbortError" ? "Retell did not answer in time" : "Could not reach Retell" };
+  }
+}
+var RETRY_AFTER_MS = [24 * 36e5, 72 * 36e5];
+var MAX_API_ERRORS = 3;
+var STUCK_MS2 = 2 * 36e5;
+var writeCallback = (store2, orgId, cb, by, summary) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: CALLBACK_EVENT, taskId: null, detail: { callback: cb, summary } });
+var bump = (cb, patch, now) => ({ ...cb, ...patch, rev: cb.rev + 1, updatedAt: now.toISOString() });
+function holdReason(state, cb, env2) {
+  if (!state.settings.aiCallback) return "AI call-backs are switched off";
+  if (!isUsNumber(cb.phone)) return "Not a US phone number";
+  if (cb.country && cb.country !== "US") return "They filled in the form from outside the US";
+  if (onDnc(state, cb.phone)) return "On the do-not-call list";
+  if (!retellSetup(env2).ready) return "Retell is not connected yet";
+  return "";
+}
+function planCallback(state, lead, env2, now) {
+  const phone = toE164(lead.phone);
+  const tz = isUsZone(lead.tz) ? lead.tz : "";
+  const base = {
+    id: newId(),
+    rev: 0,
+    contactId: lead.contactId,
+    name: lead.name.slice(0, 120),
+    phone,
+    tz,
+    country: lead.country.slice(0, 4).toUpperCase(),
+    consentId: lead.consentId,
+    status: "queued",
+    dueAt: nextCallingTime(now, tz).toISOString(),
+    tries: 0,
+    apiErrors: 0,
+    callId: "",
+    firstTryAt: "",
+    reason: "",
+    outcome: "",
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString()
+  };
+  const held = holdReason(state, base, env2);
+  return held ? { ...base, status: "held", reason: held } : base;
+}
+async function dial(store2, orgId, state, cb, d) {
+  const held = holdReason(state, cb, d.env);
+  if (held) {
+    const next2 = bump(cb, { status: "held", reason: held }, d.now);
+    await writeCallback(store2, orgId, next2, CALLS_ACTOR, `AI call-back held for ${cb.name}: ${held}`);
+    return next2;
+  }
+  if (!inCallingHours(d.now, cb.tz)) {
+    const next2 = bump(cb, { status: cb.status === "retry" ? "retry" : "queued", dueAt: nextCallingTime(d.now, cb.tz).toISOString() }, d.now);
+    await writeCallback(store2, orgId, next2, CALLS_ACTOR, `AI call-back for ${cb.name} moved into calling hours`);
+    return next2;
+  }
+  const r = await placeRetellCall(cb, d.business, d.env, d.fetchImpl, orgId);
+  if (r.ok) {
+    const next2 = bump(cb, { status: "calling", callId: r.callId, tries: cb.tries + 1, firstTryAt: cb.firstTryAt || d.now.toISOString(), reason: "", dueAt: d.now.toISOString() }, d.now);
+    await writeCallback(store2, orgId, next2, CALLS_ACTOR, `AI call-back placed to ${cb.name} (try ${next2.tries})`);
+    return next2;
+  }
+  const errors = cb.apiErrors + 1;
+  const next = r.retry && errors < MAX_API_ERRORS ? bump(cb, { apiErrors: errors, reason: r.error, dueAt: new Date(d.now.getTime() + 15 * 6e4).toISOString() }, d.now) : bump(cb, { apiErrors: errors, status: "failed", reason: r.error }, d.now);
+  await writeCallback(store2, orgId, next, CALLS_ACTOR, `AI call-back to ${cb.name} ${next.status === "failed" ? "failed" : "will retry"}: ${r.error}`);
+  return next;
+}
+var touch = (store2, orgId, contactId4, name, note, kind, by) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: kind === "call" ? "crm.touch" : "crm.note", taskId: null, detail: {
+  contactId: contactId4,
+  kind,
+  note: note.slice(0, 500),
+  summary: `${kind === "call" ? "Touched base with" : "Note on"} ${name}`
+} });
+async function recordConsent(store2, orgId, state, c, d, opts = {}) {
+  const consent = {
+    id: newId(),
+    at: d.now.toISOString(),
+    contactId: c.contactId,
+    name: c.name.slice(0, 120),
+    phone: toE164(c.phone),
+    form: c.form,
+    page: c.page.slice(0, 300),
+    text: c.text.slice(0, 2e3),
+    version: CONSENT_VERSION,
+    ip: c.ip.slice(0, 64),
+    ua: c.ua.slice(0, 400),
+    tz: c.tz.slice(0, 64),
+    country: c.country.slice(0, 4).toUpperCase()
+  };
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: CALLS_ACTOR, action: CONSENT_EVENT, taskId: null, detail: { ...consent, summary: `Call consent from ${consent.name} on the ${c.form}` } });
+  if (!state.settings.aiCallback || !consent.phone || opts.call === false) return { consent, callback: null };
+  const open3 = state.callbacks.find((x) => x.phone === consent.phone && ["queued", "retry", "calling"].includes(x.status));
+  if (open3) return { consent, callback: open3 };
+  let cb = planCallback(state, { contactId: c.contactId, name: c.name, phone: consent.phone, tz: c.tz, country: c.country, consentId: consent.id }, d.env, d.now);
+  await writeCallback(store2, orgId, cb, CALLS_ACTOR, cb.status === "held" ? `AI call-back held for ${cb.name}: ${cb.reason}` : `AI call-back queued for ${cb.name}`);
+  if (cb.status === "queued" && Date.parse(cb.dueAt) <= d.now.getTime()) cb = await dial(store2, orgId, state, cb, d);
+  return { consent, callback: cb };
+}
+async function changeCallback(store2, orgId, id, change, by, d) {
+  const state = await loadCalls(store2, orgId);
+  const cb = state.callbacks.find((c) => c.id === id);
+  if (!cb) throw new CallsError("That call-back is not in the list");
+  if (change === "cancel") {
+    if (["done", "cancelled"].includes(cb.status)) return cb;
+    const next = bump(cb, { status: "cancelled", reason: `Cancelled by ${by}` }, d.now);
+    await writeCallback(store2, orgId, next, by, `AI call-back to ${cb.name} cancelled`);
+    return next;
+  }
+  if (cb.status === "calling") throw new CallsError("The AI is calling them now.");
+  if (cb.status === "done") throw new CallsError("The AI already spoke with them.");
+  if (cb.status === "handoff") throw new CallsError(`The AI already tried ${cb.tries} times, so this one is for a person to call.`);
+  const held = holdReason(state, cb, d.env);
+  if (held) throw new CallsError(`The AI can't call them: ${held.toLowerCase()}.`);
+  if (!inCallingHours(d.now, cb.tz)) throw new CallsError(`It is outside calling hours for them. The next calling time is ${nextCallingTime(d.now, cb.tz).toISOString().slice(0, 16).replace("T", " ")} UTC.`);
+  const ready = bump(cb, { status: cb.tries ? "retry" : "queued", reason: "", apiErrors: 0, dueAt: d.now.toISOString() }, d.now);
+  return dial(store2, orgId, state, ready, d);
+}
+var csvCell = (v) => {
+  const s = String(v ?? "").replace(/\r?\n/g, " ");
+  if (/^\+\d{8,15}$/.test(s)) return s;
+  return /^[=+\-@\t]/.test(s) ? `"'${s.replace(/"/g, '""')}"` : /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+function justcallCsv(state, crm, which, now = Date.now()) {
+  const skipped = { dnc: 0, noPhone: 0, notUs: 0 };
+  const rows = [];
+  const pick5 = (c) => which === "outreach" ? flowStageOf(c, now) === "outreach" : !["won", "lost"].includes(c.stage);
+  for (const c of crm.contacts.filter(pick5)) {
+    const phone = toE164(c.phone);
+    if (!phone) {
+      skipped.noPhone++;
+      continue;
+    }
+    if (!isUsNumber(phone)) {
+      skipped.notUs++;
+      continue;
+    }
+    if (onDnc(state, phone)) {
+      skipped.dnc++;
+      continue;
+    }
+    const [first3, ...rest] = (c.name || "").split(" ");
+    rows.push([first3 ?? "", rest.join(" "), phone, c.email, c.company, c.city ?? "", c.niche ?? "", c.nextStep, c.id]);
+  }
+  const head = ["First Name", "Last Name", "Phone Number", "Email", "Company", "City", "Niche", "Next step", "SIXXAB deal id"];
+  return { csv: [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n", count: rows.length, skipped };
+}
+async function recordExport(store2, orgId, count2, which, by) {
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: EXPORT_EVENT, taskId: null, detail: {
+    count: count2,
+    which,
+    summary: `JustCall list exported: ${count2} deal${count2 === 1 ? "" : "s"} (${which === "outreach" ? "ready for outreach" : "all open deals"})`
+  } });
+}
+var hex2 = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+async function hmacHex(key2, msg) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key2), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex2(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg)));
+}
+function sameText2(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+async function justcallToken(secret, orgId) {
+  return (await hmacHex(secret, `justcall-webhook:${orgId}`)).slice(0, 32);
+}
+async function justcallSignatureOk(body, headers, secret, now = Date.now()) {
+  const sig = (headers.get("x-justcall-signature") ?? "").trim().toLowerCase();
+  const ts = (headers.get("x-justcall-request-timestamp") ?? "").trim();
+  if (!secret || !sig || !ts) return false;
+  const when = Date.parse(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(ts) ? `${ts.replace(" ", "T")}Z` : ts);
+  if (Number.isFinite(when) && Math.abs(now - when) > 48 * 36e5) return false;
+  const want = await hmacHex(secret, `${secret}|${encodeURIComponent(String(body.webhook_url ?? ""))}|${String(body.type ?? "")}|${ts}`);
+  return sameText2(sig, want);
+}
+var DNC_DISPOSITION = /do\s*not\s*call|\bdnc\b|opt[\s-]*out|remove (me|from)|stop calling/i;
+var pick4 = (o, path) => path.reduce((x, k) => x && typeof x === "object" ? x[k] : void 0, o);
+var first2 = (o, paths) => {
+  for (const p of paths) {
+    const v = pick4(o, p);
+    if (v !== void 0 && v !== null && String(v).trim()) return String(v).trim();
+  }
+  return "";
+};
+var last10 = (s) => s.replace(/\D/g, "").slice(-10);
+async function receiveJustCall(store2, orgId, state, crm, body) {
+  const type = String(body.type ?? "").slice(0, 60);
+  const data = body.data ?? {};
+  const callId = first2(data, [["call_id"], ["id"], ["call_sid"]]);
+  const key2 = String(body.request_id ?? "").slice(0, 80) || `${type}:${callId}`;
+  if (state.justcallSeen.includes(key2)) return { ok: true, logged: false, matched: false, dnc: false, duplicate: true };
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: "JustCall", action: JUSTCALL_EVENT, taskId: null, detail: { key: key2, type, summary: `JustCall event ${type}` } });
+  if (!/call/i.test(type)) return { ok: true, logged: false, matched: false, dnc: false, duplicate: false };
+  const number = first2(data, [["contact_number"], ["customer_number"], ["to"], ["contact", "number"], ["contact_phone"]]);
+  const phone = toE164(number);
+  const disposition = first2(data, [["call_info", "disposition"], ["disposition"], ["call_disposition"]]);
+  const flagged = DNC_DISPOSITION.test(disposition);
+  if (flagged && phone) await setDnc(store2, orgId, phone, true, `JustCall disposition: ${disposition.slice(0, 80)}`, "JustCall agent", "JustCall");
+  const c = phone ? crm.contacts.find((x) => last10(x.phone).length === 10 && last10(x.phone) === last10(phone)) : void 0;
+  if (!c) return { ok: true, logged: false, matched: false, dnc: flagged && !!phone, duplicate: false };
+  const agent = first2(data, [["agent_name"], ["agent", "name"], ["agent_email"]]);
+  const direction = first2(data, [["call_info", "direction"], ["direction"], ["call_info", "type"]]);
+  const length = first2(data, [["call_duration", "friendly_duration"], ["call_info", "duration"], ["call_duration", "conversation_time"], ["duration"]]);
+  const notes = first2(data, [["call_info", "notes"], ["notes"]]).replace(/\s+/g, " ").slice(0, 200);
+  const recording = first2(data, [["call_info", "recording"], ["recording_url"], ["recording"]]);
+  const note = [
+    `JustCall ${direction ? `${direction.toLowerCase()} ` : ""}call${agent ? ` by ${agent}` : ""}${length ? ` (${length})` : ""}${disposition ? `: ${disposition}` : ""}.`,
+    notes,
+    flagged ? "Marked do not call: the number is on the do-not-call list." : "",
+    /^https:\/\//.test(recording) ? `Recording: ${recording.slice(0, 200)}` : ""
+  ].filter(Boolean).join(" ");
+  await touch(store2, orgId, c.id, c.name, note, "call", "JustCall");
+  return { ok: true, logged: true, matched: true, dnc: flagged, duplicate: false };
+}
+
+// server/call-consent.ts
+var esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var AI_CONSENT_FIELD = "ai_consent";
+function consentBoxHtml(text20, ticked) {
+  if (!text20) return "";
+  return `<label class="check"><input type="checkbox" name="${AI_CONSENT_FIELD}" value="yes"${ticked ? " checked" : ""}> <span>${esc(text20)} <span class="muted">(Optional.)</span></span></label>`;
+}
+function requestMeta(request) {
+  const h = request.headers;
+  const decode = (v) => {
+    try {
+      return decodeURIComponent(v);
+    } catch {
+      return v;
+    }
+  };
+  return {
+    ip: (h.get("x-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64) || (h.get("x-real-ip") ?? "").slice(0, 64),
+    ua: (h.get("user-agent") ?? "").slice(0, 400),
+    tz: decode(h.get("x-vercel-ip-timezone") ?? "").replace(/[^A-Za-z0-9_/+-]/g, "").slice(0, 64),
+    country: (h.get("x-vercel-ip-country") ?? "").replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase()
+  };
+}
+async function loadConsentBox(s, orgId, business) {
+  const calls = await loadCalls(s, orgId).catch((e) => {
+    console.error("calling settings", e);
+    return null;
+  });
+  return { calls, text: calls ? consentBoxFor(calls, business) : null };
+}
+function consentProblem(box, ticked, phone) {
+  if (!box.text || !ticked) return "";
+  return toE164(phone) ? "" : "Please add your phone number so they can call you, or untick the call box.";
+}
+async function saveConsent(s, orgId, box, request, lead, d) {
+  if (!box.text || !box.calls) return;
+  try {
+    await recordConsent(s, orgId, box.calls, { ...lead, text: box.text, ...requestMeta(request) }, {
+      env: d.env ?? process.env,
+      fetchImpl: d.fetchImpl ?? fetch,
+      now: new Date(d.now ?? Date.now()),
+      business: lead.business
+    }, { call: lead.call });
+  } catch (e) {
+    console.error("call consent", orgId, e);
+  }
+}
+
+// server/routes/leads.ts
 var MAX_BODY2 = 16e3;
 var MIN_FILL_MS = 2500;
 var MAX_AGE_MS = 24 * 36e5;
-var esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var esc2 = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 var STYLE = `
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f5f7;color:#16181d}
 main{max-width:30rem;margin:0 auto;padding:2rem 1rem 3rem}h1{font-size:1.5rem;line-height:1.25;margin:0 0 .25rem}p{margin:.25rem 0 1rem}
@@ -13268,20 +13754,20 @@ button{width:100%;padding:.85rem;border:0;border-radius:10px;background:#3b5bdb;
 .muted{color:#5c6370;font-size:.85rem}.err{background:#fff0f0;color:#a61e1e;border-radius:10px;padding:.6rem .8rem}.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
 @media (prefers-color-scheme:dark){body{background:#101215;color:#eceef1}.card{background:#1a1d22;box-shadow:none}input,textarea,select{background:#101215;border-color:#3a3f47}.muted{color:#9aa1ab}.err{background:#3a1717;color:#ffb3b3}}`;
 function page(title, body, status = 200) {
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${STYLE}</style></head><body><main>${body}</main></body></html>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc2(title)}</title><style>${STYLE}</style></head><body><main>${body}</main></body></html>`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
 }
 var gone = () => page("Form not available", `<div class="card"><h1>This form isn't available</h1><p>The link may have changed. Please contact the business directly.</p></div>`, 404);
-function form(formId, business, healthcare, q, values = {}, error = "") {
-  const v = (k) => esc(values[k] ?? "");
+function form(formId, business, healthcare, q, values = {}, error = "", callBox = null) {
+  const v = (k) => esc2(values[k] ?? "");
   const action = `/l/${formId}?${new URLSearchParams(Object.entries(q).filter(([, x]) => x)).toString()}`;
-  const hidden = Object.entries(q).map(([k, x]) => `<input type="hidden" name="${k}" value="${esc(x)}">`).join("");
+  const hidden = Object.entries(q).map(([k, x]) => `<input type="hidden" name="${k}" value="${esc2(x)}">`).join("");
   const extra = healthcare ? `<label>Best time to call<select name="when">${CALL_TIMES.map((t) => `<option${values.when === t ? " selected" : ""}>${t}</option>`).join("")}</select></label><p class="muted">Please don't share medical details here; the team will talk with you directly.</p>` : `<label>How can they help? <span class="muted">(optional)</span><textarea name="message" maxlength="1000">${v("message")}</textarea></label>`;
-  const name = esc(business);
+  const name = esc2(business);
   return page(`Contact ${business}`, `
 <h1>Contact ${name}</h1><p class="muted">Leave your details and ${name} will get back to you.</p>
-<form class="card" method="post" action="${esc(action)}">
-${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}
+<form class="card" method="post" action="${esc2(action)}">
+${error ? `<p class="err" role="alert">${esc2(error)}</p>` : ""}
 <label>Your name<input name="name" autocomplete="name" maxlength="120" required value="${v("name")}"></label>
 <label>Email<input name="email" type="email" autocomplete="email" maxlength="200" value="${v("email")}"></label>
 <label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="20" value="${v("phone")}"></label>
@@ -13289,11 +13775,12 @@ ${extra}
 <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
 <input type="hidden" name="t" value="${Date.now()}">${hidden}
 <label class="check"><input type="checkbox" name="consent" value="yes" required> <span>I agree that ${name} may contact me about my request.</span></label>
+${consentBoxHtml(callBox, values.aiConsent === true)}
 <button type="submit">Send</button>
 <p class="muted">Your details go only to ${name}.</p>
 </form>`, error ? 400 : 200);
 }
-var thanks = (business, name) => page("Thank you", `<div class="card"><h1>Thank you${name ? `, ${esc(name.split(" ")[0])}` : ""}</h1><p>${esc(business)} has your details and will be in touch soon.</p></div>`);
+var thanks = (business, name) => page("Thank you", `<div class="card"><h1>Thank you${name ? `, ${esc2(name.split(" ")[0])}` : ""}</h1><p>${esc2(business)} has your details and will be in touch soon.</p></div>`);
 function attribution(params) {
   const s = (params.get("s") ?? "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 20);
   const p = (params.get("p") ?? "").toLowerCase().replace(/[^0-9a-f]/g, "").slice(0, 8);
@@ -13303,16 +13790,18 @@ async function open(s, formId) {
   const found = await findOpenForm(s, formId);
   if (!found) return null;
   const profile = await loadBusinessProfile(s, found.orgId);
-  return { s, ...found, business: profile?.name?.trim() || "this business", healthcare: isHealthcare(profile) };
+  const business = profile?.name?.trim() || "this business";
+  const box = await loadConsentBox(s, found.orgId, business);
+  return { s, ...found, business, healthcare: isHealthcare(profile), box };
 }
 async function showForm(request, s) {
   const url2 = new URL(request.url);
   const formId = url2.searchParams.get("form") ?? "";
   const f = await open(s, formId);
   if (!f) return gone();
-  return form(formId, f.business, f.healthcare, attribution(url2.searchParams));
+  return form(formId, f.business, f.healthcare, attribution(url2.searchParams), {}, "", f.box.text);
 }
-async function submitForm(request, s, now = Date.now()) {
+async function submitForm(request, s, now = Date.now(), d = {}) {
   const url2 = new URL(request.url);
   const formId = url2.searchParams.get("form") ?? "";
   const raw = await request.text();
@@ -13321,19 +13810,32 @@ async function submitForm(request, s, now = Date.now()) {
   if (!f) return gone();
   const body = new URLSearchParams(raw);
   const q = attribution(body.has("s") || body.has("p") || body.has("m") ? body : url2.searchParams);
-  const values = { name: body.get("name") ?? "", email: body.get("email") ?? "", phone: body.get("phone") ?? "", message: body.get("message") ?? "", when: body.get("when") ?? "" };
+  const values = { name: body.get("name") ?? "", email: body.get("email") ?? "", phone: body.get("phone") ?? "", message: body.get("message") ?? "", when: body.get("when") ?? "", aiConsent: body.get(AI_CONSENT_FIELD) === "yes" };
+  const again = (error) => form(formId, f.business, f.healthcare, q, values, error, f.box.text);
   if (body.get("website")) return thanks(f.business, "");
   const age = now - Number(body.get("t"));
-  if (!Number.isFinite(age) || age > MAX_AGE_MS) return form(formId, f.business, f.healthcare, q, values, "This page was open a long time. Please press Send again.");
-  if (age < MIN_FILL_MS) return form(formId, f.business, f.healthcare, q, values, "That was quick. Please check your details and press Send again.");
+  if (!Number.isFinite(age) || age > MAX_AGE_MS) return again("This page was open a long time. Please press Send again.");
+  if (age < MIN_FILL_MS) return again("That was quick. Please check your details and press Send again.");
   const input = { ...values, consent: body.get("consent") ?? "", ...q };
   const checked = checkLead(input, f.healthcare);
-  if (!checked.ok) return form(formId, f.business, f.healthcare, q, values, checked.error);
+  if (!checked.ok) return again(checked.error);
+  const boxProblem = consentProblem(f.box, values.aiConsent === true, checked.lead.phone);
+  if (boxProblem) return again(boxProblem);
   try {
     const posts = checked.lead.postRef ? (await loadPublishing(f.s, f.orgId)).posts : [];
-    await captureLead(f.s, f.orgId, f.state, checked.lead, posts, new Date(now));
+    const { contactId: contactId4 } = await captureLead(f.s, f.orgId, f.state, checked.lead, posts, new Date(now));
+    if (values.aiConsent) {
+      await saveConsent(f.s, f.orgId, f.box, request, {
+        contactId: contactId4,
+        name: checked.lead.name,
+        phone: checked.lead.phone,
+        form: "lead form",
+        page: `${url2.origin}/l/${formId}`,
+        business: f.business
+      }, { ...d, now });
+    }
   } catch (e) {
-    if (e instanceof LeadLimitError) return page("Please try later", `<div class="card"><h1>Please try again later</h1><p>${esc(f.business)} has had a lot of enquiries in a short time. Please try again in a while or contact them directly.</p></div>`, 429);
+    if (e instanceof LeadLimitError) return page("Please try later", `<div class="card"><h1>Please try again later</h1><p>${esc2(f.business)} has had a lot of enquiries in a short time. Please try again in a while or contact them directly.</p></div>`, 429);
     throw e;
   }
   return thanks(f.business, checked.lead.name);
@@ -13368,7 +13870,9 @@ async function receiveInbound(request, s, orgIds, key2, now = /* @__PURE__ */ ne
   if (!checked.ok) throw new HttpError(400, checked.error);
   try {
     const r = await captureInbound(s, orgId, await loadLeads(s, orgId), checked.lead, { capped: true, now });
-    return json({ ok: true, ...r });
+    const optedOut = (b.optOut === true || b.optOut === "true") && !!checked.lead.phone;
+    if (optedOut) await setDnc(s, orgId, checked.lead.phone, true, `Asked not to be called again on a ${checked.lead.channel === "call" ? "call" : checked.lead.channel} with the attendant`, "AI front desk", "Inbound attendant");
+    return json({ ok: true, ...r, ...optedOut ? { doNotCall: true } : {} });
   } catch (e) {
     if (e instanceof LeadLimitError) throw new HttpError(429, "Too many enquiries for this business just now");
     throw e;
@@ -13503,8 +14007,8 @@ var POST13 = handle(async (request) => {
       case "home": {
         if (!isAdmin(label5, process.env.ADMIN_EMAILS)) throw new HttpError(403, "Only SIXXAB admins can choose which funnel answers sixxab.ai's Book a call");
         const s = store2;
-        const first2 = b.on && s.firstOrgWithAction ? await s.firstOrgWithAction("appt.home") : null;
-        if (first2 && first2 !== orgId && (await loadAppt(store2, first2)).home) throw new HttpError(409, "Another workspace already answers sixxab.ai's Book a call");
+        const first3 = b.on && s.firstOrgWithAction ? await s.firstOrgWithAction("appt.home") : null;
+        if (first3 && first3 !== orgId && (await loadAppt(store2, first3)).home) throw new HttpError(409, "Another workspace already answers sixxab.ai's Book a call");
         await setHome(store2, orgId, b.on === true, label5);
         return done();
       }
@@ -13606,7 +14110,7 @@ __export(funnel_exports, {
 var MAX_BODY3 = 16e3;
 var MIN_FILL_MS2 = 2500;
 var MAX_AGE_MS2 = 24 * 36e5;
-var esc2 = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var esc3 = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 var STYLE2 = `
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f5f7;color:#16181d}
 main{max-width:34rem;margin:0 auto;padding:2rem 1rem 3rem}h1{font-size:1.6rem;line-height:1.2;margin:0 0 .4rem}h2{font-size:1.1rem;margin:0 0 .6rem}p{margin:.25rem 0 1rem}
@@ -13623,7 +14127,7 @@ button,.btn{display:block;width:100%;padding:.85rem;border:0;border-radius:10px;
 .when{font-size:1.15rem;font-weight:700;margin:.2rem 0 .6rem}
 @media (prefers-color-scheme:dark){body{background:#101215;color:#eceef1}.card{background:#1a1d22;box-shadow:none}input[type=text],input[type=email],input[type=tel]{background:#101215;border-color:#3a3f47}.opt{border-color:#3a3f47}.muted{color:#9aa1ab}.err{background:#3a1717;color:#ffb3b3}.btn.quiet,button.quiet{color:#a5b4fc;border-color:#3a4166}}`;
 function page2(title, body, status = 200) {
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc2(title)}</title><style>${STYLE2}</style></head><body><main>${body}</main></body></html>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc3(title)}</title><style>${STYLE2}</style></head><body><main>${body}</main></body></html>`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" } });
 }
 var gone2 = () => page2("Page not available", `<div class="card"><h1>This page isn't available</h1><p>The link may have changed. Please contact the business directly.</p></div>`, 404);
@@ -13632,7 +14136,8 @@ async function open2(s, funnelId) {
   const found = await findOpenFunnel(s, funnelId);
   if (!found) return null;
   const profile = await loadBusinessProfile(s, found.orgId);
-  return { s, ...found, business: profile?.name?.trim() || "our team", healthcare: isHealthcare(profile) };
+  const business = profile?.name?.trim() || "our team";
+  return { s, ...found, business, healthcare: isHealthcare(profile), box: await loadConsentBox(s, found.orgId, business) };
 }
 function attrFrom(params, cookie, now) {
   const s = (params.get("s") ?? params.get("utm_source") ?? "").toLowerCase().replace(/[^a-z_]/g, "").slice(0, 30);
@@ -13645,25 +14150,25 @@ var clientIp = (r) => (r.headers.get("x-forwarded-for") ?? "").split(",")[0].tri
 function video(f) {
   const v = videoFor(f.vslUrl);
   if (!v) return "";
-  if (v.kind === "youtube" || v.kind === "vimeo") return `<div class="video"><iframe src="${esc2(v.src)}" title="Video" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
-  if (v.kind === "file") return `<div class="video"><video src="${esc2(v.src)}" controls playsinline preload="metadata"></video></div>`;
-  return `<p><a class="btn quiet" href="${esc2(v.src)}" target="_blank" rel="noopener noreferrer">Watch the video first</a></p>`;
+  if (v.kind === "youtube" || v.kind === "vimeo") return `<div class="video"><iframe src="${esc3(v.src)}" title="Video" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  if (v.kind === "file") return `<div class="video"><video src="${esc3(v.src)}" controls playsinline preload="metadata"></video></div>`;
+  return `<p><a class="btn quiet" href="${esc3(v.src)}" target="_blank" rel="noopener noreferrer">Watch the video first</a></p>`;
 }
 function privacy(o) {
   const meta = o.state.home && !o.healthcare && metaConfig(process.env) ? ` If you qualify, we also let Meta know in a protected (hashed) form so our ads reach people like you; people who don't qualify are never shared.` : "";
-  return `<p class="muted">Your answers and details go only to ${esc2(o.business)}.${meta}</p>`;
+  return `<p class="muted">Your answers and details go only to ${esc3(o.business)}.${meta}</p>`;
 }
 function funnelPage(o, attr, values = {}, error = "") {
   const f = o.funnel;
-  const v = (k) => esc2(values[k] ?? "");
-  const hidden = Object.entries(attr).filter(([, x]) => x).map(([k, x]) => `<input type="hidden" name="${k}" value="${esc2(x)}">`).join("");
-  const questions = f.questions.map((q) => `<fieldset><legend>${esc2(q.label)}</legend>${q.options.map((opt, i) => `<label class="opt"><input type="radio" name="${q.id}" value="${i}" required${values.answers?.[q.id] === String(i) ? " checked" : ""}> <span>${esc2(opt.label)}</span></label>`).join("")}</fieldset>`).join("");
-  const name = esc2(o.business);
+  const v = (k) => esc3(values[k] ?? "");
+  const hidden = Object.entries(attr).filter(([, x]) => x).map(([k, x]) => `<input type="hidden" name="${k}" value="${esc3(x)}">`).join("");
+  const questions = f.questions.map((q) => `<fieldset><legend>${esc3(q.label)}</legend>${q.options.map((opt, i) => `<label class="opt"><input type="radio" name="${q.id}" value="${i}" required${values.answers?.[q.id] === String(i) ? " checked" : ""}> <span>${esc3(opt.label)}</span></label>`).join("")}</fieldset>`).join("");
+  const name = esc3(o.business);
   return page2(f.headline, `
-<h1>${esc2(f.headline)}</h1>${f.intro ? `<p>${esc2(f.intro)}</p>` : ""}
+<h1>${esc3(f.headline)}</h1>${f.intro ? `<p>${esc3(f.intro)}</p>` : ""}
 ${video(f)}
-<form class="card" method="post" action="/q/${esc2(f.id)}">
-${error ? `<p class="err" role="alert">${esc2(error)}</p>` : ""}
+<form class="card" method="post" action="/q/${esc3(f.id)}">
+${error ? `<p class="err" role="alert">${esc3(error)}</p>` : ""}
 ${questions}
 <h2>Your details</h2>
 <label>Your name<input type="text" name="name" autocomplete="name" maxlength="120" required value="${v("name")}"></label>
@@ -13673,6 +14178,7 @@ ${o.healthcare ? `<p class="muted">Please don't share medical details here; the 
 <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 <input type="hidden" name="t" value="${Date.now()}">${hidden}
 <label class="check"><input type="checkbox" name="consent" value="yes" required> <span>I agree that ${name} may contact me about booking a call.</span></label>
+${consentBoxHtml(o.box.text, values.aiConsent === true)}
 <button type="submit">See if I qualify</button>
 ${privacy(o)}
 </form>`, error ? 400 : 200);
@@ -13681,43 +14187,43 @@ function slotPicker(o, now, hidden, step, label5, ignore, error = "") {
   const b = o.funnel.booking;
   const own = ignore ? o.state.appts.find((x) => x.id === ignore)?.at : void 0;
   const slots = openSlots(b, o.state.appts, now, 41, ignore).filter((iso) => iso !== own).slice(0, 40);
-  if (!slots.length) return `<div class="card"><h2>No open times right now</h2><p>${esc2(o.business)} will contact you to find a time that works.</p></div>`;
+  if (!slots.length) return `<div class="card"><h2>No open times right now</h2><p>${esc3(o.business)} will contact you to find a time that works.</p></div>`;
   const days = /* @__PURE__ */ new Map();
   for (const iso of slots) {
     const d = dayText(iso, b.tz);
     days.set(d, [...days.get(d) ?? [], iso]);
   }
   const zone = whenText(slots[0], b.tz).split(" ").pop();
-  const fields = Object.entries(hidden).map(([k, x]) => `<input type="hidden" name="${k}" value="${esc2(x)}">`).join("");
-  return `<form class="card" method="post" action="/q/${esc2(o.funnel.id)}">
-${error ? `<p class="err" role="alert">${esc2(error)}</p>` : ""}
-<h2>${esc2(label5)}</h2><p class="muted">${b.minutes}-minute call. Times are in ${esc2(zone ?? b.tz)} (${esc2(b.tz.replace(/_/g, " "))}).</p>
-${[...days.entries()].map(([day, list4]) => `<fieldset><legend>${esc2(day)}</legend><div class="slots">${list4.map((iso) => `<label class="opt"><input type="radio" name="slot" value="${esc2(iso)}" required> <span>${esc2(timeText(iso, b.tz))}</span></label>`).join("")}</div></fieldset>`).join("")}
-<input type="hidden" name="step" value="${esc2(step)}">${fields}
+  const fields = Object.entries(hidden).map(([k, x]) => `<input type="hidden" name="${k}" value="${esc3(x)}">`).join("");
+  return `<form class="card" method="post" action="/q/${esc3(o.funnel.id)}">
+${error ? `<p class="err" role="alert">${esc3(error)}</p>` : ""}
+<h2>${esc3(label5)}</h2><p class="muted">${b.minutes}-minute call. Times are in ${esc3(zone ?? b.tz)} (${esc3(b.tz.replace(/_/g, " "))}).</p>
+${[...days.entries()].map(([day, list4]) => `<fieldset><legend>${esc3(day)}</legend><div class="slots">${list4.map((iso) => `<label class="opt"><input type="radio" name="slot" value="${esc3(iso)}" required> <span>${esc3(timeText(iso, b.tz))}</span></label>`).join("")}</div></fieldset>`).join("")}
+<input type="hidden" name="step" value="${esc3(step)}">${fields}
 <button type="submit">Book this time</button>
 </form>`;
 }
-function qualifiedPage(o, first2, qualId, key2, now, existing, error = "") {
+function qualifiedPage(o, first3, qualId, key2, now, existing, error = "") {
   const b = o.funnel.booking;
-  const hi = `<h1>Good news${first2 ? `, ${esc2(first2)}` : ""}: you qualify</h1>`;
-  if (existing) return page2("You qualify", `${hi}<div class="card"><p>You already have a call booked:</p><p class="when">${esc2(whenText(existing.appt.at, b.tz))}</p><a class="btn" href="${esc2(existing.url)}">Confirm or change it</a></div>`);
-  if (b.mode === "link") return page2("You qualify", `${hi}<div class="card"><p>Pick a time for your call with ${esc2(o.business)}:</p><a class="btn" href="${esc2(b.link)}" target="_blank" rel="noopener noreferrer">Choose a time</a><p class="muted">If you don't get to it, ${esc2(o.business)} will contact you.</p></div>`);
-  return page2("Pick a time", `${hi}<p>Pick a time for your call with ${esc2(o.business)}.</p>${slotPicker(o, now, { qid: qualId, k: key2 }, "book", "Choose a time", void 0, error)}`, error ? 409 : 200);
+  const hi = `<h1>Good news${first3 ? `, ${esc3(first3)}` : ""}: you qualify</h1>`;
+  if (existing) return page2("You qualify", `${hi}<div class="card"><p>You already have a call booked:</p><p class="when">${esc3(whenText(existing.appt.at, b.tz))}</p><a class="btn" href="${esc3(existing.url)}">Confirm or change it</a></div>`);
+  if (b.mode === "link") return page2("You qualify", `${hi}<div class="card"><p>Pick a time for your call with ${esc3(o.business)}:</p><a class="btn" href="${esc3(b.link)}" target="_blank" rel="noopener noreferrer">Choose a time</a><p class="muted">If you don't get to it, ${esc3(o.business)} will contact you.</p></div>`);
+  return page2("Pick a time", `${hi}<p>Pick a time for your call with ${esc3(o.business)}.</p>${slotPicker(o, now, { qid: qualId, k: key2 }, "book", "Choose a time", void 0, error)}`, error ? 409 : 200);
 }
-var thanksPage = (o, first2) => page2("Thank you", `<div class="card"><h1>Thank you${first2 ? `, ${esc2(first2)}` : ""}</h1><p>${esc2(o.business)} has your answers. It doesn't look like a call is the right next step just yet, but they may be in touch with something that fits better.</p></div>`);
+var thanksPage = (o, first3) => page2("Thank you", `<div class="card"><h1>Thank you${first3 ? `, ${esc3(first3)}` : ""}</h1><p>${esc3(o.business)} has your answers. It doesn't look like a call is the right next step just yet, but they may be in touch with something that fits better.</p></div>`);
 function preCall(o) {
   const p = o.funnel.preCall;
   if (!p || !p.videoUrl && !p.pricing.trim()) return "";
   const v = p.videoUrl ? videoFor(p.videoUrl) : null;
-  const player = !v ? "" : v.kind === "youtube" || v.kind === "vimeo" ? `<div class="video"><iframe src="${esc2(v.src)}" title="Before your call" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : v.kind === "file" ? `<div class="video"><video src="${esc2(v.src)}" controls playsinline preload="metadata"></video></div>` : `<p><a class="btn quiet" href="${esc2(v.src)}" target="_blank" rel="noopener noreferrer">Watch before your call</a></p>`;
-  const pricing = p.pricing.trim() ? `<h2>What it costs</h2><p>${esc2(p.pricing.trim()).replace(/\n/g, "<br>")}</p>` : "";
+  const player = !v ? "" : v.kind === "youtube" || v.kind === "vimeo" ? `<div class="video"><iframe src="${esc3(v.src)}" title="Before your call" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : v.kind === "file" ? `<div class="video"><video src="${esc3(v.src)}" controls playsinline preload="metadata"></video></div>` : `<p><a class="btn quiet" href="${esc3(v.src)}" target="_blank" rel="noopener noreferrer">Watch before your call</a></p>`;
+  const pricing = p.pricing.trim() ? `<h2>What it costs</h2><p>${esc3(p.pricing.trim()).replace(/\n/g, "<br>")}</p>` : "";
   return `<div class="card"><h2>Before your call</h2>${player}${pricing}</div>`;
 }
 function bookedPage(o, a, url2, emailed) {
   const b = o.funnel.booking;
-  return page2("You're booked", `<div class="card"><h1>You're booked</h1><p class="when">${esc2(whenText(a.at, b.tz))}</p><p>${a.minutes}-minute call with ${esc2(o.business)}. ${esc2(b.where)}</p>
+  return page2("You're booked", `<div class="card"><h1>You're booked</h1><p class="when">${esc3(whenText(a.at, b.tz))}</p><p>${a.minutes}-minute call with ${esc3(o.business)}. ${esc3(b.where)}</p>
 ${emailed ? "<p>We've emailed you the details with a calendar invite.</p>" : ""}
-<a class="btn quiet" href="${esc2(url2)}">Save this link to confirm or change your call</a></div>${preCall(o)}`);
+<a class="btn quiet" href="${esc3(url2)}">Save this link to confirm or change your call</a></div>${preCall(o)}`);
 }
 async function optOutTarget(s, funnelId, contactId4, key2, env2) {
   const orgId = orgFromFormId(funnelId);
@@ -13727,22 +14233,22 @@ async function optOutTarget(s, funnelId, contactId4, key2, env2) {
   const c = crm.contacts.find((x) => x.id === contactId4);
   return { orgId, state, name: c?.name ?? "", business: profile?.name?.trim() || "this business" };
 }
-var optedOutPage = (business) => page2("Unsubscribed", `<div class="card"><h1>You're unsubscribed</h1><p>You won't get more follow-up emails from ${esc2(business)}. If you have a call booked, you'll still get its confirmation and reminders.</p></div>`);
+var optedOutPage = (business) => page2("Unsubscribed", `<div class="card"><h1>You're unsubscribed</h1><p>You won't get more follow-up emails from ${esc3(business)}. If you have a call booked, you'll still get its confirmation and reminders.</p></div>`);
 function managePage(o, a, key2, now, note = "", error = "") {
   const b = o.funnel.booking;
-  const hidden = `<input type="hidden" name="a" value="${esc2(a.id)}"><input type="hidden" name="k" value="${esc2(key2)}">`;
-  const notice = note ? `<p role="status">${esc2(note)}</p>` : "";
+  const hidden = `<input type="hidden" name="a" value="${esc3(a.id)}"><input type="hidden" name="k" value="${esc3(key2)}">`;
+  const notice = note ? `<p role="status">${esc3(note)}</p>` : "";
   if (a.status === "cancelled") return page2("Call cancelled", `<div class="card"><h1>Your call is cancelled</h1>${notice}<p>If you'd like to talk after all, reply to any of our emails.</p></div>`);
-  if (a.outcome === "showed") return page2("Thanks for the call", `<div class="card"><h1>Thanks for the call</h1><p>${esc2(o.business)} will follow up with you directly.</p></div>`);
+  if (a.outcome === "showed") return page2("Thanks for the call", `<div class="card"><h1>Thanks for the call</h1><p>${esc3(o.business)} will follow up with you directly.</p></div>`);
   if (a.outcome === "no-show" || Date.parse(a.at) + a.minutes * 6e4 < now.getTime()) {
-    if (b.mode === "link") return page2("Pick a new time", `<div class="card"><h1>Pick a new time</h1><a class="btn" href="${esc2(b.link)}" target="_blank" rel="noopener noreferrer">Choose a time</a></div>`);
-    return page2("Pick a new time", `<h1>Pick a new time</h1><p>Your call was ${esc2(whenText(a.at, b.tz))}. Choose another time below.</p>${slotPicker(o, now, { a: a.id, k: key2 }, "rebook", "Choose a time", void 0, error)}`, error ? 409 : 200);
+    if (b.mode === "link") return page2("Pick a new time", `<div class="card"><h1>Pick a new time</h1><a class="btn" href="${esc3(b.link)}" target="_blank" rel="noopener noreferrer">Choose a time</a></div>`);
+    return page2("Pick a new time", `<h1>Pick a new time</h1><p>Your call was ${esc3(whenText(a.at, b.tz))}. Choose another time below.</p>${slotPicker(o, now, { a: a.id, k: key2 }, "rebook", "Choose a time", void 0, error)}`, error ? 409 : 200);
   }
-  return page2("Your call", `<div class="card"><h1>Your call with ${esc2(o.business)}</h1>${notice}<p class="when">${esc2(whenText(a.at, b.tz))}</p><p>${a.minutes} minutes. ${esc2(b.where)}</p>
-${a.confirmedAt ? `<p class="muted">You've confirmed. See you then.</p>` : `<form method="post" action="/q/${esc2(o.funnel.id)}"><input type="hidden" name="step" value="confirm">${hidden}<button type="submit">I'll be there</button></form>`}
+  return page2("Your call", `<div class="card"><h1>Your call with ${esc3(o.business)}</h1>${notice}<p class="when">${esc3(whenText(a.at, b.tz))}</p><p>${a.minutes} minutes. ${esc3(b.where)}</p>
+${a.confirmedAt ? `<p class="muted">You've confirmed. See you then.</p>` : `<form method="post" action="/q/${esc3(o.funnel.id)}"><input type="hidden" name="step" value="confirm">${hidden}<button type="submit">I'll be there</button></form>`}
 </div>
 ${b.mode === "slots" ? slotPicker(o, now, { a: a.id, k: key2 }, "move", "Need another time?", a.id, error) : ""}
-<form class="card" method="post" action="/q/${esc2(o.funnel.id)}"><input type="hidden" name="step" value="cancel">${hidden}<button class="quiet" type="submit">Cancel my call</button></form>`, error ? 409 : 200);
+<form class="card" method="post" action="/q/${esc3(o.funnel.id)}"><input type="hidden" name="step" value="cancel">${hidden}<button class="quiet" type="submit">Cancel my call</button></form>`, error ? 409 : 200);
 }
 async function confirmBooking(o, a, env2, fetchImpl) {
   if (!o.funnel.reminders) return false;
@@ -13768,8 +14274,8 @@ async function showFunnel(request, s, d = {}) {
     const t = await optOutTarget(s, url2.searchParams.get("f") ?? "", unsub, key2, env2);
     if (!t) return linkGone();
     if (t.state.optedOut.includes(unsub)) return optedOutPage(t.business);
-    return page2("Unsubscribe", `<form class="card" method="post" action="/q/${esc2(url2.searchParams.get("f") ?? "")}"><h1>Stop follow-up emails?</h1><p>You won't get more follow-up emails from ${esc2(t.business)}.</p>
-<input type="hidden" name="step" value="optout"><input type="hidden" name="u" value="${esc2(unsub)}"><input type="hidden" name="k" value="${esc2(key2)}"><button type="submit">Unsubscribe</button></form>`);
+    return page2("Unsubscribe", `<form class="card" method="post" action="/q/${esc3(url2.searchParams.get("f") ?? "")}"><h1>Stop follow-up emails?</h1><p>You won't get more follow-up emails from ${esc3(t.business)}.</p>
+<input type="hidden" name="step" value="optout"><input type="hidden" name="u" value="${esc3(unsub)}"><input type="hidden" name="k" value="${esc3(key2)}"><button type="submit">Unsubscribe</button></form>`);
   }
   const o = await open2(s, url2.searchParams.get("f") ?? "");
   if (!o) return gone2();
@@ -13778,11 +14284,11 @@ async function showFunnel(request, s, d = {}) {
     const key2 = url2.searchParams.get("k") ?? "";
     const q = o.state.quals.find((x) => x.id === qid);
     if (!q || !q.qualified || !await qualKeyOk(q, key2, linkSecret(env2))) return linkGone();
-    const first2 = (await loadCrm(o.s, o.orgId)).contacts.find((c) => c.id === q.contactId)?.name.split(" ")[0] ?? "";
+    const first3 = (await loadCrm(o.s, o.orgId)).contacts.find((c) => c.id === q.contactId)?.name.split(" ")[0] ?? "";
     const existing = currentAppt(o.state, q.contactId);
     const secret = linkSecret(env2);
-    if (existing && !existing.outcome && Date.parse(existing.at) > now && secret) return qualifiedPage(o, first2, qid, key2, new Date(now), { appt: existing, url: manageUrl(o.funnel, existing, await linkKey(secret, existing.id)) });
-    return qualifiedPage(o, first2, qid, key2, new Date(now), null);
+    if (existing && !existing.outcome && Date.parse(existing.at) > now && secret) return qualifiedPage(o, first3, qid, key2, new Date(now), { appt: existing, url: manageUrl(o.funnel, existing, await linkKey(secret, existing.id)) });
+    return qualifiedPage(o, first3, qid, key2, new Date(now), null);
   }
   const apptId = url2.searchParams.get("a");
   if (apptId) {
@@ -13826,10 +14332,10 @@ async function submitFunnel(request, s, d = {}) {
       if (!(e instanceof BookingError)) throw e;
       const q = o.state.quals.find((x) => x.id === qid);
       if (!q || !q.qualified || !await qualKeyOk(q, key3, secret)) return linkGone();
-      const first3 = (await loadCrm(o.s, o.orgId)).contacts.find((c) => c.id === q.contactId)?.name.split(" ")[0] ?? "";
+      const first4 = (await loadCrm(o.s, o.orgId)).contacts.find((c) => c.id === q.contactId)?.name.split(" ")[0] ?? "";
       const existing2 = currentAppt(o.state, q.contactId);
-      if (existing2 && Date.parse(existing2.at) > now && secret) return qualifiedPage(o, first3, qid, key3, at, { appt: existing2, url: manageUrl(o.funnel, existing2, await linkKey(secret, existing2.id)) });
-      return qualifiedPage(o, first3, qid, key3, at, null, e.message);
+      if (existing2 && Date.parse(existing2.at) > now && secret) return qualifiedPage(o, first4, qid, key3, at, { appt: existing2, url: manageUrl(o.funnel, existing2, await linkKey(secret, existing2.id)) });
+      return qualifiedPage(o, first4, qid, key3, at, null, e.message);
     }
   }
   if (step === "confirm" || step === "move" || step === "cancel" || step === "rebook") {
@@ -13857,7 +14363,7 @@ async function submitFunnel(request, s, d = {}) {
   const attr = attrFrom(body, "", now);
   const answers = {};
   for (const q of o.funnel.questions) answers[q.id] = body.get(q.id) ?? "";
-  const values = { name: body.get("name") ?? "", email: body.get("email") ?? "", phone: body.get("phone") ?? "", answers };
+  const values = { name: body.get("name") ?? "", email: body.get("email") ?? "", phone: body.get("phone") ?? "", answers, aiConsent: body.get(AI_CONSENT_FIELD) === "yes" };
   if (body.get("website")) return thanksPage(o, "");
   const age = now - Number(body.get("t"));
   if (!Number.isFinite(age) || age > MAX_AGE_MS2) return funnelPage(o, attr, values, "This page was open a long time. Please press the button again.");
@@ -13867,8 +14373,10 @@ async function submitFunnel(request, s, d = {}) {
   const checked = checkLead({ name: values.name, email: values.email, phone: values.phone, consent: body.get("consent") ?? "", message: "" }, o.healthcare);
   if (!checked.ok) return funnelPage(o, attr, values, checked.error);
   if (!checked.lead.email) return funnelPage(o, attr, values, "Please add your email address so we can send you the details.");
+  const boxProblem = consentProblem(o.box, values.aiConsent === true, checked.lead.phone);
+  if (boxProblem) return funnelPage(o, attr, values, boxProblem);
   if (capped2(o.state, now)) {
-    return page2("Please try later", `<div class="card"><h1>Please try again later</h1><p>${esc2(o.business)} has had a lot of requests in a short time. Please try again in a while or contact them directly.</p></div>`, 429);
+    return page2("Please try later", `<div class="card"><h1>Please try again later</h1><p>${esc3(o.business)} has had a lot of requests in a short time. Please try again in a while or contact them directly.</p></div>`, 429);
   }
   const meta = fromMeta({ fbc: attr.fbc, source: attr.s });
   const lead = checked.lead;
@@ -13897,12 +14405,23 @@ async function submitFunnel(request, s, d = {}) {
     campaign: attr.c,
     sourceUrl
   }, FUNNEL_ACTOR);
-  const first2 = lead.name.split(" ")[0];
-  if (!scored.scored.qualified) return thanksPage(o, first2);
+  const first3 = lead.name.split(" ")[0];
+  if (values.aiConsent) {
+    await saveConsent(o.s, o.orgId, o.box, request, {
+      contactId: contactId4,
+      name: lead.name,
+      phone: lead.phone,
+      form: "booking funnel",
+      page: `${url2.origin}/q/${o.funnel.id}`,
+      business: o.business,
+      call: scored.scored.qualified
+    }, { env: env2, fetchImpl, now });
+  }
+  if (!scored.scored.qualified) return thanksPage(o, first3);
   await feedMeta(o.s, o.orgId, { env: env2, fetchImpl, healthcare: o.healthcare });
   const existing = currentAppt(o.state, contactId4);
   const upcoming = existing && Date.parse(existing.at) > now && secret ? { appt: existing, url: manageUrl(o.funnel, existing, await linkKey(secret, existing.id)) } : null;
-  return qualifiedPage(o, first2, qualId, key2, at, upcoming);
+  return qualifiedPage(o, first3, qualId, key2, at, upcoming);
 }
 async function homeRedirect(url2, s) {
   const keep = new URLSearchParams();
@@ -13927,8 +14446,130 @@ async function homeRedirect(url2, s) {
 var GET14 = handle((request) => showFunnel(request, store()));
 var POST14 = handle((request) => submitFunnel(request, store()));
 
+// server/routes/calls.ts
+var calls_exports = {};
+__export(calls_exports, {
+  GET: () => GET15,
+  POST: () => POST15,
+  callsAction: () => callsAction,
+  callsView: () => callsView,
+  receiveJustCallWebhook: () => receiveJustCallWebhook
+});
+var UUID_RE3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var secretOf = (env2) => (env2.JUSTCALL_API_SECRET ?? "").trim();
+function sameText3(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+async function callsView(s, orgId, admin, env2, origin, now = /* @__PURE__ */ new Date()) {
+  const [state, profile] = await Promise.all([loadCalls(s, orgId), loadBusinessProfile(s, orgId)]);
+  const business = profile?.name?.trim() || "Your business";
+  const secret = secretOf(env2);
+  const since = now.getTime() - 30 * 864e5;
+  return {
+    admin,
+    business,
+    settings: state.settings,
+    wording: { version: CONSENT_VERSION, preview: consentText(business, { legalName: state.settings.legalName, optOutEmail: state.settings.optOutEmail || "[opt-out email]" }) },
+    hours: `Weekdays ${HOUSE_HOURS.start} AM to ${HOUSE_HOURS.end - 12} PM in the lead's time zone, and 8 AM to 9 PM everywhere in the mainland US`,
+    retell: retellSetup(env2),
+    justcall: { secretSet: secret.length >= 8, webhookUrl: admin && secret.length >= 8 ? `${origin}/api/calls?org=${orgId}&k=${await justcallToken(secret, orgId)}` : null },
+    scheduler: Boolean((env2.CRON_SECRET ?? "").trim()),
+    consents: {
+      total: state.consents.length,
+      last30: state.consents.filter((c) => Date.parse(c.at) >= since).length,
+      recent: state.consents.slice(0, 50).map((c) => ({ id: c.id, at: c.at, name: c.name, phone: maskPhone(c.phone), form: c.form, version: c.version, tz: c.tz, country: c.country }))
+    },
+    dnc: state.dnc.slice(0, 500),
+    callbacks: state.callbacks.slice(0, 50).map((c) => ({
+      id: c.id,
+      name: c.name,
+      phone: maskPhone(c.phone),
+      status: c.status,
+      dueAt: c.dueAt,
+      tries: c.tries,
+      reason: c.reason,
+      outcome: c.outcome,
+      updatedAt: c.updatedAt,
+      contactId: c.contactId,
+      nextWindow: c.status === "queued" || c.status === "retry" ? c.dueAt : null
+    })),
+    nextWindowCentral: nextCallingTime(now, "America/Chicago").toISOString(),
+    exports: state.exports.slice(0, 10)
+  };
+}
+async function callsAction(s, orgId, by, admin, b, env2, fetchImpl, now = /* @__PURE__ */ new Date()) {
+  try {
+    switch (b.action) {
+      case "settings": {
+        const x = b.settings ?? {};
+        const input = {};
+        for (const k of ["consentBox", "aiCallback", "justcall"]) if (typeof x[k] === "boolean") input[k] = x[k];
+        for (const k of ["legalName", "optOutEmail"]) if (typeof x[k] === "string") input[k] = x[k];
+        return { settings: await saveSettings(s, orgId, input, by, admin) };
+      }
+      case "dnc_add":
+        return { phone: await setDnc(s, orgId, b.phone, true, b.reason || "Added by hand", "Owner", by) };
+      case "dnc_remove":
+        return { phone: await setDnc(s, orgId, b.phone, false, "Taken off by hand", "Owner", by) };
+      case "contact_dnc": {
+        const c = (await loadCrm(s, orgId)).contacts.find((x) => x.id === b.contactId);
+        if (!c) throw new CallsError("That contact is not in the CRM");
+        if (!toE164(c.phone)) throw new CallsError(`${c.name} has no phone number to flag.`);
+        return { phone: await setDnc(s, orgId, c.phone, b.on !== false, b.on === false ? "Taken off by hand" : `Flagged on ${c.name}'s record`, "Owner", by) };
+      }
+      case "callback": {
+        if (b.change !== "now" && b.change !== "cancel") throw new CallsError("change must be now or cancel");
+        const business = (await loadBusinessProfile(s, orgId))?.name?.trim() || "our team";
+        const cb = await changeCallback(s, orgId, String(b.id ?? ""), b.change, by, { env: env2, fetchImpl, now, business });
+        return { status: cb.status, reason: cb.reason };
+      }
+      case "export": {
+        const which = b.which === "open" ? "open" : "outreach";
+        const [state, crm] = await Promise.all([loadCalls(s, orgId), loadCrm(s, orgId)]);
+        const out = justcallCsv(state, crm, which, now.getTime());
+        await recordExport(s, orgId, out.count, which, by);
+        return { ...out, filename: `justcall-${which}-${now.toISOString().slice(0, 10)}.csv` };
+      }
+      default:
+        throw new HttpError(400, "Unknown action");
+    }
+  } catch (e) {
+    if (e instanceof CallsError) throw new HttpError(400, e.message);
+    throw e;
+  }
+}
+async function receiveJustCallWebhook(request, s, orgIds, env2, now = Date.now()) {
+  const secret = secretOf(env2);
+  if (secret.length < 8) throw new HttpError(503, "JustCall isn't connected yet");
+  const url2 = new URL(request.url);
+  const orgId = url2.searchParams.get("org") ?? "";
+  if (!UUID_RE3.test(orgId) || !sameText3(url2.searchParams.get("k") ?? "", await justcallToken(secret, orgId))) throw new HttpError(401, "Wrong webhook address");
+  const body = await readJson(request, 64e3);
+  if (!await justcallSignatureOk(body, request.headers, secret, now)) throw new HttpError(401, "Bad signature");
+  if (!(await orgIds()).includes(orgId)) throw new HttpError(404, "No such business");
+  const state = await loadCalls(s, orgId);
+  if (!state.settings.justcall) return json({ ok: true, ignored: "The JustCall link is switched off for this business" });
+  return json(await receiveJustCall(s, orgId, state, await loadCrm(s, orgId), body));
+}
+var GET15 = handle(async (request) => {
+  const { orgId, label: label5, store: store2 } = await requireUser(request);
+  return json(await callsView(store2, orgId, isAdmin(label5, process.env.ADMIN_EMAILS), process.env, new URL(request.url).origin));
+});
+var POST15 = handle(async (request) => {
+  if (request.headers.get("x-justcall-signature")) {
+    const s = store();
+    return receiveJustCallWebhook(request, s, () => s.listOrgIds(), process.env);
+  }
+  const { orgId, label: label5, store: store2 } = await requireUser(request);
+  const b = await readJson(request, 16e3);
+  return json(await callsAction(store2, orgId, label5, isAdmin(label5, process.env.ADMIN_EMAILS), b, process.env, fetch));
+});
+
 // server/api/platform.ts
-var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports };
+var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports };
 function dispatch(method) {
   return async (request) => {
     const url2 = new URL(request.url);
@@ -13940,9 +14581,9 @@ function dispatch(method) {
     return handler(request);
   };
 }
-var GET15 = dispatch("GET");
-var POST15 = dispatch("POST");
+var GET16 = dispatch("GET");
+var POST16 = dispatch("POST");
 export {
-  GET15 as GET,
-  POST15 as POST
+  GET16 as GET,
+  POST16 as POST
 };

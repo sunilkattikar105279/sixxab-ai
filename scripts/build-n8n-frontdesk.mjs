@@ -75,6 +75,8 @@ return $input.all().map((item) => {
     message: HEALTHCARE ? '' : facts.slice(0, 900),
     when: pick(c.best_time, CALL_TIMES, ''),
     ref: 'retell:' + clip(call.call_id, 100),
+    // The caller asked not to be called again: SIXXAB puts the number on the do-not-call list.
+    optOut: reason === 'user_requested_dnc' || c.opt_out === true || c.opt_out === 'true',
   });
 });`;
 

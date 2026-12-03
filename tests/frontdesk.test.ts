@@ -179,9 +179,12 @@ test('a finished Retell call becomes one enquiry in the shape the CRM entry poin
   assert.equal(out.sixxabUrl, 'https://sixxab.ai/api/inbound');
   assert.deepEqual(out.payload, {
     orgId: ORG, channel: 'call', name: 'Ana Ruiz', phone: '+12145550111', email: '',
-    message: 'Phone call, callback, new enquiry, after hours, in Spanish, 180 s.\nWants AC repair tomorrow morning.', when: '', ref: 'retell:call_123',
+    message: 'Phone call, callback, new enquiry, after hours, in Spanish, 180 s.\nWants AC repair tomorrow morning.', when: '', ref: 'retell:call_123', optOut: false,
   });
   assert.equal(checkInbound(out.payload, false).ok, true, 'the entry point accepts it');
+  assert.equal(run('Map call', { ...RETELL, call: { ...RETELL.call, disconnection_reason: 'user_requested_dnc' } }).payload.optOut, true, 'a caller who says stop goes on the do-not-call list');
+  const flagged = { ...RETELL, call: { ...RETELL.call, call_analysis: { ...RETELL.call.call_analysis, custom_analysis_data: { ...RETELL.call.call_analysis.custom_analysis_data, opt_out: true } } } };
+  assert.equal(run('Map call', flagged).payload.optOut, true);
   assert.equal(run('Map call', { ...RETELL, event: 'call_ended' }).skip, true, 'only call_analyzed is logged');
   assert.equal(run('Map call', { ...RETELL, call: { ...RETELL.call, direction: 'outbound' } }).skip, true);
   assert.equal(run('Map call', { ...RETELL, call: { ...RETELL.call, from_number: 'anonymous' } }).skip, true, 'no number to call back');

@@ -19,6 +19,7 @@ import { isHealthcare, loadBusinessProfile } from '../../core/profile.js';
 import type { Store } from '../../core/store.js';
 import { handle, publicConfig, store } from '../context.js';
 import { feedMeta, linkSecret, sendApptMail } from '../appointments-send.js';
+import { AI_CONSENT_FIELD, consentBoxHtml, consentProblem, loadConsentBox, saveConsent, type ConsentBox } from '../call-consent.js';
 
 const MAX_BODY = 16_000;
 const MIN_FILL_MS = 2_500;
@@ -50,13 +51,14 @@ function page(title: string, body: string, status = 200): Response {
 const gone = () => page('Page not available', '<div class="card"><h1>This page isn\'t available</h1><p>The link may have changed. Please contact the business directly.</p></div>', 404);
 const linkGone = () => page('Link not valid', '<div class="card"><h1>This link isn\'t valid any more</h1><p>Please use the link in your most recent email, or reply to it and the team will help.</p></div>', 404);
 
-interface Open { s: Store; orgId: string; state: ApptState; funnel: Funnel; business: string; healthcare: boolean }
+interface Open { s: Store; orgId: string; state: ApptState; funnel: Funnel; business: string; healthcare: boolean; box: ConsentBox }
 
 async function open(s: Store, funnelId: string): Promise<Open | null> {
   const found = await findOpenFunnel(s, funnelId);
   if (!found) return null;
   const profile = await loadBusinessProfile(s, found.orgId);
-  return { s, ...found, business: profile?.name?.trim() || 'our team', healthcare: isHealthcare(profile) };
+  const business = profile?.name?.trim() || 'our team';
+  return { s, ...found, business, healthcare: isHealthcare(profile), box: await loadConsentBox(s, found.orgId, business) };
 }
 
 // ---------- attribution ----------
@@ -83,7 +85,7 @@ function video(f: Funnel): string {
   return `<p><a class="btn quiet" href="${esc(v.src)}" target="_blank" rel="noopener noreferrer">Watch the video first</a></p>`;
 }
 
-interface Values { name?: string; email?: string; phone?: string; answers?: Record<string, string> }
+interface Values { name?: string; email?: string; phone?: string; answers?: Record<string, string>; aiConsent?: boolean }
 
 function privacy(o: Open): string {
   const meta = o.state.home && !o.healthcare && metaConfig(process.env)
@@ -113,6 +115,7 @@ ${o.healthcare ? '<p class="muted">Please don\'t share medical details here; the
 <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 <input type="hidden" name="t" value="${Date.now()}">${hidden}
 <label class="check"><input type="checkbox" name="consent" value="yes" required> <span>I agree that ${name} may contact me about booking a call.</span></label>
+${consentBoxHtml(o.box.text, values.aiConsent === true)}
 <button type="submit">See if I qualify</button>
 ${privacy(o)}
 </form>`, error ? 400 : 200);
@@ -329,7 +332,7 @@ export async function submitFunnel(request: Request, s: Store, d: Deps = {}): Pr
   const attr = attrFrom(body, '', now);
   const answers: Record<string, string> = {};
   for (const q of o.funnel.questions) answers[q.id] = body.get(q.id) ?? '';
-  const values: Values = { name: body.get('name') ?? '', email: body.get('email') ?? '', phone: body.get('phone') ?? '', answers };
+  const values: Values = { name: body.get('name') ?? '', email: body.get('email') ?? '', phone: body.get('phone') ?? '', answers, aiConsent: body.get(AI_CONSENT_FIELD) === 'yes' };
   if (body.get('website')) return thanksPage(o, '');
   const age = now - Number(body.get('t'));
   if (!Number.isFinite(age) || age > MAX_AGE_MS) return funnelPage(o, attr, values, 'This page was open a long time. Please press the button again.');
@@ -339,6 +342,8 @@ export async function submitFunnel(request: Request, s: Store, d: Deps = {}): Pr
   const checked = checkLead({ name: values.name, email: values.email, phone: values.phone, consent: body.get('consent') ?? '', message: '' }, o.healthcare);
   if (!checked.ok) return funnelPage(o, attr, values, checked.error);
   if (!checked.lead.email) return funnelPage(o, attr, values, 'Please add your email address so we can send you the details.');
+  const boxProblem = consentProblem(o.box, values.aiConsent === true, checked.lead.phone);
+  if (boxProblem) return funnelPage(o, attr, values, boxProblem);
   if (capped(o.state, now)) {
     return page('Please try later', `<div class="card"><h1>Please try again later</h1><p>${esc(o.business)} has had a lot of requests in a short time. Please try again in a while or contact them directly.</p></div>`, 429);
   }
@@ -354,6 +359,12 @@ export async function submitFunnel(request: Request, s: Store, d: Deps = {}): Pr
     fbc: attr.fbc, ip: clientIp(request), ua: (request.headers.get('user-agent') ?? '').slice(0, 400), source: meta && !attr.s ? 'facebook' : attr.s, campaign: attr.c, sourceUrl,
   }, FUNNEL_ACTOR);
   const first = lead.name.split(' ')[0];
+  // A tick is always logged; the AI calls back only a prospect who qualified, as the funnel offers only them a call.
+  if (values.aiConsent) {
+    await saveConsent(o.s, o.orgId, o.box, request, {
+      contactId, name: lead.name, phone: lead.phone, form: 'booking funnel', page: `${url.origin}/q/${o.funnel.id}`, business: o.business, call: scored.scored.qualified,
+    }, { env, fetchImpl, now });
+  }
   if (!scored.scored.qualified) return thanksPage(o, first);
   await feedMeta(o.s, o.orgId, { env, fetchImpl, healthcare: o.healthcare });
   const existing = currentAppt(o.state, contactId);

@@ -15,6 +15,7 @@ import { SalesFlow } from './SalesFlow';
 import { Fold, reveal } from './Fold';
 import { ResearchMapper } from './ResearchMapper';
 import { Appointments } from './Appointments';
+import { Calling } from './Calling';
 import { researchImpact, RESEARCH_SCORER } from '../../core/research-score';
 import { researchGoal } from '../../core/research';
 import type { FlowOrg, FlowStage, NextAction } from '../../core/salesflow-state';
@@ -213,6 +214,7 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
       <SalesFlow crm={crm} busy={!!busy} post={post} reload={reload} goApprovals={goApprovals} open={openCustomer} admin={data.admin} />
       {msg && <p className="error" role="alert">{msg}</p>}
       <Appointments goApprovals={goApprovals} />
+      <Calling />
       <LogEnquiry busy={!!busy} post={post} />
 
       <Fold id="import" title="Import leads and research" hint={impact.researched ? `${impact.researched} researched · ${impact.workNow} moved on to Outreach` : 'Excel, CSV or a research file'}>

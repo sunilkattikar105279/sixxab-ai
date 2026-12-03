@@ -5,6 +5,8 @@
 // It is also the post scheduler: GET /api/cron-briefing?only=posts sends the scheduled social posts whose time has come
 // (each one scheduled by the owner's own press), and nothing else. A GitHub Actions job calls that every 10 minutes,
 // because Vercel Hobby runs a cron only once a day; the daily run sends any post the 10-minute job has missed.
+// The same 10-minute call also runs the AI call-backs (core/calls.ts): it reads the result of each call in progress and places
+// the ones now due, only for businesses that switched AI call-backs on, inside calling hours and never to a do-not-call number.
 // Protected by CRON_SECRET.
 import { buildBriefing } from '../../core/briefing.js';
 import { runAutofind, runAutopilot } from '../../core/autopilot.js';
@@ -15,6 +17,7 @@ import { dueNurture, dueReminders, loadAppt } from '../../core/appointments.js';
 import { isHealthcare, loadBusinessProfile } from '../../core/profile.js';
 import { feedMeta, sendApptMail, sendNurture } from '../appointments-send.js';
 import { publishDue, type PublishEnv } from '../../core/publishing.js';
+import { runAllCallbacks, type CallEnv } from '../../core/calls.js';
 
 export const GET = handle(async (request) => {
   const secret = process.env.CRON_SECRET;
@@ -25,7 +28,12 @@ export const GET = handle(async (request) => {
   const started = Date.now();
   const orgs = await s.listOrgIds();
   const env = process.env as PublishEnv;
-  if (new URL(request.url).searchParams.get('only') === 'posts') return json({ posts: await publishDue(s, orgs, env, { budgetMs: 280_000 }) });
+  const businessName = async (orgId: string) => (await loadBusinessProfile(s, orgId))?.name?.trim() || 'our team';
+  if (new URL(request.url).searchParams.get('only') === 'posts') {
+    const calls = await runAllCallbacks(s, orgs, process.env as CallEnv, fetch, businessName, 60_000).catch((e) => { console.error('call-backs failed', e); return null; });
+    return json({ posts: await publishDue(s, orgs, env, { budgetMs: 280_000 - (Date.now() - started) }), calls });
+  }
+  const calls = await runAllCallbacks(s, orgs, process.env as CallEnv, fetch, businessName, 60_000).catch((e) => { console.error('call-backs failed', e); return null; });
   // Appointment reminders and the Meta feedback loop first: they are quick, and a reminder must not wait on the briefings.
   let reminders = 0, metaSent = 0, followUps = 0;
   for (const orgId of orgs) {
@@ -88,5 +96,5 @@ export const GET = handle(async (request) => {
   }
   // The backstop, last and in the time left: only posts at least 20 minutes late, which the 10-minute job has missed.
   const posts = await publishDue(s, orgs, env, { minLateMs: 20 * 60_000, budgetMs: 285_000 - (Date.now() - started) }).catch((e) => { console.error('post scheduler failed', e); return null; });
-  return json({ orgs: orgs.length, built: ok, autopilotDrafts: drafted, prospectSearches: searched, reminders, followUps, metaSent, posts });
+  return json({ orgs: orgs.length, built: ok, autopilotDrafts: drafted, prospectSearches: searched, reminders, followUps, metaSent, posts, calls });
 });

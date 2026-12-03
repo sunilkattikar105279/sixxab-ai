@@ -5328,6 +5328,357 @@ async function feedMeta(s, orgId, o = {}) {
   }
 }
 
+// core/calls.ts
+var SETTINGS_EVENT = "calls.settings";
+var CONSENT_EVENT = "calls.consent";
+var DNC_EVENT = "calls.dnc";
+var CALLBACK_EVENT = "calls.callback";
+var EXPORT_EVENT = "calls.export";
+var JUSTCALL_EVENT = "calls.justcall";
+var CALL_EVENTS = [SETTINGS_EVENT, CONSENT_EVENT, DNC_EVENT, CALLBACK_EVENT, EXPORT_EVENT, JUSTCALL_EVENT];
+var CALLS_ACTOR = "Calling";
+var DEFAULT_SETTINGS = { consentBox: false, legalName: "", optOutEmail: "", aiCallback: false, justcall: false, updatedAt: null };
+var NOT_US = new Set("204 226 236 249 250 257 263 289 306 343 354 365 367 368 382 387 403 416 418 428 431 437 438 450 460 468 474 506 514 519 548 579 581 584 587 600 604 613 622 639 647 672 683 705 709 742 753 778 780 782 807 819 825 867 873 879 902 905 942 242 246 264 268 284 345 441 473 649 658 664 721 758 767 784 809 829 849 868 869 876 800 833 844 855 866 877 888 900".split(" "));
+function toE164(raw) {
+  const s = String(raw ?? "").trim();
+  const d = s.replace(/\D/g, "");
+  if (s.startsWith("+")) return d.length >= 8 && d.length <= 15 ? `+${d}` : "";
+  if (d.length === 10) return `+1${d}`;
+  if (d.length === 11 && d.startsWith("1")) return `+${d}`;
+  return "";
+}
+function isUsNumber(e164) {
+  const m = /^\+1([2-9]\d\d)([2-9]\d\d)\d{4}$/.exec(e164);
+  return !!m && !NOT_US.has(m[1]) && !/^[2-9]11$/.test(m[1]) && !/^[2-9]11$/.test(m[2]);
+}
+function maskPhone(e164) {
+  const m = /^(\+1|\+\d{1,3})(\d+)(\d{4})$/.exec(e164);
+  return m ? `${m[1]}${"\u2022".repeat(m[2].length)}${m[3]}` : e164;
+}
+var masked = maskPhone;
+var str5 = (v, max = 200) => String(v ?? "").slice(0, max);
+function computeCalls(events) {
+  let settings = { ...DEFAULT_SETTINGS };
+  const consents = [];
+  const dnc = /* @__PURE__ */ new Map();
+  const callbacks = /* @__PURE__ */ new Map();
+  const exports = [];
+  const seen = [];
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === SETTINGS_EVENT) {
+      settings = {
+        consentBox: d.consentBox === true,
+        legalName: str5(d.legalName, 120),
+        optOutEmail: str5(d.optOutEmail, 200),
+        aiCallback: d.aiCallback === true,
+        justcall: d.justcall === true,
+        updatedAt: e.at
+      };
+    } else if (e.action === CONSENT_EVENT) {
+      consents.push({
+        id: str5(d.id, 40),
+        at: e.at,
+        contactId: str5(d.contactId, 40),
+        name: str5(d.name, 120),
+        phone: str5(d.phone, 20),
+        form: str5(d.form, 40),
+        page: str5(d.page, 300),
+        text: str5(d.text, 2e3),
+        version: str5(d.version, 40),
+        ip: str5(d.ip, 64),
+        ua: str5(d.ua, 400),
+        tz: str5(d.tz, 64),
+        country: str5(d.country, 4)
+      });
+    } else if (e.action === DNC_EVENT) {
+      const phone = str5(d.phone, 20);
+      if (phone) dnc.set(phone, { phone, on: d.on !== false, reason: str5(d.reason, 200), source: str5(d.source, 60), at: e.at, by: str5(e.actor, 120) });
+    } else if (e.action === CALLBACK_EVENT) {
+      const c = d.callback;
+      if (c && typeof c.id === "string") {
+        const prev = callbacks.get(c.id);
+        if (!prev || Number(c.rev) >= prev.rev) callbacks.set(c.id, { ...c, rev: Number(c.rev) || 0 });
+      }
+    } else if (e.action === EXPORT_EVENT) {
+      exports.push({ at: e.at, by: str5(e.actor, 120), count: Number(d.count) || 0, which: str5(d.which, 20) });
+    } else if (e.action === JUSTCALL_EVENT) {
+      const k = str5(d.key, 120);
+      if (k) seen.push(k);
+    }
+  }
+  return {
+    settings,
+    consents: consents.reverse(),
+    dnc: [...dnc.values()].filter((x) => x.on).sort((a, b) => a.at < b.at ? 1 : -1),
+    callbacks: [...callbacks.values()].sort((a, b) => a.createdAt < b.createdAt ? 1 : -1),
+    exports: exports.reverse(),
+    justcallSeen: seen.slice(-1e3)
+  };
+}
+async function loadCalls(store2, orgId) {
+  return computeCalls(await store2.listAuditByActions(orgId, CALL_EVENTS));
+}
+var CallsError = class extends Error {
+};
+function onDnc(state, phone) {
+  const p = toE164(phone);
+  return !!p && state.dnc.some((x) => x.phone === p);
+}
+async function setDnc(store2, orgId, rawPhone, on, reason, source, by) {
+  const phone = toE164(rawPhone);
+  if (!phone) throw new CallsError("That phone number does not look right.");
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: DNC_EVENT, taskId: null, detail: {
+    phone,
+    on,
+    reason: String(reason ?? "").replace(/\s+/g, " ").trim().slice(0, 200),
+    source: source.slice(0, 60),
+    summary: on ? `Do not call: ${masked(phone)} (${source})` : `Taken off do not call: ${masked(phone)}`
+  } });
+  return phone;
+}
+var MAINLAND = ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles"];
+var HOUSE_HOURS = { start: 9, end: 18 };
+var FEDERAL = { start: 8, end: 21 };
+function isUsZone(tz) {
+  return /^(America\/(New_York|Detroit|Chicago|Menominee|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Puerto_Rico)|America\/(Indiana|Kentucky|North_Dakota)\/[A-Za-z_]+|Pacific\/Honolulu|US\/[A-Za-z_-]+)$/.test(tz);
+}
+var fmts = /* @__PURE__ */ new Map();
+function local(at, tz) {
+  let f = fmts.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" });
+    fmts.set(tz, f);
+  }
+  const parts = Object.fromEntries(f.formatToParts(at).map((p) => [p.type, p.value]));
+  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday);
+  return { day, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+function inCallingHours(at, tz) {
+  const zones = tz && isUsZone(tz) ? [tz] : MAINLAND;
+  const ok = (z, h, weekdays) => {
+    const l = local(at, z);
+    return (!weekdays || l.day >= 1 && l.day <= 5) && l.minutes >= h.start * 60 && l.minutes <= h.end * 60 - 15;
+  };
+  return zones.every((z) => ok(z, HOUSE_HOURS, true)) && MAINLAND.every((z) => ok(z, FEDERAL, false));
+}
+function nextCallingTime(from, tz) {
+  const step = 15 * 6e4;
+  let t = new Date(Math.ceil(from.getTime() / 6e4) * 6e4);
+  for (let i = 0; i < 8 * 96; i++) {
+    if (inCallingHours(t, tz)) return t;
+    t = new Date(Math.ceil((t.getTime() + 1) / step) * step);
+  }
+  return t;
+}
+var envOf = (env2, k) => (env2[k] ?? "").trim();
+function retellSetup(env2) {
+  const key2 = envOf(env2, "RETELL_API_KEY").length >= 10;
+  const from = isUsNumber(toE164(envOf(env2, "RETELL_FROM_NUMBER")));
+  return { key: key2, from, agent: !!envOf(env2, "RETELL_AGENT_ID"), ready: key2 && from };
+}
+var RETELL_API = "https://api.retellai.com";
+async function withTimeout(ms, run) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    return await run(ctl.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function placeRetellCall(cb, business, env2, fetchImpl, orgId) {
+  const from = toE164(envOf(env2, "RETELL_FROM_NUMBER"));
+  const agent = envOf(env2, "RETELL_AGENT_ID");
+  const body = {
+    from_number: from,
+    to_number: cb.phone,
+    ...agent ? { override_agent_id: agent } : {},
+    metadata: { orgId, contactId: cb.contactId, callbackId: cb.id, purpose: "speed-to-lead" },
+    retell_llm_dynamic_variables: { first_name: cb.name.split(" ")[0] || "there", business_name: business, callback_number: from },
+    idempotency_key: `cb-${cb.id}-${cb.tries + 1}`.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 120),
+    honor_internal_dnc: true
+  };
+  try {
+    const res = await withTimeout(8e3, (signal2) => fetchImpl(`${RETELL_API}/v2/create-phone-call`, {
+      method: "POST",
+      signal: signal2,
+      headers: { authorization: `Bearer ${envOf(env2, "RETELL_API_KEY")}`, "content-type": "application/json" },
+      body: JSON.stringify(body)
+    }));
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.call_id) return { ok: true, callId: String(data.call_id).slice(0, 80) };
+    const why = String(data.message ?? data.error_message ?? "").slice(0, 160);
+    return { ok: false, retry: res.status === 429 || res.status >= 500, error: `Retell said ${res.status}${why ? `: ${why}` : ""}` };
+  } catch (e) {
+    return { ok: false, retry: true, error: e instanceof Error && e.name === "AbortError" ? "Retell did not answer in time" : "Could not reach Retell" };
+  }
+}
+async function getRetellCall(callId, env2, fetchImpl) {
+  try {
+    const res = await withTimeout(8e3, (signal2) => fetchImpl(`${RETELL_API}/v2/get-call/${encodeURIComponent(callId)}`, {
+      signal: signal2,
+      headers: { authorization: `Bearer ${envOf(env2, "RETELL_API_KEY")}` }
+    }));
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+var NO_ANSWER = /* @__PURE__ */ new Set(["dial_no_answer", "dial_busy", "voicemail_reached", "user_declined", "ivr_reached", "marked_as_spam"]);
+var FAILED = /* @__PURE__ */ new Set([
+  "dial_failed",
+  "invalid_destination",
+  "no_valid_payment",
+  "credit_exhausted",
+  "budget_reached",
+  "concurrency_limit_reached",
+  "no_concurrency_fallback",
+  "telephony_provider_permission_denied",
+  "telephony_provider_unavailable",
+  "sip_routing_error",
+  "network_blocked",
+  "scam_detected",
+  "registered_call_timeout",
+  "manual_stopped"
+]);
+var OPT_OUT_LINE = /you won['’]t get (any )?more calls from us/i;
+function classifyCall(c) {
+  const status = c.call_status ?? "";
+  if (status === "registered" || status === "ongoing" || !status) return "pending";
+  const reason = c.disconnection_reason ?? "";
+  const custom = c.call_analysis?.custom_analysis_data ?? {};
+  if (reason === "user_requested_dnc" || custom.opt_out === true || custom.opt_out === "true" || OPT_OUT_LINE.test(c.transcript ?? "")) return "opt-out";
+  if (NO_ANSWER.has(reason) || c.call_analysis?.in_voicemail) return "no-answer";
+  if (status === "not_connected" || status === "error" || reason.startsWith("error_") || FAILED.has(reason)) return "failed";
+  return "answered";
+}
+var RETRY_AFTER_MS = [24 * 36e5, 72 * 36e5];
+var MAX_API_ERRORS = 3;
+var STUCK_MS2 = 2 * 36e5;
+var writeCallback = (store2, orgId, cb, by, summary) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: CALLBACK_EVENT, taskId: null, detail: { callback: cb, summary } });
+var bump = (cb, patch, now) => ({ ...cb, ...patch, rev: cb.rev + 1, updatedAt: now.toISOString() });
+function holdReason(state, cb, env2) {
+  if (!state.settings.aiCallback) return "AI call-backs are switched off";
+  if (!isUsNumber(cb.phone)) return "Not a US phone number";
+  if (cb.country && cb.country !== "US") return "They filled in the form from outside the US";
+  if (onDnc(state, cb.phone)) return "On the do-not-call list";
+  if (!retellSetup(env2).ready) return "Retell is not connected yet";
+  return "";
+}
+async function dial(store2, orgId, state, cb, d) {
+  const held = holdReason(state, cb, d.env);
+  if (held) {
+    const next2 = bump(cb, { status: "held", reason: held }, d.now);
+    await writeCallback(store2, orgId, next2, CALLS_ACTOR, `AI call-back held for ${cb.name}: ${held}`);
+    return next2;
+  }
+  if (!inCallingHours(d.now, cb.tz)) {
+    const next2 = bump(cb, { status: cb.status === "retry" ? "retry" : "queued", dueAt: nextCallingTime(d.now, cb.tz).toISOString() }, d.now);
+    await writeCallback(store2, orgId, next2, CALLS_ACTOR, `AI call-back for ${cb.name} moved into calling hours`);
+    return next2;
+  }
+  const r = await placeRetellCall(cb, d.business, d.env, d.fetchImpl, orgId);
+  if (r.ok) {
+    const next2 = bump(cb, { status: "calling", callId: r.callId, tries: cb.tries + 1, firstTryAt: cb.firstTryAt || d.now.toISOString(), reason: "", dueAt: d.now.toISOString() }, d.now);
+    await writeCallback(store2, orgId, next2, CALLS_ACTOR, `AI call-back placed to ${cb.name} (try ${next2.tries})`);
+    return next2;
+  }
+  const errors = cb.apiErrors + 1;
+  const next = r.retry && errors < MAX_API_ERRORS ? bump(cb, { apiErrors: errors, reason: r.error, dueAt: new Date(d.now.getTime() + 15 * 6e4).toISOString() }, d.now) : bump(cb, { apiErrors: errors, status: "failed", reason: r.error }, d.now);
+  await writeCallback(store2, orgId, next, CALLS_ACTOR, `AI call-back to ${cb.name} ${next.status === "failed" ? "failed" : "will retry"}: ${r.error}`);
+  return next;
+}
+var touch = (store2, orgId, contactId4, name, note, kind, by) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: kind === "call" ? "crm.touch" : "crm.note", taskId: null, detail: {
+  contactId: contactId4,
+  kind,
+  note: note.slice(0, 500),
+  summary: `${kind === "call" ? "Touched base with" : "Note on"} ${name}`
+} });
+async function settle(store2, orgId, cb, d) {
+  const call = await getRetellCall(cb.callId, d.env, d.fetchImpl);
+  const placedAt = Date.parse(cb.updatedAt);
+  if (!call) {
+    if (d.now.getTime() - placedAt < STUCK_MS2) return cb;
+    const next2 = bump(cb, { status: "failed", reason: "Could not read the call from Retell" }, d.now);
+    await writeCallback(store2, orgId, next2, CALLS_ACTOR, `AI call-back to ${cb.name}: no result from Retell`);
+    return next2;
+  }
+  const kind = classifyCall(call);
+  if (kind === "pending") {
+    if (d.now.getTime() - placedAt < STUCK_MS2) return cb;
+    const next2 = bump(cb, { status: "failed", reason: "Retell still shows the call as running" }, d.now);
+    await writeCallback(store2, orgId, next2, CALLS_ACTOR, `AI call-back to ${cb.name} looks stuck`);
+    return next2;
+  }
+  const secs = Math.round((call.duration_ms ?? 0) / 1e3);
+  const summary = String(call.call_analysis?.call_summary ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+  if (kind === "opt-out") {
+    await setDnc(store2, orgId, cb.phone, true, "Said stop on the AI call-back", "AI call", CALLS_ACTOR);
+    await touch(store2, orgId, cb.contactId, cb.name, `AI call-back (${secs}s): asked not to be called again, so the number is on the do-not-call list.${summary ? ` ${summary}` : ""}`, "call", CALLS_ACTOR);
+    const next2 = bump(cb, { status: "done", outcome: "Asked not to be called again" }, d.now);
+    await writeCallback(store2, orgId, next2, CALLS_ACTOR, `${cb.name} opted out on the AI call-back`);
+    return next2;
+  }
+  if (kind === "answered") {
+    await touch(store2, orgId, cb.contactId, cb.name, `AI call-back (${secs}s, Retell ${cb.callId}).${summary ? ` ${summary}` : ""}`, "call", CALLS_ACTOR);
+    const next2 = bump(cb, { status: "done", outcome: summary || "Spoke with the AI" }, d.now);
+    await writeCallback(store2, orgId, next2, CALLS_ACTOR, `AI call-back reached ${cb.name}`);
+    return next2;
+  }
+  if (kind === "no-answer") {
+    const wait = RETRY_AFTER_MS[cb.tries - 1];
+    if (wait !== void 0) {
+      const first2 = Date.parse(cb.firstTryAt || cb.updatedAt);
+      const due = nextCallingTime(new Date(Math.max(first2 + wait, d.now.getTime())), cb.tz);
+      const next3 = bump(cb, { status: "retry", dueAt: due.toISOString(), reason: "", outcome: `No answer (${call.disconnection_reason ?? "not connected"})` }, d.now);
+      await writeCallback(store2, orgId, next3, CALLS_ACTOR, `No answer from ${cb.name}; AI tries again later`);
+      return next3;
+    }
+    await touch(store2, orgId, cb.contactId, cb.name, `The AI tried ${cb.tries} times over 3 days and nobody answered. Call them yourself.`, "note", CALLS_ACTOR);
+    const next2 = bump(cb, { status: "handoff", outcome: `No answer after ${cb.tries} tries: handed to a person` }, d.now);
+    await writeCallback(store2, orgId, next2, CALLS_ACTOR, `AI could not reach ${cb.name}; handed to a person`);
+    return next2;
+  }
+  const next = bump(cb, { status: "failed", reason: `Call did not connect (${call.disconnection_reason ?? call.call_status})` }, d.now);
+  await writeCallback(store2, orgId, next, CALLS_ACTOR, `AI call-back to ${cb.name} did not connect`);
+  return next;
+}
+async function runCallbacks(store2, orgId, d, opts = {}) {
+  const state = await loadCalls(store2, orgId);
+  const out = { placed: 0, settled: 0, held: 0 };
+  if (!state.callbacks.some((c) => ["calling", "queued", "retry"].includes(c.status))) return out;
+  for (const cb of state.callbacks.filter((c) => c.status === "calling").slice(0, opts.limit ?? 20)) {
+    if ((await settle(store2, orgId, cb, d)).status !== "calling") out.settled++;
+  }
+  const fresh = await loadCalls(store2, orgId);
+  const due = fresh.callbacks.filter((c) => (c.status === "queued" || c.status === "retry") && Date.parse(c.dueAt) <= d.now.getTime()).reverse();
+  for (const cb of due.slice(0, opts.limit ?? 20)) {
+    const next = await dial(store2, orgId, fresh, cb, d);
+    if (next.status === "calling") out.placed++;
+    if (next.status === "held") out.held++;
+  }
+  return out;
+}
+async function runAllCallbacks(store2, orgIds, env2, fetchImpl, businessName, budgetMs = 6e4) {
+  const started = Date.now();
+  const total = { placed: 0, settled: 0, held: 0 };
+  for (const orgId of orgIds) {
+    if (Date.now() - started > budgetMs) break;
+    try {
+      const state = await loadCalls(store2, orgId);
+      if (!state.callbacks.some((c) => ["calling", "queued", "retry"].includes(c.status))) continue;
+      const r = await runCallbacks(store2, orgId, { env: env2, fetchImpl, now: /* @__PURE__ */ new Date(), business: await businessName(orgId) });
+      total.placed += r.placed;
+      total.settled += r.settled;
+      total.held += r.held;
+    } catch (e) {
+      console.error("call-backs failed", orgId, e);
+    }
+  }
+  return total;
+}
+
 // server/api/cron-briefing.ts
 var GET = handle(async (request) => {
   const secret = process.env.CRON_SECRET;
@@ -5338,7 +5689,18 @@ var GET = handle(async (request) => {
   const started = Date.now();
   const orgs = await s.listOrgIds();
   const env2 = process.env;
-  if (new URL(request.url).searchParams.get("only") === "posts") return json({ posts: await publishDue(s, orgs, env2, { budgetMs: 28e4 }) });
+  const businessName = async (orgId) => (await loadBusinessProfile(s, orgId))?.name?.trim() || "our team";
+  if (new URL(request.url).searchParams.get("only") === "posts") {
+    const calls2 = await runAllCallbacks(s, orgs, process.env, fetch, businessName, 6e4).catch((e) => {
+      console.error("call-backs failed", e);
+      return null;
+    });
+    return json({ posts: await publishDue(s, orgs, env2, { budgetMs: 28e4 - (Date.now() - started) }), calls: calls2 });
+  }
+  const calls = await runAllCallbacks(s, orgs, process.env, fetch, businessName, 6e4).catch((e) => {
+    console.error("call-backs failed", e);
+    return null;
+  });
   let reminders = 0, metaSent = 0, followUps = 0;
   for (const orgId of orgs) {
     try {
@@ -5401,7 +5763,7 @@ var GET = handle(async (request) => {
     console.error("post scheduler failed", e);
     return null;
   });
-  return json({ orgs: orgs.length, built: ok, autopilotDrafts: drafted, prospectSearches: searched, reminders, followUps, metaSent, posts });
+  return json({ orgs: orgs.length, built: ok, autopilotDrafts: drafted, prospectSearches: searched, reminders, followUps, metaSent, posts, calls });
 });
 export {
   GET
