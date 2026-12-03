@@ -8,7 +8,13 @@ registration at https://money.sixxab.com (education-focused AI money agents).
 | Morning | 8:00 AM CT, weekdays | 7:30 AM CT | US markets ~80% (last US close, futures, the one critical news story behind the move), ~20% India + world in one line each |
 | Evening | 8:00 PM CT, weekdays (Mon–Fri) | 7:00 PM CT | India close (Sensex/Nifty, sectors, rupee, FII flows if reported) + Asia/Europe close + the global news that matters for India and for tomorrow's US open |
 
-Destinations: Instagram @sixxab_money, Instagram @sunil.kattikar (first-person caption), LinkedIn, YouTube (once the money.sixxab channel is connected).
+**Destinations rule (all briefs: morning, evening and the Sunday weekend brief). Post every brief to all six:**
+1. Instagram @sixxab_money (Composio instagram_coggle-knop, IG 29235864359381893)
+2. Instagram @sunil.kattikar (instagram_taroc-valois, IG 28927786853510595), first-person caption
+3. LinkedIn, Sunil Kattikar (linkedin_soya-camail): LINKEDIN_UPLOAD_VIDEO, then LINKEDIN_CREATE_VIDEO_POST
+4. YouTube Shorts @sixxab-money (youtube_dont-warth, channel UCWnUC_EoZdTf44fUcSAIYrg): YOUTUBE_MULTIPART_UPLOAD_VIDEO, public, categoryId 27, "#Shorts" in the title; on quotaExceeded retry once after 10 min, then hold and tell Sunil
+5. Facebook Page "Sixxab money" (facebook_scute-swan, page_id 1547552995097704): FACEBOOK_PUBLISH_PAGE_REEL, video_state PUBLISHED
+(Do not use the old YouTube logins youtube_bota-milker / youtube_patrix-motory, which have no channel, or youtube_wanter-etym, which is SIXXAB AI.)
 
 ## Script shape: same structure as the Dec 3 clone draft, split in two
 
