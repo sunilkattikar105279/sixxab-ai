@@ -6,7 +6,7 @@ registration at https://money.sixxab.com (education-focused AI money agents).
 | Brief | Publish | Build starts | Focus |
 |---|---|---|---|
 | US Brief (morning brief) | 8:00 AM CT, weekdays | 7:30 AM CT | US markets ~80% (last US close, futures, the one critical news story behind the move), ~20% India + world in one line each |
-| India · Asia · Europe Brief (evening brief) | 8:00 PM CT, weekdays (Mon–Fri) | 7:00 PM CT | India close (Sensex/Nifty, sectors, rupee, FII flows if reported) + Asia/Europe close + the global news that matters for India and for tomorrow's US open |
+| India · Asia · Europe Brief (evening brief) | as soon as it passes QA, ~6:45 PM CT, weekdays (Mon–Fri) | 6:00 PM CT, after the US close (Sunil, Dec 4) | India close (Sensex/Nifty, sectors, rupee, FII flows if reported) + Asia/Europe close + the global news that matters for India and for tomorrow's US open |
 
 **Destinations rule (all briefs: morning, evening and the Sunday weekend brief). Post every brief to all six:**
 1. Instagram @sixxab_money (Composio instagram_coggle-knop, IG 29235864359381893)
