@@ -106,3 +106,14 @@ Template: daily-brief/am-1204/story.json. Nine lines, under 100 s, Sunil's voice
 8. Macro + Tide: what to watch next (RBI, Fed, data) and the Tide M2 score.
 9. Clone close: "Learn money and markets with our AI agents. Register free at money.sixxab.com. Educational, not
    financial advice."
+
+## Opening title box + top hooks (Sunil, Dec 4; both weekday briefs)
+
+Every brief opens with a boxed title, the date and time, and the day's top 3 hooks as highlighted gold chips,
+shown over the first clone shot (line 0) together with the name lower-third.
+- Add to story.json: "opener": {"title": "US BRIEF" or "INDIA · ASIA · EUROPE BRIEF",
+  "when": "FRI DEC 4, 2026 · 8:00 AM CT" (8:00 PM CT for the evening brief), "hooks": [3 short ALL-CAPS hooks, ≤22 chars]}.
+- Render it in the workbench: `python3 daily-brief/opener.py story.json opener.png` (FONT_HEAD/FONT_BODY env as for render.py).
+- Composite: overlay opener.png with enable='between(t,0,<end of line 0 + 0.1>)', after the clone overlay and with the lower-third.
+- Title box sits at the top, hook chips just above the lower-third, so the face stays clear.
+
