@@ -29,10 +29,15 @@ def draw(op):
     d = ImageDraw.Draw(im)
     x0, x1, y0 = 60, W - 60, 90
     # title box
-    d.rounded_rectangle([x0, y0, x1, y0 + 250], radius=28, fill=NAVY + (235,), outline=GOLD + (255,), width=5)
-    d.text((W // 2, y0 + 52), 'SIXXAB MONEY', font=ImageFont.truetype(BODY, 30), fill=GOLD2, anchor='mm')
-    d.text((W // 2, y0 + 128), op['title'], font=fit(d, op['title'], HEAD, 92, x1 - x0 - 60), fill=WHITE, anchor='mm')
-    d.text((W // 2, y0 + 205), op['when'], font=fit(d, op['when'], BODY, 34, x1 - x0 - 60), fill=GOLD2, anchor='mm')
+    d.rounded_rectangle([x0, y0, x1, y0 + 300], radius=28, fill=NAVY + (235,), outline=GOLD + (255,), width=5)
+    d.text((W // 2, y0 + 50), 'SIXXAB MONEY', font=ImageFont.truetype(BODY, 30), fill=GOLD2, anchor='mm')
+    d.text((W // 2, y0 + 124), op['title'], font=fit(d, op['title'], HEAD, 92, x1 - x0 - 60), fill=WHITE, anchor='mm')
+    d.text((W // 2, y0 + 198), op['when'], font=fit(d, op['when'], BODY, 34, x1 - x0 - 60), fill=GOLD2, anchor='mm')
+    site = op.get('site', 'money.sixxab.com')
+    fs = ImageFont.truetype(BODY, 34)
+    sw = d.textlength(site, font=fs)
+    d.rounded_rectangle([W // 2 - sw / 2 - 30, y0 + 228, W // 2 + sw / 2 + 30, y0 + 280], radius=26, fill=WHITE + (245,))
+    d.text((W // 2, y0 + 254), site, font=fs, fill=NAVY, anchor='mm')
     # hook chips: in the lower band (chest area), above the name lower-third at y=1480, so the face stays clear
     n = len(op.get('hooks', [])[:3])
     y = 1450 - n * 100

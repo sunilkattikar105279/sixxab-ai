@@ -115,5 +115,26 @@ shown over the first clone shot (line 0) together with the name lower-third.
   "when": "FRI DEC 4, 2026 · 8:00 AM CT" (8:00 PM CT for the evening brief), "hooks": [3 short ALL-CAPS hooks, ≤22 chars]}.
 - Render it in the workbench: `python3 daily-brief/opener.py story.json opener.png` (FONT_HEAD/FONT_BODY env as for render.py).
 - Composite: overlay opener.png with enable='between(t,0,<end of line 0 + 0.1>)', after the clone overlay and with the lower-third.
-- Title box sits at the top, hook chips just above the lower-third, so the face stays clear.
+- Title box sits at the top and carries the company website (money.sixxab.com) in a white pill under the date and time;
+  hook chips sit just above the lower-third, so the face stays clear.
+
+## Clone shirt colour follows the market (Sunil, Dec 4; both weekday briefs)
+
+Always the Sandie clone (characterId cmttb17k30001gm0avmxsx8h6, Sunil's clone) with Sunil's voice at speed 0.9, as in
+the approved Dec 4 US Brief. ONE look in all three shots of a brief, but the polo colour is set by the market stage
+that brief reports (US Brief: S&P 500 stage_now; India · Asia · Europe Brief: Nifty stage_now from Epoch):
+
+| Market | Cycle stages (render.py names) | Polo colour (prompt words) |
+|---|---|---|
+| Bearish | Breakdown, Fear & capitulation | dark red (deep maroon-red) |
+| Accumulation | Despair, Bottom fishing, Accumulation, Shake-out | blue (royal blue) |
+| Bullish | Trend emergence, Momentum building, First sentiment extreme, Bear trap, Renewed optimism, FOMO | green (emerald green) |
+| Distribution | Euphoria, Shoot across, Bull trap, The lower high | light red (salmon / light coral red) |
+
+Clone prompt (replace <COLOUR>): "Portrait 9:16. A South Asian man with short black hair and a groomed goatee, wearing
+a plain <COLOUR> polo shirt, seated against a plain neutral grey studio backdrop, medium close-up, soft even studio
+light. He faces the camera and talks continuously from the very first frame, natural mouth movement, minimal head
+motion, mouth unobstructed. Photoreal, steady camera." Use characterId (not firstFrameUrls). Decide stage_now first,
+then start the three clips with the same colour; the QA check confirms the colour. Caption line:
+"Today's shirt colour = market mood: <Bearish / Accumulation / Bullish / Distribution>."
 
