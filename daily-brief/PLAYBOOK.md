@@ -89,3 +89,20 @@ Education first, one question to the audience ("What should I explain next? Comm
   Epoch for the cycle, Macro for the calendar, Tide for liquidity) and say once that these are SIXXAB Money's AI agents.
 - **Close / CTA:** "Learn money and markets with our AI agents: register free at money.sixxab.com. Educational, not
   financial advice." Captions say "Register free for money and markets education: money.sixxab.com".
+
+## India · Asia · Europe Brief: same structure as the US Brief (Sunil, Dec 4)
+
+Sunil approved the Dec 4 US Brief ("this looks great") and asked for the same structure in the evening brief.
+Template: daily-brief/am-1204/story.json. Nine lines, under 100 s, Sunil's voice at 0.9, one studio clone look:
+1. Clone open (≤4.5 s): "Hi, I'm Sunil." + the Nifty headline.
+2. Tape: India close: Nifty 50 first, then Sensex (close, % change, streak).
+3. Why it moved + Sigma: sectors, the day's India story (RBI, rupee, foreign flows) and breadth.
+4. One short line each: Asia close and Europe close / world news that matters for India and the next US session.
+5. Clone middle (≤3 s): "Now, the market cycle our AI agents are watching."
+6. Epoch cycle check (replaces Pivot ranges): Nifty's stage on the cycle and the evidence (vs 52-week high/low,
+   50/200-day averages, India VIX, breadth, FII/DII flows). No entry/stop/target or support/resistance levels.
+7. Sigma sector radar (replaces the stock radar, because India stock names are not allowed): top 5 Nifty sectors by
+   today's move or one-month strength, scored, "data, not a recommendation".
+8. Macro + Tide: what to watch next (RBI, Fed, data) and the Tide M2 score.
+9. Clone close: "Learn money and markets with our AI agents. Register free at money.sixxab.com. Educational, not
+   financial advice."
