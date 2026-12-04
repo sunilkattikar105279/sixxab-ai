@@ -5,8 +5,8 @@ registration at https://money.sixxab.com (education-focused AI money agents).
 
 | Brief | Publish | Build starts | Focus |
 |---|---|---|---|
-| Morning | 8:00 AM CT, weekdays | 7:30 AM CT | US markets ~80% (last US close, futures, the one critical news story behind the move), ~20% India + world in one line each |
-| Evening | 8:00 PM CT, weekdays (Mon–Fri) | 7:00 PM CT | India close (Sensex/Nifty, sectors, rupee, FII flows if reported) + Asia/Europe close + the global news that matters for India and for tomorrow's US open |
+| US Brief (morning brief) | 8:00 AM CT, weekdays | 7:30 AM CT | US markets ~80% (last US close, futures, the one critical news story behind the move), ~20% India + world in one line each |
+| India · Asia · Europe Brief (evening brief) | 8:00 PM CT, weekdays (Mon–Fri) | 7:00 PM CT | India close (Sensex/Nifty, sectors, rupee, FII flows if reported) + Asia/Europe close + the global news that matters for India and for tomorrow's US open |
 
 **Destinations rule (all briefs: morning, evening and the Sunday weekend brief). Post every brief to all six:**
 1. Instagram @sixxab_money (Composio instagram_coggle-knop, IG 29235864359381893)
@@ -21,7 +21,7 @@ registration at https://money.sixxab.com (education-focused AI money agents).
 
 Sunil's saved voice `L7tT740N5q2sYIWMTehF`, speed 0.95, ~70–80 s.
 
-**Morning (US focus)**
+**US Brief (morning brief)**
 1. Clone open (≤4.5 s): "Hi, I'm Sunil." + the day's headline.
 2. US close, line 1 (index/headline move).
 3. US close, line 2 (other indexes, the reason, breadth).
@@ -32,9 +32,9 @@ Sunil's saved voice `L7tT740N5q2sYIWMTehF`, speed 0.95, ~70–80 s.
 8. Next + Tide.
 9. Clone close (≤9.5 s): one money takeaway + "Follow SIXXAB Money, register free at money.sixxab.com. Educational, not financial advice."
 
-**Evening (India + rest of world)**
+**India · Asia · Europe Brief (evening brief)**
 1. Clone open (≤4.5 s): "Hi, I'm Sunil." + the day's India headline.
-2. India close, line 1 (Sensex, Nifty).
+2. India close, line 1: **Nifty 50 first, then Sensex.**
 3. India close, line 2 (sectors, rupee, foreign flows if reported).
 4. Asia close.
 5. Clone middle (≤4.5 s): "Now, what the rest of the world is telling us."
@@ -67,3 +67,25 @@ Composite in the Composio workbench: clone clips full-frame over the graph in th
 
 Education first, one question to the audience ("What should I explain next? Comment below"), the Tide M2 line,
 "Register free: money.sixxab.com", "Educational, not financial advice". No buy/sell calls, no return promises.
+
+## Sunil's rules from Dec 3 evening (apply to both weekday briefs)
+
+- **Names:** "US Brief" (morning) and "India · Asia · Europe Brief" (evening). Use them in the kicker
+  ("SIXXAB MONEY · US BRIEF" / "SIXXAB MONEY · INDIA · ASIA · EUROPE BRIEF"), the lower-third, captions and YouTube titles
+  ("<headline> | India · Asia · Europe Brief Dec 4 #Shorts").
+- **Length and pace:** under 100 s total, delivered slowly: voice speed 0.9, 0.35 s gaps between lines, short sentences.
+- **One clone look, three times.** Every clone shot in a brief uses the SAME look: Sandie (a South Asian man, Sunil's clone)
+  in a dark navy polo against a neutral grey studio backdrop. Pass Sandie's saved image as firstFrameUrls for all three
+  clips, with the same prompt ("the same man as the first frame, same navy polo, same grey studio backdrop, facing the
+  camera, speaking clearly, natural mouth movement, minimal head motion"). The voice is always Sunil's
+  (L7tT740N5q2sYIWMTehF). This replaces the old six-rotating-looks rule.
+- **India market cycle, done properly (evening brief).** Before writing, analyse the Nifty 50 itself and pick `stage_now`
+  from the cycle stages on that evidence, not from the US brief. Gather and show on a "Cycle check" card, all verified:
+  Nifty close and % change; distance from its 52-week high and low; above/below its 50-day and 200-day averages;
+  India VIX; advance/decline breadth; FII and DII net flows; the rupee. Say the stage in the script
+  ("Our cycle agent Epoch marks the Nifty in <stage>") and why, in one plain sentence. Education only: no entry, stop or
+  target levels, no support/resistance calls, no stock names (SEBI).
+- **Agents.** Name the SIXXAB agents who did the work as their cards appear (Tape for prices, Sigma for breadth and sectors,
+  Epoch for the cycle, Macro for the calendar, Tide for liquidity) and say once that these are SIXXAB Money's AI agents.
+- **Close / CTA:** "Learn money and markets with our AI agents: register free at money.sixxab.com. Educational, not
+  financial advice." Captions say "Register free for money and markets education: money.sixxab.com".
