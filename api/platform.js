@@ -1812,10 +1812,10 @@ function icpFull(i) {
   return [`ICP id ${i.id}: ${i.name}`, `Summary: ${i.summary}`, i.industries && `Industries: ${i.industries}`, i.locations && `Locations: ${i.locations}`, i.size && `Size: ${i.size}`, i.buyer && `Buyer: ${i.buyer}`, i.pains && `Pains: ${i.pains}`, i.signals && `Buying signals: ${i.signals}`, i.disqualifiers && `Disqualifiers: ${i.disqualifiers}`, i.offer && `Offer: ${i.offer}`, i.valueCase && `Why it pays: ${i.valueCase}`, i.voice && `Voice: ${i.voice}`].filter(Boolean).join("\n");
 }
 var READ_VIEWS = ["pipeline", "deal", "deals", "icps", "icp_notes", "existing", "issues"];
-async function readCrm(store2, orgId, view3, contactId4, contactIds) {
+async function readCrm(store2, orgId, view4, contactId4, contactIds) {
   const crm = await loadCrm(store2, orgId);
   let out;
-  switch (view3) {
+  switch (view4) {
     case "deal": {
       const c = crm.contacts.find((x) => x.id === String(contactId4 ?? ""));
       out = c ? dealFull(c) : `No deal with id "${String(contactId4 ?? "")}". Read the pipeline view for ids.`;
@@ -7315,10 +7315,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-05T04:39:49.196Z",
-  "files": 174,
-  "lines": 29563,
-  "tests": 316,
+  "builtAt": "2026-12-05T04:54:07.749Z",
+  "files": 177,
+  "lines": 29919,
+  "tests": 322,
   "e2e": 14,
   "rlsTables": 9,
   "cspHeader": true,
@@ -9073,9 +9073,9 @@ function memberView(net, memberId) {
   const offers = net.offers.filter((o) => o.memberId === memberId).map((o) => {
     const r = reqs.get(o.requestId);
     const running = o.status === "accepted" && ["active", "delivered", "closed"].includes(r.status);
-    const view3 = { id: o.id, requestId: o.requestId, title: r.title, brief: r.brief, role: o.role, hoursPerWeek: o.hoursPerWeek, weeks: r.weeks, payUsd: o.payUsd, startBy: r.startBy, status: o.status, engagement: r.status };
-    if (running) view3.client = r.client;
-    return view3;
+    const view4 = { id: o.id, requestId: o.requestId, title: r.title, brief: r.brief, role: o.role, hoursPerWeek: o.hoursPerWeek, weeks: r.weeks, payUsd: o.payUsd, startBy: r.startBy, status: o.status, engagement: r.status };
+    if (running) view4.client = r.client;
+    return view4;
   }).reverse();
   const entries = net.ledger.filter((e) => e.memberId === memberId).reverse();
   const lines = [];
@@ -9576,7 +9576,7 @@ function adminDesk(net, desk, crm, now = Date.now(), focusDealId = null) {
   };
 }
 function memberLeads(net, desk, memberId) {
-  const view3 = (l) => {
+  const view4 = (l) => {
     const owner = l.assignment?.memberId === memberId && ["accepted", "contacted", "findings", "converted"].includes(l.status);
     const brought = l.sourcedBy === memberId;
     return {
@@ -9602,9 +9602,9 @@ function memberLeads(net, desk, memberId) {
   };
   const me = net.members.find((m) => m.id === memberId);
   return {
-    offered: desk.leads.filter((l) => l.status === "offered" && l.assignment?.memberId === memberId).map(view3),
-    mine: desk.leads.filter((l) => l.assignment?.memberId === memberId && ["accepted", "contacted", "findings"].includes(l.status)).map(view3),
-    brought: desk.leads.filter((l) => l.sourcedBy === memberId).map(view3),
+    offered: desk.leads.filter((l) => l.status === "offered" && l.assignment?.memberId === memberId).map(view4),
+    mine: desk.leads.filter((l) => l.assignment?.memberId === memberId && ["accepted", "contacted", "findings"].includes(l.status)).map(view4),
+    brought: desk.leads.filter((l) => l.sourcedBy === memberId).map(view4),
     benchedUntil: desk.benched[memberId] ?? null,
     canSubmit: me?.status === "active"
   };
@@ -9620,6 +9620,68 @@ var LEAD_VOCAB = {
   limits: LANE_LIMITS,
   autoAssignUnderUsd: LEAD_AUTO_ASSIGN_UNDER_USD
 };
+
+// core/brandplans.ts
+var BRAND_PLANS = [
+  { id: "brand-start", name: "Start", stage: "Startup", priceUsd: 9, priceInr: 499, checkout: true, includes: ["Publish your website and store, 50 products", "WhatsApp orders", "Customer CRM, 1,000 contacts", "10 maker contacts a month", "Compliance checklist"] },
+  { id: "brand-grow", name: "Grow", stage: "Struggle", priceUsd: 29, priceInr: 1999, checkout: true, includes: ["500 products", "Marketplace listings", "Story engine and ad creatives", "Relationship flows", "CRM, 10,000 contacts"] },
+  { id: "brand-scale", name: "Scale", stage: "Scale and Success", priceUsd: 99, priceInr: 7999, checkout: true, includes: ["COO operations hub", "Store POS with one stock view", "Quick commerce and export desk", "B2B sales CRM", "Monthly strategy call"] }
+];
+var getBrandPlan = (id) => BRAND_PLANS.find((p) => p.id === id);
+var BRAND_EVENTS = ["brands.payment", "brands.subscription", "brands.checkout"];
+var LABEL = { stripe: "card", paypal: "PayPal", razorpay: "Razorpay" };
+async function recordBrandPayment(store2, orgId, p, by) {
+  const plan = getBrandPlan(p.planId);
+  if (!plan) throw new Error("Unknown plan");
+  if (!p.ref) throw new Error("A payment needs its reference");
+  const done = await store2.listAuditByActions(orgId, ["brands.payment"]);
+  if (done.some((e) => e.detail.provider === p.provider && e.detail.ref === p.ref)) return { recorded: false };
+  const at = nowIso();
+  await store2.audit({ id: newId(), orgId, at, actor: by, action: "brands.payment", taskId: null, detail: { ...p, summary: `${p.mode === "test" ? "Test payment" : "Payment"} received: Brands ${plan.name}, ${p.amount} ${p.currency} by ${LABEL[p.provider] ?? p.provider}` } });
+  if (p.mode === "live") {
+    await setPlan(store2, orgId, { name: `Brands ${plan.name}`, monthlyFee: p.amount, currency: p.currency }, by);
+    const inv = await draftInvoice(store2, orgId, at.slice(0, 7), by);
+    if (inv.status !== "paid") await setInvoiceStatus(store2, orgId, inv.id, "paid", by);
+  }
+  return { recorded: true };
+}
+async function recordBrandCancellation(store2, orgId, provider, subscriptionId, by) {
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.subscription", taskId: null, detail: { provider, subscriptionId, status: "cancelled", summary: `Brands plan cancelled (${provider})` } });
+}
+function computeBrandBilling(events, now = Date.now()) {
+  const payments = [];
+  const cancelled = /* @__PURE__ */ new Set();
+  let lastRzp = null;
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === "brands.payment") payments.push({ ...d, at: e.at });
+    if (e.action === "brands.subscription" && d.status === "cancelled") cancelled.add(`${d.provider}:${d.subscriptionId}`);
+    if (e.action === "brands.checkout" && d.provider === "razorpay") lastRzp = { ref: String(d.ref ?? ""), planId: String(d.planId ?? ""), at: e.at };
+  }
+  const last = payments.at(-1);
+  let subscription = null;
+  if (last) {
+    const first3 = payments.find((p) => p.subscriptionId === last.subscriptionId && p.provider === last.provider) ?? last;
+    subscription = {
+      planId: last.planId,
+      planName: getBrandPlan(last.planId)?.name ?? last.planId,
+      provider: last.provider,
+      subscriptionId: last.subscriptionId,
+      mode: last.mode,
+      status: cancelled.has(`${last.provider}:${last.subscriptionId}`) ? "cancelled" : "active",
+      startedAt: first3.at,
+      lastPaidAt: last.at,
+      amount: last.amount,
+      currency: last.currency
+    };
+  }
+  const active = subscription?.status === "active";
+  const pendingRazorpay2 = lastRzp && !active && now - Date.parse(lastRzp.at) <= 72 * 36e5 && !payments.some((p) => p.provider === "razorpay" && p.subscriptionId === lastRzp.ref) ? lastRzp : null;
+  return { subscription, payments: payments.slice().reverse(), pendingRazorpay: pendingRazorpay2 };
+}
+async function loadBrandBilling(store2, orgId) {
+  return computeBrandBilling(await store2.listAuditByActions(orgId, BRAND_EVENTS));
+}
 
 // core/payments.ts
 var val = (v) => v && v.trim() ? v.trim() : "";
@@ -9637,13 +9699,23 @@ function paymentSetup(env2) {
   const razorpay = !kid || !val(env2.RAZORPAY_KEY_SECRET) ? { connected: false, mode: null, note: "UPI and Indian card payments (Razorpay) aren't connected yet." } : !rMode ? { connected: false, mode: null, note: "The Razorpay key ID doesn't look right: it starts with rzp_test_ or rzp_live_." } : rMode === "live" && !liveOn(env2) ? { connected: false, mode: "live", note: LIVE_OFF } : { connected: true, mode: rMode, note: rMode === "test" ? "Razorpay test mode: no real money moves." : "Live: real charges." };
   return { stripe, paypal, razorpay };
 }
+var isBrand = (p) => p.id.startsWith("brand-");
 var checkoutPlan = (planId) => {
-  const plan = getMarketingPlan(planId);
+  const plan = getMarketingPlan(planId) ?? getBrandPlan(planId);
   if (!plan) throw new Error("Pick a plan");
   if (!plan.checkout) throw new Error(`${plan.name} is set up with you on a call, not at checkout`);
   return plan;
 };
-var planName = (p) => `SIXXAB Marketing ${p.name}`;
+var planName = (p) => `SIXXAB ${isBrand(p) ? "Brands" : "Marketing"} ${p.name}`;
+async function recordFor(store2, orgId, plan, p, by) {
+  if (isBrand(plan)) await recordBrandPayment(store2, orgId, { ...p, planId: plan.id }, by);
+  else await recordPayment(store2, orgId, { ...p, planId: plan.id }, by);
+}
+async function cancelFor(store2, orgId, planId, provider, subscriptionId, by) {
+  if (getBrandPlan(planId)) await recordBrandCancellation(store2, orgId, provider, subscriptionId, by);
+  else await recordCancellation(store2, orgId, provider, subscriptionId, by);
+}
+var PAID_EVENTS = ["marketing.payment", "brands.payment"];
 var STRIPE = "https://api.stripe.com/v1";
 async function stripeCall(key2, path, init, fetchImpl) {
   const res = await fetchImpl(`${STRIPE}${path}`, {
@@ -9692,11 +9764,10 @@ async function recordStripeSession(store2, s, orgId, by) {
   if (s.client_reference_id !== orgId || s.metadata?.orgId !== orgId) throw new Error("This checkout belongs to another workspace");
   if (s.status !== "complete" || !["paid", "no_payment_required"].includes(String(s.payment_status))) return false;
   const plan = checkoutPlan(s.metadata?.plan);
-  await recordPayment(store2, orgId, {
+  await recordFor(store2, orgId, plan, {
     provider: "stripe",
     ref: s.id,
     subscriptionId: s.subscription ?? s.id,
-    planId: plan.id,
     amount: typeof s.amount_total === "number" ? s.amount_total / 100 : plan.priceUsd,
     currency: (s.currency ?? "usd").toUpperCase(),
     mode: s.livemode ? "live" : "test",
@@ -9738,11 +9809,10 @@ async function handleStripeEvent(store2, event, orgIds) {
     const orgId = subMeta.orgId ?? "";
     if (!orgIds.includes(orgId)) return "ignored: unknown workspace";
     const plan = checkoutPlan(subMeta.plan);
-    await recordPayment(store2, orgId, {
+    await recordFor(store2, orgId, plan, {
       provider: "stripe",
       ref: String(o.id),
       subscriptionId: String(parent.subscription_details?.subscription ?? o.subscription ?? ""),
-      planId: plan.id,
       amount: Number(o.amount_paid ?? plan.priceUsd * 100) / 100,
       currency: String(o.currency ?? "usd").toUpperCase(),
       mode: event.livemode ? "live" : "test",
@@ -9754,13 +9824,14 @@ async function handleStripeEvent(store2, event, orgIds) {
   if (event.type === "customer.subscription.deleted") {
     const orgId = meta.orgId ?? "";
     if (!orgIds.includes(orgId)) return "ignored: unknown workspace";
-    await recordCancellation(store2, orgId, "stripe", String(o.id), "stripe");
+    await cancelFor(store2, orgId, meta.plan, "stripe", String(o.id), "stripe");
     return "recorded cancellation";
   }
   return `ignored: ${event.type}`;
 }
 var paypalBase = (env2) => val(env2.PAYPAL_ENV).toLowerCase() === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
 var PAYPAL_PRODUCT_ID = "SIXXAB-MARKETING";
+var PAYPAL_BRANDS_PRODUCT_ID = "SIXXAB-BRANDS";
 async function paypalToken(env2, fetchImpl) {
   const basic = btoa(`${val(env2.PAYPAL_CLIENT_ID)}:${val(env2.PAYPAL_CLIENT_SECRET)}`);
   const res = await fetchImpl(`${paypalBase(env2)}/v1/oauth2/token`, {
@@ -9785,18 +9856,19 @@ async function paypalCall(env2, token2, path, init, fetchImpl) {
   return { status: res.status, body };
 }
 async function ensurePaypalPlan(env2, token2, plan, fetchImpl) {
-  const product = await paypalCall(env2, token2, `/v1/catalogs/products/${PAYPAL_PRODUCT_ID}`, {}, fetchImpl);
+  const productId = isBrand(plan) ? PAYPAL_BRANDS_PRODUCT_ID : PAYPAL_PRODUCT_ID;
+  const product = await paypalCall(env2, token2, `/v1/catalogs/products/${productId}`, {}, fetchImpl);
   if (product.status === 404) {
-    await paypalCall(env2, token2, "/v1/catalogs/products", { json: { id: PAYPAL_PRODUCT_ID, name: "SIXXAB AI Marketing Agency", type: "SERVICE", category: "SOFTWARE" }, requestId: `sixxab-product-${PAYPAL_PRODUCT_ID}` }, fetchImpl);
+    await paypalCall(env2, token2, "/v1/catalogs/products", { json: { id: productId, name: isBrand(plan) ? "SIXXAB Brands" : "SIXXAB AI Marketing Agency", type: "SERVICE", category: "SOFTWARE" }, requestId: `sixxab-product-${productId}` }, fetchImpl);
   }
   const name = `${planName(plan)} ${plan.priceUsd} USD`;
-  const list4 = await paypalCall(env2, token2, `/v1/billing/plans?product_id=${PAYPAL_PRODUCT_ID}&page_size=20`, {}, fetchImpl);
+  const list4 = await paypalCall(env2, token2, `/v1/billing/plans?product_id=${productId}&page_size=20`, {}, fetchImpl);
   const found = (list4.body.plans ?? []).find((p) => p.name === name && p.status === "ACTIVE");
   if (found) return found.id;
   const created = await paypalCall(env2, token2, "/v1/billing/plans", {
     requestId: `sixxab-plan-${plan.id}-${plan.priceUsd}`,
     json: {
-      product_id: PAYPAL_PRODUCT_ID,
+      product_id: productId,
       name,
       status: "ACTIVE",
       description: `${plan.name} plan, billed monthly`,
@@ -9834,11 +9906,10 @@ async function recordPaypalSubscription(store2, env2, s, orgId, ref, kind, by) {
   if (s.status !== "ACTIVE") return false;
   const plan = checkoutPlan(c.planId);
   const last = s.billing_info?.last_payment?.amount;
-  await recordPayment(store2, orgId, {
+  await recordFor(store2, orgId, plan, {
     provider: "paypal",
     ref,
     subscriptionId: s.id,
-    planId: plan.id,
     amount: last?.value ? Number(last.value) : plan.priceUsd,
     currency: last?.currency_code ?? "USD",
     mode: paymentSetup(env2).paypal.mode === "live" ? "live" : "test",
@@ -9886,16 +9957,16 @@ async function handlePaypalEvent(store2, env2, event, orgIds, fetchImpl = fetch)
     const s = (await paypalCall(env2, token2, `/v1/billing/subscriptions/${subId}`, {}, fetchImpl)).body;
     const { orgId } = customOrg(s.custom_id);
     if (!orgIds.includes(orgId)) return "ignored: unknown workspace";
-    const firstDone = (await store2.listAuditByActions(orgId, ["marketing.payment"])).some((e) => e.detail.provider === "paypal" && e.detail.subscriptionId === subId);
+    const firstDone = (await store2.listAuditByActions(orgId, PAID_EVENTS)).some((e) => e.detail.provider === "paypal" && e.detail.subscriptionId === subId);
     const amount = r.amount ?? {};
     const sub = { ...s, billing_info: { last_payment: { amount: { value: amount.total, currency_code: amount.currency } } } };
     await recordPaypalSubscription(store2, env2, sub, orgId, firstDone ? String(r.id) : subId, firstDone ? "renewal" : "first", "paypal");
     return firstDone ? "recorded renewal" : "recorded";
   }
   if (event.event_type === "BILLING.SUBSCRIPTION.CANCELLED" || event.event_type === "BILLING.SUBSCRIPTION.EXPIRED") {
-    const { orgId } = customOrg(r.custom_id);
+    const { orgId, planId } = customOrg(r.custom_id);
     if (!orgIds.includes(orgId)) return "ignored: unknown workspace";
-    await recordCancellation(store2, orgId, "paypal", String(r.id), "paypal");
+    await cancelFor(store2, orgId, planId, "paypal", String(r.id), "paypal");
     return "recorded cancellation";
   }
   return `ignored: ${event.event_type}`;
@@ -9946,11 +10017,10 @@ async function recordRazorpay(store2, env2, s, orgId, o, by) {
   if (notes.orgId !== orgId) throw new Error("This subscription belongs to another workspace");
   if (!((s.paid_count ?? 0) >= 1)) return false;
   const plan = checkoutPlan(notes.plan);
-  await recordPayment(store2, orgId, {
+  await recordFor(store2, orgId, plan, {
     provider: "razorpay",
     ref: o.ref,
     subscriptionId: s.id,
-    planId: plan.id,
     amount: typeof o.payment?.amount === "number" ? o.payment.amount / 100 : plan.priceInr,
     currency: (o.payment?.currency ?? "INR").toUpperCase(),
     mode: paymentSetup(env2).razorpay.mode === "live" ? "live" : "test",
@@ -9988,7 +10058,7 @@ async function handleRazorpayEvent(store2, env2, event, orgIds) {
     return !ok ? "not charged yet" : first3 ? "recorded" : "recorded renewal";
   }
   if (["subscription.cancelled", "subscription.completed", "subscription.expired"].includes(event.event)) {
-    await recordCancellation(store2, orgId, "razorpay", s.id, "razorpay");
+    await cancelFor(store2, orgId, rzpNotes(s.notes).plan, "razorpay", s.id, "razorpay");
     return "recorded cancellation";
   }
   return `ignored: ${event.event}`;
@@ -11739,9 +11809,9 @@ async function publicGet(url2) {
   const home = await findHome(s);
   if (feed === "school") return json(home ? schoolFeed((await loadEverything(s, home)).league) : { tracks: [], cohort: null, cases: [] });
   if (!home || !TOKEN.test(tok ?? "")) throw new HttpError(404, "This proposal link is not valid");
-  const view3 = clientProposal((await loadEverything(s, home)).engine, tok);
-  if (!view3) throw new HttpError(404, "This proposal link is not valid");
-  return json({ proposal: view3 });
+  const view4 = clientProposal((await loadEverything(s, home)).engine, tok);
+  if (!view4) throw new HttpError(404, "This proposal link is not valid");
+  return json({ proposal: view4 });
 }
 async function publicPost(b) {
   const tok = String(b.token ?? "");
@@ -14881,8 +14951,97 @@ var POST16 = handle(async (request) => {
   return json({ answer: await guestAnswer(model, checked.messages, checked.profile) });
 });
 
+// server/routes/brandplans.ts
+var brandplans_exports = {};
+__export(brandplans_exports, {
+  GET: () => GET16,
+  POST: () => POST17
+});
+
+// core/brandstart.ts
+var KEYS = ["category", "stage", "budget", "markets", "idea"];
+var LABELS = { category: "Category", stage: "Where they are", budget: "Launch budget", markets: "Markets", idea: "Idea in their words" };
+function parseBrandStart(text20) {
+  const out = {};
+  for (const line4 of text20.split("\n").slice(1)) {
+    const i = line4.indexOf(": ");
+    if (i < 0) continue;
+    const k = KEYS.find((key2) => LABELS[key2] === line4.slice(0, i));
+    if (k) out[k] = line4.slice(i + 2);
+  }
+  return out;
+}
+async function loadBrandStart(store2, orgId) {
+  const m = await store2.latestMemoryWithPrefix(orgId, BRAND_START_PREFIX);
+  return m ? parseBrandStart(m.text) : null;
+}
+
+// server/routes/brandplans.ts
+var payEnv2 = () => process.env;
+function returnBase2(request) {
+  const u = new URL(request.url);
+  const local2 = u.hostname === "localhost" || u.hostname === "127.0.0.1";
+  if (u.protocol !== "https:" && !local2) throw new HttpError(400, "Checkout needs a secure connection");
+  return `${u.protocol}//${u.host}/app`;
+}
+async function view3(store2, orgId) {
+  const [billing2, brandStart, profile] = await Promise.all([loadBrandBilling(store2, orgId), loadBrandStart(store2, orgId), loadBusinessProfile(store2, orgId)]);
+  const p = paymentSetup(payEnv2());
+  return {
+    plans: BRAND_PLANS,
+    ...billing2,
+    currency: profile?.currency === "USD" ? "USD" : profile?.currency === "INR" || brandStart ? "INR" : "USD",
+    providers: { stripe: p.stripe, paypal: p.paypal, razorpay: p.razorpay },
+    show: Boolean(brandStart || billing2.subscription || billing2.payments.length)
+  };
+}
+var GET16 = handle(async (request) => {
+  const { store: store2, orgId } = await requireUser(request);
+  return json(await view3(store2, orgId));
+});
+var POST17 = handle(async (request) => {
+  const { store: store2, orgId, label: label5 } = await requireUser(request);
+  const b = await readJson(request, 4e3);
+  try {
+    if (b.action === "checkout") {
+      const plan = getBrandPlan(b.planId);
+      if (!plan) throw new HttpError(400, "Pick Start, Grow or Scale");
+      const base = returnBase2(request);
+      const cancelUrl = `${base}?brands=cancelled`;
+      const audit2 = (provider, ref, how) => store2.audit({ id: crypto.randomUUID(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: label5, action: "brands.checkout", taskId: null, detail: { provider, planId: plan.id, ref, summary: `Opened ${how} checkout for the Brands ${plan.name} plan` } });
+      if (b.provider === "stripe") {
+        const s = await createStripeCheckout(payEnv2(), { planId: plan.id, orgId, email: label5.includes("@") ? label5 : void 0, successUrl: `${base}?brands=stripe&ref={CHECKOUT_SESSION_ID}`, cancelUrl });
+        await audit2("stripe", s.id, "card");
+        return json({ url: s.url });
+      }
+      if (b.provider === "paypal") {
+        const s = await createPaypalSubscription(payEnv2(), { planId: plan.id, orgId, returnUrl: `${base}?brands=paypal`, cancelUrl });
+        await audit2("paypal", s.id, "PayPal");
+        return json({ url: s.url });
+      }
+      if (b.provider === "razorpay") {
+        const s = await createRazorpaySubscription(payEnv2(), { planId: plan.id, orgId });
+        await audit2("razorpay", s.id, "Razorpay (INR)");
+        return json({ url: s.url });
+      }
+      throw new HttpError(400, "Pay by UPI, card or PayPal");
+    }
+    if (b.action === "confirm") {
+      const ref = String(b.ref ?? "");
+      const paid = b.provider === "stripe" ? await confirmStripeSession(store2, payEnv2(), orgId, ref, label5) : b.provider === "paypal" ? await confirmPaypalSubscription(store2, payEnv2(), orgId, ref, label5) : b.provider === "razorpay" ? await confirmRazorpaySubscription(store2, payEnv2(), orgId, ref, label5) : (() => {
+        throw new HttpError(400, "Unknown payment provider");
+      })();
+      return json({ paid, ...await view3(store2, orgId) });
+    }
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    throw new HttpError(400, e instanceof Error ? e.message : "Could not update the plan");
+  }
+  throw new HttpError(400, "Unknown action");
+});
+
 // server/api/platform.ts
-var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports };
+var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports };
 function dispatch(method) {
   return async (request) => {
     const url2 = new URL(request.url);
@@ -14894,9 +15053,9 @@ function dispatch(method) {
     return handler(request);
   };
 }
-var GET16 = dispatch("GET");
-var POST17 = dispatch("POST");
+var GET17 = dispatch("GET");
+var POST18 = dispatch("POST");
 export {
-  GET16 as GET,
-  POST17 as POST
+  GET17 as GET,
+  POST18 as POST
 };

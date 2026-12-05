@@ -2,7 +2,7 @@
 // POST /api/payments?provider=stripe   (Stripe-Signature header, STRIPE_WEBHOOK_SECRET)
 // POST /api/payments?provider=paypal   (verified with PayPal's verify-webhook-signature API, PAYPAL_WEBHOOK_ID)
 // POST /api/payments?provider=razorpay (X-Razorpay-Signature header, RAZORPAY_WEBHOOK_SECRET)
-// Events handled: first payment, monthly renewals and cancellations of a marketing plan.
+// Events handled: first payment, monthly renewals and cancellations of a marketing plan or a SIXXAB Brands plan.
 import { handlePaypalEvent, handleRazorpayEvent, handleStripeEvent, verifyPaypalWebhook, verifyRazorpaySignature, verifyStripeSignature, type PayEnv } from '../../core/payments.js';
 import { handle, HttpError, json, store } from '../context.js';
 

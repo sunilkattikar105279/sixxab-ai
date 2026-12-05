@@ -3,6 +3,7 @@ import { api, getSession, sessionFromRedirect, signOut, type Session } from '../
 import type { Approval, AuditEvent, Briefing, RoleCard, TaskType } from '../../core/types';
 import { Brand, Spinner } from './ui';
 import { BusinessProfile } from './BusinessProfile';
+import { BrandPlans } from './BrandPlans';
 import { Journey } from './Journey';
 import { Raise } from './Raise';
 import { Crm } from './Crm';
@@ -175,6 +176,7 @@ function Today({ onPending, goApprovals }: { onPending: (n: number) => void; goA
   return (
     <div className="stack">
       <BusinessProfile />
+      <BrandPlans />
       <section className="panel glass-card">
         <h2>What should your business get done?</h2>
         <form onSubmit={submit} className="goal-form">

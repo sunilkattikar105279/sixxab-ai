@@ -1,9 +1,10 @@
-// Payments for the marketing plans: Stripe Checkout (cards, Apple Pay, Google Pay), PayPal Subscriptions and, for
+// Payments for the marketing plans and the SIXXAB Brands plans (core/brandplans.ts): Stripe Checkout (cards, Apple Pay, Google Pay), PayPal Subscriptions and, for
 // Indian businesses in INR, Razorpay Subscriptions (UPI AutoPay, cards, netbanking), over their REST APIs with fetch (no SDKs). Keys are optional environment variables: without them the app
 // says payments aren't connected. Live keys stay switched off until PAYMENTS_LIVE is "yes".
 // Server side only: secrets never reach the browser.
 import { getMarketingPlan, recordCancellation, recordPayment, type MarketingPlan, type PlanId, type Provider } from './marketing.js';
 import type { Store } from './store.js';
+import { getBrandPlan, recordBrandCancellation, recordBrandPayment, type BrandPlan, type BrandPlanId } from './brandplans.js';
 
 export interface PayEnv {
   STRIPE_SECRET_KEY?: string; STRIPE_WEBHOOK_SECRET?: string;
@@ -40,14 +41,33 @@ export function paymentSetup(env: PayEnv): PaySetup {
   return { stripe, paypal, razorpay };
 }
 
-const checkoutPlan = (planId: unknown): MarketingPlan => {
-  const plan = getMarketingPlan(planId);
+/** A plan that can be bought at checkout: a marketing plan or a SIXXAB Brands plan. */
+type Payable = MarketingPlan | BrandPlan;
+/** Any plan id that checkout takes. */
+export type CheckoutPlanId = PlanId | BrandPlanId;
+const isBrand = (p: Payable): p is BrandPlan => p.id.startsWith('brand-');
+
+const checkoutPlan = (planId: unknown): Payable => {
+  const plan: Payable | undefined = getMarketingPlan(planId) ?? getBrandPlan(planId);
   if (!plan) throw new Error('Pick a plan');
   if (!plan.checkout) throw new Error(`${plan.name} is set up with you on a call, not at checkout`);
   return plan;
 };
 
-const planName = (p: MarketingPlan) => `SIXXAB Marketing ${p.name}`;
+const planName = (p: Payable) => `SIXXAB ${isBrand(p) ? 'Brands' : 'Marketing'} ${p.name}`;
+
+type PaymentIn = { provider: Provider; ref: string; subscriptionId: string; amount: number; currency: string; mode: 'test' | 'live'; kind: 'first' | 'renewal'; payer: string };
+/** Records a payment against the right catalog: brand plans as 'brands.payment', marketing plans as 'marketing.payment'. */
+async function recordFor(store: Store, orgId: string, plan: Payable, p: PaymentIn, by: string): Promise<void> {
+  if (isBrand(plan)) await recordBrandPayment(store, orgId, { ...p, planId: plan.id }, by);
+  else await recordPayment(store, orgId, { ...p, planId: plan.id }, by);
+}
+/** Records a cancellation against the plan's catalog; an unknown or missing plan counts as marketing, as before. */
+async function cancelFor(store: Store, orgId: string, planId: unknown, provider: Provider, subscriptionId: string, by: string): Promise<void> {
+  if (getBrandPlan(planId)) await recordBrandCancellation(store, orgId, provider, subscriptionId, by);
+  else await recordCancellation(store, orgId, provider, subscriptionId, by);
+}
+const PAID_EVENTS = ['marketing.payment', 'brands.payment'];
 
 // ── Stripe ──────────────────────────────────────────────────────────────────
 
@@ -66,7 +86,7 @@ async function stripeCall<T>(key: string, path: string, init: { method?: string;
 }
 
 /** Starts a Stripe Checkout subscription for one plan. Apple Pay and Google Pay show when enabled in Stripe. */
-export async function createStripeCheckout(env: PayEnv, o: { planId: PlanId; orgId: string; email?: string; successUrl: string; cancelUrl: string }, fetchImpl: typeof fetch = fetch): Promise<{ id: string; url: string }> {
+export async function createStripeCheckout(env: PayEnv, o: { planId: CheckoutPlanId; orgId: string; email?: string; successUrl: string; cancelUrl: string }, fetchImpl: typeof fetch = fetch): Promise<{ id: string; url: string }> {
   const setup = paymentSetup(env).stripe;
   if (!setup.connected) throw new Error(setup.note);
   const plan = checkoutPlan(o.planId);
@@ -111,8 +131,8 @@ async function recordStripeSession(store: Store, s: StripeSession, orgId: string
   if (s.client_reference_id !== orgId || s.metadata?.orgId !== orgId) throw new Error('This checkout belongs to another workspace');
   if (s.status !== 'complete' || !['paid', 'no_payment_required'].includes(String(s.payment_status))) return false;
   const plan = checkoutPlan(s.metadata?.plan);
-  await recordPayment(store, orgId, {
-    provider: 'stripe', ref: s.id, subscriptionId: s.subscription ?? s.id, planId: plan.id,
+  await recordFor(store, orgId, plan, {
+    provider: 'stripe', ref: s.id, subscriptionId: s.subscription ?? s.id,
     amount: typeof s.amount_total === 'number' ? s.amount_total / 100 : plan.priceUsd, currency: (s.currency ?? 'usd').toUpperCase(),
     mode: s.livemode ? 'live' : 'test', kind: 'first', payer: s.customer_details?.email ?? '',
   }, by);
@@ -158,8 +178,8 @@ export async function handleStripeEvent(store: Store, event: StripeEvent, orgIds
     const orgId = subMeta.orgId ?? '';
     if (!orgIds.includes(orgId)) return 'ignored: unknown workspace';
     const plan = checkoutPlan(subMeta.plan);
-    await recordPayment(store, orgId, {
-      provider: 'stripe', ref: String(o.id), subscriptionId: String(parent.subscription_details?.subscription ?? o.subscription ?? ''), planId: plan.id,
+    await recordFor(store, orgId, plan, {
+      provider: 'stripe', ref: String(o.id), subscriptionId: String(parent.subscription_details?.subscription ?? o.subscription ?? ''),
       amount: Number(o.amount_paid ?? plan.priceUsd * 100) / 100, currency: String(o.currency ?? 'usd').toUpperCase(),
       mode: event.livemode ? 'live' : 'test', kind: 'renewal', payer: String(o.customer_email ?? ''),
     }, 'stripe');
@@ -168,7 +188,7 @@ export async function handleStripeEvent(store: Store, event: StripeEvent, orgIds
   if (event.type === 'customer.subscription.deleted') {
     const orgId = meta.orgId ?? '';
     if (!orgIds.includes(orgId)) return 'ignored: unknown workspace';
-    await recordCancellation(store, orgId, 'stripe', String(o.id), 'stripe');
+    await cancelFor(store, orgId, meta.plan, 'stripe', String(o.id), 'stripe');
     return 'recorded cancellation';
   }
   return `ignored: ${event.type}`;
@@ -178,6 +198,7 @@ export async function handleStripeEvent(store: Store, event: StripeEvent, orgIds
 
 const paypalBase = (env: PayEnv) => (val(env.PAYPAL_ENV).toLowerCase() === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com');
 export const PAYPAL_PRODUCT_ID = 'SIXXAB-MARKETING';
+export const PAYPAL_BRANDS_PRODUCT_ID = 'SIXXAB-BRANDS';
 
 async function paypalToken(env: PayEnv, fetchImpl: typeof fetch): Promise<string> {
   const basic = btoa(`${val(env.PAYPAL_CLIENT_ID)}:${val(env.PAYPAL_CLIENT_SECRET)}`);
@@ -202,19 +223,20 @@ async function paypalCall<T>(env: PayEnv, token: string, path: string, init: { m
 }
 
 /** Finds or creates the PayPal product and the monthly plan for one marketing plan, so nothing needs storing. */
-export async function ensurePaypalPlan(env: PayEnv, token: string, plan: MarketingPlan, fetchImpl: typeof fetch): Promise<string> {
-  const product = await paypalCall(env, token, `/v1/catalogs/products/${PAYPAL_PRODUCT_ID}`, {}, fetchImpl);
+export async function ensurePaypalPlan(env: PayEnv, token: string, plan: Payable, fetchImpl: typeof fetch): Promise<string> {
+  const productId = isBrand(plan) ? PAYPAL_BRANDS_PRODUCT_ID : PAYPAL_PRODUCT_ID;
+  const product = await paypalCall(env, token, `/v1/catalogs/products/${productId}`, {}, fetchImpl);
   if (product.status === 404) {
-    await paypalCall(env, token, '/v1/catalogs/products', { json: { id: PAYPAL_PRODUCT_ID, name: 'SIXXAB AI Marketing Agency', type: 'SERVICE', category: 'SOFTWARE' }, requestId: `sixxab-product-${PAYPAL_PRODUCT_ID}` }, fetchImpl);
+    await paypalCall(env, token, '/v1/catalogs/products', { json: { id: productId, name: isBrand(plan) ? 'SIXXAB Brands' : 'SIXXAB AI Marketing Agency', type: 'SERVICE', category: 'SOFTWARE' }, requestId: `sixxab-product-${productId}` }, fetchImpl);
   }
   const name = `${planName(plan)} ${plan.priceUsd} USD`;
-  const list = await paypalCall<{ plans?: { id: string; name: string; status: string }[] }>(env, token, `/v1/billing/plans?product_id=${PAYPAL_PRODUCT_ID}&page_size=20`, {}, fetchImpl);
+  const list = await paypalCall<{ plans?: { id: string; name: string; status: string }[] }>(env, token, `/v1/billing/plans?product_id=${productId}&page_size=20`, {}, fetchImpl);
   const found = (list.body.plans ?? []).find((p) => p.name === name && p.status === 'ACTIVE');
   if (found) return found.id;
   const created = await paypalCall<{ id?: string }>(env, token, '/v1/billing/plans', {
     requestId: `sixxab-plan-${plan.id}-${plan.priceUsd}`,
     json: {
-      product_id: PAYPAL_PRODUCT_ID, name, status: 'ACTIVE', description: `${plan.name} plan, billed monthly`,
+      product_id: productId, name, status: 'ACTIVE', description: `${plan.name} plan, billed monthly`,
       billing_cycles: [{ frequency: { interval_unit: 'MONTH', interval_count: 1 }, tenure_type: 'REGULAR', sequence: 1, total_cycles: 0, pricing_scheme: { fixed_price: { value: String(plan.priceUsd), currency_code: 'USD' } } }],
       payment_preferences: { auto_bill_outstanding: true, setup_fee_failure_action: 'CANCEL', payment_failure_threshold: 2 },
     },
@@ -224,7 +246,7 @@ export async function ensurePaypalPlan(env: PayEnv, token: string, plan: Marketi
 }
 
 /** Starts a PayPal subscription and returns the page where the customer approves it. */
-export async function createPaypalSubscription(env: PayEnv, o: { planId: PlanId; orgId: string; returnUrl: string; cancelUrl: string }, fetchImpl: typeof fetch = fetch): Promise<{ id: string; url: string }> {
+export async function createPaypalSubscription(env: PayEnv, o: { planId: CheckoutPlanId; orgId: string; returnUrl: string; cancelUrl: string }, fetchImpl: typeof fetch = fetch): Promise<{ id: string; url: string }> {
   const setup = paymentSetup(env).paypal;
   if (!setup.connected) throw new Error(setup.note);
   const plan = checkoutPlan(o.planId);
@@ -254,8 +276,8 @@ async function recordPaypalSubscription(store: Store, env: PayEnv, s: PaypalSubs
   if (s.status !== 'ACTIVE') return false;
   const plan = checkoutPlan(c.planId);
   const last = s.billing_info?.last_payment?.amount;
-  await recordPayment(store, orgId, {
-    provider: 'paypal', ref, subscriptionId: s.id, planId: plan.id, amount: last?.value ? Number(last.value) : plan.priceUsd, currency: last?.currency_code ?? 'USD',
+  await recordFor(store, orgId, plan, {
+    provider: 'paypal', ref, subscriptionId: s.id, amount: last?.value ? Number(last.value) : plan.priceUsd, currency: last?.currency_code ?? 'USD',
     mode: paymentSetup(env).paypal.mode === 'live' ? 'live' : 'test', kind, payer: s.subscriber?.email_address ?? '',
   }, by);
   return true;
@@ -303,16 +325,16 @@ export async function handlePaypalEvent(store: Store, env: PayEnv, event: Paypal
     const s = (await paypalCall<PaypalSubscription>(env, token, `/v1/billing/subscriptions/${subId}`, {}, fetchImpl)).body;
     const { orgId } = customOrg(s.custom_id);
     if (!orgIds.includes(orgId)) return 'ignored: unknown workspace';
-    const firstDone = (await store.listAuditByActions(orgId, ['marketing.payment'])).some((e) => e.detail.provider === 'paypal' && e.detail.subscriptionId === subId);
+    const firstDone = (await store.listAuditByActions(orgId, PAID_EVENTS)).some((e) => e.detail.provider === 'paypal' && e.detail.subscriptionId === subId);
     const amount = (r.amount ?? {}) as { total?: string; currency?: string };
     const sub = { ...s, billing_info: { last_payment: { amount: { value: amount.total, currency_code: amount.currency } } } };
     await recordPaypalSubscription(store, env, sub, orgId, firstDone ? String(r.id) : subId, firstDone ? 'renewal' : 'first', 'paypal');
     return firstDone ? 'recorded renewal' : 'recorded';
   }
   if (event.event_type === 'BILLING.SUBSCRIPTION.CANCELLED' || event.event_type === 'BILLING.SUBSCRIPTION.EXPIRED') {
-    const { orgId } = customOrg(r.custom_id as string);
+    const { orgId, planId } = customOrg(r.custom_id as string);
     if (!orgIds.includes(orgId)) return 'ignored: unknown workspace';
-    await recordCancellation(store, orgId, 'paypal', String(r.id), 'paypal');
+    await cancelFor(store, orgId, planId, 'paypal', String(r.id), 'paypal');
     return 'recorded cancellation';
   }
   return `ignored: ${event.event_type}`;
@@ -350,7 +372,7 @@ interface RzpPayment { id?: string; amount?: number; currency?: string; email?: 
 const rzpNotes = (n: RzpSubscription['notes']): Record<string, string> => (n && !Array.isArray(n) && typeof n === 'object' ? n : {});
 
 /** Finds or creates the monthly Razorpay plan for one marketing plan at its INR price. */
-export async function ensureRazorpayPlan(env: PayEnv, plan: MarketingPlan, fetchImpl: typeof fetch): Promise<string> {
+export async function ensureRazorpayPlan(env: PayEnv, plan: Payable, fetchImpl: typeof fetch): Promise<string> {
   const amount = Math.round(plan.priceInr * 100);
   if (!(amount > 0)) throw new Error(`${plan.name} has no INR price yet`);
   const list = await razorpayCall<{ items?: RzpPlan[] }>(env, '/plans?count=100', {}, fetchImpl);
@@ -364,7 +386,7 @@ export async function ensureRazorpayPlan(env: PayEnv, plan: MarketingPlan, fetch
 }
 
 /** Starts a Razorpay subscription in INR and returns its hosted payment page. */
-export async function createRazorpaySubscription(env: PayEnv, o: { planId: PlanId; orgId: string }, fetchImpl: typeof fetch = fetch): Promise<{ id: string; url: string }> {
+export async function createRazorpaySubscription(env: PayEnv, o: { planId: CheckoutPlanId; orgId: string }, fetchImpl: typeof fetch = fetch): Promise<{ id: string; url: string }> {
   const setup = paymentSetup(env).razorpay;
   if (!setup.connected) throw new Error(setup.note);
   const plan = checkoutPlan(o.planId);
@@ -383,8 +405,8 @@ async function recordRazorpay(store: Store, env: PayEnv, s: RzpSubscription, org
   if (notes.orgId !== orgId) throw new Error('This subscription belongs to another workspace');
   if (!((s.paid_count ?? 0) >= 1)) return false;
   const plan = checkoutPlan(notes.plan);
-  await recordPayment(store, orgId, {
-    provider: 'razorpay', ref: o.ref, subscriptionId: s.id, planId: plan.id,
+  await recordFor(store, orgId, plan, {
+    provider: 'razorpay', ref: o.ref, subscriptionId: s.id,
     amount: typeof o.payment?.amount === 'number' ? o.payment.amount / 100 : plan.priceInr, currency: (o.payment?.currency ?? 'INR').toUpperCase(),
     mode: paymentSetup(env).razorpay.mode === 'live' ? 'live' : 'test', kind: o.kind, payer: o.payment?.email ?? '',
   }, by);
@@ -428,7 +450,7 @@ export async function handleRazorpayEvent(store: Store, env: PayEnv, event: RzpE
     return !ok ? 'not charged yet' : first ? 'recorded' : 'recorded renewal';
   }
   if (['subscription.cancelled', 'subscription.completed', 'subscription.expired'].includes(event.event)) {
-    await recordCancellation(store, orgId, 'razorpay', s.id, 'razorpay');
+    await cancelFor(store, orgId, rzpNotes(s.notes).plan, 'razorpay', s.id, 'razorpay');
     return 'recorded cancellation';
   }
   return `ignored: ${event.event}`;
