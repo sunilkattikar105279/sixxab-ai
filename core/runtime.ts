@@ -4,7 +4,7 @@ import { effectiveGate } from './policy.js';
 import { newId, nowIso, type Store } from './store.js';
 import { NOT_SENT_PREFIX, toolForTaskType, toolsFor, TOOLS, WEB_SEARCH_TOOL, type Integrations, type Tool } from './tools.js';
 import { recordDecision } from './learning.js';
-import { PROFILE_PREFIX, profileForPrompt } from './profile.js';
+import { BRAND_START_PREFIX, PROFILE_PREFIX, profileForPrompt } from './profile.js';
 import { journeyForPrompt, type JourneyOptions } from './journey.js';
 import { recordUsage } from './cost.js';
 import { feedbackForPrompt } from './feedback.js';
@@ -44,7 +44,7 @@ async function systemPrompt(store: Store, agent: RoleCard, task: Task, journeyOp
   const [profile, journey, lessons, memories] = await Promise.all([
     profileForPrompt(store, task.orgId), journeyForPrompt(store, task.orgId, journeyOpts), feedbackForPrompt(store, task.orgId, agent.id), store.recall(task.orgId, task.goal, 5),
   ]);
-  const relevant = memories.filter((m) => !m.text.startsWith(PROFILE_PREFIX) && !m.text.startsWith('Company profile'));
+  const relevant = memories.filter((m) => !m.text.startsWith(PROFILE_PREFIX) && !m.text.startsWith('Company profile') && !m.text.startsWith(BRAND_START_PREFIX));
   const memo = relevant.length ? `\n\nRelevant business memory:\n${relevant.map((m) => `- ${m.text.slice(0, 1500)}`).join('\n')}` : '';
   return `${agent.instructions}\n\nYour role: ${agent.name}. ${agent.job}${profile}${journey}${lessons}${memo}`;
 }

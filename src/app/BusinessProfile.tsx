@@ -1,6 +1,7 @@
 // Business onboarding: a guided, sectioned profile every agent reads before it works.
 import React, { useEffect, useState } from 'react';
 import { api } from '../lib/auth';
+import { clearBrandStart, takeBrandStart } from '../lib/brandstart';
 import { Spinner } from './ui';
 import { useLoad } from './useLoad';
 
@@ -10,7 +11,11 @@ interface ProfileData {
   profile: Record<string, string> | null;
   sections: Section[];
   completeness: { percent: number; missing: string[] };
+  brandStart?: Record<string, string> | null;
+  suggested?: Record<string, string> | null;
 }
+
+const BRAND_LABELS: [string, string][] = [['category', 'Category'], ['stage', 'Stage'], ['budget', 'Launch budget'], ['markets', 'Markets'], ['idea', 'Idea']];
 
 export function BusinessProfile({ startOpen = false, onSaved }: { startOpen?: boolean; onSaved?: () => void }) {
   const { data, error, reload } = useLoad<ProfileData>('/api/profile');
@@ -20,9 +25,18 @@ export function BusinessProfile({ startOpen = false, onSaved }: { startOpen?: bo
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
+  // Answers from the brands page wait in this browser until they are saved to the account once.
+  useEffect(() => {
+    const draft = takeBrandStart();
+    if (!draft) return;
+    api('/api/profile', { method: 'POST', body: JSON.stringify({ brandStart: draft }) })
+      .then(() => { clearBrandStart(); reload(); })
+      .catch(() => { /* kept for the next visit */ });
+  }, []);
+
   useEffect(() => {
     if (!data) return;
-    setVals(data.profile ?? {});
+    setVals({ ...(data.profile ? {} : data.suggested ?? {}), ...(data.profile ?? {}) });
     if (!data.profile || (startOpen && data.completeness.percent < 100)) setEditing(true);
   }, [data, startOpen]);
 
@@ -30,6 +44,12 @@ export function BusinessProfile({ startOpen = false, onSaved }: { startOpen?: bo
   if (!data) return null;
 
   const sections = data.sections;
+  const brand = data.brandStart && Object.keys(data.brandStart).length ? data.brandStart : null;
+  const brandNote = brand && (
+    <p className="muted small" aria-label="Your brand start">
+      From the SIXXAB Brands page: {BRAND_LABELS.filter(([k]) => brand[k]).map(([k, l]) => `${l} ${brand[k]}`).join(' · ')}. Your Brand Co-founder and every agent read this.
+    </p>
+  );
   const section = sections[step];
   const essentialsMissing = !vals.name?.trim() || !vals.offer?.trim();
 
@@ -60,6 +80,7 @@ export function BusinessProfile({ startOpen = false, onSaved }: { startOpen?: bo
           <button type="button" className="btn-ghost" onClick={() => setEditing(true)}>Edit</button>
         </div>
         <Completeness percent={data.completeness.percent} />
+        {brandNote}
         {data.completeness.missing.length > 0 && (
           <p className="muted small">Still to add: {data.completeness.missing.slice(0, 4).join(', ')}{data.completeness.missing.length > 4 ? ` and ${data.completeness.missing.length - 4} more` : ''}.</p>
         )}
@@ -83,6 +104,7 @@ export function BusinessProfile({ startOpen = false, onSaved }: { startOpen?: bo
     <section className="panel glass-card" aria-labelledby="onboard-title">
       <h2 id="onboard-title">{data.profile ? 'Your business profile' : 'Start your business on SIXXAB'}</h2>
       <p className="muted small">Every agent reads this before it works. About five minutes; you can save and finish later.</p>
+      {brandNote}
       <ol className="onboard-steps" aria-label="Profile sections">
         {sections.map((s, i) => (
           <li key={s.title}>

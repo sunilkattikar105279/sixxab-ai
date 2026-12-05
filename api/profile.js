@@ -85,6 +85,7 @@ var PROFILE_SECTIONS = [
 ];
 var PROFILE_FIELDS = PROFILE_SECTIONS.flatMap((s) => s.fields);
 var PROFILE_PREFIX = "Business profile";
+var BRAND_START_PREFIX = "Brand start";
 var LEGACY_PREFIX = "Company profile";
 var MAX_FIELD = 1e3;
 function profileText(p) {
@@ -138,6 +139,70 @@ async function latestProfileMemory(store2, orgId) {
 async function loadBusinessProfile(store2, orgId) {
   const m = await latestProfileMemory(store2, orgId);
   return m ? parseProfile(m.text) : null;
+}
+
+// core/brandstart.ts
+var KEYS = ["category", "stage", "budget", "markets", "idea"];
+var LABELS = { category: "Category", stage: "Where they are", budget: "Launch budget", markets: "Markets", idea: "Idea in their words" };
+var MAX = { category: 80, stage: 80, budget: 80, markets: 120, idea: 300 };
+function cleanBrandStart(input) {
+  if (!input || typeof input !== "object") return null;
+  const src = input;
+  const out = {};
+  for (const k of KEYS) {
+    const raw = src[k];
+    if (typeof raw !== "string") continue;
+    const v = raw.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX[k]);
+    if (v) out[k] = v;
+  }
+  return Object.keys(out).length ? out : null;
+}
+function brandStartText(b) {
+  return [BRAND_START_PREFIX, ...KEYS.filter((k) => b[k]).map((k) => `${LABELS[k]}: ${b[k]}`)].join("\n");
+}
+function parseBrandStart(text7) {
+  const out = {};
+  for (const line of text7.split("\n").slice(1)) {
+    const i = line.indexOf(": ");
+    if (i < 0) continue;
+    const k = KEYS.find((key) => LABELS[key] === line.slice(0, i));
+    if (k) out[k] = line.slice(i + 2);
+  }
+  return out;
+}
+var STAGE_MAP = {
+  "Just an idea": "Idea, not launched yet",
+  "Have a product": "Idea, not launched yet",
+  "Already selling": "Paying customers",
+  "Existing business": "Paying customers"
+};
+function profileFromBrandStart(b) {
+  const p = { industry: "Retail or e-commerce" };
+  if (b.stage && STAGE_MAP[b.stage]) p.businessStage = STAGE_MAP[b.stage];
+  const offer = [b.category, b.idea].filter(Boolean).join(": ");
+  if (offer) p.offer = offer;
+  if (b.markets) p.markets = b.markets;
+  if (!b.markets || /india/i.test(b.markets)) p.currency = "INR";
+  return p;
+}
+function fillEmpty(profile, extra) {
+  const out = { ...profile };
+  for (const [k, v] of Object.entries(extra)) if (v && !out[k]?.trim()) out[k] = v;
+  return out;
+}
+async function loadBrandStart(store2, orgId) {
+  const m = await store2.latestMemoryWithPrefix(orgId, BRAND_START_PREFIX);
+  return m ? parseBrandStart(m.text) : null;
+}
+async function saveBrandStart(store2, orgId, b, by) {
+  await store2.remember({ id: newId(), orgId, kind: "fact", text: brandStartText(b), agentId: null, at: nowIso() });
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brandstart.saved", taskId: null, detail: { summary: "Brand start answers saved from the brands page" } });
+  let profile = await loadBusinessProfile(store2, orgId);
+  if (profile?.name && profile.offer) {
+    const merged = fillEmpty(profile, profileFromBrandStart(b));
+    if (JSON.stringify(merged) !== JSON.stringify(profile)) profile = await saveBusinessProfile(store2, orgId, merged, by);
+  }
+  return { brandStart: b, profile };
 }
 
 // core/policy.ts
@@ -2694,17 +2759,25 @@ function handle(fn) {
 // server/api/profile.ts
 var GET = handle(async (request) => {
   const { orgId, store: store2 } = await requireUser(request);
-  const profile = await loadBusinessProfile(store2, orgId);
+  const [profile, brandStart] = await Promise.all([loadBusinessProfile(store2, orgId), loadBrandStart(store2, orgId)]);
   return json({
     profile,
     sections: PROFILE_SECTIONS,
     fields: PROFILE_FIELDS,
-    completeness: profile ? profileCompleteness(profile) : { percent: 0, missing: PROFILE_FIELDS.map((f) => f.label) }
+    completeness: profile ? profileCompleteness(profile) : { percent: 0, missing: PROFILE_FIELDS.map((f) => f.label) },
+    brandStart,
+    suggested: brandStart ? profileFromBrandStart(brandStart) : null
   });
 });
 var POST = handle(async (request) => {
   const { orgId, label: label5, store: store2 } = await requireUser(request);
   const body = await readJson(request);
+  if ("brandStart" in body) {
+    const b = cleanBrandStart(body.brandStart);
+    if (!b) throw new HttpError(400, "Nothing to save from the brands page");
+    const res = await saveBrandStart(store2, orgId, b, label5);
+    return json({ ...res, completeness: res.profile ? profileCompleteness(res.profile) : null });
+  }
   let input;
   try {
     input = validateProfileInput(body);

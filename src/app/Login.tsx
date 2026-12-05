@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { afterSignInPath, getConfig, getSession, isEmail, sendEmailCode, sendSmsCode, toE164, verifyEmailCode, verifySmsCode, type PublicConfig } from '../lib/auth';
 import { Brand, Spinner } from './ui';
+import { stashBrandStart } from '../lib/brandstart';
 
 type Method = 'email' | 'mobile';
 type Step = 'enter' | 'code';
@@ -28,6 +29,7 @@ export default function Login() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
+    stashBrandStart(location.search);
     getConfig().then(setCfg);
     getSession().then((s) => {
       if (s) location.replace(afterSignInPath(location.search));
