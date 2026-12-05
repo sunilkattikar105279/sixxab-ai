@@ -22,10 +22,11 @@ import * as network from '../routes/network.js';
 import * as appointments from '../routes/appointments.js';
 import * as funnel from '../routes/funnel.js';
 import * as calls from '../routes/calls.js';
+import * as brandchat from '../routes/brandchat.js';
 import { json } from '../context.js';
 
 type Handler = (request: Request) => Promise<Response>;
-const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls };
+const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat };
 
 function dispatch(method: 'GET' | 'POST'): Handler {
   return async (request) => {

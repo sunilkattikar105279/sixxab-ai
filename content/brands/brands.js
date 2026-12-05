@@ -82,7 +82,16 @@ const QUICK=['Cost to start a perfume brand','Find shoe makers','Open my own sto
 function add(r,t){cm.insertAdjacentHTML('beforeend',`<div class="m ${r}">${t}</div>`);cm.scrollTop=cm.scrollHeight}
 function upd(){$('#left').textContent=free>0?`${free} free answer${free===1?'':'s'} left before sign-up`:'Sign up free to keep chatting';$('#chatSub').textContent=free>0?`Guest mode · ${free} free answers`:'Guest mode';$('#quick').innerHTML=free>0?QUICK.map(q=>`<button class="chip" type="button">${q}</button>`).join(''):'<a class="btn gold" href="https://sixxab.ai/login?next=start" style="width:100%;text-align:center">Sign up free to continue</a>'}
 function openChat(){chat.hidden=false;$('#fab').setAttribute('aria-expanded','true');if(!greeted){greeted=true;add('b','Hi, I’m your brand co-founder. Tell me what you want to make, or tap a question below.')}upd();$('#chatIn').focus()}
-function ask(t){t=t.trim();if(!t)return;add('u',esc(t));if(free<=0){add('b','You’ve used your free answers. Sign up free and I’ll remember your brand and keep going.');upd();return}free--;const r=REPLIES.find(x=>x[0].test(t));setTimeout(()=>{add('b',r?r[1]:'Good question. I’d start by pinning down your category, budget and first market. What do you want to make?');if(free===0)add('b','That was your last free answer. Sign up free to save this chat and get your launch plan.');upd()},reduce?0:500)}
+const hist=[];let busy=false;
+function fallback(t){const r=REPLIES.find(x=>x[0].test(t));return r?r[1]:'Good question. I’d start by pinning down your category, budget and first market. What do you want to make?'}
+function fmtAns(t){return esc(t).replace(/\n/g,'<br>')}
+async function ask(t){t=t.trim();if(!t||busy)return;add('u',esc(t));if(free<=0){add('b','You’ve used your free answers. Sign up free and I’ll remember your brand and keep going.');upd();return}
+  free--;busy=true;hist.push({role:'user',text:t.slice(0,600)});add('b typing','<span class="dots"><i></i><i></i><i></i></span>');const tip=cm.lastElementChild;
+  const profile={category:st.cat,stage:st.stage,budget:st.budget,markets:st.market.join(', ')};let ans='',html='';
+  try{const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),25000);const r=await fetch('/api/brandchat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:hist,profile}),signal:ctl.signal});clearTimeout(tm);const j=await r.json().catch(()=>({}));if(r.ok&&j.answer){ans=j.answer;html=fmtAns(ans)}}catch(e){}
+  if(!ans){ans=fallback(t);html=ans}
+  tip.remove();hist.push({role:'assistant',text:ans.slice(0,1200)});add('b',html);busy=false;
+  if(free===0)add('b','That was your last free answer. Sign up free to save this chat and get your launch plan.');upd()}
 $('#fab').onclick=()=>chat.hidden?openChat():(chat.hidden=true,$('#fab').setAttribute('aria-expanded','false'));
 $('#chatX').onclick=()=>{chat.hidden=true;$('#fab').setAttribute('aria-expanded','false')};
 $('#compose').onsubmit=e=>{e.preventDefault();ask($('#chatIn').value);$('#chatIn').value=''};
