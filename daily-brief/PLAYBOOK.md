@@ -189,3 +189,18 @@ Title box: {"title": "WEEKEND BRIEF", "when": "SUN <DATE> · 9:00 AM CT", "hooks
 Kicker "SIXXAB MONEY · WEEKEND BRIEF"; lower-third "SUNIL KATTIKAR / SIXXAB MONEY · WEEKEND BRIEF · <DATE>".
 YouTube title "<headline> | Weekend Brief <Mon D> #Shorts". Save weekend-brief/wk-<MMDD>/story.json.
 
+### Weekend Brief additions: week's picks, how they are picked, follow + register (Sunil, Dec 4)
+
+- **Week's picks (new line, after Preparedness):** Quant radar of the top 5 US stocks (/api/screener?market=US) and
+  the top 5 Nifty stocks (/api/screener?market=IN) by SIXXAB composite score, as two radar cards. Narrate the names,
+  "screen data, not a recommendation". No India levels, no buy/sell wording.
+- **How the picks are selected (one sentence, spoken + shown on the radar's source line):** "Our Quant agent scores
+  every stock from 0 to 10 on seven factors: trend alignment across timeframes, breaks and momentum, accumulation or
+  distribution, business performance, news tone, industry strength, and the market regime; the top five composite
+  scores make the list." (India has no fundamentals/news factors in the screener: say "up to seven factors".)
+- **Close / CTA:** "Follow SIXXAB Money on Instagram, YouTube, LinkedIn, Facebook and X, and register free at
+  money.sixxab.com to learn money and markets with our AI agents. Educational, not financial advice."
+  Caption ends with the handles: Instagram @sixxab_money · YouTube @sixxab-money · Facebook "Sixxab money" ·
+  LinkedIn Sunil Kattikar · X @sunilkattikar · Register free: money.sixxab.com.
+- The weekend brief may run 10 lines; keep it under 100 s by keeping each line short.
+
