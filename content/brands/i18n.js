@@ -1,0 +1,261 @@
+/* SIXXAB Brands startup page in English, Hindi and Marathi.
+   The visitor's pick is kept in localStorage ('sxb.lang'); ?lang=hi or ?lang=mr picks one from a link (for ads).
+   Static text is matched by its English wording; brands.js asks window.SXT() for the text it draws.
+   Loaded as a plain script just before brands.js, so the page is translated before it is shown. */
+(function(){
+var LANGS=['en','hi','mr'];
+var lang='en';
+try{var q=new URLSearchParams(location.search).get('lang');if(LANGS.indexOf(q)>=0){lang=q;localStorage.setItem('sxb.lang',q)}else{var s=localStorage.getItem('sxb.lang');if(LANGS.indexOf(s)>=0)lang=s}}catch(e){}
+/* [English, Hindi, Marathi] */
+var E=[
+// header and footer
+['Six stages','छह चरण','सहा टप्पे'],
+['How it works','यह कैसे काम करता है','हे कसे काम करते'],
+['Categories','श्रेणियाँ','श्रेणी'],
+['Pricing','कीमतें','किंमत'],
+['FAQ','सवाल-जवाब','प्रश्नोत्तरे'],
+['Sign in','साइन इन','साइन इन'],
+['Start free','मुफ़्त शुरू करें','मोफत सुरू करा'],
+['Product','प्रोडक्ट','प्रॉडक्ट'],
+['Company','कंपनी','कंपनी'],
+['Privacy','गोपनीयता','गोपनीयता'],
+['Terms','शर्तें','अटी'],
+['Built for founders in India and beyond','भारत और दुनिया भर के फ़ाउंडर्स के लिए','भारतातील आणि जगभरातील फाउंडर्ससाठी'],
+['Made in India. Sold everywhere. Part of SIXXAB AI with SIXXAB Money, School and the CxO Network.','भारत में बना। हर जगह बिके। SIXXAB AI का हिस्सा, SIXXAB Money, School और CxO Network के साथ।','भारतात बनलेले. सगळीकडे विकले जाणारे. SIXXAB AI चा भाग, SIXXAB Money, School आणि CxO Network सोबत.'],
+['SIXXAB Brands | Start your brand and sell your first batch','SIXXAB Brands | अपना ब्रांड शुरू करें, पहला बैच बेचें','SIXXAB Brands | तुमचा ब्रँड सुरू करा, पहिली बॅच विका'],
+// hero
+['Stage 1 of 6','6 में से चरण 1','6 पैकी टप्पा 1'],
+['The SIXXAB Startup stage, for first-time founders','SIXXAB का स्टार्टअप चरण, पहली बार के फ़ाउंडर्स के लिए','SIXXAB चा स्टार्टअप टप्पा, पहिल्यांदाच व्यवसाय सुरू करणाऱ्यांसाठी'],
+['Launch your brand.<br>Grow it in <em>six stages.</em>','अपना ब्रांड लॉन्च करें।<br>उसे <em>छह चरणों</em> में बढ़ाएँ।','तुमचा ब्रँड लाँच करा.<br>तो <em>सहा टप्प्यांत</em> वाढवा.'],
+['From idea to your <b>first 1,000 customers</b> in 10 launch steps, then on to Struggle, Scale, Success, Significance and SIXXAB. An AI brand co-founder does the legwork. You approve every step.','आइडिया से आपके <b>पहले 1,000 ग्राहकों</b> तक 10 लॉन्च स्टेप में, फिर आगे स्ट्रगल, स्केल, सक्सेस, सिग्निफ़िकेंस और SIXXAB तक। भागदौड़ AI ब्रांड को-फ़ाउंडर करता है। हर कदम पर मंज़ूरी आपकी।','कल्पनेपासून तुमच्या <b>पहिल्या 1,000 ग्राहकांपर्यंत</b> 10 लाँच स्टेप्समध्ये, आणि मग पुढे स्ट्रगल, स्केल, सक्सेस, सिग्निफिकन्स आणि SIXXAB पर्यंत. धावपळ AI ब्रँड को-फाउंडर करतो. प्रत्येक पाऊल तुमच्या मंजुरीनेच.'],
+['What do you want to make?','आप क्या बनाना चाहते हैं?','तुम्हाला काय बनवायचे आहे?'],
+['Start stage 1 free','चरण 1 मुफ़्त शुरू करें','टप्पा 1 मोफत सुरू करा'],
+['₹0 to start','शुरू करने के लिए ₹0','सुरुवातीला ₹0'],
+['Your own website from day one','पहले दिन से अपनी वेबसाइट','पहिल्या दिवसापासून स्वतःची वेबसाइट'],
+['Indian makers, checked','जाँचे-परखे भारतीय निर्माता','तपासलेले भारतीय उत्पादक'],
+// launch tracker card
+['Your brand: a perfume','आपका ब्रांड: एक परफ़्यूम','तुमचा ब्रँड: एक परफ्यूम'],
+['Brand Co-founder plan','ब्रांड को-फ़ाउंडर प्लान','ब्रँड को-फाउंडर प्लॅन'],
+['Stage 1 · Startup','चरण 1 · स्टार्टअप','टप्पा 1 · स्टार्टअप'],
+['Startup','स्टार्टअप','स्टार्टअप'],
+['Struggle','स्ट्रगल','स्ट्रगल'],
+['Scale','स्केल','स्केल'],
+['Success','सक्सेस','सक्सेस'],
+['Significance','सिग्निफ़िकेंस','सिग्निफिकन्स'],
+['Launch steps <em>4 of 10</em>','लॉन्च स्टेप <em>10 में से 4</em>','लाँच स्टेप्स <em>10 पैकी 4</em>'],
+['Idea and cost check','आइडिया और लागत की जाँच','कल्पना आणि खर्चाची तपासणी'],
+['Done','पूरा','पूर्ण'],
+['Name and brand story','नाम और ब्रांड स्टोरी','नाव आणि ब्रँड स्टोरी'],
+['Licences and labels','लाइसेंस और लेबल','परवाने आणि लेबल'],
+['Shortlist makers','निर्माताओं की शॉर्टलिस्ट','उत्पादकांची शॉर्टलिस्ट'],
+['3 fit in Kannauj','कन्नौज में 3 उपयुक्त','कन्नौजमध्ये 3 योग्य'],
+['Request samples','सैंपल मँगवाएँ','सॅम्पल मागवा'],
+['Waits for you','आपकी मंज़ूरी का इंतज़ार','तुमच्या मंजुरीची वाट'],
+['₹2 lakh','₹2 लाख','₹2 लाख'],
+['Budget','बजट','बजेट'],
+['First bottles','पहली बोतलें','पहिल्या बाटल्या'],
+['about 68%','लगभग 68%','सुमारे 68%'],
+['Gross margin','ग्रॉस मार्जिन','ग्रॉस मार्जिन'],
+['Sample plan for illustration.','उदाहरण के लिए नमूना प्लान।','उदाहरणासाठी नमुना प्लॅन.'],
+['Next: Struggle stage','अगला: स्ट्रगल चरण','पुढचा: स्ट्रगल टप्पा'],
+['Opens at $10K in a month','एक महीने में $10K पर खुलता है','एका महिन्यात $10K झाल्यावर उघडतो'],
+// why
+['Why SIXXAB Brands','SIXXAB Brands क्यों','SIXXAB Brands का'],
+['Not just a launch. <em>A path to a real brand.</em>','सिर्फ़ लॉन्च नहीं। <em>असली ब्रांड तक का रास्ता।</em>','फक्त लाँच नाही. <em>खऱ्या ब्रँडपर्यंतचा मार्ग.</em>'],
+['A six-stage roadmap','छह चरणों का रोडमैप','सहा टप्प्यांचा रोडमॅप'],
+['Most launch tools stop at your first order. The SIXXAB model keeps going, and each stage opens new tools when your sales reach its gate.','ज़्यादातर लॉन्च टूल आपके पहले ऑर्डर पर रुक जाते हैं। SIXXAB मॉडल आगे चलता है, और जब आपकी बिक्री किसी चरण के गेट तक पहुँचती है, तो वह चरण नए टूल खोल देता है।','बहुतेक लाँच टूल्स तुमच्या पहिल्या ऑर्डरवर थांबतात. SIXXAB मॉडेल पुढे चालू राहते, आणि तुमची विक्री एखाद्या टप्प्याच्या गेटपर्यंत पोहोचली की तो टप्पा नवीन टूल्स उघडतो.'],
+['Your own brand home','आपके ब्रांड का अपना घर','तुमच्या ब्रँडचे स्वतःचे घर'],
+['A website on your own domain with UPI, cards and WhatsApp orders from day one. Marketplaces and stores come after, on your terms.','पहले दिन से आपके अपने डोमेन पर वेबसाइट, UPI, कार्ड और WhatsApp ऑर्डर के साथ। मार्केटप्लेस और स्टोर बाद में, आपकी शर्तों पर।','पहिल्या दिवसापासून तुमच्या स्वतःच्या डोमेनवर वेबसाइट, UPI, कार्ड आणि WhatsApp ऑर्डरसह. मार्केटप्लेस आणि स्टोअर नंतर, तुमच्या अटींवर.'],
+['You approve every step','हर कदम आपकी मंज़ूरी से','प्रत्येक पाऊल तुमच्या मंजुरीने'],
+['Agents do the legwork, but nothing spends money or reaches a maker or customer without your yes.','भागदौड़ एजेंट करते हैं, पर आपकी हाँ के बिना न कोई पैसा खर्च होता है, न किसी निर्माता या ग्राहक तक कुछ जाता है।','धावपळ एजंट्स करतात, पण तुमच्या होकाराशिवाय ना पैसा खर्च होतो, ना कोणत्याही उत्पादकापर्यंत किंवा ग्राहकापर्यंत काही पोहोचते.'],
+['People when you want them','जब चाहें, अनुभवी लोग','हवे तेव्हा अनुभवी माणसे'],
+['A SIXXAB CxO pod can run the launch with you when you want experienced people, not only software.','जब आपको सिर्फ़ सॉफ़्टवेयर नहीं, अनुभवी लोग चाहिए हों, तो SIXXAB CxO पॉड आपके साथ लॉन्च चला सकता है।','फक्त सॉफ्टवेअर नाही तर अनुभवी माणसे हवी असतील, तेव्हा SIXXAB CxO पॉड तुमच्यासोबत लाँच चालवू शकतो.'],
+// try it
+['Try it now','अभी आज़माएँ','आत्ताच वापरून पाहा'],
+['Ask anything. Get <em>real numbers.</em>','कुछ भी पूछें। पाएँ <em>असली आँकड़े।</em>','काहीही विचारा. मिळवा <em>खरे आकडे.</em>'],
+['Costs, makers, licences and pricing for your category, answered by a co-founder that knows Indian manufacturing. Three free answers, no sign-up.','आपकी श्रेणी के लिए लागत, निर्माता, लाइसेंस और कीमत, भारतीय मैन्युफ़ैक्चरिंग समझने वाले को-फ़ाउंडर से। तीन जवाब मुफ़्त, बिना साइन-अप।','तुमच्या श्रेणीसाठी खर्च, उत्पादक, परवाने आणि किंमत, भारतीय उत्पादन क्षेत्र जाणणाऱ्या को-फाउंडरकडून. तीन उत्तरे मोफत, साइन-अपशिवाय.'],
+['Brand Co-founder','ब्रांड को-फ़ाउंडर','ब्रँड को-फाउंडर'],
+['Answers in English, Hindi or Marathi','अंग्रेज़ी, हिंदी या मराठी में जवाब','इंग्रजी, हिंदी किंवा मराठीत उत्तरे'],
+['Cost to start a perfume brand','परफ़्यूम ब्रांड शुरू करने की लागत','परफ्यूम ब्रँड सुरू करण्याचा खर्च'],
+['How much does it cost to start a perfume brand?','परफ़्यूम ब्रांड शुरू करने में कितना खर्च आता है?','परफ्यूम ब्रँड सुरू करायला किती खर्च येतो?'],
+['Find shoe makers','जूते बनाने वाले खोजें','बूट बनवणारे उत्पादक शोधा'],
+['Where can I find shoe makers in India?','भारत में जूते बनाने वाले कहाँ मिलेंगे?','भारतात बूट बनवणारे उत्पादक कुठे मिळतील?'],
+['Licences for skincare','स्किनकेयर के लाइसेंस','स्किनकेअरसाठी परवाने'],
+['Which licences do I need to sell skincare in India?','भारत में स्किनकेयर बेचने के लिए कौन-से लाइसेंस चाहिए?','भारतात स्किनकेअर विकण्यासाठी कोणते परवाने लागतात?'],
+['Ask about your brand…','अपने ब्रांड के बारे में पूछें…','तुमच्या ब्रँडबद्दल विचारा…'],
+['Ask your brand co-founder','अपने ब्रांड को-फ़ाउंडर से पूछें','तुमच्या ब्रँड को-फाउंडरला विचारा'],
+['Ask','पूछें','विचारा'],
+['Answers are a starting point; your co-founder checks current figures for your product after you sign up.','जवाब बस शुरुआत हैं; साइन-अप के बाद आपका को-फ़ाउंडर आपके प्रोडक्ट के ताज़ा आँकड़े जाँचता है।','उत्तरे ही फक्त सुरुवात आहे; साइन-अपनंतर तुमचा को-फाउंडर तुमच्या प्रॉडक्टचे ताजे आकडे तपासतो.'],
+// six stages
+['The SIXXAB model','SIXXAB मॉडल','SIXXAB मॉडेल'],
+['Six stages, <em>one brand that lasts.</em>','छह चरण, <em>एक ब्रांड जो टिके।</em>','सहा टप्पे, <em>टिकणारा एक ब्रँड.</em>'],
+['Every SIXXAB Brands founder starts at stage 1. The next stage opens when your best month reaches its gate.','हर SIXXAB Brands फ़ाउंडर चरण 1 से शुरू करता है। अगला चरण तब खुलता है जब आपका सबसे अच्छा महीना उसके गेट तक पहुँचता है।','प्रत्येक SIXXAB Brands फाउंडर टप्पा 1 पासून सुरुवात करतो. तुमचा सर्वोत्तम महिना पुढच्या टप्प्याच्या गेटपर्यंत पोहोचला की तो टप्पा उघडतो.'],
+['You start here','आप यहाँ से शुरू करते हैं','तुमची सुरुवात इथून'],
+['$0 to $10K a month','$0 से $10K प्रति माह','दरमहा $0 ते $10K'],
+['$10M and up','$10M और उससे ज़्यादा','$10M आणि त्याहून अधिक'],
+['Idea to first 1,000 customers in 10 launch steps.','10 लॉन्च स्टेप में आइडिया से पहले 1,000 ग्राहकों तक।','10 लाँच स्टेप्समध्ये कल्पनेपासून पहिल्या 1,000 ग्राहकांपर्यंत.'],
+['Repeat buyers and a margin that holds.','दोबारा खरीदने वाले ग्राहक और टिकाऊ मार्जिन।','पुन्हा खरेदी करणारे ग्राहक आणि टिकणारे मार्जिन.'],
+['New products, quick commerce, a first store.','नए प्रोडक्ट, क्विक कॉमर्स, पहला स्टोर।','नवीन प्रॉडक्ट्स, क्विक कॉमर्स, पहिले स्टोअर.'],
+['Category leader in India, first export market.','भारत में अपनी श्रेणी में अग्रणी, पहला निर्यात बाज़ार।','भारतात श्रेणीतील आघाडीचा ब्रँड, पहिली निर्यात बाजारपेठ.'],
+['Several countries, franchise, a second brand.','कई देश, फ़्रैंचाइज़ी, दूसरा ब्रांड।','अनेक देश, फ्रँचायझी, दुसरा ब्रँड.'],
+['A global brand run on agents.','एजेंटों से चलने वाला ग्लोबल ब्रांड।','एजंट्सवर चालणारा जागतिक ब्रँड.'],
+// stage 1 steps
+['Stage 1: Startup','चरण 1: स्टार्टअप','टप्पा 1: स्टार्टअप'],
+['Ten steps to your <em>first 1,000 customers.</em>','आपके <em>पहले 1,000 ग्राहकों</em> तक दस स्टेप।','तुमच्या <em>पहिल्या 1,000 ग्राहकांपर्यंत</em> दहा स्टेप्स.'],
+['Validate','परखें','पडताळा'],
+['Steps 1 to 3','स्टेप 1 से 3','स्टेप 1 ते 3'],
+['Make','बनाएँ','बनवा'],
+['Steps 4 to 6','स्टेप 4 से 6','स्टेप 4 ते 6'],
+['Launch','लॉन्च','लाँच'],
+['Steps 7 to 10','स्टेप 7 से 10','स्टेप 7 ते 10'],
+['Your budget split line by line, with margins.','आपका बजट लाइन-दर-लाइन, मार्जिन के साथ।','तुमचे बजेट ओळीनुसार विभागलेले, मार्जिनसह.'],
+['Name ideas, your story and a simple brand kit.','नाम के आइडिया, आपकी कहानी और एक सरल ब्रांड किट।','नावांच्या कल्पना, तुमची कहाणी आणि सोपे ब्रँड किट.'],
+['The checklist for your category, linked to the official rules.','आपकी श्रेणी की चेकलिस्ट, आधिकारिक नियमों के लिंक के साथ।','तुमच्या श्रेणीची चेकलिस्ट, अधिकृत नियमांच्या लिंकसह.'],
+['Indian makers by city and minimum order.','शहर और न्यूनतम ऑर्डर के हिसाब से भारतीय निर्माता।','शहर आणि किमान ऑर्डरनुसार भारतीय उत्पादक.'],
+['Samples','सैंपल','सॅम्पल'],
+['Sample requests drafted for you, sent when you approve.','सैंपल अनुरोध आपके लिए तैयार, आपकी मंज़ूरी पर ही भेजे जाते हैं।','सॅम्पलच्या विनंत्या तुमच्यासाठी तयार, तुम्ही मंजूर केल्यावरच पाठवल्या जातात.'],
+['First batch','पहला बैच','पहिली बॅच'],
+['Quantity, price and packaging you can afford.','मात्रा, कीमत और पैकेजिंग, आपके बजट के अंदर।','परवडेल अशी संख्या, किंमत आणि पॅकेजिंग.'],
+['Your website and store','आपकी वेबसाइट और स्टोर','तुमची वेबसाइट आणि स्टोअर'],
+['Your own domain, UPI, cards and COD.','आपका अपना डोमेन, UPI, कार्ड और COD।','तुमचे स्वतःचे डोमेन, UPI, कार्ड आणि COD.'],
+['WhatsApp and one marketplace','WhatsApp और एक मार्केटप्लेस','WhatsApp आणि एक मार्केटप्लेस'],
+['Orders where your buyers already are.','ऑर्डर वहीं, जहाँ आपके खरीदार पहले से हैं।','ऑर्डर तिथेच, जिथे तुमचे खरेदीदार आधीपासून आहेत.'],
+['Story, creators and first ads','स्टोरी, क्रिएटर और पहले विज्ञापन','स्टोरी, क्रिएटर्स आणि पहिल्या जाहिराती'],
+['Reels and posts you approve before they go out.','रील और पोस्ट, जिन्हें जाने से पहले आप मंज़ूर करते हैं।','रील्स आणि पोस्ट, ज्या जाण्याआधी तुम्ही मंजूर करता.'],
+['First 1,000 customers','पहले 1,000 ग्राहक','पहिले 1,000 ग्राहक'],
+['Customer list, thank-yous and repeat reminders.','ग्राहक सूची, धन्यवाद संदेश और दोबारा खरीद के रिमाइंडर।','ग्राहक यादी, आभाराचे संदेश आणि पुन्हा खरेदीची आठवण.'],
+['<b>Then stage 2, Struggle.</b> When your best month passes $10K, repeat buyers, marketplaces and a kiosk test open up.','<b>फिर चरण 2, स्ट्रगल।</b> जब आपका सबसे अच्छा महीना $10K पार करता है, तो रिपीट खरीदार, मार्केटप्लेस और कियोस्क टेस्ट खुल जाते हैं।','<b>मग टप्पा 2, स्ट्रगल.</b> तुमचा सर्वोत्तम महिना $10K पार झाला की रिपीट खरेदीदार, मार्केटप्लेस आणि किऑस्क टेस्ट सुरू होतात.'],
+// categories, pricing, faq, closing
+['Pick what you <em>want to make.</em>','चुनें, आप <em>क्या बनाना चाहते हैं।</em>','निवडा, तुम्हाला <em>काय बनवायचे आहे.</em>'],
+['Each comes with India\'s maker clusters, typical margins and first order sizes.','हर श्रेणी के साथ भारत के निर्माता क्लस्टर, आम मार्जिन और पहले ऑर्डर का आकार।','प्रत्येक श्रेणीसोबत भारतातील उत्पादक क्लस्टर, साधारण मार्जिन आणि पहिल्या ऑर्डरचा आकार.'],
+['Margins and first orders are rough ranges to plan with; your co-founder checks current figures for your product.','मार्जिन और पहले ऑर्डर योजना बनाने के लिए मोटे अनुमान हैं; आपका को-फ़ाउंडर आपके प्रोडक्ट के ताज़ा आँकड़े जाँचता है।','मार्जिन आणि पहिली ऑर्डर हे नियोजनासाठी ढोबळ अंदाज आहेत; तुमचा को-फाउंडर तुमच्या प्रॉडक्टचे ताजे आकडे तपासतो.'],
+['Free to start. <em>Pay when you’re ready to sell.</em>','शुरुआत मुफ़्त। <em>बेचने को तैयार हों, तब भुगतान करें।</em>','सुरुवात मोफत. <em>विक्रीसाठी तयार असाल तेव्हा पैसे द्या.</em>'],
+['India ₹','भारत ₹','भारत ₹'],
+['Global $','ग्लोबल $','ग्लोबल $'],
+['Indian prices before 18% GST. Cancel any time. Bigger plans open as your brand grows.','भारतीय कीमतें 18% GST से पहले की हैं। कभी भी रद्द करें। ब्रांड बढ़ने पर बड़े प्लान खुलते हैं।','भारतीय किमती 18% GST पूर्वीच्या आहेत. कधीही रद्द करा. ब्रँड वाढेल तसे मोठे प्लॅन उघडतात.'],
+['Questions, <em>answered.</em>','सवाल, <em>जवाब के साथ।</em>','प्रश्न, <em>उत्तरांसह.</em>'],
+['Stage 1 starts with<br><em>one question.</em>','चरण 1 की शुरुआत<br><em>एक सवाल से।</em>','टप्पा 1 ची सुरुवात<br><em>एका प्रश्नाने.</em>'],
+// chat box
+['Ask your co-founder','अपने को-फ़ाउंडर से पूछें','तुमच्या को-फाउंडरला विचारा'],
+['Ask about costs, makers, licences','लागत, निर्माता, लाइसेंस के बारे में पूछें','खर्च, उत्पादक, परवान्यांबद्दल विचारा'],
+['Message','संदेश','संदेश'],
+['Send','भेजें','पाठवा'],
+['Close chat','चैट बंद करें','चॅट बंद करा'],
+['Hi, I’m your brand co-founder. Tell me what you want to make, or tap a question below.','नमस्ते, मैं आपका ब्रांड को-फ़ाउंडर हूँ। बताइए आप क्या बनाना चाहते हैं, या नीचे कोई सवाल चुनें।','नमस्कार, मी तुमचा ब्रँड को-फाउंडर. तुम्हाला काय बनवायचे आहे ते सांगा, किंवा खालील एखादा प्रश्न निवडा.'],
+['Open my own store','अपना स्टोर खोलें','माझे स्वतःचे स्टोअर उघडा'],
+['Bring customers back','ग्राहकों को वापस लाएँ','ग्राहकांना परत आणा'],
+['1 free answer left before sign-up','साइन-अप से पहले 1 मुफ़्त जवाब बाकी','साइन-अपपूर्वी 1 मोफत उत्तर शिल्लक'],
+['{n} free answers left before sign-up','साइन-अप से पहले {n} मुफ़्त जवाब बाकी','साइन-अपपूर्वी {n} मोफत उत्तरे शिल्लक'],
+['Sign up free to keep chatting','चैट जारी रखने के लिए मुफ़्त साइन अप करें','चॅट सुरू ठेवण्यासाठी मोफत साइन अप करा'],
+['Guest mode · {n} free answers','गेस्ट मोड · {n} मुफ़्त जवाब','गेस्ट मोड · {n} मोफत उत्तरे'],
+['Guest mode','गेस्ट मोड','गेस्ट मोड'],
+['Sign up free to continue','आगे बढ़ने के लिए मुफ़्त साइन अप करें','पुढे जाण्यासाठी मोफत साइन अप करा'],
+['Good question. I’d start by pinning down your category, budget and first market. What do you want to make?','अच्छा सवाल। मैं शुरुआत आपकी श्रेणी, बजट और पहला बाज़ार तय करने से करूँगा। आप क्या बनाना चाहते हैं?','चांगला प्रश्न. मी सुरुवात तुमची श्रेणी, बजेट आणि पहिली बाजारपेठ ठरवण्यापासून करेन. तुम्हाला काय बनवायचे आहे?'],
+['You’ve used your free answers. Sign up free and I’ll remember your brand and keep going.','आपके मुफ़्त जवाब पूरे हो गए। मुफ़्त साइन अप करें, मैं आपका ब्रांड याद रखूँगा और हम आगे बढ़ेंगे।','तुमची मोफत उत्तरे संपली. मोफत साइन अप करा, मी तुमचा ब्रँड लक्षात ठेवेन आणि आपण पुढे जाऊ.'],
+['That was your last free answer. Sign up free to save this chat and get your launch plan.','यह आपका आख़िरी मुफ़्त जवाब था। यह चैट सेव करने और अपना लॉन्च प्लान पाने के लिए मुफ़्त साइन अप करें।','हे तुमचे शेवटचे मोफत उत्तर होते. ही चॅट जतन करण्यासाठी आणि तुमचा लाँच प्लॅन मिळवण्यासाठी मोफत साइन अप करा.'],
+['A first perfume batch of 300 bottles usually needs about ₹1.5 to 2.5 lakh including packaging, licences and launch ads. Kannauj makers often start at 100 to 500 bottles. Sample estimate; I check live prices when you sign up.','300 बोतलों के पहले परफ़्यूम बैच में पैकेजिंग, लाइसेंस और लॉन्च विज्ञापन मिलाकर आम तौर पर लगभग ₹1.5 से 2.5 लाख लगते हैं। कन्नौज के निर्माता अक्सर 100 से 500 बोतलों से शुरू करते हैं। यह मोटा अनुमान है; साइन-अप करने पर मैं ताज़ा कीमतें जाँचता हूँ।','300 बाटल्यांच्या पहिल्या परफ्यूम बॅचसाठी पॅकेजिंग, परवाने आणि लाँच जाहिराती धरून साधारण ₹1.5 ते 2.5 लाख लागतात. कन्नौजचे उत्पादक बहुतेक वेळा 100 ते 500 बाटल्यांपासून सुरुवात करतात. हा ढोबळ अंदाज आहे; साइन अप केल्यावर मी ताज्या किमती तपासतो.'],
+['Footwear makers in Agra, Chennai and Kanpur usually want 300 to 1,000 pairs per design. Start with one or two designs in three sizes to keep stock low. BIS rules may apply for some footwear types; I’ll give you the official checklist.','आगरा, चेन्नई और कानपुर के फ़ुटवियर निर्माता आम तौर पर हर डिज़ाइन के 300 से 1,000 जोड़ी चाहते हैं। स्टॉक कम रखने के लिए तीन साइज़ में एक या दो डिज़ाइन से शुरू करें। कुछ तरह के फ़ुटवियर पर BIS नियम लागू हो सकते हैं; मैं आपको आधिकारिक चेकलिस्ट दूँगा।','आग्रा, चेन्नई आणि कानपूरचे फुटवेअर उत्पादक साधारणपणे प्रत्येक डिझाइनचे 300 ते 1,000 जोड मागतात. स्टॉक कमी ठेवण्यासाठी तीन साइझमध्ये एक किंवा दोन डिझाइनने सुरुवात करा. काही प्रकारच्या फुटवेअरला BIS नियम लागू होऊ शकतात; मी तुम्हाला अधिकृत चेकलिस्ट देईन.'],
+['Tell me your category and quantity and I’ll shortlist makers by city, MOQ and price, then draft a sample request. Nothing is sent until you approve it.','मुझे अपनी श्रेणी और मात्रा बताइए, मैं शहर, MOQ और कीमत के हिसाब से निर्माताओं की शॉर्टलिस्ट बनाकर सैंपल अनुरोध तैयार करूँगा। आपकी मंज़ूरी के बिना कुछ नहीं भेजा जाता।','मला तुमची श्रेणी आणि संख्या सांगा, मी शहर, MOQ आणि किमतीनुसार उत्पादकांची शॉर्टलिस्ट करून सॅम्पलची विनंती तयार करेन. तुम्ही मंजूर करेपर्यंत काहीही पाठवले जात नाही.'],
+['It depends on the category: food needs FSSAI, cosmetics need a licence under Indian drug and cosmetic rules, many products need Legal Metrology label details, and exports need an IEC. I give you the checklist with official links; you or a licensed agent files.','यह श्रेणी पर निर्भर है: फ़ूड के लिए FSSAI, कॉस्मेटिक्स के लिए भारतीय ड्रग और कॉस्मेटिक नियमों के तहत लाइसेंस, कई प्रोडक्ट के लिए लीगल मेट्रोलॉजी लेबल विवरण, और निर्यात के लिए IEC चाहिए। मैं आधिकारिक लिंक के साथ चेकलिस्ट देता हूँ; फ़ाइलिंग आप या कोई लाइसेंसधारी एजेंट करता है।','हे श्रेणीवर अवलंबून आहे: फूडसाठी FSSAI, कॉस्मेटिक्ससाठी भारतीय ड्रग आणि कॉस्मेटिक नियमांनुसार परवाना, अनेक प्रॉडक्ट्ससाठी लीगल मेट्रोलॉजी लेबल तपशील, आणि निर्यातीसाठी IEC लागतो. मी अधिकृत लिंकसह चेकलिस्ट देतो; अर्ज तुम्ही किंवा परवानाधारक एजंट दाखल करतो.'],
+['For a first export I map HS codes, duties, labels and courier options for your target country, and can connect you with partner brokers. Most founders start with India, then add one export market.','पहले निर्यात के लिए मैं आपके लक्षित देश के HS कोड, ड्यूटी, लेबल और कूरियर विकल्प तय करता हूँ, और पार्टनर ब्रोकर से जोड़ सकता हूँ। ज़्यादातर फ़ाउंडर भारत से शुरू करके फिर एक निर्यात बाज़ार जोड़ते हैं।','पहिल्या निर्यातीसाठी मी तुमच्या लक्ष्य देशासाठी HS कोड, ड्युटी, लेबल आणि कुरिअरचे पर्याय ठरवतो, आणि पार्टनर ब्रोकरशी जोडून देऊ शकतो. बहुतेक फाउंडर भारतापासून सुरुवात करून मग एक निर्यात बाजारपेठ जोडतात.'],
+['Most first launches land between ₹1 and 5 lakh depending on category and quantity. Tell me what you want to make and your budget and I’ll split it line by line.','ज़्यादातर पहले लॉन्च श्रेणी और मात्रा के हिसाब से ₹1 से 5 लाख के बीच होते हैं। बताइए आप क्या बनाना चाहते हैं और आपका बजट कितना है, मैं उसे लाइन-दर-लाइन बाँट दूँगा।','बहुतेक पहिले लाँच श्रेणी आणि संख्येनुसार ₹1 ते 5 लाखांच्या दरम्यान होतात. तुम्हाला काय बनवायचे आहे आणि तुमचे बजेट किती आहे ते सांगा, मी ते ओळीनुसार विभागून देईन.'],
+['Start with your own website and WhatsApp orders, test with pop-ups and a mall kiosk, then open your first store where online orders cluster. Store Launch handles location, design, POS and hiring; rent, fit-out and stock are yours.','अपनी वेबसाइट और WhatsApp ऑर्डर से शुरू करें, पॉप-अप और मॉल कियोस्क से परखें, फिर वहाँ पहला स्टोर खोलें जहाँ ऑनलाइन ऑर्डर सबसे ज़्यादा आते हैं। स्टोर लॉन्च जगह, डिज़ाइन, POS और भर्ती संभालता है; किराया, फ़िट-आउट और स्टॉक आपका।','स्वतःची वेबसाइट आणि WhatsApp ऑर्डरने सुरुवात करा, पॉप-अप आणि मॉल किऑस्कने चाचणी घ्या, आणि मग जिथे ऑनलाइन ऑर्डर सर्वाधिक येतात तिथे पहिले स्टोअर उघडा. स्टोअर लाँच जागा, डिझाइन, POS आणि भरती सांभाळते; भाडे, फिट-आउट आणि स्टॉक तुमचा.'],
+['Every buyer gets one record across your website, WhatsApp, stores and marketplaces. I write your founder and maker stories, run thank-yous, refill reminders and win-back, and you approve every message.','हर खरीदार का आपकी वेबसाइट, WhatsApp, स्टोर और मार्केटप्लेस पर एक ही रिकॉर्ड रहता है। मैं आपकी फ़ाउंडर और निर्माता कहानियाँ लिखता हूँ, धन्यवाद संदेश, रिफ़िल रिमाइंडर और विन-बैक चलाता हूँ, और हर संदेश आप मंज़ूर करते हैं।','प्रत्येक खरेदीदाराची तुमची वेबसाइट, WhatsApp, स्टोअर्स आणि मार्केटप्लेसवर एकच नोंद राहते. मी तुमच्या फाउंडर आणि उत्पादकांच्या कहाण्या लिहितो, आभाराचे संदेश, रिफिल रिमाइंडर आणि विन-बॅक चालवतो, आणि प्रत्येक संदेश तुम्ही मंजूर करता.'],
+['Your COO agent runs inventory, orders, returns, suppliers and stores and sends a daily brief. Purchase orders, refunds and stock transfers wait for your yes.','आपका COO एजेंट इन्वेंटरी, ऑर्डर, रिटर्न, सप्लायर और स्टोर संभालता है और रोज़ एक ब्रीफ़ भेजता है। परचेज़ ऑर्डर, रिफ़ंड और स्टॉक ट्रांसफ़र आपकी हाँ का इंतज़ार करते हैं।','तुमचा COO एजंट इन्व्हेंटरी, ऑर्डर, रिटर्न, सप्लायर आणि स्टोअर्स सांभाळतो आणि रोज एक ब्रीफ पाठवतो. परचेस ऑर्डर, रिफंड आणि स्टॉक ट्रान्सफर तुमच्या होकाराची वाट पाहतात.'],
+['You can start free with 20 messages a day and the full launch tracker. Start at ₹499 a month publishes your website and store with WhatsApp orders.','आप रोज़ 20 संदेश और पूरे लॉन्च ट्रैकर के साथ मुफ़्त शुरू कर सकते हैं। ₹499 प्रति माह का स्टार्ट प्लान आपकी वेबसाइट और स्टोर को WhatsApp ऑर्डर के साथ पब्लिश करता है।','तुम्ही दररोज 20 संदेश आणि पूर्ण लाँच ट्रॅकरसह मोफत सुरुवात करू शकता. दरमहा ₹499 चा स्टार्ट प्लॅन तुमची वेबसाइट आणि स्टोअर WhatsApp ऑर्डरसह प्रकाशित करतो.'],
+// categories (drawn by brands.js)
+['All','सभी','सर्व'],['Beauty','ब्यूटी','ब्युटी'],['Fashion','फ़ैशन','फॅशन'],['Food','फ़ूड','फूड'],['Home','घर','घर'],
+['Perfume','परफ़्यूम','परफ्यूम'],['Skincare','स्किनकेयर','स्किनकेअर'],['Haircare','हेयरकेयर','हेअरकेअर'],['Men’s grooming','पुरुषों की ग्रूमिंग','पुरुषांचे ग्रूमिंग'],
+['Footwear','फ़ुटवियर','फुटवेअर'],['Apparel','कपड़े','कपडे'],['Ethnic wear','एथनिक वियर','पारंपरिक पोशाख'],['Jewellery','ज्वेलरी','दागिने'],['Bags','बैग','बॅग्ज'],
+['Snacks','स्नैक्स','स्नॅक्स'],['Coffee','कॉफ़ी','कॉफी'],['Tea','चाय','चहा'],['Spices','मसाले','मसाले'],['Ayurveda','आयुर्वेद','आयुर्वेद'],
+['Candles','मोमबत्तियाँ','मेणबत्त्या'],['Home fragrance','होम फ़्रेगरेंस','होम फ्रॅग्रन्स'],
+['Kannauj, Mumbai','कन्नौज, मुंबई','कन्नौज, मुंबई'],['Baddi, Mumbai, Ahmedabad','बद्दी, मुंबई, अहमदाबाद','बद्दी, मुंबई, अहमदाबाद'],['Baddi, Delhi NCR','बद्दी, दिल्ली NCR','बद्दी, दिल्ली NCR'],
+['Mumbai, Baddi','मुंबई, बद्दी','मुंबई, बद्दी'],['Agra, Chennai, Kanpur','आगरा, चेन्नई, कानपुर','आग्रा, चेन्नई, कानपूर'],['Tiruppur, Ludhiana, Jaipur','तिरुप्पुर, लुधियाना, जयपुर','तिरुप्पूर, लुधियाना, जयपूर'],
+['Surat, Jaipur, Varanasi','सूरत, जयपुर, वाराणसी','सुरत, जयपूर, वाराणसी'],['Jaipur, Mumbai, Surat','जयपुर, मुंबई, सूरत','जयपूर, मुंबई, सुरत'],['Kolkata, Kanpur, Dharavi','कोलकाता, कानपुर, धारावी','कोलकाता, कानपूर, धारावी'],
+['Indore, Rajkot, Pune','इंदौर, राजकोट, पुणे','इंदूर, राजकोट, पुणे'],['Chikmagalur, Coorg','चिकमगलूर, कूर्ग','चिकमगळूर, कूर्ग'],['Assam, Darjeeling, Nilgiris','असम, दार्जिलिंग, नीलगिरि','आसाम, दार्जिलिंग, निलगिरी'],
+['Kerala, Guntur, Unjha','केरल, गुंटूर, ऊंझा','केरळ, गुंटूर, ऊंझा'],['Kerala, Haridwar','केरल, हरिद्वार','केरळ, हरिद्वार'],['Delhi NCR, Pune','दिल्ली NCR, पुणे','दिल्ली NCR, पुणे'],['Kannauj, Bengaluru','कन्नौज, बेंगलुरु','कन्नौज, बंगळुरू'],
+['Made in {n}','निर्माण: {n}','उत्पादन: {n}'],
+['First order','पहला ऑर्डर','पहिली ऑर्डर'],
+['500 units','500 यूनिट','500 युनिट्स'],
+// plans
+['Most founders start here','ज़्यादातर फ़ाउंडर यहीं से शुरू करते हैं','बहुतेक फाउंडर इथूनच सुरुवात करतात'],
+['Free','मुफ़्त','मोफत'],['Start','स्टार्ट','स्टार्ट'],['Grow','ग्रो','ग्रो'],
+['a month','प्रति माह','दरमहा'],['forever','हमेशा के लिए','कायमचे'],
+['Brand Co-founder, 20 messages a day','ब्रांड को-फ़ाउंडर, रोज़ 20 संदेश','ब्रँड को-फाउंडर, दररोज 20 संदेश'],
+['Six-stage tracker','छह चरणों का ट्रैकर','सहा टप्प्यांचा ट्रॅकर'],
+['Browse the maker directory','निर्माता डायरेक्टरी देखें','उत्पादक डिरेक्टरी पाहा'],
+['Website preview','वेबसाइट प्रीव्यू','वेबसाइट प्रिव्ह्यू'],
+['Publish your website and store, 50 products','अपनी वेबसाइट और स्टोर पब्लिश करें, 50 प्रोडक्ट','तुमची वेबसाइट आणि स्टोअर प्रकाशित करा, 50 प्रॉडक्ट्स'],
+['WhatsApp orders','WhatsApp ऑर्डर','WhatsApp ऑर्डर'],
+['Customer CRM, 1,000 contacts','कस्टमर CRM, 1,000 संपर्क','ग्राहक CRM, 1,000 संपर्क'],
+['10 maker contacts a month','हर महीने 10 निर्माताओं से संपर्क','दरमहा 10 उत्पादकांशी संपर्क'],
+['Compliance checklist','कंप्लायंस चेकलिस्ट','नियमपालन चेकलिस्ट'],
+['500 products','500 प्रोडक्ट','500 प्रॉडक्ट्स'],
+['Marketplace listings','मार्केटप्लेस लिस्टिंग','मार्केटप्लेस लिस्टिंग'],
+['Story engine and ad creatives','स्टोरी इंजन और विज्ञापन क्रिएटिव','स्टोरी इंजिन आणि जाहिरात क्रिएटिव्ह'],
+['Relationship flows','ग्राहक-संबंध फ़्लो','ग्राहक-संबंध फ्लो'],
+['CRM, 10,000 contacts','CRM, 10,000 संपर्क','CRM, 10,000 संपर्क'],
+['Choose Start','स्टार्ट चुनें','स्टार्ट निवडा'],['Choose Grow','ग्रो चुनें','ग्रो निवडा'],
+// faq
+['Do I need a factory or a big budget?','क्या मुझे फ़ैक्टरी या बड़े बजट की ज़रूरत है?','मला कारखाना किंवा मोठे बजेट लागेल का?'],
+['No. Many categories start with a first order of 100 to 500 units from an Indian maker. The co-founder works out a launch plan from the budget you have.','नहीं। कई श्रेणियाँ किसी भारतीय निर्माता से 100 से 500 यूनिट के पहले ऑर्डर से शुरू हो जाती हैं। को-फ़ाउंडर आपके मौजूदा बजट से लॉन्च प्लान बनाता है।','नाही. अनेक श्रेणींमध्ये भारतीय उत्पादकाकडून 100 ते 500 युनिट्सच्या पहिल्या ऑर्डरने सुरुवात होते. तुमच्याकडे असलेल्या बजेटनुसार को-फाउंडर लाँच प्लॅन तयार करतो.'],
+['Are the makers really verified?','क्या निर्माता सच में वेरिफ़ाइड हैं?','उत्पादक खरंच पडताळलेले आहेत का?'],
+['A maker gets the Verified badge only after SIXXAB checks its GST registration, photos or a visit, and a sample. Others are listed as unverified until then.','किसी निर्माता को Verified बैज तभी मिलता है जब SIXXAB उसका GST रजिस्ट्रेशन, फ़ोटो या विज़िट, और एक सैंपल जाँच लेता है। तब तक बाकी निर्माता अनवेरिफ़ाइड दिखते हैं।','SIXXAB ने GST नोंदणी, फोटो किंवा प्रत्यक्ष भेट आणि एक सॅम्पल तपासल्यानंतरच उत्पादकाला Verified बॅज मिळतो. तोपर्यंत इतर उत्पादक अपडताळलेले म्हणून दिसतात.'],
+['Will you get my licences for me?','क्या आप मेरे लाइसेंस बनवा देंगे?','तुम्ही माझे परवाने काढून द्याल का?'],
+['We give you the exact checklist, forms and official links for your category and markets, and connect you to licensed agents. Filing stays with you or your agent.','हम आपकी श्रेणी और बाज़ारों के लिए सटीक चेकलिस्ट, फ़ॉर्म और आधिकारिक लिंक देते हैं, और लाइसेंसधारी एजेंटों से जोड़ते हैं। फ़ाइलिंग आप या आपका एजेंट करता है।','आम्ही तुमच्या श्रेणी आणि बाजारपेठांसाठी नेमकी चेकलिस्ट, फॉर्म आणि अधिकृत लिंक देतो, आणि परवानाधारक एजंटशी जोडून देतो. अर्ज तुम्ही किंवा तुमचा एजंट दाखल करतो.'],
+['Can I sell outside India?','क्या मैं भारत के बाहर बेच सकता हूँ?','मी भारताबाहेर विकू शकतो का?'],
+['Yes. The Scale plan covers duties, HS codes, couriers and destination rules for the US, UK, EU and Gulf, and lists you on global marketplaces.','हाँ। स्केल प्लान में US, UK, EU और खाड़ी देशों के लिए ड्यूटी, HS कोड, कूरियर और वहाँ के नियम शामिल हैं, और यह आपको ग्लोबल मार्केटप्लेस पर लिस्ट करता है।','हो. स्केल प्लॅनमध्ये US, UK, EU आणि आखाती देशांसाठी ड्युटी, HS कोड, कुरिअर आणि तिथले नियम येतात, आणि तो तुम्हाला जागतिक मार्केटप्लेसवर लिस्ट करतो.'],
+['I already have a business. Is this for me?','मेरा पहले से एक बिज़नेस है। क्या यह मेरे लिए है?','माझा आधीच व्यवसाय आहे. हे माझ्यासाठी आहे का?'],
+['Yes. Start at any stage: bring your product and use only the store, marketplaces, ads or export parts.','हाँ। किसी भी चरण से शुरू करें: अपना प्रोडक्ट लाएँ और सिर्फ़ स्टोर, मार्केटप्लेस, विज्ञापन या निर्यात वाले हिस्से इस्तेमाल करें।','हो. कोणत्याही टप्प्यापासून सुरू करा: तुमचे प्रॉडक्ट आणा आणि फक्त स्टोअर, मार्केटप्लेस, जाहिराती किंवा निर्यातीचे भाग वापरा.'],
+// onboarding
+['Step 1 of 3','3 में से स्टेप 1','3 पैकी स्टेप 1'],['Step 2 of 3','3 में से स्टेप 2','3 पैकी स्टेप 2'],['Step 3 of 3','3 में से स्टेप 3','3 पैकी स्टेप 3'],
+['You wrote:','आपने लिखा:','तुम्ही लिहिले:'],
+['Where are you today?','आज आप कहाँ हैं?','आज तुम्ही कुठे आहात?'],
+['Just an idea','बस एक आइडिया','फक्त एक कल्पना'],['Nothing made yet','अभी कुछ नहीं बना','अजून काही बनवलेले नाही'],
+['Have a product','प्रोडक्ट तैयार है','प्रॉडक्ट तयार आहे'],['Samples or a maker','सैंपल या निर्माता','सॅम्पल किंवा उत्पादक'],
+['Already selling','पहले से बेच रहे हैं','आधीच विक्री सुरू आहे'],['Want to grow or export','बढ़ाना या निर्यात करना है','वाढवायचे किंवा निर्यात करायची आहे'],
+['Existing business','मौजूदा बिज़नेस','सध्याचा व्यवसाय'],['Want my own brand','अपना ब्रांड चाहिए','स्वतःचा ब्रँड हवा आहे'],
+['Budget and markets','बजट और बाज़ार','बजेट आणि बाजारपेठा'],
+['Under ₹1 lakh','₹1 लाख से कम','₹1 लाखांपेक्षा कमी'],['Over ₹20 lakh','₹20 लाख से ज़्यादा','₹20 लाखांपेक्षा जास्त'],
+['Where will you sell? Pick any.','आप कहाँ बेचेंगे? जितने चाहें चुनें।','तुम्ही कुठे विकणार? हवे तितके निवडा.'],
+['India','भारत','भारत'],['US','अमेरिका','अमेरिका'],['UK and Europe','UK और यूरोप','UK आणि युरोप'],['Gulf','खाड़ी देश','आखाती देश'],['Rest of world','बाकी दुनिया','उर्वरित जग'],
+['Cost check for {cat} at {budget}','{budget} में {cat} की लागत जाँच','{budget} मध्ये {cat} साठी खर्च तपासणी'],
+['your product','आपका प्रोडक्ट','तुमचे प्रॉडक्ट'],['your budget','आपके बजट','तुमच्या बजेट'],
+['Shortlist 3 makers and request samples','3 निर्माताओं की शॉर्टलिस्ट और सैंपल अनुरोध','3 उत्पादकांची शॉर्टलिस्ट आणि सॅम्पलची विनंती'],
+['Licence and label checklist for {n}','{n} के लिए लाइसेंस और लेबल चेकलिस्ट','{n} साठी परवाने आणि लेबल चेकलिस्ट'],
+['Name ideas and brand kit','नाम के आइडिया और ब्रांड किट','नावांच्या कल्पना आणि ब्रँड किट'],
+['Website and store preview with WhatsApp orders','WhatsApp ऑर्डर के साथ वेबसाइट और स्टोर प्रीव्यू','WhatsApp ऑर्डरसह वेबसाइट आणि स्टोअर प्रिव्ह्यू'],
+['Your first plan','आपका पहला प्लान','तुमचा पहिला प्लॅन'],
+['Here\'s where your brand starts','आपका ब्रांड यहाँ से शुरू होता है','तुमचा ब्रँड इथून सुरू होतो'],
+['Your brand','आपका ब्रांड','तुमचा ब्रँड'],['Idea','आइडिया','कल्पना'],
+['SIXXAB stage: {n}','SIXXAB चरण: {n}','SIXXAB टप्पा: {n}'],
+['Create your free account with your email or mobile number to save this plan and start step 1 with your Brand Co-founder.','यह प्लान सेव करने और अपने ब्रांड को-फ़ाउंडर के साथ स्टेप 1 शुरू करने के लिए ईमेल या मोबाइल नंबर से अपना मुफ़्त अकाउंट बनाएँ।','हा प्लॅन जतन करण्यासाठी आणि तुमच्या ब्रँड को-फाउंडरसोबत स्टेप 1 सुरू करण्यासाठी ईमेल किंवा मोबाइल नंबरने तुमचे मोफत अकाउंट तयार करा.'],
+['Back','वापस','मागे'],['Create my free account','मेरा मुफ़्त अकाउंट बनाएँ','माझे मोफत अकाउंट तयार करा'],
+['Cancel','रद्द करें','रद्द करा'],['See my plan','मेरा प्लान देखें','माझा प्लॅन पाहा'],['Continue','आगे बढ़ें','पुढे']
+];
+var norm=function(s){return String(s).replace(/\s+/g,' ').trim()};
+var i=LANGS.indexOf(lang)-1,D={};
+E.forEach(function(e){D[norm(e[0])]=e});
+/* "60 to 75%", "$10K to $50K", "300 to 1,000 pairs", "₹1 to 5 lakh": numbers stay, the words change */
+var U={bottles:['बोतलें','बाटल्या'],units:['यूनिट','युनिट्स'],pairs:['जोड़ी','जोड'],pieces:['पीस','नग'],kg:['किलो','किलो'],lakh:['लाख','लाख']};
+function range(k){var m=k.match(/^([₹$]?[\d.,]+[KM%]?) to ([₹$]?[\d.,]+[KM%]?)(?: (\w+))?$/);if(!m||(m[3]&&!U[m[3]]))return null;return m[1]+(i?' ते ':' से ')+m[2]+(m[3]?' '+U[m[3]][i]:'')}
+function t(s){if(i<0||s==null)return s;var raw=String(s),k=norm(raw);if(!k)return raw;var e=D[k],out=e?e[i+1]:range(k);if(!out)return raw;return raw.match(/^\s*/)[0]+out+raw.match(/\s*$/)[0]}
+window.SXLANG=lang;
+window.SXT=t;
+var root=document.documentElement;root.lang=lang;
+if(i>=0){
+  document.title=t(document.title);
+  /* blocks whose wording has inline marks (<em>, <b>, <br>), then every remaining piece of text */
+  document.querySelectorAll('h1,h2,h4,p,.nextgate').forEach(function(el){var k=norm(el.innerHTML),e=D[k];if(e&&k.indexOf('<')>=0)el.innerHTML=e[i+1]});
+  var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:function(n){var p=n.parentNode;return p&&!p.closest('script,style,svg,.lang,.sx-logo')&&norm(n.nodeValue)?1:2}}),n,list=[];
+  while((n=w.nextNode()))list.push(n);
+  list.forEach(function(n){var v=t(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v});
+  document.querySelectorAll('[placeholder],[aria-label],[data-ask]').forEach(function(el){['placeholder','aria-label','data-ask'].forEach(function(a){var v=el.getAttribute(a);if(v&&!el.closest('.lang'))el.setAttribute(a,t(v))})});
+}
+/* the switch: EN · हिंदी · मराठी */
+document.querySelectorAll('[data-lang]').forEach(function(b){
+  b.setAttribute('aria-pressed',b.dataset.lang===lang?'true':'false');
+  b.addEventListener('click',function(){if(b.dataset.lang===lang)return;try{localStorage.setItem('sxb.lang',b.dataset.lang)}catch(e){}
+    var u=new URL(location.href);u.searchParams.delete('lang');location.replace(u.toString())});
+});
+})();

@@ -13,17 +13,18 @@
 <meta property="og:url" content="https://brands.sixxab.ai/brands">
 <meta property="og:image" content="https://sixxab.ai/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#FBF8F2">
+<meta name="theme-color" content="#F7F6F2">
 <link rel="icon" type="image/svg+xml" href="/brands/mark.svg">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700&family=Mukta:wght@400;500;600;700;800&family=Noto+Serif+Devanagari:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* SIXXAB Brands, startup page: light and simple, for founders at the idea stage.
    Brand style: the SIXXAB Money family. Gold SX mark, SIXXAB wordmark in Montserrat with the product name between
-   two gold rules, Playfair Display headlines, Manrope text, navy #071426 and gold #C9A227 on warm ivory. */
+   two gold rules, Playfair Display headlines, Manrope text. Colours: SIXXAB navy and gold on a cool pearl, with emerald
+   for progress through the six SIXXAB stages, which set this page apart: a roadmap past the first order. */
 [hidden]{display:none!important}
-:root{color-scheme:light;--bg:#FBF8F2;--bg2:#F5EFE2;--card:#fff;--ink:#0B1B33;--navy:#071426;--mute:#5B6678;--line:#ECE3D0;--gold:#C9A227;--gold2:#E7C766;--goldd:#9A7418}
+:root{color-scheme:light;--bg:#F7F6F2;--bg2:#ECF1F7;--card:#fff;--ink:#0B1B33;--navy:#0A1D3A;--navy2:#132B52;--mute:#56627A;--line:#E2E3DD;--gold:#C9A227;--gold2:#E7C766;--goldd:#946F12;--em:#0E7A60;--emb:#E2F3EC}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
@@ -38,58 +39,87 @@ p{margin:0}a{color:inherit}
 .sx-wm b{font:700 19px Montserrat,Manrope,sans-serif;letter-spacing:.2em;padding-left:.2em;white-space:nowrap;background:linear-gradient(180deg,#C9982F,#8C6A1C);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sx-wm small{display:flex;align-items:center;gap:6px;margin-top:5px;font:600 9.5px Montserrat,Manrope,sans-serif;letter-spacing:.34em;padding-left:.34em;color:var(--goldd);white-space:nowrap}
 .sx-wm small i{flex:1 1;height:1.5px;min-width:10px;background:#C8962F;display:block}
-header{position:sticky;top:0;z-index:20;background:rgba(251,248,242,.88);backdrop-filter:blur(10px);border-bottom:1px solid transparent;padding:14px max(5vw,16px)}
+header{position:sticky;top:0;z-index:20;background:rgba(247,246,242,.9);backdrop-filter:blur(10px);border-bottom:1px solid transparent;padding:14px max(5vw,16px)}
 header.scrolled{border-bottom-color:var(--line)}
 header .wrap{display:flex;align-items:center;gap:24px}
 nav{display:flex;gap:26px;margin-left:auto;font-size:15px}
 nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:700 15px Manrope,sans-serif;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;min-height:46px;white-space:nowrap;text-decoration:none}
-.gold{background:var(--navy);color:#fff}.gold:hover{background:#13294d}
-.ghost{background:transparent;color:var(--ink);border:1px solid #D9CDB3}.ghost:hover{border-color:var(--ink)}
+.gold{background:var(--navy);color:#fff}.gold:hover{background:var(--navy2)}
+.ghost{background:transparent;color:var(--ink);border:1px solid #CBD2DC}.ghost:hover{border-color:var(--ink)}
 .signin{color:var(--mute);text-decoration:none;font-weight:600;font-size:15px}
 .btn:focus-visible,.chip:focus-visible,.cat:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* hero */
-.hero{background:radial-gradient(70% 70% at 90% 10%,#F6EBD3 0,transparent 60%),var(--bg);padding-top:clamp(36px,6vw,80px)}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;align-items:center}
-.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;color:var(--mute)}
-.pill i{width:8px;height:8px;border-radius:50%;background:var(--gold)}
-.hero h1{font-size:clamp(44px,6.2vw,78px);margin-top:20px}
-.hero h1 em{font-style:italic;position:relative;white-space:nowrap}
-.hero h1 em svg{position:absolute;left:0;right:0;bottom:-.14em;width:100%;height:.28em}
-.lede{font-size:19px;color:var(--mute);max-width:30em;margin-top:22px}
-.start{display:flex;gap:10px;margin-top:30px;max-width:540px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px;box-shadow:0 10px 30px rgba(11,27,51,.06)}
+.hero{background:radial-gradient(60% 70% at 92% 0%,#E3EBF6 0,transparent 62%),radial-gradient(40% 50% at 70% 100%,#F4ECD6 0,transparent 70%),var(--bg);padding-top:clamp(36px,6vw,80px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px 6px 6px;font-size:13px;font-weight:700;color:var(--mute)}
+.pill b{background:var(--navy);color:var(--gold2);border-radius:999px;padding:3px 10px;font-size:12px;letter-spacing:.04em}
+.hero h1{font-size:clamp(42px,5.8vw,74px);margin-top:20px}
+.hero h1 em{font-style:italic;color:var(--goldd);background:linear-gradient(transparent 68%,#F5E7B8 68%,#F5E7B8 92%,transparent 92%);padding:0 .06em}
+.lede{font-size:19px;color:var(--mute);max-width:31em;margin-top:22px}
+.lede b{color:var(--navy)}
+.start{display:flex;gap:10px;margin-top:30px;max-width:540px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:6px;box-shadow:0 10px 30px rgba(10,29,58,.07)}
+.start .btn{border-radius:13px}
 .start input{flex:1;font:16px Manrope,sans-serif;border:0;background:transparent;color:var(--ink);padding:0 16px;min-height:46px;outline:none}
-.start input::placeholder{color:#97A0AE}
+.start input::placeholder{color:#949CAB}
 .trust{display:flex;gap:22px;flex-wrap:wrap;margin-top:22px;color:var(--mute);font-size:14px}
 .trust span{display:inline-flex;align-items:center;gap:7px}
-.trust svg{width:16px;height:16px;color:var(--goldd)}
-.collage{position:relative;height:540px}
-.tile{position:absolute;border-radius:28px;overflow:hidden;box-shadow:0 30px 60px rgba(11,27,51,.14)}
-.tile svg{width:100%;height:100%;display:block}
-.t1{left:4%;top:9%;width:52%;height:72%;transform:rotate(-3deg)}
-.t2{right:2%;top:0;width:40%;height:42%;transform:rotate(4deg)}
-.t3{right:5%;bottom:2%;width:42%;height:46%;transform:rotate(-2deg)}
-.float{position:absolute;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:0 16px 36px rgba(11,27,51,.12);font-size:13px}
-.f1{left:-2%;bottom:4%;width:250px}
-.f1 b{display:block;font-size:14px;color:var(--navy)}
-.f1 .row{display:flex;justify-content:space-between;margin-top:6px;color:var(--mute)}
-.f1 .row strong{color:var(--navy)}
-.f1 small{display:block;color:#97A0AE;margin-top:6px;font-size:11px}
-.f2{right:-1%;top:44%;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--navy)}
-.f2 i{width:22px;height:22px;border-radius:50%;background:var(--gold);display:grid;place-items:center;color:#fff;font-style:normal;font-size:13px}
+.trust svg{width:16px;height:16px;color:var(--em)}
 .av{width:30px;height:30px;border-radius:50%;background:var(--navy);display:grid;place-items:center;flex:none}
-.f1 .who{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-/* why */
-.why{text-align:center}
-.why p{font:600 clamp(26px,3.4vw,42px)/1.25 'Playfair Display',Georgia,serif;color:var(--navy);max-width:22em;margin:0 auto;letter-spacing:-.01em}
-.why p span{color:var(--goldd);font-style:italic}
+.trk-wrap{position:relative;padding:18px 0 28px}
+.trk{position:relative;z-index:1;background:linear-gradient(160deg,#0F2547,#081630);color:#E8EDF5;border-radius:28px;padding:22px;box-shadow:0 34px 70px rgba(10,29,58,.28);border:1px solid #213B66}
+.trk .who{display:flex;align-items:center;gap:10px}
+.trk .who b{display:block;font-size:15px;color:#fff}.trk .who small{font-size:12px;color:#93A3BD}
+.trk .who .av{width:36px;height:36px;background:#132B52}
+.trk .badge{margin-left:auto;background:rgba(231,199,102,.14);color:var(--gold2);border:1px solid rgba(231,199,102,.35);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.ladder{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:20px}
+.ladder i{height:8px;border-radius:4px;background:#22395F;display:block}
+.ladder i.on{background:linear-gradient(90deg,var(--gold2),var(--gold))}
+.ladder span{font-size:10.5px;color:#7F90AB;margin-top:6px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ladder div:first-child span{color:var(--gold2);font-weight:700}
+.trk h4{margin:18px 0 8px;font:700 12px Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#93A3BD;display:flex;justify-content:space-between}
+.trk h4 em{font-style:normal;color:var(--gold2);letter-spacing:0;text-transform:none;font-size:13px}
+.trk ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.trk li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;background:#12284B;border-radius:12px;padding:9px 12px;font-size:14px}
+.trk li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;border:1.5px solid #34507E;color:#7F90AB}
+.trk li.done i{background:#1BA27F;border-color:#1BA27F;color:#fff}
+.trk li.done{color:#AEBBD0}
+.trk li.now{background:#183462;border:1px solid rgba(231,199,102,.45)}
+.trk li.now i{border-color:var(--gold2);color:var(--gold2)}
+.trk li small{font-size:12px;color:#93A3BD;white-space:nowrap}
+.trk li.now small{color:var(--gold2);font-weight:700}
+.trk .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;border-top:1px solid #213B66;padding-top:14px}
+.trk .nums b{display:block;font:700 19px 'Playfair Display',serif;color:#fff}
+.trk .nums span{font-size:12px;color:#93A3BD}
+.trk .fine{font-size:11px;color:#6F80A0;margin-top:10px}
+.peek{position:absolute;right:-18px;top:-6px;width:150px;height:180px;border-radius:24px;overflow:hidden;transform:rotate(6deg);box-shadow:0 20px 40px rgba(10,29,58,.18);z-index:0}
+.peek svg{width:100%;height:100%;display:block}
+.gate{position:absolute;z-index:2;left:-22px;bottom:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;box-shadow:0 16px 36px rgba(10,29,58,.14);font-size:13px;display:flex;gap:10px;align-items:center}
+.gate i{width:28px;height:28px;border-radius:50%;background:var(--emb);color:var(--em);display:grid;place-items:center;font-style:normal;font-weight:800}
+.gate b{display:block;color:var(--navy);font-size:13px}.gate span{color:var(--mute);font-size:12px}
 .kicker{display:block;font:700 12px Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--goldd);margin-bottom:14px}
-/* marquee */
-.marquee{overflow:hidden;border-block:1px solid var(--line);padding-block:18px;background:#fff;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.marquee ul{display:flex;gap:40px;margin:0;padding:0;list-style:none;width:max-content;animation:slide 40s linear infinite}
-.marquee li{font:600 20px 'Playfair Display',serif;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:40px}
-.marquee li::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--gold)}
-@keyframes slide{to{transform:translateX(-50%)}}
+/* the six SIXXAB stages */
+.model{background:var(--navy);color:#E8EDF5}
+.model h2{color:#fff}.model h2 em{color:var(--gold2)}
+.model .sub{color:#A9B6CB}
+.model .kicker{color:var(--gold2)}
+.six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:40px;list-style:none;padding:0;counter-reset:st}
+.six li{position:relative;background:#11264A;border:1px solid #213B66;border-radius:20px;padding:18px 16px 16px}
+.six li::before{counter-increment:st;content:counter(st);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1.5px solid #3A5684;font:700 15px 'Playfair Display',serif;color:#A9B6CB}
+.six li.here{background:linear-gradient(170deg,#1B3A6C,#132B52);border-color:rgba(231,199,102,.55)}
+.six li.here::before{background:linear-gradient(180deg,var(--gold2),var(--gold));border-color:transparent;color:#1a1405}
+.six h3{font-size:20px;color:#fff;margin-top:12px}
+.six .g{display:block;font-size:12px;font-weight:700;color:var(--gold2);margin-top:4px}
+.six p{font-size:13px;color:#A9B6CB;margin-top:8px;line-height:1.45}
+.six em{position:absolute;top:16px;right:14px;font-style:normal;font-size:11px;font-weight:800;color:#1a1405;background:var(--gold2);border-radius:999px;padding:3px 8px}
+.six li:not(:last-child)::after{content:'';position:absolute;top:34px;right:-12px;width:12px;height:2px;background:#3A5684}
+.model .note{color:#8394B0}
+/* why us */
+.diff{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:40px}
+.diff div{background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px}
+.diff svg{width:42px;height:42px;padding:9px;border-radius:12px;background:var(--emb);color:var(--em)}
+.diff h3{font-size:22px;margin-top:14px}
+.diff p{color:var(--mute);font-size:15px;margin-top:8px}
 /* try */
 .try{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:center}
 h2{font-size:clamp(34px,4.4vw,54px)}
@@ -102,25 +132,29 @@ h2 em{font-style:italic;color:var(--goldd)}
 .chip{font:600 14px Manrope,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px;text-align:left}
 .chip:hover{border-color:var(--gold)}
 .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-.askrow{display:flex;gap:8px;margin-top:16px;border:1px solid #DCD1B9;border-radius:999px;padding:5px}
+.askrow{display:flex;gap:8px;margin-top:16px;border:1px solid #CBD2DC;border-radius:14px;padding:5px}
 .askrow input{flex:1;border:0;outline:none;font:16px Manrope,sans-serif;padding:0 14px;background:transparent;color:var(--ink)}
 .askcard .fine{font-size:12px;color:#97A0AE;margin-top:10px}
-/* steps */
-.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:40px;counter-reset:s;list-style:none;padding:0}
-.steps li{background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px;position:relative}
-.steps li::before{counter-increment:s;content:'0' counter(s);font:700 13px Manrope,sans-serif;color:var(--goldd);letter-spacing:.1em}
-.steps h3{font-size:24px;margin-top:14px}
-.steps p{color:var(--mute);font-size:15px;margin-top:8px}
-.steps ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px;font-size:14px;font-weight:600}
-.steps ul li{border:0;padding:0;background:none;display:flex;gap:8px;align-items:center}
-.steps ul li::before{content:'';width:16px;height:16px;flex:none;border-radius:50%;background:#F6EDCF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3l2.2 2.2 4.8-5' fill='none' stroke='%239A7418' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+/* stage 1: ten launch steps in three phases */
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px}
+.phase{background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px}
+.phase .ph{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.phase h3{font-size:26px}
+.phase .ph span{font-size:12px;font-weight:800;color:var(--em);background:var(--emb);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.phase ol{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.phase li{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start}
+.phase li b{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--bg2);color:var(--navy);font:700 14px Manrope,sans-serif}
+.phase li strong{display:block;font-size:15px;color:var(--navy)}
+.phase li small{display:block;font-size:13.5px;color:var(--mute);line-height:1.45}
+.nextgate{margin-top:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--emb);border:1px solid #BFE2D4;border-radius:18px;padding:14px 18px;color:#0B4A3B;font-size:15px}
+.nextgate b{color:var(--em)}
 /* categories */
 .alt{background:var(--bg2)}
 .head2{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
 .cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:36px}
 .cat{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;cursor:pointer;text-align:left;font:inherit;color:inherit;display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:start;transition:transform .15s,box-shadow .15s}
-.cat:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(11,27,51,.08);border-color:#E3D3A8}
-.cat svg{width:52px;height:52px;background:var(--bg);border-radius:14px}
+.cat:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(10,29,58,.08);border-color:#C9D3E2}
+.cat svg{width:52px;height:52px;background:var(--bg2);border-radius:14px}
 .cat h3{font-size:20px}
 .cat p{font-size:13px;color:var(--mute);margin-top:2px}
 .cat dl{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:6px 0 0;font-size:13px;border-top:1px solid var(--line);padding-top:10px}
@@ -154,6 +188,16 @@ footer .wrap{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:24px}
 footer b{color:var(--ink);display:block;margin-bottom:8px}
 footer a{display:block;text-decoration:none;padding:3px 0}footer a:hover{color:var(--ink)}
 footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+/* language switch, and Devanagari for Hindi and Marathi (Mukta for text, Noto Serif Devanagari for headlines) */
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;background:#fff;flex:none}
+.lang button{font:600 13px Manrope,Mukta,sans-serif;border:0;background:transparent;color:var(--mute);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
+.lang button[aria-pressed=true]{background:var(--navy);color:var(--gold2)}
+.lang button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+html:is(:lang(hi),:lang(mr)) body{font-family:Manrope,Mukta,system-ui,sans-serif}
+html:is(:lang(hi),:lang(mr)) :is(h1,h2,h3,.price,.trk .nums b){font-family:'Playfair Display','Noto Serif Devanagari',Georgia,serif;line-height:1.28;letter-spacing:0}
+html:is(:lang(hi),:lang(mr)) :is(.kicker,.trk h4,.pill b){letter-spacing:0}
+html:is(:lang(hi),:lang(mr)) em{font-style:normal}
+html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-family:Manrope,Mukta,sans-serif}
 /* chat widget */
 .fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:40;box-shadow:0 12px 30px rgba(11,27,51,.25)}
 .chatbox{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:41;width:min(380px,calc(100vw - 32px));height:min(560px,calc(100svh - 120px));background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:24px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(11,27,51,.22)}
@@ -168,7 +212,7 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px
 .quick{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;background:var(--bg)}
 .quick .chip{font-size:13px;min-height:34px;padding:6px 12px;background:#fff}
 .compose{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:#fff}
-.compose input{flex:1;font:16px Manrope,sans-serif;border:1px solid #DCD1B9;border-radius:999px;padding:10px 14px;color:var(--ink);background:#fff}
+.compose input{flex:1;font:16px Manrope,sans-serif;border:1px solid #CBD2DC;border-radius:999px;padding:10px 14px;color:var(--ink);background:#fff}
 .left{font-size:12px;color:var(--mute);text-align:center;padding:4px;background:var(--bg)}
 /* onboarding */
 .ov{position:fixed;inset:0;z-index:60;background:rgba(7,20,38,.55);display:grid;place-items:center;padding:16px}
@@ -179,15 +223,16 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px
 .prog i{height:5px;border-radius:3px;background:var(--line)}.prog i.on{background:var(--gold)}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
 .opt{font:600 15px Manrope,sans-serif;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;min-height:56px;color:var(--ink)}
-.opt.on{border:2px solid var(--navy);background:#FFF8E6}
+.opt.on{border:2px solid var(--navy);background:#EEF3FA}
 .opt small{display:block;font-weight:500;color:var(--mute);font-size:13px}
 .filters{display:flex;gap:8px;flex-wrap:wrap}
 .mfoot{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
 .plan-out{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
 .plan-out li{margin:6px 0}
-@media(max-width:980px){.steps,.cats{grid-template-columns:repeat(2,minmax(0,1fr))}.try,.faq{grid-template-columns:1fr}}
-@media(max-width:860px){.hero .wrap{grid-template-columns:1fr;gap:28px}.collage{height:420px}nav{display:none}.plans{grid-template-columns:1fr}footer .wrap{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.steps,.cats,.opts{grid-template-columns:1fr}.collage{height:360px}.f1{width:220px}.signin{display:none}.start{flex-direction:column;border-radius:22px}.start .btn{width:100%}.fab span{display:none}}
+@media(max-width:1080px){.six{grid-template-columns:repeat(3,minmax(0,1fr))}.six li:nth-child(3)::after{display:none}}
+@media(max-width:980px){.cats,.diff{grid-template-columns:repeat(2,minmax(0,1fr))}.phases{grid-template-columns:1fr}.try,.faq{grid-template-columns:1fr}}
+@media(max-width:860px){.lang{margin-left:auto}.hero .wrap{grid-template-columns:1fr;gap:28px}.trk-wrap{max-width:520px}nav{display:none}.plans{grid-template-columns:1fr}footer .wrap{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){header .wrap{gap:10px}.lang button{padding:4px 7px;font-size:12px}header .btn{padding:10px 14px;font-size:14px}.cats,.opts,.diff{grid-template-columns:1fr}.six{grid-template-columns:repeat(2,minmax(0,1fr))}.six li::after{display:none}.peek{display:none}.gate{left:0}.trk{padding:16px}.trk li{font-size:13px}.signin{display:none}.start{flex-direction:column}.start .btn{width:100%}.fab span{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -199,7 +244,8 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px
 
 <header id="hdr"><div class="wrap">
   <a class="sx-logo" href="#top" aria-label="SIXXAB Brands home"><svg width="42" height="35"><use href="#sxmark"/></svg><span class="sx-wm"><b>SIXXAB</b><small><i></i>BRANDS<i></i></small></span></a>
-  <nav><a href="#how">How it works</a><a href="#categories">Categories</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+  <nav><a href="#model">Six stages</a><a href="#how">How it works</a><a href="#categories">Categories</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="hi" lang="hi">हिंदी</button><button type="button" data-lang="mr" lang="mr">मराठी</button></div>
   <a class="signin" href="https://sixxab.ai/login">Sign in</a>
   <button class="btn gold" data-open="start">Start free</button>
 </div></header>
@@ -207,54 +253,54 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px
 <main id="top">
 <section class="band hero"><div class="wrap">
   <div>
-    <span class="pill"><i></i>For first-time founders in India</span>
-    <h1>Start your brand.<br>Sell your <em>first batch.<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 80 4, 200 4, 296 12" fill="none" stroke="#C9A227" stroke-width="5" stroke-linecap="round"/></svg></em></h1>
-    <p class="lede">An AI brand co-founder that works out your costs, finds Indian makers and builds your store. You approve every step.</p>
+    <span class="pill"><b>Stage 1 of 6</b>The SIXXAB Startup stage, for first-time founders</span>
+    <h1>Launch your brand.<br>Grow it in <em>six stages.</em></h1>
+    <p class="lede">From idea to your <b>first 1,000 customers</b> in 10 launch steps, then on to Struggle, Scale, Success, Significance and SIXXAB. An AI brand co-founder does the legwork. You approve every step.</p>
     <form class="start" id="heroForm">
       <input id="heroIdea" placeholder="What do you want to make?" aria-label="What do you want to make?">
-      <button class="btn gold" type="submit">Start my brand <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="btn gold" type="submit">Start stage 1 free <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
     <div class="trust">
       <span><svg viewBox="0 0 16 16"><path d="M3.5 8.3l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>₹0 to start</span>
-      <span><svg viewBox="0 0 16 16"><path d="M3.5 8.3l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Makers across India</span>
-      <span><svg viewBox="0 0 16 16"><path d="M3.5 8.3l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Your own website and store</span>
+      <span><svg viewBox="0 0 16 16"><path d="M3.5 8.3l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Your own website from day one</span>
+      <span><svg viewBox="0 0 16 16"><path d="M3.5 8.3l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Indian makers, checked</span>
     </div>
   </div>
-  <div class="collage" aria-hidden="true">
-    <div class="tile t1"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
-      <defs><linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFE3CC"/><stop offset="1" stop-color="#D9C3A0"/></linearGradient><linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9B95A"/><stop offset="1" stop-color="#A86B1C"/></linearGradient><linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient></defs>
-      <rect width="300" height="400" fill="url(#sand)"/><path d="M0 0 L190 0 L60 400 L0 400z" fill="#fff" opacity=".18"/>
-      <rect x="40" y="300" width="220" height="100" rx="6" fill="#CDB38C"/><rect x="40" y="300" width="220" height="10" fill="#E2CDA8"/>
-      <rect x="128" y="112" width="44" height="34" rx="6" fill="#071426"/><rect x="134" y="100" width="32" height="16" rx="4" fill="#C9A227"/>
-      <rect x="92" y="144" width="116" height="158" rx="22" fill="url(#amber)"/><rect x="92" y="144" width="116" height="158" rx="22" fill="url(#glass)"/>
-      <rect x="112" y="192" width="76" height="58" rx="4" fill="#071426" opacity=".88"/><text x="150" y="222" text-anchor="middle" font-family="Playfair Display,serif" font-size="17" fill="#E7C766">KANNAUJ</text><text x="150" y="238" text-anchor="middle" font-family="Manrope,sans-serif" font-size="7" letter-spacing="2" fill="#E7C766">EAU DE PARFUM</text>
+  <div class="trk-wrap" aria-hidden="true">
+    <div class="peek"><svg viewBox="0 0 150 180" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9B95A"/><stop offset="1" stop-color="#A86B1C"/></linearGradient></defs>
+      <rect width="150" height="180" fill="#E6ECF4"/><rect y="138" width="150" height="42" fill="#D3DCE8"/>
+      <rect x="62" y="38" width="26" height="20" rx="4" fill="#0A1D3A"/><rect x="66" y="30" width="18" height="10" rx="3" fill="#C9A227"/>
+      <rect x="40" y="56" width="70" height="88" rx="14" fill="url(#amber)"/><rect x="52" y="84" width="46" height="32" rx="3" fill="#0A1D3A" opacity=".9"/><text x="75" y="104" text-anchor="middle" font-family="Playfair Display,serif" font-size="10" fill="#E7C766">KANNAUJ</text>
     </svg></div>
-    <div class="tile t2"><svg viewBox="0 0 240 220" preserveAspectRatio="xMidYMid slice">
-      <rect width="240" height="220" fill="#E9E6E1"/><rect y="150" width="240" height="70" fill="#D6D1C8"/>
-      <path d="M30 150 q4-36 34-42 l26 16 q34 12 82 18 q22 3 22 22 v8 H30z" fill="#fff"/><path d="M30 150 q4-36 34-42 l26 16 q34 12 82 18 q22 3 22 22 v8 H30z" fill="none" stroke="#C9C2B6" stroke-width="2"/>
-      <rect x="28" y="162" width="168" height="12" rx="6" fill="#F4F1EC" stroke="#C9C2B6" stroke-width="2"/><path d="M80 126 l12 10 M92 122 l12 10 M104 118 l12 10" stroke="#B8AE9E" stroke-width="3" stroke-linecap="round"/><circle cx="170" cy="150" r="6" fill="#C9A227"/>
-    </svg></div>
-    <div class="tile t3"><svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice">
-      <rect width="240" height="240" fill="#F1DCD3"/><circle cx="190" cy="40" r="70" fill="#F7E9E3"/><rect y="176" width="240" height="64" fill="#E6C7BA"/>
-      <rect x="64" y="104" width="112" height="76" rx="16" fill="#FBF8F2"/><rect x="58" y="86" width="124" height="26" rx="8" fill="#071426"/><rect x="88" y="128" width="64" height="30" rx="4" fill="none" stroke="#C9A227" stroke-width="2"/><text x="120" y="148" text-anchor="middle" font-family="Playfair Display,serif" font-size="13" fill="#071426">haldi</text>
-      <rect x="182" y="130" width="22" height="50" rx="8" fill="#C9A227"/><rect x="186" y="118" width="14" height="14" rx="3" fill="#071426"/>
-    </svg></div>
-    <div class="float f1"><div class="who"><div class="av"><svg width="18" height="15"><use href="#sxmark"/></svg></div><div><b>Brand Co-founder</b></div></div>300 bottles of 50 ml perfume
-      <div class="row"><span>First batch, all in</span><strong>about ₹1.9 lakh</strong></div>
-      <div class="row"><span>Makers that fit</span><strong>3 in Kannauj</strong></div><small>Sample answer</small></div>
-    <div class="float f2"><i>✓</i>First order in</div>
+    <div class="trk">
+      <div class="who"><div class="av"><svg width="20" height="17"><use href="#sxmark"/></svg></div><div><b>Your brand: a perfume</b><small>Brand Co-founder plan</small></div><span class="badge">Stage 1 · Startup</span></div>
+      <div class="ladder"><div><i class="on"></i><span>Startup</span></div><div><i></i><span>Struggle</span></div><div><i></i><span>Scale</span></div><div><i></i><span>Success</span></div><div><i></i><span>Significance</span></div><div><i></i><span>SIXXAB</span></div></div>
+      <h4>Launch steps <em>4 of 10</em></h4>
+      <ol>
+        <li class="done"><i>✓</i>Idea and cost check<small>Done</small></li>
+        <li class="done"><i>✓</i>Name and brand story<small>Done</small></li>
+        <li class="done"><i>✓</i>Licences and labels<small>Done</small></li>
+        <li class="now"><i>4</i>Shortlist makers<small>3 fit in Kannauj</small></li>
+        <li><i>5</i>Request samples<small>Waits for you</small></li>
+      </ol>
+      <div class="nums"><div><b>₹2 lakh</b><span>Budget</span></div><div><b>300</b><span>First bottles</span></div><div><b>about 68%</b><span>Gross margin</span></div></div>
+      <p class="fine">Sample plan for illustration.</p>
+    </div>
+    <div class="gate"><i>→</i><div><b>Next: Struggle stage</b><span>Opens at $10K in a month</span></div></div>
   </div>
 </div></section>
 
-<section class="band why" style="padding-block:clamp(40px,6vw,80px)"><div class="wrap">
+<section class="band" id="why"><div class="wrap">
   <span class="kicker">Why SIXXAB Brands</span>
-  <p>A brand used to take a team, a factory contact and a year of guessing. <span>Now it starts with one conversation.</span></p>
+  <h2>Not just a launch. <em>A path to a real brand.</em></h2>
+  <div class="diff">
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h4v-6H3zM10 20h4V9h-4zM17 20h4V4h-4z"/></svg><h3>A six-stage roadmap</h3><p>Most launch tools stop at your first order. The SIXXAB model keeps going, and each stage opens new tools when your sales reach its gate.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5v2H3zM5 11v9h14v-9M10 20v-5h4v5"/></svg><h3>Your own brand home</h3><p>A website on your own domain with UPI, cards and WhatsApp orders from day one. Marketplaces and stores come after, on your terms.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><h3>You approve every step</h3><p>Agents do the legwork, but nothing spends money or reaches a maker or customer without your yes.</p></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6M2 20c0-4 3-6 6-6s6 2 6 6M14 14c3 0 8 1 8 6"/></svg><h3>People when you want them</h3><p>A SIXXAB CxO pod can run the launch with you when you want experienced people, not only software.</p></div>
+  </div>
 </div></section>
-
-<div class="marquee" aria-label="Categories you can launch"><ul>
-  <li>Perfume</li><li>Skincare</li><li>Footwear</li><li>Apparel</li><li>Ethnic wear</li><li>Jewellery</li><li>Bags</li><li>Snacks</li><li>Coffee</li><li>Tea</li><li>Spices</li><li>Ayurveda</li><li>Candles</li><li>Home fragrance</li>
-  <li aria-hidden="true">Perfume</li><li aria-hidden="true">Skincare</li><li aria-hidden="true">Footwear</li><li aria-hidden="true">Apparel</li><li aria-hidden="true">Ethnic wear</li><li aria-hidden="true">Jewellery</li><li aria-hidden="true">Bags</li><li aria-hidden="true">Snacks</li><li aria-hidden="true">Coffee</li><li aria-hidden="true">Tea</li><li aria-hidden="true">Spices</li><li aria-hidden="true">Ayurveda</li><li aria-hidden="true">Candles</li><li aria-hidden="true">Home fragrance</li>
-</ul></div>
 
 <section class="band"><div class="wrap try">
   <div>
@@ -263,7 +309,7 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px
     <p class="sub">Costs, makers, licences and pricing for your category, answered by a co-founder that knows Indian manufacturing. Three free answers, no sign-up.</p>
   </div>
   <div class="askcard">
-    <div class="top"><div class="av"><svg width="18" height="15"><use href="#sxmark"/></svg></div><div>Brand Co-founder<small>Answers in English or Hindi</small></div></div>
+    <div class="top"><div class="av"><svg width="18" height="15"><use href="#sxmark"/></svg></div><div>Brand Co-founder<small>Answers in English, Hindi or Marathi</small></div></div>
     <div class="qs">
       <button class="chip" type="button" data-ask="How much does it cost to start a perfume brand?">Cost to start a perfume brand</button>
       <button class="chip" type="button" data-ask="Where can I find shoe makers in India?">Find shoe makers</button>
@@ -274,15 +320,40 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px
   </div>
 </div></section>
 
-<section class="band alt" id="how"><div class="wrap">
-  <span class="kicker">How it works</span>
-  <h2>One workspace, <em>idea to first sale.</em></h2>
-  <ol class="steps">
-    <li><h3>Ask</h3><p>Tell your co-founder what you want to make and your budget.</p><ul><li>Costs and margins</li><li>Materials</li><li>Licences</li></ul></li>
-    <li><h3>Plan</h3><p>Your budget becomes a first batch, a launch plan and a price.</p><ul><li>First batch size</li><li>Launch steps</li><li>Pricing</li></ul></li>
-    <li><h3>Make</h3><p>Shortlist makers by city and minimum order, then request samples.</p><ul><li>Verified makers</li><li>Sample requests you approve</li></ul></li>
-    <li><h3>Sell</h3><p>A website on your own domain with UPI, cards and WhatsApp orders.</p><ul><li>Your catalog</li><li>WhatsApp orders</li><li>Publish when ready</li></ul></li>
+<section class="band model" id="model"><div class="wrap">
+  <div class="head2"><div><span class="kicker">The SIXXAB model</span><h2>Six stages, <em>one brand that lasts.</em></h2></div><p class="sub" style="margin:0">Every SIXXAB Brands founder starts at stage 1. The next stage opens when your best month reaches its gate.</p></div>
+  <ol class="six">
+    <li class="here"><em>You start here</em><h3>Startup</h3><span class="g">$0 to $10K a month</span><p>Idea to first 1,000 customers in 10 launch steps.</p></li>
+    <li><h3>Struggle</h3><span class="g">$10K to $50K</span><p>Repeat buyers and a margin that holds.</p></li>
+    <li><h3>Scale</h3><span class="g">$50K to $100K</span><p>New products, quick commerce, a first store.</p></li>
+    <li><h3>Success</h3><span class="g">$100K to $1M</span><p>Category leader in India, first export market.</p></li>
+    <li><h3>Significance</h3><span class="g">$1M to $10M</span><p>Several countries, franchise, a second brand.</p></li>
+    <li><h3>SIXXAB</h3><span class="g">$10M and up</span><p>A global brand run on agents.</p></li>
   </ol>
+</div></section>
+
+<section class="band alt" id="how"><div class="wrap">
+  <span class="kicker">Stage 1: Startup</span>
+  <h2>Ten steps to your <em>first 1,000 customers.</em></h2>
+  <div class="phases">
+    <div class="phase"><div class="ph"><h3>Validate</h3><span>Steps 1 to 3</span></div><ol>
+      <li><b>1</b><div><strong>Idea and cost check</strong><small>Your budget split line by line, with margins.</small></div></li>
+      <li><b>2</b><div><strong>Name and brand story</strong><small>Name ideas, your story and a simple brand kit.</small></div></li>
+      <li><b>3</b><div><strong>Licences and labels</strong><small>The checklist for your category, linked to the official rules.</small></div></li>
+    </ol></div>
+    <div class="phase"><div class="ph"><h3>Make</h3><span>Steps 4 to 6</span></div><ol>
+      <li><b>4</b><div><strong>Shortlist makers</strong><small>Indian makers by city and minimum order.</small></div></li>
+      <li><b>5</b><div><strong>Samples</strong><small>Sample requests drafted for you, sent when you approve.</small></div></li>
+      <li><b>6</b><div><strong>First batch</strong><small>Quantity, price and packaging you can afford.</small></div></li>
+    </ol></div>
+    <div class="phase"><div class="ph"><h3>Launch</h3><span>Steps 7 to 10</span></div><ol>
+      <li><b>7</b><div><strong>Your website and store</strong><small>Your own domain, UPI, cards and COD.</small></div></li>
+      <li><b>8</b><div><strong>WhatsApp and one marketplace</strong><small>Orders where your buyers already are.</small></div></li>
+      <li><b>9</b><div><strong>Story, creators and first ads</strong><small>Reels and posts you approve before they go out.</small></div></li>
+      <li><b>10</b><div><strong>First 1,000 customers</strong><small>Customer list, thank-yous and repeat reminders.</small></div></li>
+    </ol></div>
+  </div>
+  <div class="nextgate"><b>Then stage 2, Struggle.</b> When your best month passes $10K, repeat buyers, marketplaces and a kiosk test open up.</div>
 </div></section>
 
 <section class="band" id="categories"><div class="wrap">
@@ -304,13 +375,13 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <div class="cta"><h2>Your brand starts with<br><em>one question.</em></h2><button class="btn" data-open="start">Start free</button></div>
+  <div class="cta"><h2>Stage 1 starts with<br><em>one question.</em></h2><button class="btn" data-open="start">Start stage 1 free</button></div>
 </div></section>
 </main>
 
 <footer><div class="wrap">
   <div><a class="sx-logo" href="#top" aria-label="SIXXAB Brands home"><svg width="42" height="35"><use href="#sxmark"/></svg><span class="sx-wm"><b>SIXXAB</b><small><i></i>BRANDS<i></i></small></span></a><p style="margin-top:14px;max-width:24em">Made in India. Sold everywhere. Part of SIXXAB AI with SIXXAB Money, School and the CxO Network.</p></div>
-  <div><b>Product</b><a href="#how">How it works</a><a href="#categories">Categories</a><a href="#pricing">Pricing</a></div>
+  <div><b>Product</b><a href="#model">Six stages</a><a href="#how">How it works</a><a href="#categories">Categories</a><a href="#pricing">Pricing</a></div>
   <div><b>SIXXAB</b><a href="https://sixxab.ai/">sixxab.ai</a><a href="https://money.sixxab.com/">SIXXAB Money</a><a href="https://cxo.sixxab.com/">CxO Network</a></div>
   <div><b>Company</b><a href="#faq">FAQ</a><a href="https://sixxab.ai/privacy">Privacy</a><a href="https://sixxab.ai/terms">Terms</a></div>
   <div class="legal"><span>© 2026 SIXXAB AI</span><span>Built for founders in India and beyond</span></div>
@@ -327,6 +398,7 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px
 
 <div class="ov" id="ov" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="modal"></div></div>
 
+<script src="/brands/i18n.js"></script>
 <script src="/brands/brands.js" defer></script>
 </body>
 </html>

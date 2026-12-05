@@ -48,3 +48,15 @@ test('the limiter caps each visitor per hour and the instance per day', () => {
   assert.equal(l.allow('c', t), false, 'daily cap');
   assert.ok(l.allow('c', t + 86_400_000), 'resets the next day');
 });
+
+test('a visitor reading the page in Hindi or Marathi gets answers in that language; anything else is English', () => {
+  const q = { messages: [{ role: 'user', text: 'परफ्यूम ब्रँड सुरू करायला किती खर्च येतो?' }] };
+  const mr = checkGuestChat({ ...q, lang: 'mr' });
+  assert.ok(mr.ok);
+  assert.equal(mr.ok && mr.lang, 'mr');
+  assert.match(guestSystem({}, 'mr'), /reading the page in Marathi\. Reply in Marathi, in Devanagari script/);
+  assert.match(guestSystem({}, 'hi'), /Reply in Hindi/);
+  const other = checkGuestChat({ ...q, lang: 'fr<script>' });
+  assert.equal(other.ok && other.lang, 'en');
+  assert.doesNotMatch(guestSystem({}, 'en'), /reading the page in/);
+});
