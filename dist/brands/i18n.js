@@ -286,7 +286,11 @@ var E=[
 ["Copy link", "लिंक कॉपी करें", "लिंक कॉपी करा"],
 ["Link copied", "लिंक कॉपी हो गया", "लिंक कॉपी झाली"],
 ["More apps", "और ऐप्स", "आणखी ॲप्स"],
-["Start your own brand for free with SIXXAB Brands. Get a free Brand Starter Kit: costs, makers and a website preview.", "SIXXAB Brands के साथ अपना ब्रांड मुफ़्त में शुरू करें। मुफ़्त ब्रांड स्टार्टर किट पाएँ: लागत, मेकर्स और वेबसाइट प्रीव्यू।", "SIXXAB Brands सोबत तुमचा स्वतःचा ब्रँड मोफत सुरू करा. मोफत ब्रँड स्टार्टर किट मिळवा: खर्च, मेकर्स आणि वेबसाइट प्रिव्ह्यू."]
+["Start your own brand for free with SIXXAB Brands. Get a free Brand Starter Kit: costs, makers and a website preview.", "SIXXAB Brands के साथ अपना ब्रांड मुफ़्त में शुरू करें। मुफ़्त ब्रांड स्टार्टर किट पाएँ: लागत, मेकर्स और वेबसाइट प्रीव्यू।", "SIXXAB Brands सोबत तुमचा स्वतःचा ब्रँड मोफत सुरू करा. मोफत ब्रँड स्टार्टर किट मिळवा: खर्च, मेकर्स आणि वेबसाइट प्रिव्ह्यू."],
+["Follow SIXXAB", "SIXXAB को फ़ॉलो करें", "SIXXAB ला फॉलो करा"],
+["SIXXAB Money on social media", "सोशल मीडिया पर SIXXAB Money", "सोशल मीडियावर SIXXAB Money"],
+["SIXXAB Money on Instagram (opens in a new tab)", "Instagram पर SIXXAB Money (नए टैब में खुलता है)", "Instagram वर SIXXAB Money (नवीन टॅबमध्ये उघडते)"],
+["SIXXAB Money on YouTube (opens in a new tab)", "YouTube पर SIXXAB Money (नए टैब में खुलता है)", "YouTube वर SIXXAB Money (नवीन टॅबमध्ये उघडते)"]
 ];
 var norm=function(s){return String(s).replace(/\s+/g,' ').trim()};
 var i=LANGS.indexOf(lang)-1,D={};
