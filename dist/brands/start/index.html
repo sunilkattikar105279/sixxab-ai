@@ -92,17 +92,20 @@ nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
 .trk .nums b{display:block;font:700 19px 'Playfair Display',serif;color:#fff}
 .trk .nums span{font-size:12px;color:#93A3BD}
 .trk .fine{font-size:11px;color:#6F80A0;margin-top:10px}
-.hlooks{display:flex;flex-direction:column;gap:14px;align-self:center}
+.hlooks{display:grid;grid-template-columns:1.12fr 1fr;gap:12px;align-self:center;position:relative;z-index:1;width:100%}
 .hlooks figure{position:relative;margin:0;border-radius:20px;overflow:hidden;background:var(--navy);aspect-ratio:4/5;box-shadow:0 18px 36px -18px rgba(10,29,58,.5)}
-.hlooks figure:nth-of-type(2){margin-left:18px}
+.hlooks figure:first-of-type{grid-row:span 2;aspect-ratio:auto;min-height:100%}
+.hlooks figure:first-of-type img{position:absolute;inset:0}
 .hlooks img{display:block;width:100%;height:100%;object-fit:cover}
-.hlooks figcaption{position:absolute;left:0;right:0;bottom:0;padding:28px 12px 10px;background:linear-gradient(transparent,rgba(10,29,58,.85));display:flex;flex-direction:column}
-.hlooks figcaption b{font:700 16px 'Playfair Display',Georgia,serif;color:#fff}
+.hlooks figcaption{position:absolute;left:0;right:0;bottom:0;padding:34px 14px 12px;background:linear-gradient(transparent,rgba(10,29,58,.85));display:flex;flex-direction:column;gap:2px}
+.hlooks figcaption b{font:700 17px 'Playfair Display',Georgia,serif;color:#fff}
+.hlooks figure:first-of-type figcaption b{font-size:22px}
 .hlooks figcaption span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2)}
-.hlooks small{font-size:11px;color:var(--mute);margin-left:18px}
-@media(min-width:1081px){.hero .wrap{grid-template-columns:minmax(0,1fr) 170px minmax(0,1fr);gap:34px}.hero h1{font-size:clamp(42px,4.9vw,62px)}}
-@media(max-width:1080px){.hero .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hero .wrap>div:first-child{grid-column:1}.hlooks{grid-column:1;grid-row:2;display:grid;grid-template-columns:1fr 1fr;align-self:start}.hlooks figure:nth-of-type(2){margin-left:0}.hlooks small{grid-column:1/-1;margin-left:0}.trk-wrap{grid-column:2;grid-row:1/span 2;align-self:start;margin-top:24px}}
-@media(max-width:860px){.hlooks{grid-column:auto;grid-row:auto;max-width:520px}.trk-wrap{grid-column:auto;grid-row:auto;margin-top:0}}
+.hlooks small{grid-column:1/-1;font-size:11px;color:var(--mute)}
+@media(min-width:1241px){.hero .wrap{max-width:1320px;grid-template-columns:minmax(0,1fr) 380px 320px;gap:36px}.hero h1{font-size:clamp(40px,3.9vw,56px)}.trk-wrap{zoom:.84}}
+@media(max-width:1240px){.hero .wrap{grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:40px}.hero .wrap>div:first-child{grid-column:1}.hlooks{grid-column:1;grid-row:2;align-self:start;max-width:500px}.trk-wrap{grid-column:2;grid-row:1/span 2;align-self:start;margin-top:24px;zoom:.86}}
+@media(max-width:860px){.hlooks{grid-column:auto;grid-row:auto;max-width:520px}.trk-wrap{grid-column:auto;grid-row:auto;margin-top:0;zoom:1}}
+@media(max-width:560px){.hlooks figure:not(:first-of-type){aspect-ratio:1/1}}
 .peek{position:absolute;right:-18px;top:-6px;width:150px;height:180px;border-radius:24px;overflow:hidden;transform:rotate(6deg);box-shadow:0 20px 40px rgba(10,29,58,.18);z-index:0}
 .peek svg{width:100%;height:100%;display:block}
 .gate{position:absolute;z-index:2;left:-22px;bottom:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;box-shadow:0 16px 36px rgba(10,29,58,.14);font-size:13px;display:flex;gap:10px;align-items:center}
@@ -278,8 +281,9 @@ html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-fami
     </div>
   </div>
   <div class="hlooks">
-    <figure><img src="https://images.unsplash.com/photo-1622618991746-fe6004db3a47?auto=format&amp;fit=crop&amp;w=480&amp;h=600&amp;q=80" width="480" height="600" decoding="async" alt="A gold perfume bottle beside cream cosmetic jars"><figcaption><b>Perfume</b><span>Fragrance and beauty</span></figcaption></figure>
-    <figure><img src="https://images.unsplash.com/photo-1641893843833-a006778dc00b?auto=format&amp;fit=crop&amp;w=480&amp;h=600&amp;q=80" width="480" height="600" decoding="async" alt="A pair of dark brown leather wingtip shoes"><figcaption><b>Leather shoes</b><span>Footwear</span></figcaption></figure>
+    <figure><img src="https://images.unsplash.com/photo-1622618991746-fe6004db3a47?auto=format&amp;fit=crop&amp;w=760&amp;h=1180&amp;q=80" width="760" height="1180" decoding="async" alt="A gold perfume bottle beside cream cosmetic jars"><figcaption><b>Perfume</b><span>Fragrance and beauty</span></figcaption></figure>
+    <figure><img src="https://images.unsplash.com/photo-1641893843833-a006778dc00b?auto=format&amp;fit=crop&amp;w=640&amp;h=800&amp;q=80" width="640" height="800" decoding="async" alt="A pair of dark brown leather wingtip shoes"><figcaption><b>Leather shoes</b><span>Footwear</span></figcaption></figure>
+    <figure><img src="https://images.unsplash.com/photo-1692624569166-675f068a059b?auto=format&amp;fit=crop&amp;w=640&amp;h=800&amp;q=80" width="640" height="800" decoding="async" alt="A jar of farm honey with a bee label on a wooden board outdoors"><figcaption><b>Farm honey</b><span>Rural and farm brands</span></figcaption></figure>
     <small>Sample photos from Unsplash.</small>
   </div>
   <div class="trk-wrap" aria-hidden="true">
