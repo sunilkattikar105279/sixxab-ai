@@ -290,7 +290,11 @@ var E=[
 ["Follow SIXXAB", "SIXXAB को फ़ॉलो करें", "SIXXAB ला फॉलो करा"],
 ["SIXXAB Money on social media", "सोशल मीडिया पर SIXXAB Money", "सोशल मीडियावर SIXXAB Money"],
 ["SIXXAB Money on Instagram (opens in a new tab)", "Instagram पर SIXXAB Money (नए टैब में खुलता है)", "Instagram वर SIXXAB Money (नवीन टॅबमध्ये उघडते)"],
-["SIXXAB Money on YouTube (opens in a new tab)", "YouTube पर SIXXAB Money (नए टैब में खुलता है)", "YouTube वर SIXXAB Money (नवीन टॅबमध्ये उघडते)"]
+["SIXXAB Money on YouTube (opens in a new tab)", "YouTube पर SIXXAB Money (नए टैब में खुलता है)", "YouTube वर SIXXAB Money (नवीन टॅबमध्ये उघडते)"],
+["From a solo start to your own headquarters, one stage at a time.", "अकेली शुरुआत से अपने मुख्यालय तक, एक-एक चरण में।", "एकट्याच्या सुरुवातीपासून स्वतःच्या मुख्यालयापर्यंत, एकेक टप्प्याने."],
+["Your co-founder brings customers to your store from every channel.", "आपका को-फ़ाउंडर हर चैनल से ग्राहकों को आपके स्टोर तक लाता है।", "तुमचा को-फाउंडर प्रत्येक चॅनेलमधून ग्राहकांना तुमच्या स्टोअरपर्यंत आणतो."],
+["A founder-led business climbing from a solo start to a shop, an office and a headquarters", "एक संस्थापक का व्यवसाय, अकेली शुरुआत से दुकान, ऑफ़िस और मुख्यालय तक बढ़ता हुआ", "एका संस्थापकाचा व्यवसाय, एकट्याच्या सुरुवातीपासून दुकान, ऑफिस आणि मुख्यालयापर्यंत वाढताना"],
+["AI agents guiding streams of shoppers along golden paths into one store", "AI एजेंट सुनहरे रास्तों से खरीदारों को एक स्टोर तक ले जाते हुए", "AI एजंट सोनेरी वाटांनी खरेदीदारांना एका स्टोअरकडे नेताना"]
 ];
 var norm=function(s){return String(s).replace(/\s+/g,' ').trim()};
 var i=LANGS.indexOf(lang)-1,D={};
