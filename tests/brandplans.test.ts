@@ -103,3 +103,20 @@ test('brand plans: the plan picked on the brands page travels through sign-up', 
   assert.equal(brandPlanFromSearch('?next=start&plan=brand-grow'), null);
   assert.equal(brandPlanFromSearch('?from=brands&plan=agency'), null);
 });
+
+test('brands page test: sign-up links carry the page, and each business is counted once per page', async () => {
+  const { brandPageFromSearch } = await import('../src/lib/brandstart.js');
+  const { brandSignupCounts, isBrandPage, recordBrandSignup } = await import('../core/brandstart.js');
+  assert.equal(brandPageFromSearch('?next=start&from=brands&v=start'), 'start');
+  assert.equal(brandPageFromSearch('?next=start&from=brands&v=full'), 'full');
+  assert.equal(brandPageFromSearch('?next=start&v=start'), null);
+  assert.equal(brandPageFromSearch('?from=brands&v=other'), null);
+  assert.equal(isBrandPage('start'), true);
+  assert.equal(isBrandPage('x'), false);
+  const store = new MemoryStore();
+  assert.equal(await recordBrandSignup(store, 'o1', 'start', 'a'), true);
+  assert.equal(await recordBrandSignup(store, 'o1', 'full', 'a'), false, 'counted once');
+  await recordBrandSignup(store, 'o2', 'full', 'b');
+  await recordBrandSignup(store, 'o3', 'start', 'c');
+  assert.deepEqual(await brandSignupCounts(store, ['o1', 'o2', 'o3', 'o4']), { start: 2, full: 1 });
+});

@@ -6,12 +6,17 @@ import { useLoad } from './useLoad';
 interface Org { orgId: string; name: string | null; path: string | null }
 
 export function AdminPanel() {
-  const { data, error, reload } = useLoad<{ orgs: Org[] }>('/api/admin');
+  const { data, error, reload } = useLoad<{ orgs: Org[]; brandPageTest?: { start: number; full: number } }>('/api/admin');
   if (error || !data) return null; // not an admin, or not loaded yet
   return (
     <section className="panel glass-card">
       <h2>Businesses and workflows</h2>
       <p className="muted small">Admin only. Each business sends approved actions to its own n8n workflow (its own accounts). Without one, actions are recorded, not sent.</p>
+      {data.brandPageTest && (
+        <p className="muted small" aria-label="Brands page test">
+          SIXXAB Brands page test, sign-ups so far: startup page {data.brandPageTest.start}, full page {data.brandPageTest.full}. Visitors are split half and half.
+        </p>
+      )}
       <div className="table-wrap">
         <table>
           <thead><tr><th>Business</th><th>n8n workflow path</th><th /></tr></thead>
