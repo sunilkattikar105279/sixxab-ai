@@ -60,6 +60,14 @@ var E=[
 ['Next: Struggle stage','अगला: स्ट्रगल चरण','पुढचा: स्ट्रगल टप्पा'],
 ['Opens at $10K in a month','एक महीने में $10K पर खुलता है','एका महिन्यात $10K झाल्यावर उघडतो'],
 // why
+['Made to look premium','प्रीमियम दिखने के लिए बना','प्रीमियम दिसण्यासाठी बनवलेले'],
+['Luxury looks, <em>from day one.</em>','लग्ज़री लुक, <em>पहले दिन से।</em>','लक्झरी लुक, <em>पहिल्या दिवसापासून.</em>'],
+['Studio-style product photos like these give a new brand the feel of a big one.','ऐसी स्टूडियो जैसी प्रोडक्ट फ़ोटो नए ब्रांड को बड़े ब्रांड जैसा एहसास देती हैं।','अशा स्टुडिओसारख्या प्रॉडक्ट फोटोंमुळे नव्या ब्रँडलाही मोठ्या ब्रँडचा फील येतो.'],
+['Fragrance and beauty','खुशबू और ब्यूटी','सुगंध आणि ब्युटी'],
+['Leather shoes','लेदर जूते','लेदर शूज'],
+['A gold perfume bottle beside cream cosmetic jars','क्रीम कॉस्मेटिक जार के पास सुनहरी परफ़्यूम की बोतल','क्रीम कॉस्मेटिक जारजवळ सोनेरी परफ्यूमची बाटली'],
+['A pair of dark brown leather wingtip shoes','गहरे भूरे लेदर के विंगटिप जूतों की जोड़ी','गडद तपकिरी लेदरच्या विंगटिप शूजची जोडी'],
+['Sample photos from Unsplash.','Unsplash से नमूना फ़ोटो।','Unsplash मधील नमुना फोटो.'],
 ['Why SIXXAB Brands','SIXXAB Brands क्यों','SIXXAB Brands का'],
 ['Not just a launch. <em>A path to a real brand.</em>','सिर्फ़ लॉन्च नहीं। <em>असली ब्रांड तक का रास्ता।</em>','फक्त लाँच नाही. <em>खऱ्या ब्रँडपर्यंतचा मार्ग.</em>'],
 ['A six-stage roadmap','छह चरणों का रोडमैप','सहा टप्प्यांचा रोडमॅप'],
@@ -250,7 +258,7 @@ if(i>=0){
   var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:function(n){var p=n.parentNode;return p&&!p.closest('script,style,svg,.lang,.sx-logo')&&norm(n.nodeValue)?1:2}}),n,list=[];
   while((n=w.nextNode()))list.push(n);
   list.forEach(function(n){var v=t(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v});
-  document.querySelectorAll('[placeholder],[aria-label],[data-ask]').forEach(function(el){['placeholder','aria-label','data-ask'].forEach(function(a){var v=el.getAttribute(a);if(v&&!el.closest('.lang'))el.setAttribute(a,t(v))})});
+  document.querySelectorAll('[placeholder],[aria-label],[data-ask],img[alt]').forEach(function(el){['placeholder','aria-label','data-ask','alt'].forEach(function(a){var v=el.getAttribute(a);if(v&&!el.closest('.lang'))el.setAttribute(a,t(v))})});
 }
 /* the switch: EN · हिंदी · मराठी */
 document.querySelectorAll('[data-lang]').forEach(function(b){
