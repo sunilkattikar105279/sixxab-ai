@@ -83,7 +83,7 @@ const REPLIES=[
 [/plan|pricing|free|pay/i,'You can start free with 20 messages a day and the full launch tracker. Start at ₹499 a month publishes your website and store with WhatsApp orders.']];
 const QUICK=['Cost to start a perfume brand','Find shoe makers','Open my own store','Bring customers back'];
 function add(r,t){cm.insertAdjacentHTML('beforeend',`<div class="m ${r}">${t}</div>`);cm.scrollTop=cm.scrollHeight}
-function upd(){$('#left').textContent=free>0?`${free} free answer${free===1?'':'s'} left before sign-up`:'Sign up free to keep chatting';$('#chatSub').textContent=free>0?`Guest mode · ${free} free answers`:'Guest mode';$('#quick').innerHTML=free>0?QUICK.map(q=>`<button class="chip" type="button">${q}</button>`).join(''):'<a class="btn gold" href="${esc(signupHref())}" style="width:100%;text-align:center">Sign up free to continue</a>'}
+function upd(){$('#left').textContent=free>0?`${free} free answer${free===1?'':'s'} left before sign-up`:'Sign up free to keep chatting';$('#chatSub').textContent=free>0?`Guest mode · ${free} free answers`:'Guest mode';$('#quick').innerHTML=free>0?QUICK.map(q=>`<button class="chip" type="button">${q}</button>`).join(''):`<a class="btn gold" href="${esc(signupHref())}" style="width:100%;text-align:center">Sign up free to continue</a>`}
 function openChat(){chat.hidden=false;$('#fab').setAttribute('aria-expanded','true');if(!greeted){greeted=true;add('b','Hi, I’m your brand co-founder. Tell me what you want to make, or tap a question below.')}upd();$('#chatIn').focus()}
 const hist=[];let busy=false;
 function fallback(t){const r=REPLIES.find(x=>x[0].test(t));return r?r[1]:'Good question. I’d start by pinning down your category, budget and first market. What do you want to make?'}
