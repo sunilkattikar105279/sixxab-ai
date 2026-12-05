@@ -27,6 +27,8 @@ export interface RoleCard {
   starter?: string;
   /** Model turns allowed per task (default 8); agents that save onto many deals need a few more. */
   maxTurns?: number;
+  /** Set for agents built for a sub-product, such as SIXXAB Brands. */
+  product?: 'brands';
 }
 
 /** Risk class drives defaults: money and external actions never start above L1/L2. */
