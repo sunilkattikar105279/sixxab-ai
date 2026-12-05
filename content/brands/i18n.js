@@ -67,6 +67,8 @@ var E=[
 ['Farm honey','फ़ार्म शहद','शेतातील मध'],
 ['Rural and agri','ग्रामीण और कृषि','ग्रामीण आणि कृषी'],
 ['A jar of farm honey with a bee label on a wooden board outdoors','बाहर लकड़ी के तख़्ते पर मधुमक्खी लेबल वाला फ़ार्म शहद का जार','बाहेर लाकडी फळीवर मधमाशीचे लेबल असलेली शेतातील मधाची बरणी'],
+['Gold earrings','सोने की बालियाँ','सोन्याचे कानातले'],
+['Two gold twisted hoop earrings resting on a white stone','सफ़ेद पत्थर पर रखी दो सुनहरी घुमावदार बालियाँ','पांढऱ्या दगडावर ठेवलेले सोन्याचे दोन पिळदार कानातले'],
 ['Sample photos from Unsplash.','Unsplash से नमूना फ़ोटो।','Unsplash मधील नमुना फोटो.'],
 ['Why SIXXAB Brands','SIXXAB Brands क्यों','SIXXAB Brands का'],
 ['Not just a launch. <em>A path to a real brand.</em>','सिर्फ़ लॉन्च नहीं। <em>असली ब्रांड तक का रास्ता।</em>','फक्त लाँच नाही. <em>खऱ्या ब्रँडपर्यंतचा मार्ग.</em>'],
