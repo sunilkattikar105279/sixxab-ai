@@ -241,13 +241,53 @@ var E=[
 ['SIXXAB stage: {n}','SIXXAB चरण: {n}','SIXXAB टप्पा: {n}'],
 ['Create your free account with your email or mobile number to save this plan and start step 1 with your Brand Co-founder.','यह प्लान सेव करने और अपने ब्रांड को-फ़ाउंडर के साथ स्टेप 1 शुरू करने के लिए ईमेल या मोबाइल नंबर से अपना मुफ़्त अकाउंट बनाएँ।','हा प्लॅन जतन करण्यासाठी आणि तुमच्या ब्रँड को-फाउंडरसोबत स्टेप 1 सुरू करण्यासाठी ईमेल किंवा मोबाइल नंबरने तुमचे मोफत अकाउंट तयार करा.'],
 ['Back','वापस','मागे'],['Create my free account','मेरा मुफ़्त अकाउंट बनाएँ','माझे मोफत अकाउंट तयार करा'],
-['Cancel','रद्द करें','रद्द करा'],['See my plan','मेरा प्लान देखें','माझा प्लॅन पाहा'],['Continue','आगे बढ़ें','पुढे']
+['Cancel','रद्द करें','रद्द करा'],['See my plan','मेरा प्लान देखें','माझा प्लॅन पाहा'],['Continue','आगे बढ़ें','पुढे'],
+["Free kit", "मुफ़्त किट", "मोफत किट"],
+["Free for new founders", "नए फ़ाउंडर्स के लिए मुफ़्त", "नवीन फाउंडर्ससाठी मोफत"],
+["Your free <em>Brand Starter Kit.</em>", "आपकी मुफ़्त <em>ब्रांड स्टार्टर किट।</em>", "तुमची मोफत <em>ब्रँड स्टार्टर किट.</em>"],
+["Answer 3 quick questions and get all four, free.", "3 छोटे सवालों के जवाब दें और चारों मुफ़्त पाएँ।", "3 छोट्या प्रश्नांची उत्तरे द्या आणि चारही मोफत मिळवा."],
+["Cost check", "लागत जाँच", "खर्च तपासणी"],
+["Your budget, split line by line", "आपका बजट, एक-एक लाइन में", "तुमचे बजेट, ओळीनुसार"],
+["Brand name ideas", "ब्रांड नाम के सुझाव", "ब्रँड नावांच्या कल्पना"],
+["Names and a story from your co-founder", "आपके को-फ़ाउंडर से नाम और कहानी", "तुमच्या को-फाउंडरकडून नावे आणि कथा"],
+["Maker directory", "मेकर डायरेक्टरी", "मेकर डिरेक्टरी"],
+["Indian makers by city and order size", "शहर और ऑर्डर साइज़ के हिसाब से भारतीय मेकर्स", "शहर आणि ऑर्डर आकारानुसार भारतीय मेकर्स"],
+["See your store before you pay", "पैसे देने से पहले अपना स्टोर देखें", "पैसे देण्याआधी तुमचे स्टोअर पाहा"],
+["Get my free kit", "मेरी मुफ़्त किट पाएँ", "माझी मोफत किट मिळवा"],
+["No card needed. Your co-founder answers in English, Hindi or Marathi.", "कार्ड की ज़रूरत नहीं। आपका को-फ़ाउंडर अंग्रेज़ी, हिंदी या मराठी में जवाब देता है।", "कार्डची गरज नाही. तुमचा को-फाउंडर इंग्रजी, हिंदी किंवा मराठीत उत्तर देतो."],
+["Ready to sell? The Start plan publishes your website and store for ₹499 a month.", "बेचने के लिए तैयार? Start प्लान ₹499 महीने में आपकी वेबसाइट और स्टोर लाइव करता है।", "विक्रीसाठी तयार? Start प्लॅन ₹499 दरमहा तुमची वेबसाइट आणि स्टोअर लाइव्ह करतो."],
+["Three steps. <em>No guesswork.</em>", "तीन कदम। <em>कोई अंदाज़ा नहीं।</em>", "तीन पायऱ्या. <em>अंदाज नाही.</em>"],
+["Tell us your idea", "अपना आइडिया बताएँ", "तुमची कल्पना सांगा"],
+["What you want to make and your budget", "आप क्या बनाना चाहते हैं और आपका बजट", "तुम्हाला काय बनवायचे आहे आणि तुमचे बजेट"],
+["Get your free plan", "अपना मुफ़्त प्लान पाएँ", "तुमचा मोफत प्लॅन मिळवा"],
+["Costs, makers and your launch steps", "लागत, मेकर्स और आपके लॉन्च के कदम", "खर्च, मेकर्स आणि तुमच्या लाँचच्या पायऱ्या"],
+["Launch and sell", "लॉन्च करें और बेचें", "लाँच करा आणि विका"],
+["Your own store with UPI and WhatsApp orders", "UPI और WhatsApp ऑर्डर वाला आपका अपना स्टोर", "UPI आणि WhatsApp ऑर्डरसह तुमचे स्वतःचे स्टोअर"],
+["Checked Indian makers", "जाँचे-परखे भारतीय मेकर्स", "तपासलेले भारतीय मेकर्स"],
+["Farm and rural products welcome", "खेती और ग्रामीण उत्पादों का स्वागत है", "शेती आणि ग्रामीण उत्पादनांचे स्वागत"],
+["Three free answers about costs, makers and licences. No sign-up.", "लागत, मेकर्स और लाइसेंस पर तीन मुफ़्त जवाब। साइन-अप की ज़रूरत नहीं।", "खर्च, मेकर्स आणि परवान्यांबद्दल तीन मोफत उत्तरे. साइन-अप नको."],
+["Start a farm honey brand", "फ़ार्म हनी ब्रांड शुरू करें", "फार्म हनी ब्रँड सुरू करा"],
+["How do I start a farm honey brand?", "फ़ार्म हनी ब्रांड कैसे शुरू करूँ?", "फार्म हनी ब्रँड कसा सुरू करू?"],
+["Your free Brand Starter Kit is<br><em>3 questions away.</em>", "आपकी मुफ़्त ब्रांड स्टार्टर किट<br><em>बस 3 सवाल दूर है।</em>", "तुमची मोफत ब्रँड स्टार्टर किट<br><em>फक्त 3 प्रश्न दूर आहे.</em>"],
+["Agri and rural", "खेती और ग्रामीण", "शेती आणि ग्रामीण"],
+["Jaggery", "गुड़", "गूळ"],
+["Millets", "मिलेट्स (श्री अन्न)", "मिलेट्स (भरडधान्ये)"],
+["Cold-pressed oils", "कोल्ड-प्रेस्ड तेल", "कोल्ड-प्रेस्ड तेल"],
+["A2 ghee", "A2 घी", "A2 तूप"],
+["Pickles and papad", "अचार और पापड़", "लोणची आणि पापड"],
+["Satara, Uttarakhand, Kashmir", "सातारा, उत्तराखंड, कश्मीर", "सातारा, उत्तराखंड, काश्मीर"],
+["Kolhapur, Sangli, Muzaffarnagar", "कोल्हापुर, सांगली, मुज़फ़्फ़रनगर", "कोल्हापूर, सांगली, मुझफ्फरनगर"],
+["Karnataka, Maharashtra, Rajasthan", "कर्नाटक, महाराष्ट्र, राजस्थान", "कर्नाटक, महाराष्ट्र, राजस्थान"],
+["Tamil Nadu, Gujarat, Rajasthan", "तमिलनाडु, गुजरात, राजस्थान", "तमिळनाडू, गुजरात, राजस्थान"],
+["Gujarat, Rajasthan, Punjab", "गुजरात, राजस्थान, पंजाब", "गुजरात, राजस्थान, पंजाब"],
+["Maharashtra, Gujarat, Andhra Pradesh", "महाराष्ट्र, गुजरात, आंध्र प्रदेश", "महाराष्ट्र, गुजरात, आंध्र प्रदेश"],
+["For farm products like honey, jaggery, millets, ghee or cold-pressed oils, start with one hero product from a farmer group or FPO you trust, get FSSAI registration, lab-test a sample, and sell with clean packaging and the farm’s story. A rough first batch is ₹50,000 to 2 lakh. Sample estimate; I check live prices when you sign up.", "शहद, गुड़, मिलेट्स, घी या कोल्ड-प्रेस्ड तेल जैसे खेती के उत्पादों के लिए, किसी भरोसेमंद किसान समूह या FPO से एक मुख्य उत्पाद से शुरू करें, FSSAI रजिस्ट्रेशन लें, सैंपल की लैब जाँच कराएँ, और साफ़ पैकेजिंग व खेत की कहानी के साथ बेचें। पहला बैच मोटे तौर पर ₹50,000 से 2 लाख का होता है। यह अनुमान है; साइन-अप करने पर मैं ताज़ा दाम देखता हूँ।", "मध, गूळ, मिलेट्स, तूप किंवा कोल्ड-प्रेस्ड तेल यांसारख्या शेती उत्पादनांसाठी, विश्वासू शेतकरी गट किंवा FPO कडून एका मुख्य उत्पादनाने सुरुवात करा, FSSAI नोंदणी घ्या, नमुन्याची लॅब चाचणी करा, आणि स्वच्छ पॅकेजिंग व शेताच्या कथेसह विका. पहिली बॅच साधारण ₹50,000 ते 2 लाख. हा अंदाज आहे; साइन-अप केल्यावर मी ताज्या किमती तपासतो."]
 ];
 var norm=function(s){return String(s).replace(/\s+/g,' ').trim()};
 var i=LANGS.indexOf(lang)-1,D={};
 E.forEach(function(e){D[norm(e[0])]=e});
 /* "60 to 75%", "$10K to $50K", "300 to 1,000 pairs", "₹1 to 5 lakh": numbers stay, the words change */
-var U={bottles:['बोतलें','बाटल्या'],units:['यूनिट','युनिट्स'],pairs:['जोड़ी','जोड'],pieces:['पीस','नग'],kg:['किलो','किलो'],lakh:['लाख','लाख']};
+var U={bottles:['बोतलें','बाटल्या'],units:['यूनिट','युनिट्स'],pairs:['जोड़ी','जोड'],pieces:['पीस','नग'],kg:['किलो','किलो'],lakh:['लाख','लाख'],litres:['लीटर','लिटर']};
 function range(k){var m=k.match(/^([₹$]?[\d.,]+[KM%]?) to ([₹$]?[\d.,]+[KM%]?)(?: (\w+))?$/);if(!m||(m[3]&&!U[m[3]]))return null;return m[1]+(i?' ते ':' से ')+m[2]+(m[3]?' '+U[m[3]][i]:'')}
 function t(s){if(i<0||s==null)return s;var raw=String(s),k=norm(raw);if(!k)return raw;var e=D[k],out=e?e[i+1]:range(k);if(!out)return raw;return raw.match(/^\s*/)[0]+out+raw.match(/\s*$/)[0]}
 window.SXLANG=lang;

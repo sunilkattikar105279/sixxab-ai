@@ -18,6 +18,7 @@
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700&family=Mukta:wght@400;500;600;700;800&family=Noto+Serif+Devanagari:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/brands/kit.css">
 <style>
 /* SIXXAB Brands, startup page: light and simple, for founders at the idea stage.
    Brand style: the SIXXAB Money family. Gold SX mark, SIXXAB wordmark in Montserrat with the product name between
@@ -124,6 +125,12 @@ nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
 .six em{position:absolute;top:16px;right:14px;font-style:normal;font-size:11px;font-weight:800;color:#1a1405;background:var(--gold2);border-radius:999px;padding:3px 8px}
 .six li:not(:last-child)::after{content:'';position:absolute;top:34px;right:-12px;width:12px;height:2px;background:#3A5684}
 .model .note{color:#8394B0}
+/* the six stages drawn as a staircase */
+.six{align-items:end}.six li{display:flex;flex-direction:column;justify-content:flex-end}
+.six li:nth-child(1){min-height:150px}.six li:nth-child(2){min-height:172px}.six li:nth-child(3){min-height:194px}.six li:nth-child(4){min-height:216px}.six li:nth-child(5){min-height:238px}.six li:nth-child(6){min-height:260px}
+.six li::before{position:absolute;top:16px;left:16px}
+.six li:not(:last-child)::after{display:none}
+.phase .ph h3{margin-right:auto}.phi{width:44px;height:44px;flex:none;border-radius:12px;background:var(--bg2);padding:9px}
 /* why us */
 .diff{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:40px}
 .diff div{background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px}
@@ -239,10 +246,10 @@ html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-fami
 .mfoot{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
 .plan-out{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
 .plan-out li{margin:6px 0}
-@media(max-width:1080px){.six{grid-template-columns:repeat(3,minmax(0,1fr))}.six li:nth-child(3)::after{display:none}}
+@media(max-width:1080px){.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:980px){.cats,.diff{grid-template-columns:repeat(2,minmax(0,1fr))}.phases{grid-template-columns:1fr}.try,.faq{grid-template-columns:1fr}}
 @media(max-width:860px){.lang{margin-left:auto}.hero .wrap{grid-template-columns:1fr;gap:28px}.trk-wrap{max-width:520px}nav{display:none}.plans{grid-template-columns:1fr}footer .wrap{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){header .wrap{gap:10px}.lang button{padding:4px 7px;font-size:12px}header .btn{padding:10px 14px;font-size:14px}.cats,.opts,.diff{grid-template-columns:1fr}.six{grid-template-columns:repeat(2,minmax(0,1fr))}.six li::after{display:none}.peek{display:none}.gate{left:0}.trk{padding:16px}.trk li{font-size:13px}.signin{display:none}.start{flex-direction:column}.start .btn{width:100%}.fab span{display:none}}
+@media(max-width:560px){header .wrap{gap:10px}.lang button{padding:4px 7px;font-size:12px}header .btn{padding:10px 14px;font-size:14px}.cats,.opts,.diff{grid-template-columns:1fr}.six{grid-template-columns:repeat(2,minmax(0,1fr))}.six li:nth-child(n){min-height:130px}.peek{display:none}.gate{left:0}.trk{padding:16px}.trk li{font-size:13px}.signin{display:none}.start{flex-direction:column}.start .btn{width:100%}.fab span{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -254,7 +261,7 @@ html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-fami
 
 <header id="hdr"><div class="wrap">
   <a class="sx-logo" href="#top" aria-label="SIXXAB Brands home"><svg width="42" height="35"><use href="#sxmark"/></svg><span class="sx-wm"><b>SIXXAB</b><small><i></i>BRANDS<i></i></small></span></a>
-  <nav><a href="#model">Six stages</a><a href="#how">How it works</a><a href="#categories">Categories</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+  <nav><a href="#free">Free kit</a><a href="#model">Six stages</a><a href="#how">How it works</a><a href="#categories">Categories</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
   <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="hi" lang="hi">हिंदी</button><button type="button" data-lang="mr" lang="mr">मराठी</button></div>
   <a class="signin" href="https://sixxab.ai/login">Sign in</a>
   <button class="btn gold" data-open="start">Start free</button>
@@ -308,27 +315,42 @@ html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-fami
   </div>
 </div></section>
 
-<section class="band" id="why"><div class="wrap">
-  <span class="kicker">Why SIXXAB Brands</span>
-  <h2>Not just a launch. <em>A path to a real brand.</em></h2>
-  <div class="diff">
-    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h4v-6H3zM10 20h4V9h-4zM17 20h4V4h-4z"/></svg><h3>A six-stage roadmap</h3><p>Most launch tools stop at your first order. The SIXXAB model keeps going, and each stage opens new tools when your sales reach its gate.</p></div>
-    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5v2H3zM5 11v9h14v-9M10 20v-5h4v5"/></svg><h3>Your own brand home</h3><p>A website on your own domain with UPI, cards and WhatsApp orders from day one. Marketplaces and stores come after, on your terms.</p></div>
-    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><h3>You approve every step</h3><p>Agents do the legwork, but nothing spends money or reaches a maker or customer without your yes.</p></div>
-    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6M2 20c0-4 3-6 6-6s6 2 6 6M14 14c3 0 8 1 8 6"/></svg><h3>People when you want them</h3><p>A SIXXAB CxO pod can run the launch with you when you want experienced people, not only software.</p></div>
-  </div>
+<section class="band kit" id="free"><div class="wrap">
+  <span class="kit-tag">Free for new founders</span>
+  <h2>Your free <em>Brand Starter Kit.</em></h2>
+  <p class="kit-sub">Answer 3 quick questions and get all four, free.</p>
+  <ul class="kit-grid">
+    <li><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="34" y="10" width="84" height="92" rx="10" fill="#fff" stroke="#D9DEE6"/><rect x="46" y="22" width="40" height="7" rx="3.5" fill="#0A1D3A"/><g fill="#E3E8EF"><rect x="46" y="40" width="40" height="6" rx="3"/><rect x="46" y="54" width="32" height="6" rx="3"/><rect x="46" y="68" width="36" height="6" rx="3"/></g><g fill="#C9A227"><rect x="94" y="40" width="14" height="6" rx="3"/><rect x="94" y="54" width="14" height="6" rx="3"/><rect x="94" y="68" width="14" height="6" rx="3"/></g><rect x="46" y="84" width="62" height="8" rx="4" fill="#0E7A60"/><circle cx="122" cy="78" r="19" fill="#E7C766"/><text x="122" y="86" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="22" fill="#0A1D3A">₹</text></svg><b>Cost check</b><span>Your budget, split line by line</span><i>Free</i></li>
+    <li><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="20" y="16" width="84" height="56" rx="14" fill="#0A1D3A"/><path d="M40 70 l-6 18 22-18z" fill="#0A1D3A"/><text x="62" y="55" text-anchor="middle" font-family="Playfair Display,Georgia,serif" font-weight="700" font-size="30" fill="#E7C766">Aa</text><rect x="90" y="46" width="52" height="16" rx="8" fill="#fff" stroke="#D9DEE6"/><rect x="98" y="50" width="30" height="8" rx="4" fill="#C9A227"/><rect x="82" y="68" width="58" height="16" rx="8" fill="#fff" stroke="#D9DEE6"/><rect x="90" y="72" width="38" height="8" rx="4" fill="#0E7A60"/><path d="M132 18 l3 7 7 3 -7 3 -3 7 -3-7 -7-3 7-3z" fill="#C9A227"/></svg><b>Brand name ideas</b><span>Names and a story from your co-founder</span><i>Free</i></li>
+    <li><svg viewBox="0 0 160 110" aria-hidden="true"><path d="M18 94 V58 l22 12 V58 l22 12 V58 l22 12 V38 h14 v56z" fill="#0A1D3A"/><rect x="88" y="24" width="10" height="16" fill="#0A1D3A"/><g fill="#E7C766"><rect x="28" y="76" width="10" height="8" rx="2"/><rect x="50" y="76" width="10" height="8" rx="2"/><rect x="72" y="76" width="10" height="8" rx="2"/></g><path d="M124 26 c-12 0-19 9-19 18 0 13 19 31 19 31 s19-18 19-31 c0-9-7-18-19-18z" fill="#0E7A60"/><circle cx="124" cy="44" r="7" fill="#fff"/><rect x="12" y="94" width="136" height="5" rx="2.5" fill="#C9A227"/></svg><b>Maker directory</b><span>Indian makers by city and order size</span><i>Free</i></li>
+    <li><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="16" y="12" width="128" height="88" rx="10" fill="#fff" stroke="#D9DEE6"/><path d="M16 22 a10 10 0 0 1 10-10 h108 a10 10 0 0 1 10 10 v6 H16z" fill="#0A1D3A"/><g fill="#E7C766"><circle cx="27" cy="20" r="2.5"/><circle cx="35" cy="20" r="2.5"/><circle cx="43" cy="20" r="2.5"/></g><rect x="28" y="38" width="44" height="50" rx="8" fill="#F4ECD6"/><rect x="42" y="50" width="16" height="28" rx="4" fill="#C9A227"/><rect x="45" y="44" width="10" height="7" rx="2" fill="#0A1D3A"/><rect x="82" y="40" width="48" height="7" rx="3.5" fill="#0A1D3A"/><rect x="82" y="54" width="36" height="6" rx="3" fill="#E3E8EF"/><rect x="82" y="72" width="46" height="15" rx="7.5" fill="#0E7A60"/><text x="105" y="82.5" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="8" fill="#fff">BUY · UPI</text></svg><b>Website preview</b><span>See your store before you pay</span><i>Free</i></li>
+  </ul>
+  <div class="kit-cta"><button class="btn gold" data-open="start">Get my free kit</button><small>No card needed. Your co-founder answers in English, Hindi or Marathi.</small></div>
+  <p class="kit-next">Ready to sell? The Start plan publishes your website and store for ₹499 a month.</p>
+</div></section>
+
+<section class="band kit3" id="why"><div class="wrap" style="text-align:center">
+  <span class="kicker">How it works</span>
+  <h2>Three steps. <em>No guesswork.</em></h2>
+  <ol>
+    <li><svg viewBox="0 0 160 110" aria-hidden="true"><circle cx="80" cy="55" r="48" fill="#F4ECD6"/><path d="M80 22 c-15 0-25 11-25 24 0 9 5 15 9 19 3 3 4 6 4 9 h24 c0-3 1-6 4-9 4-4 9-10 9-19 0-13-10-24-25-24z" fill="#E7C766"/><rect x="68" y="78" width="24" height="7" rx="3" fill="#0A1D3A"/><rect x="71" y="88" width="18" height="6" rx="3" fill="#0A1D3A"/><path d="M73 58 l7-12 7 12" stroke="#0A1D3A" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g stroke="#C9A227" stroke-width="3" stroke-linecap="round"><path d="M40 30 l-8-5"/><path d="M120 30 l8-5"/><path d="M36 52 h-9"/><path d="M124 52 h9"/></g></svg><b>Tell us your idea</b><span>What you want to make and your budget</span></li>
+    <li><svg viewBox="0 0 160 110" aria-hidden="true"><circle cx="80" cy="55" r="48" fill="#E3EBF6"/><rect x="52" y="18" width="56" height="78" rx="8" fill="#fff" stroke="#C9D3E2" stroke-width="2"/><rect x="66" y="12" width="28" height="12" rx="4" fill="#0A1D3A"/><g fill="#0E7A60"><circle cx="64" cy="40" r="5"/><circle cx="64" cy="58" r="5"/><circle cx="64" cy="76" r="5"/></g><g stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"><path d="M61.5 40 l2 2 3.5-4"/><path d="M61.5 58 l2 2 3.5-4"/><path d="M61.5 76 l2 2 3.5-4"/></g><g fill="#0A1D3A"><rect x="74" y="37" width="24" height="6" rx="3"/><rect x="74" y="55" width="20" height="6" rx="3"/><rect x="74" y="73" width="22" height="6" rx="3"/></g></svg><b>Get your free plan</b><span>Costs, makers and your launch steps</span></li>
+    <li><svg viewBox="0 0 160 110" aria-hidden="true"><circle cx="80" cy="55" r="48" fill="#E2F3EC"/><rect x="40" y="46" width="64" height="46" rx="4" fill="#0A1D3A"/><path d="M36 34 h72 l6 14 H30z" fill="#C9A227"/><g fill="#E7C766"><rect x="48" y="56" width="20" height="16" rx="2"/></g><rect x="76" y="62" width="18" height="30" rx="2" fill="#F4ECD6"/><rect x="104" y="40" width="30" height="52" rx="6" fill="#fff" stroke="#0A1D3A" stroke-width="2.5"/><rect x="109" y="50" width="20" height="10" rx="5" fill="#0E7A60"/><rect x="109" y="64" width="16" height="8" rx="4" fill="#E3E8EF"/><circle cx="119" cy="84" r="3" fill="#0A1D3A"/></svg><b>Launch and sell</b><span>Your own store with UPI and WhatsApp orders</span></li>
+  </ol>
+  <ul class="kit-trust"><li>₹0 to start</li><li>You approve every step</li><li>Checked Indian makers</li><li>Farm and rural products welcome</li></ul>
 </div></section>
 
 <section class="band"><div class="wrap try">
   <div>
     <span class="kicker">Try it now</span>
     <h2>Ask anything. Get <em>real numbers.</em></h2>
-    <p class="sub">Costs, makers, licences and pricing for your category, answered by a co-founder that knows Indian manufacturing. Three free answers, no sign-up.</p>
+    <p class="sub">Three free answers about costs, makers and licences. No sign-up.</p>
   </div>
   <div class="askcard">
     <div class="top"><div class="av"><svg width="18" height="15"><use href="#sxmark"/></svg></div><div>Brand Co-founder<small>Answers in English, Hindi or Marathi</small></div></div>
     <div class="qs">
       <button class="chip" type="button" data-ask="How much does it cost to start a perfume brand?">Cost to start a perfume brand</button>
+      <button class="chip" type="button" data-ask="How do I start a farm honey brand?">Start a farm honey brand</button>
       <button class="chip" type="button" data-ask="Where can I find shoe makers in India?">Find shoe makers</button>
       <button class="chip" type="button" data-ask="Which licences do I need to sell skincare in India?">Licences for skincare</button>
     </div>
@@ -338,14 +360,14 @@ html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-fami
 </div></section>
 
 <section class="band model" id="model"><div class="wrap">
-  <div class="head2"><div><span class="kicker">The SIXXAB model</span><h2>Six stages, <em>one brand that lasts.</em></h2></div><p class="sub" style="margin:0">Every SIXXAB Brands founder starts at stage 1. The next stage opens when your best month reaches its gate.</p></div>
+  <div class="head2"><div><span class="kicker">The SIXXAB model</span><h2>Six stages, <em>one brand that lasts.</em></h2></div></div>
   <ol class="six">
-    <li class="here"><em>You start here</em><h3>Startup</h3><span class="g">$0 to $10K a month</span><p>Idea to first 1,000 customers in 10 launch steps.</p></li>
-    <li><h3>Struggle</h3><span class="g">$10K to $50K</span><p>Repeat buyers and a margin that holds.</p></li>
-    <li><h3>Scale</h3><span class="g">$50K to $100K</span><p>New products, quick commerce, a first store.</p></li>
-    <li><h3>Success</h3><span class="g">$100K to $1M</span><p>Category leader in India, first export market.</p></li>
-    <li><h3>Significance</h3><span class="g">$1M to $10M</span><p>Several countries, franchise, a second brand.</p></li>
-    <li><h3>SIXXAB</h3><span class="g">$10M and up</span><p>A global brand run on agents.</p></li>
+    <li class="here"><em>You start here</em><h3>Startup</h3><span class="g">$0 to $10K a month</span></li>
+    <li><h3>Struggle</h3><span class="g">$10K to $50K</span></li>
+    <li><h3>Scale</h3><span class="g">$50K to $100K</span></li>
+    <li><h3>Success</h3><span class="g">$100K to $1M</span></li>
+    <li><h3>Significance</h3><span class="g">$1M to $10M</span></li>
+    <li><h3>SIXXAB</h3><span class="g">$10M and up</span></li>
   </ol>
 </div></section>
 
@@ -353,21 +375,21 @@ html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-fami
   <span class="kicker">Stage 1: Startup</span>
   <h2>Ten steps to your <em>first 1,000 customers.</em></h2>
   <div class="phases">
-    <div class="phase"><div class="ph"><h3>Validate</h3><span>Steps 1 to 3</span></div><ol>
-      <li><b>1</b><div><strong>Idea and cost check</strong><small>Your budget split line by line, with margins.</small></div></li>
-      <li><b>2</b><div><strong>Name and brand story</strong><small>Name ideas, your story and a simple brand kit.</small></div></li>
-      <li><b>3</b><div><strong>Licences and labels</strong><small>The checklist for your category, linked to the official rules.</small></div></li>
+    <div class="phase"><div class="ph"><svg class="phi" viewBox="0 0 24 24" fill="none" stroke="#0A1D3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/><path d="M8.5 11l2 2 3.5-4" stroke="#0E7A60"/></svg><h3>Validate</h3><span>Steps 1 to 3</span></div><ol>
+      <li><b>1</b><div><strong>Idea and cost check</strong></div></li>
+      <li><b>2</b><div><strong>Name and brand story</strong></div></li>
+      <li><b>3</b><div><strong>Licences and labels</strong></div></li>
     </ol></div>
-    <div class="phase"><div class="ph"><h3>Make</h3><span>Steps 4 to 6</span></div><ol>
-      <li><b>4</b><div><strong>Shortlist makers</strong><small>Indian makers by city and minimum order.</small></div></li>
-      <li><b>5</b><div><strong>Samples</strong><small>Sample requests drafted for you, sent when you approve.</small></div></li>
-      <li><b>6</b><div><strong>First batch</strong><small>Quantity, price and packaging you can afford.</small></div></li>
+    <div class="phase"><div class="ph"><svg class="phi" viewBox="0 0 24 24" fill="none" stroke="#0A1D3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10l5 3V10l5 3V10l5 3V5h3v16z"/><path d="M7 17h2M12 17h2" stroke="#C9A227"/></svg><h3>Make</h3><span>Steps 4 to 6</span></div><ol>
+      <li><b>4</b><div><strong>Shortlist makers</strong></div></li>
+      <li><b>5</b><div><strong>Samples</strong></div></li>
+      <li><b>6</b><div><strong>First batch</strong></div></li>
     </ol></div>
-    <div class="phase"><div class="ph"><h3>Launch</h3><span>Steps 7 to 10</span></div><ol>
-      <li><b>7</b><div><strong>Your website and store</strong><small>Your own domain, UPI, cards and COD.</small></div></li>
-      <li><b>8</b><div><strong>WhatsApp and one marketplace</strong><small>Orders where your buyers already are.</small></div></li>
-      <li><b>9</b><div><strong>Story, creators and first ads</strong><small>Reels and posts you approve before they go out.</small></div></li>
-      <li><b>10</b><div><strong>First 1,000 customers</strong><small>Customer list, thank-yous and repeat reminders.</small></div></li>
+    <div class="phase"><div class="ph"><svg class="phi" viewBox="0 0 24 24" fill="none" stroke="#0A1D3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l2-5h12l2 5v1H4z" stroke="#C9A227"/><path d="M5 10v10h14V10M10 20v-5h4v5"/></svg><h3>Launch</h3><span>Steps 7 to 10</span></div><ol>
+      <li><b>7</b><div><strong>Your website and store</strong></div></li>
+      <li><b>8</b><div><strong>WhatsApp and one marketplace</strong></div></li>
+      <li><b>9</b><div><strong>Story, creators and first ads</strong></div></li>
+      <li><b>10</b><div><strong>First 1,000 customers</strong></div></li>
     </ol></div>
   </div>
   <div class="nextgate"><b>Then stage 2, Struggle.</b> When your best month passes $10K, repeat buyers, marketplaces and a kiosk test open up.</div>
@@ -375,7 +397,8 @@ html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-fami
 
 <section class="band" id="categories"><div class="wrap">
   <div class="head2"><div><span class="kicker">Categories</span><h2>Pick what you <em>want to make.</em></h2></div><p class="sub" style="margin:0">Each comes with India's maker clusters, typical margins and first order sizes.</p></div>
-  <div class="cats" id="cats" data-limit="8"></div>
+  <div class="filters" id="filters" style="margin-top:28px"></div>
+  <div class="cats" id="cats" data-limit="8" data-pick="Perfume|Skincare|Footwear|Jewellery|Farm honey|Jaggery|Millets|Cold-pressed oils" style="margin-top:18px"></div>
   <p class="note">Margins and first orders are rough ranges to plan with; your co-founder checks current figures for your product.</p>
 </div></section>
 
@@ -392,7 +415,7 @@ html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-fami
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <div class="cta"><h2>Stage 1 starts with<br><em>one question.</em></h2><button class="btn" data-open="start">Start stage 1 free</button></div>
+  <div class="cta"><h2>Your free Brand Starter Kit is<br><em>3 questions away.</em></h2><button class="btn" data-open="start">Get my free kit</button></div>
 </div></section>
 </main>
 
