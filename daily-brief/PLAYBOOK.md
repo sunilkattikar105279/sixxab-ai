@@ -101,8 +101,8 @@ Template: daily-brief/am-1204/story.json. Nine lines, under 100 s, Sunil's voice
 5. Clone middle (≤3 s): "Now, the market cycle our AI agents are watching."
 6. Epoch cycle check (replaces Pivot ranges): Nifty's stage on the cycle and the evidence (vs 52-week high/low,
    50/200-day averages, India VIX, breadth, FII/DII flows). No entry/stop/target or support/resistance levels.
-7. Sigma sector radar (replaces the stock radar, because India stock names are not allowed): top 5 Nifty sectors by
-   today's move or one-month strength, scored, "data, not a recommendation".
+7. Quant radar: top 5 Nifty stocks by SIXXAB score from /api/screener?market=IN (Sunil's decision, Dec 4: see
+   "India top stocks radar"), "screen data, not a recommendation".
 8. Macro + Tide: what to watch next (RBI, Fed, data) and the Tide M2 score.
 9. Clone close: "Learn money and markets with our AI agents. Register free at money.sixxab.com. Educational, not
    financial advice."
@@ -151,4 +151,17 @@ The first part of the brief (lines 1–4, before the clone middle) shows the Nif
   line end_line + 1 automatically (override with "cycle_line").
 - Use the history as evidence for Epoch's stage call (distance from the top, from the cycle low, higher/lower lows).
 - render.py now draws the old "two paths" scene only when the story has a "paths" card.
+
+## India top stocks radar (Sunil's decision, Dec 4)
+
+Sunil was told that SEBI generally treats named-stock ratings published without research-analyst registration as
+investment advice, and chose to show them anyway ("Show top stocks now"). This replaces the old "no India stock names"
+rule for the radar ONLY:
+- Line 7 of the India · Asia · Europe Brief = Quant radar (kind "radar") of the top 5 Nifty stocks by composite score from
+  /api/screener?market=IN on the latest READY production deployment, with a one-line note from each stock's factors.
+- On-screen source line and narration: "screen data, not a recommendation". Caption adds: "Ratings are screen data from
+  SIXXAB Money's AI agents, not a recommendation to buy or sell. Educational, not financial advice."
+- Still NO India entry, stop, target, support or resistance levels (the screener itself hides them: allowLevels false),
+  no "buy", "sell" or "accumulate" words, no return promises.
+- Sector colour for the day can still come from the screener's sector mix in the Sigma line.
 
