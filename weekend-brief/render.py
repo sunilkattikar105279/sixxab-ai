@@ -87,10 +87,18 @@ EUPH = MM.get('Euphoria', len(MD) - 1)
 
 # main line: up to euphoria during line 1, the rest during line 2
 upto = [k for k in ('Trend emergence', 'Momentum building', 'Bear trap', 'FOMO', 'Euphoria') if k in MM]
-ANCH = [(S[1], 0)]
-for j, k in enumerate(upto): ANCH.append((S[1] + LINES[1]['dur'] * (0.28 + 0.34 * (j + 1) / len(upto)), MM[k]))
-ANCH.append((S[2] + 0.4, ANCH[-1][1]))
-ANCH.append((S[2] + max(1.5, LINES[2]['dur'] * 0.65), len(MD) - 1))
+HIST = ST.get('history')                     # optional real price path shown before the cycle diagram (daily briefs)
+CL = ST.get('cycle_line', HIST['end_line'] + 1 if HIST else 1)   # line where the cycle diagram is drawn
+if CL == 1:
+    ANCH = [(S[1], 0)]
+    for j, k in enumerate(upto): ANCH.append((S[1] + LINES[1]['dur'] * (0.28 + 0.34 * (j + 1) / len(upto)), MM[k]))
+    ANCH.append((S[2] + 0.4, ANCH[-1][1]))
+    ANCH.append((S[2] + max(1.5, LINES[2]['dur'] * 0.65), len(MD) - 1))
+else:                                        # whole cycle inside one line: rise in the first half, the rest by 65%
+    dur = LINES[CL]['dur']
+    ANCH = [(S[CL], 0)]
+    for j, k in enumerate(upto): ANCH.append((S[CL] + dur * (0.05 + 0.40 * (j + 1) / len(upto)), MM[k]))
+    ANCH.append((S[CL] + dur * 0.65, len(MD) - 1))
 def main_progress(tc):
     if tc <= ANCH[0][0]: return 0
     for (t0, i0), (t1, i1) in zip(ANCH, ANCH[1:]):
@@ -267,6 +275,36 @@ def draw_caption(d, tc):
         d.text((x, 1715), w, font=f, fill=GOLD2 if k == cur else WHITE, anchor='lm', stroke_width=6, stroke_fill=(0, 0, 0))
         x += d.textlength(w + ' ', font=f)
 
+def hist_layout():
+    if not HIST: return None
+    ser = HIST['series']; vals = [v for _, v in ser]; lo, hi = min(vals), max(vals); pad = (hi - lo) * 0.12 or 1
+    lo, hi = lo - pad, hi + pad; X0, X1, Y0, Y1 = CX0 + 20, CX1 - 20, CY0 + 150, CY1 - 40
+    idx = {dte: i for i, (dte, _) in enumerate(ser)}
+    pts = [(lerp(X0, X1, i / max(1, len(ser) - 1)), lerp(Y1, Y0, (v - lo) / (hi - lo))) for i, (_, v) in enumerate(ser)]
+    return pts, idx
+HL = hist_layout()
+H0 = S[HIST['start_line']] if HIST else 0
+H1 = S[HIST['end_line']] if HIST else 0
+
+def draw_history(d, tc):
+    """Real index path from the last cycle top to today, drawn during the first part of the brief."""
+    if not HIST or tc < H0 or tc > H1 + 0.6: return
+    pts, idx = HL
+    a = 1.0 if tc <= H1 else 1 - ease((tc - H1) / 0.6)
+    pr = lerp(0, len(pts) - 1, ease((tc - H0) / max(1e-6, (H1 - H0) * 0.7)))
+    d.text((CX0 + 10, CY0 + 40), HIST.get('label', 'LAST CYCLE'), font=F(BODY, 30), fill=mix(INK, GOLD2, a), anchor='lm')
+    if HIST.get('sub'): d.text((CX0 + 10, CY0 + 90), HIST['sub'], font=F(BODY, 24), fill=mix(INK, MUTED, a), anchor='lm')
+    seg = partial(pts, pr)
+    poly(d, seg, mix(INK, (90, 170, 255), a), 7)
+    if len(seg) > 1: hx, hy = seg[-1]; d.ellipse([hx - 9, hy - 9, hx + 9, hy + 9], fill=mix(INK, WHITE, a))
+    for m in HIST.get('marks', []):
+        i = idx.get(m['date'])
+        if i is None or pr < i: continue
+        x, y = pts[i]; col = COL.get(m.get('color', 'gold'), GOLD2)
+        d.ellipse([x - 12, y - 12, x + 12, y + 12], fill=mix(INK, col, a), outline=INK, width=3)
+        dy = m.get('dy', -44 if m.get('above', True) else 46)
+        label(d, (x + m.get('dx', 0), y), m['text'], col, a, 26, dy)
+
 def frame(tv):
     tc = tv * TEMPO
     im = BG.copy(); d = ImageDraw.Draw(im)
@@ -289,6 +327,7 @@ def frame(tv):
                 d.text((CX0 + 10, CY0 + 132), pg['last'], font=fit(d, pg['last'], HEAD, 44, 520), fill=mix(INK, WHITE, pa), anchor='lm')
                 d.text((CX0 + 10, CY0 + 200), 'THIS WEEK', font=F(BODY, 24), fill=mix(INK, MUTED, pa), anchor='lm')
                 d.text((CX0 + 10, CY0 + 242), pg['now'], font=fit(d, pg['now'], HEAD, 44, 520), fill=mix(INK, GOLD2, pa), anchor='lm')
+    draw_history(d, tc)
     pr = main_progress(tc)
     if pr > 0:
         pts = partial(MD, pr)
@@ -296,9 +335,12 @@ def frame(tv):
         poly(d, up, (60, 210, 150), 9)
         if len(down) > 1: poly(d, down, (240, 80, 80), 9)
         hx, hy = pts[-1]; d.ellipse([hx - 11, hy - 11, hx + 11, hy + 11], fill=WHITE)
-    pcard = next((c for c in ST['cards'] if c['kind'] == 'paths'), {})
-    ta, tb = word_t(5, pcard.get('a_at', 'without'), 2.5), word_t(5, pcard.get('b_at', 'With'), 6.2)
-    pa_ = seg_progress(tc, ta, tb - 0.3, len(AD)); pb_ = seg_progress(tc, tb, S[5] + LINES[5]['dur'], len(BD))
+    pcard = next((c for c in ST['cards'] if c['kind'] == 'paths'), None)
+    if pcard:                                   # the two-paths scene only runs when the story has a paths card
+        ta, tb = word_t(5, pcard.get('a_at', 'without'), 2.5), word_t(5, pcard.get('b_at', 'With'), 6.2)
+        pa_ = seg_progress(tc, ta, tb - 0.3, len(AD)); pb_ = seg_progress(tc, tb, S[5] + LINES[5]['dur'], len(BD))
+    else:
+        pcard, pa_, pb_ = {}, 0, 0
     if pa_ > 0:
         dashed(d, partial(AD, pa_), GREEN, 8)
         if pa_ >= len(AD) - 1.01: x, y = AD[-1]; d.text((x + 20, y + 45), pcard.get('a_label', 'NO RECESSION'), font=F(HEAD, 34), fill=GREEN, anchor='rm', stroke_width=4, stroke_fill=INK)

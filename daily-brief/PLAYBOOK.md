@@ -138,3 +138,17 @@ motion, mouth unobstructed. Photoreal, steady camera." Use characterId (not firs
 then start the three clips with the same colour; the QA check confirms the colour. Caption line:
 "Today's shirt colour = market mood: <Bearish / Accumulation / Bullish / Distribution>."
 
+## Opening history chart: last cycle top → today (Sunil, Dec 4; India · Asia · Europe Brief)
+
+The first part of the brief (lines 1–4, before the clone middle) shows the Nifty's REAL path from the last cycle top
+(higher high) to today; the cycle diagram ("next cycle", with YOU ARE HERE) is drawn in the second part (Epoch's line).
+- Data (Composio workbench): `https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?range=2y&interval=1d`
+  (User-Agent header). Top = highest close in the window; keep every 3rd close from the top to today plus the top,
+  the lowest close after the top and today's verified close (append today if Yahoo hasn't updated yet).
+- story.json: "history": {"label": "NIFTY 50 · LAST CYCLE", "sub": "Higher high (<date>) → cycle low (<date>) → today",
+  "start_line": 1, "end_line": 4, "series": [[date, close], ...], "marks": [{"date", "text", "color", "dx"/"dy"}]}
+  Marks: the higher high (red), major lows (orange/teal), today (gold). render.py then starts the cycle diagram at
+  line end_line + 1 automatically (override with "cycle_line").
+- Use the history as evidence for Epoch's stage call (distance from the top, from the cycle low, higher/lower lows).
+- render.py now draws the old "two paths" scene only when the story has a "paths" card.
+
