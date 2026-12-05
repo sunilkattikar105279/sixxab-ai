@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="/brands/ab.js"></script>
+<title>SIXXAB Brands | Start your brand and sell your first batch</title>
+<meta name="description" content="An AI brand co-founder that works out your costs, finds Indian makers and builds your store. Free to start.">
+<link rel="canonical" href="https://brands.sixxab.ai/brands">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SIXXAB Brands: start your brand, sell your first batch">
+<meta property="og:description" content="Costs, makers and your own store, worked out with an AI brand co-founder. Free to start.">
+<meta property="og:url" content="https://brands.sixxab.ai/brands">
+<meta property="og:image" content="https://sixxab.ai/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FBF8F2">
+<link rel="icon" type="image/svg+xml" href="/brands/mark.svg">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* SIXXAB Brands, startup page: light and simple, for founders at the idea stage.
+   Brand style: the SIXXAB Money family. Gold SX mark, SIXXAB wordmark in Montserrat with the product name between
+   two gold rules, Playfair Display headlines, Manrope text, navy #071426 and gold #C9A227 on warm ivory. */
+[hidden]{display:none!important}
+:root{color-scheme:light;--bg:#FBF8F2;--bg2:#F5EFE2;--card:#fff;--ink:#0B1B33;--navy:#071426;--mute:#5B6678;--line:#ECE3D0;--gold:#C9A227;--gold2:#E7C766;--goldd:#9A7418}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;letter-spacing:-.02em;line-height:1.08;margin:0;color:var(--navy)}
+p{margin:0}a{color:inherit}
+.band{padding-block:clamp(48px,7vw,104px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+/* logo: as on SIXXAB Money */
+.sx-logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;line-height:1}
+.sx-logo svg{display:block;flex:none}
+.sx-wm{display:flex;flex-direction:column}
+.sx-wm b{font:700 19px Montserrat,Manrope,sans-serif;letter-spacing:.2em;padding-left:.2em;white-space:nowrap;background:linear-gradient(180deg,#C9982F,#8C6A1C);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sx-wm small{display:flex;align-items:center;gap:6px;margin-top:5px;font:600 9.5px Montserrat,Manrope,sans-serif;letter-spacing:.34em;padding-left:.34em;color:var(--goldd);white-space:nowrap}
+.sx-wm small i{flex:1 1;height:1.5px;min-width:10px;background:#C8962F;display:block}
+header{position:sticky;top:0;z-index:20;background:rgba(251,248,242,.88);backdrop-filter:blur(10px);border-bottom:1px solid transparent;padding:14px max(5vw,16px)}
+header.scrolled{border-bottom-color:var(--line)}
+header .wrap{display:flex;align-items:center;gap:24px}
+nav{display:flex;gap:26px;margin-left:auto;font-size:15px}
+nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:700 15px Manrope,sans-serif;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;min-height:46px;white-space:nowrap;text-decoration:none}
+.gold{background:var(--navy);color:#fff}.gold:hover{background:#13294d}
+.ghost{background:transparent;color:var(--ink);border:1px solid #D9CDB3}.ghost:hover{border-color:var(--ink)}
+.signin{color:var(--mute);text-decoration:none;font-weight:600;font-size:15px}
+.btn:focus-visible,.chip:focus-visible,.cat:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* hero */
+.hero{background:radial-gradient(70% 70% at 90% 10%,#F6EBD3 0,transparent 60%),var(--bg);padding-top:clamp(36px,6vw,80px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;color:var(--mute)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.hero h1{font-size:clamp(44px,6.2vw,78px);margin-top:20px}
+.hero h1 em{font-style:italic;position:relative;white-space:nowrap}
+.hero h1 em svg{position:absolute;left:0;right:0;bottom:-.14em;width:100%;height:.28em}
+.lede{font-size:19px;color:var(--mute);max-width:30em;margin-top:22px}
+.start{display:flex;gap:10px;margin-top:30px;max-width:540px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px;box-shadow:0 10px 30px rgba(11,27,51,.06)}
+.start input{flex:1;font:16px Manrope,sans-serif;border:0;background:transparent;color:var(--ink);padding:0 16px;min-height:46px;outline:none}
+.start input::placeholder{color:#97A0AE}
+.trust{display:flex;gap:22px;flex-wrap:wrap;margin-top:22px;color:var(--mute);font-size:14px}
+.trust span{display:inline-flex;align-items:center;gap:7px}
+.trust svg{width:16px;height:16px;color:var(--goldd)}
+.collage{position:relative;height:540px}
+.tile{position:absolute;border-radius:28px;overflow:hidden;box-shadow:0 30px 60px rgba(11,27,51,.14)}
+.tile svg{width:100%;height:100%;display:block}
+.t1{left:4%;top:9%;width:52%;height:72%;transform:rotate(-3deg)}
+.t2{right:2%;top:0;width:40%;height:42%;transform:rotate(4deg)}
+.t3{right:5%;bottom:2%;width:42%;height:46%;transform:rotate(-2deg)}
+.float{position:absolute;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:0 16px 36px rgba(11,27,51,.12);font-size:13px}
+.f1{left:-2%;bottom:4%;width:250px}
+.f1 b{display:block;font-size:14px;color:var(--navy)}
+.f1 .row{display:flex;justify-content:space-between;margin-top:6px;color:var(--mute)}
+.f1 .row strong{color:var(--navy)}
+.f1 small{display:block;color:#97A0AE;margin-top:6px;font-size:11px}
+.f2{right:-1%;top:44%;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--navy)}
+.f2 i{width:22px;height:22px;border-radius:50%;background:var(--gold);display:grid;place-items:center;color:#fff;font-style:normal;font-size:13px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--navy);display:grid;place-items:center;flex:none}
+.f1 .who{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+/* why */
+.why{text-align:center}
+.why p{font:600 clamp(26px,3.4vw,42px)/1.25 'Playfair Display',Georgia,serif;color:var(--navy);max-width:22em;margin:0 auto;letter-spacing:-.01em}
+.why p span{color:var(--goldd);font-style:italic}
+.kicker{display:block;font:700 12px Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--goldd);margin-bottom:14px}
+/* marquee */
+.marquee{overflow:hidden;border-block:1px solid var(--line);padding-block:18px;background:#fff;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.marquee ul{display:flex;gap:40px;margin:0;padding:0;list-style:none;width:max-content;animation:slide 40s linear infinite}
+.marquee li{font:600 20px 'Playfair Display',serif;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:40px}
+.marquee li::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--gold)}
+@keyframes slide{to{transform:translateX(-50%)}}
+/* try */
+.try{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:center}
+h2{font-size:clamp(34px,4.4vw,54px)}
+h2 em{font-style:italic;color:var(--goldd)}
+.sub{color:var(--mute);font-size:17px;margin-top:14px;max-width:32em}
+.askcard{background:#fff;border:1px solid var(--line);border-radius:26px;padding:22px;box-shadow:0 20px 50px rgba(11,27,51,.07)}
+.askcard .top{display:flex;align-items:center;gap:10px;font-weight:700}
+.askcard .top small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.qs{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{font:600 14px Manrope,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px;text-align:left}
+.chip:hover{border-color:var(--gold)}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.askrow{display:flex;gap:8px;margin-top:16px;border:1px solid #DCD1B9;border-radius:999px;padding:5px}
+.askrow input{flex:1;border:0;outline:none;font:16px Manrope,sans-serif;padding:0 14px;background:transparent;color:var(--ink)}
+.askcard .fine{font-size:12px;color:#97A0AE;margin-top:10px}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:40px;counter-reset:s;list-style:none;padding:0}
+.steps li{background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px;position:relative}
+.steps li::before{counter-increment:s;content:'0' counter(s);font:700 13px Manrope,sans-serif;color:var(--goldd);letter-spacing:.1em}
+.steps h3{font-size:24px;margin-top:14px}
+.steps p{color:var(--mute);font-size:15px;margin-top:8px}
+.steps ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px;font-size:14px;font-weight:600}
+.steps ul li{border:0;padding:0;background:none;display:flex;gap:8px;align-items:center}
+.steps ul li::before{content:'';width:16px;height:16px;flex:none;border-radius:50%;background:#F6EDCF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3l2.2 2.2 4.8-5' fill='none' stroke='%239A7418' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+/* categories */
+.alt{background:var(--bg2)}
+.head2{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:36px}
+.cat{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;cursor:pointer;text-align:left;font:inherit;color:inherit;display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:start;transition:transform .15s,box-shadow .15s}
+.cat:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(11,27,51,.08);border-color:#E3D3A8}
+.cat svg{width:52px;height:52px;background:var(--bg);border-radius:14px}
+.cat h3{font-size:20px}
+.cat p{font-size:13px;color:var(--mute);margin-top:2px}
+.cat dl{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:6px 0 0;font-size:13px;border-top:1px solid var(--line);padding-top:10px}
+.cat dt{color:var(--mute)}.cat dd{margin:0;font-weight:700;text-align:right}
+.note{font-size:13px;color:var(--mute);margin-top:16px}
+/* plans */
+.toggle{display:inline-flex;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px;gap:4px}
+.toggle button{font:700 14px Manrope,sans-serif;border:0;border-radius:999px;padding:8px 16px;background:transparent;color:var(--mute);cursor:pointer;min-height:40px}
+.toggle button.on{background:var(--navy);color:#fff}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px}
+.plan{background:#fff;border:1px solid var(--line);border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:14px;position:relative}
+.plan.hot{border:2px solid var(--gold);box-shadow:0 20px 50px rgba(201,162,39,.16)}
+.plan .tag{position:absolute;top:-13px;left:24px;background:var(--gold);color:#1a1405;font-size:12px;font-weight:800;border-radius:999px;padding:4px 12px}
+.plan h3{font-size:26px}
+.price{font:700 40px 'Playfair Display',serif;color:var(--navy);white-space:nowrap}
+.price small{font:600 15px Manrope,sans-serif;color:var(--mute)}
+.plan ul{margin:0;padding-left:18px;color:var(--mute);font-size:15px;display:grid;gap:6px;flex:1}
+/* faq + cta */
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{cursor:pointer;font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::after{content:'+';font-size:24px;line-height:1;color:var(--goldd)}
+details[open] summary::after{content:'–'}
+details p{color:var(--mute);margin-top:10px}
+.faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px}
+.cta{background:var(--navy);color:#fff;border-radius:32px;padding:clamp(36px,6vw,72px);display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap;position:relative;overflow:hidden}
+.cta h2{color:#fff}.cta h2 em{color:var(--gold2)}
+.cta .btn{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1405}
+.cta::after{content:'';position:absolute;right:-80px;top:-80px;width:280px;height:280px;border-radius:50%;border:40px solid rgba(231,199,102,.08)}
+footer{padding:48px max(5vw,16px);color:var(--mute);font-size:14px}
+footer .wrap{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:24px}
+footer b{color:var(--ink);display:block;margin-bottom:8px}
+footer a{display:block;text-decoration:none;padding:3px 0}footer a:hover{color:var(--ink)}
+footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+/* chat widget */
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:40;box-shadow:0 12px 30px rgba(11,27,51,.25)}
+.chatbox{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:41;width:min(380px,calc(100vw - 32px));height:min(560px,calc(100svh - 120px));background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:24px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(11,27,51,.22)}
+.ptop{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--navy);color:#fff}
+.ptop b{font-size:14px;display:block}.ptop small{font-size:12px;color:#9fb0c8}
+.ptop .x{margin-left:auto;background:none;border:0;color:#fff;font-size:22px;cursor:pointer;width:44px;height:44px}
+.msgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px;background:var(--bg)}
+.m{max-width:86%;padding:9px 12px;border-radius:14px;line-height:1.45}
+.m.u{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}
+.m.b{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.m.typing .dots{display:inline-flex;gap:4px}.m.typing .dots i{width:6px;height:6px;border-radius:50%;background:#9aa3b2;animation:blink 1s infinite}.m.typing .dots i:nth-child(2){animation-delay:.2s}.m.typing .dots i:nth-child(3){animation-delay:.4s}@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+.quick{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;background:var(--bg)}
+.quick .chip{font-size:13px;min-height:34px;padding:6px 12px;background:#fff}
+.compose{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:#fff}
+.compose input{flex:1;font:16px Manrope,sans-serif;border:1px solid #DCD1B9;border-radius:999px;padding:10px 14px;color:var(--ink);background:#fff}
+.left{font-size:12px;color:var(--mute);text-align:center;padding:4px;background:var(--bg)}
+/* onboarding */
+.ov{position:fixed;inset:0;z-index:60;background:rgba(7,20,38,.55);display:grid;place-items:center;padding:16px}
+.modal{background:#fff;color:var(--ink);border-radius:26px;width:min(560px,100%);max-height:calc(100svh - 32px);overflow-y:auto;padding:28px}
+.modal h3{font-size:28px;margin-top:6px}
+.modal small{color:var(--mute)}
+.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:16px}
+.prog i{height:5px;border-radius:3px;background:var(--line)}.prog i.on{background:var(--gold)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.opt{font:600 15px Manrope,sans-serif;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;min-height:56px;color:var(--ink)}
+.opt.on{border:2px solid var(--navy);background:#FFF8E6}
+.opt small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.mfoot{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+.plan-out{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.plan-out li{margin:6px 0}
+@media(max-width:980px){.steps,.cats{grid-template-columns:repeat(2,minmax(0,1fr))}.try,.faq{grid-template-columns:1fr}}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr;gap:28px}.collage{height:420px}nav{display:none}.plans{grid-template-columns:1fr}footer .wrap{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.steps,.cats,.opts{grid-template-columns:1fr}.collage{height:360px}.f1{width:220px}.signin{display:none}.start{flex-direction:column;border-radius:22px}.start .btn{width:100%}.fab span{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-page="start">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="sxgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E2B94F"/><stop offset="1" stop-color="#A87A1E"/></linearGradient></defs>
+  <symbol id="sxmark" viewBox="0 0 50 42"><path d="M16,0 L49.4,0 L49,1.6 L36.4,19.6 L48.8,40.3 Q49.2,41.8 47.7,41.8 L32.8,41.8 Q30.6,41.7 31.4,40.4 L33.4,37.7 Q34,37.1 35,37.1 L38.3,37.1 L28.2,19.8 L21.8,11.2 Q21.1,9.2 23,9.1 L27,9.2 L32,15.9 L38.9,8.2 L40.3,5.8 Q40.5,5 39.4,5 L16.4,5 Q13.6,5.4 13.9,8.4 L14.3,10.3 L22.4,20.1 C28.5,26 29.5,31 27.6,35.8 C26.1,39.4 23.5,41.6 20.2,41.7 L1.4,41.8 Q0,41.7 0.4,40.2 L1.6,37.6 L6.4,30.9 L10.3,30.9 Q11.2,31.3 10.8,32.2 L9.2,35.4 Q9,36.8 10.3,36.8 L19.8,36.6 C22.8,35.5 23.6,32 21.9,29 L9.3,14.4 C7.6,12 7.4,6.5 9.5,3.5 C11,1.5 13,0.3 16,0 Z" fill="url(#sxgold)"/></symbol>
+</svg>
+
+<header id="hdr"><div class="wrap">
+  <a class="sx-logo" href="#top" aria-label="SIXXAB Brands home"><svg width="42" height="35"><use href="#sxmark"/></svg><span class="sx-wm"><b>SIXXAB</b><small><i></i>BRANDS<i></i></small></span></a>
+  <nav><a href="#how">How it works</a><a href="#categories">Categories</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+  <a class="signin" href="https://sixxab.ai/login">Sign in</a>
+  <button class="btn gold" data-open="start">Start free</button>
+</div></header>
+
+<main id="top">
+<section class="band hero"><div class="wrap">
+  <div>
+    <span class="pill"><i></i>For first-time founders in India</span>
+    <h1>Start your brand.<br>Sell your <em>first batch.<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 80 4, 200 4, 296 12" fill="none" stroke="#C9A227" stroke-width="5" stroke-linecap="round"/></svg></em></h1>
+    <p class="lede">An AI brand co-founder that works out your costs, finds Indian makers and builds your store. You approve every step.</p>
+    <form class="start" id="heroForm">
+      <input id="heroIdea" placeholder="What do you want to make?" aria-label="What do you want to make?">
+      <button class="btn gold" type="submit">Start my brand <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </form>
+    <div class="trust">
+      <span><svg viewBox="0 0 16 16"><path d="M3.5 8.3l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>₹0 to start</span>
+      <span><svg viewBox="0 0 16 16"><path d="M3.5 8.3l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Makers across India</span>
+      <span><svg viewBox="0 0 16 16"><path d="M3.5 8.3l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Your own website and store</span>
+    </div>
+  </div>
+  <div class="collage" aria-hidden="true">
+    <div class="tile t1"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFE3CC"/><stop offset="1" stop-color="#D9C3A0"/></linearGradient><linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9B95A"/><stop offset="1" stop-color="#A86B1C"/></linearGradient><linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient></defs>
+      <rect width="300" height="400" fill="url(#sand)"/><path d="M0 0 L190 0 L60 400 L0 400z" fill="#fff" opacity=".18"/>
+      <rect x="40" y="300" width="220" height="100" rx="6" fill="#CDB38C"/><rect x="40" y="300" width="220" height="10" fill="#E2CDA8"/>
+      <rect x="128" y="112" width="44" height="34" rx="6" fill="#071426"/><rect x="134" y="100" width="32" height="16" rx="4" fill="#C9A227"/>
+      <rect x="92" y="144" width="116" height="158" rx="22" fill="url(#amber)"/><rect x="92" y="144" width="116" height="158" rx="22" fill="url(#glass)"/>
+      <rect x="112" y="192" width="76" height="58" rx="4" fill="#071426" opacity=".88"/><text x="150" y="222" text-anchor="middle" font-family="Playfair Display,serif" font-size="17" fill="#E7C766">KANNAUJ</text><text x="150" y="238" text-anchor="middle" font-family="Manrope,sans-serif" font-size="7" letter-spacing="2" fill="#E7C766">EAU DE PARFUM</text>
+    </svg></div>
+    <div class="tile t2"><svg viewBox="0 0 240 220" preserveAspectRatio="xMidYMid slice">
+      <rect width="240" height="220" fill="#E9E6E1"/><rect y="150" width="240" height="70" fill="#D6D1C8"/>
+      <path d="M30 150 q4-36 34-42 l26 16 q34 12 82 18 q22 3 22 22 v8 H30z" fill="#fff"/><path d="M30 150 q4-36 34-42 l26 16 q34 12 82 18 q22 3 22 22 v8 H30z" fill="none" stroke="#C9C2B6" stroke-width="2"/>
+      <rect x="28" y="162" width="168" height="12" rx="6" fill="#F4F1EC" stroke="#C9C2B6" stroke-width="2"/><path d="M80 126 l12 10 M92 122 l12 10 M104 118 l12 10" stroke="#B8AE9E" stroke-width="3" stroke-linecap="round"/><circle cx="170" cy="150" r="6" fill="#C9A227"/>
+    </svg></div>
+    <div class="tile t3"><svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid slice">
+      <rect width="240" height="240" fill="#F1DCD3"/><circle cx="190" cy="40" r="70" fill="#F7E9E3"/><rect y="176" width="240" height="64" fill="#E6C7BA"/>
+      <rect x="64" y="104" width="112" height="76" rx="16" fill="#FBF8F2"/><rect x="58" y="86" width="124" height="26" rx="8" fill="#071426"/><rect x="88" y="128" width="64" height="30" rx="4" fill="none" stroke="#C9A227" stroke-width="2"/><text x="120" y="148" text-anchor="middle" font-family="Playfair Display,serif" font-size="13" fill="#071426">haldi</text>
+      <rect x="182" y="130" width="22" height="50" rx="8" fill="#C9A227"/><rect x="186" y="118" width="14" height="14" rx="3" fill="#071426"/>
+    </svg></div>
+    <div class="float f1"><div class="who"><div class="av"><svg width="18" height="15"><use href="#sxmark"/></svg></div><div><b>Brand Co-founder</b></div></div>300 bottles of 50 ml perfume
+      <div class="row"><span>First batch, all in</span><strong>about ₹1.9 lakh</strong></div>
+      <div class="row"><span>Makers that fit</span><strong>3 in Kannauj</strong></div><small>Sample answer</small></div>
+    <div class="float f2"><i>✓</i>First order in</div>
+  </div>
+</div></section>
+
+<section class="band why" style="padding-block:clamp(40px,6vw,80px)"><div class="wrap">
+  <span class="kicker">Why SIXXAB Brands</span>
+  <p>A brand used to take a team, a factory contact and a year of guessing. <span>Now it starts with one conversation.</span></p>
+</div></section>
+
+<div class="marquee" aria-label="Categories you can launch"><ul>
+  <li>Perfume</li><li>Skincare</li><li>Footwear</li><li>Apparel</li><li>Ethnic wear</li><li>Jewellery</li><li>Bags</li><li>Snacks</li><li>Coffee</li><li>Tea</li><li>Spices</li><li>Ayurveda</li><li>Candles</li><li>Home fragrance</li>
+  <li aria-hidden="true">Perfume</li><li aria-hidden="true">Skincare</li><li aria-hidden="true">Footwear</li><li aria-hidden="true">Apparel</li><li aria-hidden="true">Ethnic wear</li><li aria-hidden="true">Jewellery</li><li aria-hidden="true">Bags</li><li aria-hidden="true">Snacks</li><li aria-hidden="true">Coffee</li><li aria-hidden="true">Tea</li><li aria-hidden="true">Spices</li><li aria-hidden="true">Ayurveda</li><li aria-hidden="true">Candles</li><li aria-hidden="true">Home fragrance</li>
+</ul></div>
+
+<section class="band"><div class="wrap try">
+  <div>
+    <span class="kicker">Try it now</span>
+    <h2>Ask anything. Get <em>real numbers.</em></h2>
+    <p class="sub">Costs, makers, licences and pricing for your category, answered by a co-founder that knows Indian manufacturing. Three free answers, no sign-up.</p>
+  </div>
+  <div class="askcard">
+    <div class="top"><div class="av"><svg width="18" height="15"><use href="#sxmark"/></svg></div><div>Brand Co-founder<small>Answers in English or Hindi</small></div></div>
+    <div class="qs">
+      <button class="chip" type="button" data-ask="How much does it cost to start a perfume brand?">Cost to start a perfume brand</button>
+      <button class="chip" type="button" data-ask="Where can I find shoe makers in India?">Find shoe makers</button>
+      <button class="chip" type="button" data-ask="Which licences do I need to sell skincare in India?">Licences for skincare</button>
+    </div>
+    <form class="askrow" id="tryForm"><input id="tryIn" placeholder="Ask about your brand…" aria-label="Ask your brand co-founder"><button class="btn gold" type="submit">Ask</button></form>
+    <p class="fine">Answers are a starting point; your co-founder checks current figures for your product after you sign up.</p>
+  </div>
+</div></section>
+
+<section class="band alt" id="how"><div class="wrap">
+  <span class="kicker">How it works</span>
+  <h2>One workspace, <em>idea to first sale.</em></h2>
+  <ol class="steps">
+    <li><h3>Ask</h3><p>Tell your co-founder what you want to make and your budget.</p><ul><li>Costs and margins</li><li>Materials</li><li>Licences</li></ul></li>
+    <li><h3>Plan</h3><p>Your budget becomes a first batch, a launch plan and a price.</p><ul><li>First batch size</li><li>Launch steps</li><li>Pricing</li></ul></li>
+    <li><h3>Make</h3><p>Shortlist makers by city and minimum order, then request samples.</p><ul><li>Verified makers</li><li>Sample requests you approve</li></ul></li>
+    <li><h3>Sell</h3><p>A website on your own domain with UPI, cards and WhatsApp orders.</p><ul><li>Your catalog</li><li>WhatsApp orders</li><li>Publish when ready</li></ul></li>
+  </ol>
+</div></section>
+
+<section class="band" id="categories"><div class="wrap">
+  <div class="head2"><div><span class="kicker">Categories</span><h2>Pick what you <em>want to make.</em></h2></div><p class="sub" style="margin:0">Each comes with India's maker clusters, typical margins and first order sizes.</p></div>
+  <div class="cats" id="cats" data-limit="8"></div>
+  <p class="note">Margins and first orders are rough ranges to plan with; your co-founder checks current figures for your product.</p>
+</div></section>
+
+<section class="band alt" id="pricing"><div class="wrap">
+  <div class="head2"><div><span class="kicker">Pricing</span><h2>Free to start. <em>Pay when you’re ready to sell.</em></h2></div>
+  <div class="toggle" role="group" aria-label="Currency"><button class="on" data-cur="inr">India ₹</button><button data-cur="usd">Global $</button></div></div>
+  <div class="plans" id="plansLite"></div>
+  <p class="note">Indian prices before 18% GST. Cancel any time. Bigger plans open as your brand grows.</p>
+</div></section>
+
+<section class="band" id="faq"><div class="wrap faq">
+  <div><span class="kicker">FAQ</span><h2>Questions, <em>answered.</em></h2></div>
+  <div id="faqs" data-limit="5"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="cta"><h2>Your brand starts with<br><em>one question.</em></h2><button class="btn" data-open="start">Start free</button></div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div><a class="sx-logo" href="#top" aria-label="SIXXAB Brands home"><svg width="42" height="35"><use href="#sxmark"/></svg><span class="sx-wm"><b>SIXXAB</b><small><i></i>BRANDS<i></i></small></span></a><p style="margin-top:14px;max-width:24em">Made in India. Sold everywhere. Part of SIXXAB AI with SIXXAB Money, School and the CxO Network.</p></div>
+  <div><b>Product</b><a href="#how">How it works</a><a href="#categories">Categories</a><a href="#pricing">Pricing</a></div>
+  <div><b>SIXXAB</b><a href="https://sixxab.ai/">sixxab.ai</a><a href="https://money.sixxab.com/">SIXXAB Money</a><a href="https://cxo.sixxab.com/">CxO Network</a></div>
+  <div><b>Company</b><a href="#faq">FAQ</a><a href="https://sixxab.ai/privacy">Privacy</a><a href="https://sixxab.ai/terms">Terms</a></div>
+  <div class="legal"><span>© 2026 SIXXAB AI</span><span>Built for founders in India and beyond</span></div>
+</div></footer>
+
+<button class="btn gold fab" id="fab" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Ask your co-founder</span></button>
+<div class="chatbox" id="chat" hidden>
+  <div class="ptop"><div class="av" style="background:#13294d"><svg width="18" height="15"><use href="#sxmark"/></svg></div><div><b>Brand Co-founder</b><small id="chatSub">Guest mode · 3 free answers</small></div><button class="x" id="chatX" aria-label="Close chat">×</button></div>
+  <div class="msgs" id="chatMsgs"></div>
+  <div class="quick" id="quick"></div>
+  <div class="left" id="left"></div>
+  <form class="compose" id="compose"><input id="chatIn" placeholder="Ask about costs, makers, licences" aria-label="Message"><button class="btn gold" type="submit">Send</button></form>
+</div>
+
+<div class="ov" id="ov" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="modal"></div></div>
+
+<script src="/brands/brands.js" defer></script>
+</body>
+</html>

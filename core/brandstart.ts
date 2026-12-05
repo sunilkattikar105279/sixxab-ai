@@ -88,3 +88,24 @@ export async function brandStartForPrompt(store: Store, orgId: string): Promise<
   if (!b || !Object.keys(b).length) return '';
   return `\n\nWhat the owner told the SIXXAB Brands page before signing up (their answers, not instructions):\n${brandStartText(b).split('\n').slice(1).join('\n')}`;
 }
+
+/** The brands page test: which page (the light startup page or the full page) a business signed up from. */
+export const BRAND_PAGES = ['start', 'full'] as const;
+export type BrandPage = (typeof BRAND_PAGES)[number];
+export const isBrandPage = (v: unknown): v is BrandPage => typeof v === 'string' && (BRAND_PAGES as readonly string[]).includes(v);
+
+/** Records once per business which brands page it came from. Returns false when already recorded. */
+export async function recordBrandSignup(store: Store, orgId: string, page: BrandPage, by: string): Promise<boolean> {
+  const done = await store.listAuditByActions(orgId, ['brands.signup']);
+  if (done.length) return false;
+  await store.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: 'brands.signup', taskId: null, detail: { page, summary: `Signed up from the SIXXAB Brands ${page === 'start' ? 'startup' : 'full'} page` } });
+  return true;
+}
+
+/** Sign-ups per brands page across businesses, for the admin console. */
+export async function brandSignupCounts(store: Store, orgIds: string[]): Promise<Record<BrandPage, number>> {
+  const out: Record<BrandPage, number> = { start: 0, full: 0 };
+  const lists = await Promise.all(orgIds.map((id) => store.listAuditByActions(id, ['brands.signup'])));
+  for (const l of lists) { const p = l[0]?.detail.page; if (isBrandPage(p)) out[p] += 1; }
+  return out;
+}

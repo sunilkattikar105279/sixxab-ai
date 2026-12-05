@@ -1,7 +1,7 @@
 // Business onboarding: a guided, sectioned profile every agent reads before it works.
 import React, { useEffect, useState } from 'react';
 import { api } from '../lib/auth';
-import { clearBrandStart, takeBrandStart } from '../lib/brandstart';
+import { clearBrandPage, clearBrandStart, takeBrandPage, takeBrandStart } from '../lib/brandstart';
 import { Spinner } from './ui';
 import { useLoad } from './useLoad';
 
@@ -28,9 +28,10 @@ export function BusinessProfile({ startOpen = false, onSaved }: { startOpen?: bo
   // Answers from the brands page wait in this browser until they are saved to the account once.
   useEffect(() => {
     const draft = takeBrandStart();
-    if (!draft) return;
-    api('/api/profile', { method: 'POST', body: JSON.stringify({ brandStart: draft }) })
-      .then(() => { clearBrandStart(); reload(); })
+    const page = takeBrandPage();
+    if (!draft && !page) return;
+    api('/api/profile', { method: 'POST', body: JSON.stringify({ ...(draft ? { brandStart: draft } : {}), ...(page ? { brandPage: page } : {}) }) })
+      .then(() => { clearBrandStart(); clearBrandPage(); reload(); })
       .catch(() => { /* kept for the next visit */ });
   }, []);
 

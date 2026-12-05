@@ -1,8 +1,9 @@
 // GET  /api/profile → the business profile every agent reads, its onboarding sections, what is missing, and any
 //                     brand start answers from the brands page with the profile fields they suggest
 // POST /api/profile { name, industry, offer, … } → save it (choices and numbers checked)
-// POST /api/profile { brandStart: { category, stage, budget, markets, idea } } → save the brands page answers
-import { cleanBrandStart, loadBrandStart, profileFromBrandStart, saveBrandStart } from '../../core/brandstart.js';
+// POST /api/profile { brandStart?: { category, stage, budget, markets, idea }, brandPage?: 'start'|'full' } → save the brands
+//                     page answers and/or record which brands page (page test) the business signed up from
+import { cleanBrandStart, isBrandPage, loadBrandStart, profileFromBrandStart, recordBrandSignup, saveBrandStart } from '../../core/brandstart.js';
 import { loadBusinessProfile, PROFILE_FIELDS, PROFILE_SECTIONS, profileCompleteness, saveBusinessProfile, validateProfileInput } from '../../core/profile.js';
 import { handle, HttpError, json, readJson, requireUser } from '../context.js';
 
@@ -22,9 +23,14 @@ export const GET = handle(async (request) => {
 export const POST = handle(async (request) => {
   const { orgId, label, store } = await requireUser(request);
   const body = await readJson<Record<string, unknown>>(request);
+  if ('brandPage' in body && !('brandStart' in body)) {
+    if (!isBrandPage(body.brandPage)) throw new HttpError(400, 'Unknown brands page');
+    return json({ recorded: await recordBrandSignup(store, orgId, body.brandPage, label) });
+  }
   if ('brandStart' in body) {
     const b = cleanBrandStart(body.brandStart);
     if (!b) throw new HttpError(400, 'Nothing to save from the brands page');
+    if (isBrandPage(body.brandPage)) await recordBrandSignup(store, orgId, body.brandPage, label);
     const res = await saveBrandStart(store, orgId, b, label);
     return json({ ...res, completeness: res.profile ? profileCompleteness(res.profile) : null });
   }

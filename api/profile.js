@@ -204,6 +204,14 @@ async function saveBrandStart(store2, orgId, b, by) {
   }
   return { brandStart: b, profile };
 }
+var BRAND_PAGES = ["start", "full"];
+var isBrandPage = (v) => typeof v === "string" && BRAND_PAGES.includes(v);
+async function recordBrandSignup(store2, orgId, page, by) {
+  const done = await store2.listAuditByActions(orgId, ["brands.signup"]);
+  if (done.length) return false;
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.signup", taskId: null, detail: { page, summary: `Signed up from the SIXXAB Brands ${page === "start" ? "startup" : "full"} page` } });
+  return true;
+}
 
 // core/policy.ts
 var DEFAULT_TASK_TYPES = [
@@ -2772,9 +2780,14 @@ var GET = handle(async (request) => {
 var POST = handle(async (request) => {
   const { orgId, label: label5, store: store2 } = await requireUser(request);
   const body = await readJson(request);
+  if ("brandPage" in body && !("brandStart" in body)) {
+    if (!isBrandPage(body.brandPage)) throw new HttpError(400, "Unknown brands page");
+    return json({ recorded: await recordBrandSignup(store2, orgId, body.brandPage, label5) });
+  }
   if ("brandStart" in body) {
     const b = cleanBrandStart(body.brandStart);
     if (!b) throw new HttpError(400, "Nothing to save from the brands page");
+    if (isBrandPage(body.brandPage)) await recordBrandSignup(store2, orgId, body.brandPage, label5);
     const res = await saveBrandStart(store2, orgId, b, label5);
     return json({ ...res, completeness: res.profile ? profileCompleteness(res.profile) : null });
   }

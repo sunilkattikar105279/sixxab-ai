@@ -5,6 +5,10 @@ const KEY = 'sixxab.brandStart';
 const MAX_AGE_MS = 14 * 24 * 3600 * 1000;
 const PARAMS: [string, string][] = [['cat', 'category'], ['stage', 'stage'], ['budget', 'budget'], ['mkt', 'markets'], ['idea', 'idea']];
 const PLAN_KEY = 'sixxab.brandPlan';
+const PAGE_KEY = 'sixxab.brandPage';
+/** The two brands pages in the page test: the light startup page and the full page. */
+export const BRAND_PAGES = ['start', 'full'] as const;
+export type BrandPage = (typeof BRAND_PAGES)[number];
 const PLAN_IDS = ['brand-start', 'brand-grow', 'brand-scale'];
 
 export type BrandStartDraft = Record<string, string>;
@@ -27,7 +31,16 @@ export function brandPlanFromSearch(search: string): string | null {
   return q.get('from') === 'brands' && PLAN_IDS.includes(plan) ? plan : null;
 }
 
+/** Which brands page sent this visitor to sign up (?from=brands&v=start|full), for counting sign-ups per page. */
+export function brandPageFromSearch(search: string): BrandPage | null {
+  const q = new URLSearchParams(search);
+  const v = q.get('v') ?? '';
+  return q.get('from') === 'brands' && (BRAND_PAGES as readonly string[]).includes(v) ? (v as BrandPage) : null;
+}
+
 export function stashBrandStart(search: string): void {
+  const page = brandPageFromSearch(search);
+  if (page) { try { localStorage.setItem(PAGE_KEY, JSON.stringify({ page, at: Date.now() })); } catch { /* storage blocked */ } }
   const plan = brandPlanFromSearch(search);
   if (plan) { try { localStorage.setItem(PLAN_KEY, JSON.stringify({ plan, at: Date.now() })); } catch { /* storage blocked */ } }
   const b = brandStartFromSearch(search);
@@ -62,4 +75,19 @@ export function pickedBrandPlan(): string | null {
 
 export function clearPickedBrandPlan(): void {
   try { localStorage.removeItem(PLAN_KEY); } catch { /* nothing to clear */ }
+}
+
+/** The brands page this browser signed up from, kept for 14 days until the workspace records it once. */
+export function takeBrandPage(): BrandPage | null {
+  try {
+    const raw = localStorage.getItem(PAGE_KEY);
+    if (!raw) return null;
+    const { page, at } = JSON.parse(raw) as { page?: string; at?: number };
+    if (!page || !(BRAND_PAGES as readonly string[]).includes(page) || typeof at !== 'number' || Date.now() - at > MAX_AGE_MS) { localStorage.removeItem(PAGE_KEY); return null; }
+    return page as BrandPage;
+  } catch { return null; }
+}
+
+export function clearBrandPage(): void {
+  try { localStorage.removeItem(PAGE_KEY); } catch { /* nothing to clear */ }
 }

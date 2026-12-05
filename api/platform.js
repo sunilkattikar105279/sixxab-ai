@@ -183,6 +183,35 @@ ${body}${brandBlock}${isHealthcare(p) ? `
 ${HEALTHCARE_RULE}` : ""}`;
 }
 
+// core/brandstart.ts
+var KEYS = ["category", "stage", "budget", "markets", "idea"];
+var LABELS = { category: "Category", stage: "Where they are", budget: "Launch budget", markets: "Markets", idea: "Idea in their words" };
+function parseBrandStart(text20) {
+  const out = {};
+  for (const line4 of text20.split("\n").slice(1)) {
+    const i = line4.indexOf(": ");
+    if (i < 0) continue;
+    const k = KEYS.find((key2) => LABELS[key2] === line4.slice(0, i));
+    if (k) out[k] = line4.slice(i + 2);
+  }
+  return out;
+}
+async function loadBrandStart(store2, orgId) {
+  const m = await store2.latestMemoryWithPrefix(orgId, BRAND_START_PREFIX);
+  return m ? parseBrandStart(m.text) : null;
+}
+var BRAND_PAGES = ["start", "full"];
+var isBrandPage = (v) => typeof v === "string" && BRAND_PAGES.includes(v);
+async function brandSignupCounts(store2, orgIds) {
+  const out = { start: 0, full: 0 };
+  const lists = await Promise.all(orgIds.map((id) => store2.listAuditByActions(id, ["brands.signup"])));
+  for (const l of lists) {
+    const p = l[0]?.detail.page;
+    if (isBrandPage(p)) out[p] += 1;
+  }
+  return out;
+}
+
 // core/model.ts
 var DEFAULT_MODELS = {
   router: "claude-haiku-5-5",
@@ -5342,7 +5371,7 @@ var GET = handle(async (request) => {
     const [profile, path] = await Promise.all([loadBusinessProfile(store2, orgId), automationPath(store2, orgId)]);
     return { orgId, name: profile?.name ?? null, path };
   }));
-  return json({ orgs });
+  return json({ orgs, brandPageTest: await brandSignupCounts(store2, ids) });
 });
 var POST = handle(async (request) => {
   const { label: label5, store: store2 } = await requireUser(request);
@@ -7315,10 +7344,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-05T04:55:17.141Z",
+  "builtAt": "2026-12-05T05:43:58.924Z",
   "files": 177,
-  "lines": 29919,
-  "tests": 322,
+  "lines": 29982,
+  "tests": 323,
   "e2e": 14,
   "rlsTables": 9,
   "cspHeader": true,
@@ -14957,26 +14986,6 @@ __export(brandplans_exports, {
   GET: () => GET16,
   POST: () => POST17
 });
-
-// core/brandstart.ts
-var KEYS = ["category", "stage", "budget", "markets", "idea"];
-var LABELS = { category: "Category", stage: "Where they are", budget: "Launch budget", markets: "Markets", idea: "Idea in their words" };
-function parseBrandStart(text20) {
-  const out = {};
-  for (const line4 of text20.split("\n").slice(1)) {
-    const i = line4.indexOf(": ");
-    if (i < 0) continue;
-    const k = KEYS.find((key2) => LABELS[key2] === line4.slice(0, i));
-    if (k) out[k] = line4.slice(i + 2);
-  }
-  return out;
-}
-async function loadBrandStart(store2, orgId) {
-  const m = await store2.latestMemoryWithPrefix(orgId, BRAND_START_PREFIX);
-  return m ? parseBrandStart(m.text) : null;
-}
-
-// server/routes/brandplans.ts
 var payEnv2 = () => process.env;
 function returnBase2(request) {
   const u = new URL(request.url);
