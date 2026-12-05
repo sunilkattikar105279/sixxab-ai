@@ -127,9 +127,11 @@ nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
 .model .note{color:#8394B0}
 /* the six stages drawn as a staircase */
 .six{align-items:end}.six li{display:flex;flex-direction:column;justify-content:flex-end}
-.six li:nth-child(1){min-height:150px}.six li:nth-child(2){min-height:172px}.six li:nth-child(3){min-height:194px}.six li:nth-child(4){min-height:216px}.six li:nth-child(5){min-height:238px}.six li:nth-child(6){min-height:260px}
+.six li:nth-child(1){min-height:250px}.six li:nth-child(2){min-height:274px}.six li:nth-child(3){min-height:298px}.six li:nth-child(4){min-height:322px}.six li:nth-child(5){min-height:346px}.six li:nth-child(6){min-height:370px}
 .six li::before{position:absolute;top:16px;left:16px}
 .six li:not(:last-child)::after{display:none}
+.six .si{display:block;width:100%;height:auto;margin:40px auto 0;max-width:150px}
+.six li.here .si{filter:drop-shadow(0 0 14px rgba(231,199,102,.35))}
 .phase .ph h3{margin-right:auto}.phi{width:44px;height:44px;flex:none;border-radius:12px;background:var(--bg2);padding:9px}
 /* why us */
 .diff{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:40px}
@@ -363,12 +365,12 @@ html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-fami
   <div class="head2"><div><span class="kicker">The SIXXAB model</span><h2>Six stages, <em>one brand that lasts.</em></h2></div></div>
   <figure class="art"><img src="/media/team-scale.webp" width="1600" height="893" loading="lazy" decoding="async" alt="A founder-led business climbing from a solo start to a shop, an office and a headquarters"><figcaption>From a solo start to your own headquarters, one stage at a time.</figcaption></figure>
   <ol class="six">
-    <li class="here"><em>You start here</em><h3>Startup</h3><span class="g">$0 to $10K a month</span></li>
-    <li><h3>Struggle</h3><span class="g">$10K to $50K</span></li>
-    <li><h3>Scale</h3><span class="g">$50K to $100K</span></li>
-    <li><h3>Success</h3><span class="g">$100K to $1M</span></li>
-    <li><h3>Significance</h3><span class="g">$1M to $10M</span></li>
-    <li><h3>SIXXAB</h3><span class="g">$10M and up</span></li>
+    <li class="here"><em>You start here</em><img class="si" src="/brands/stages/stage-1.svg" width="160" height="132" alt="" loading="lazy" decoding="async"><h3>Startup</h3><span class="g">$0 to $10K a month</span></li>
+    <li><img class="si" src="/brands/stages/stage-2.svg" width="160" height="132" alt="" loading="lazy" decoding="async"><h3>Struggle</h3><span class="g">$10K to $50K</span></li>
+    <li><img class="si" src="/brands/stages/stage-3.svg" width="160" height="132" alt="" loading="lazy" decoding="async"><h3>Scale</h3><span class="g">$50K to $100K</span></li>
+    <li><img class="si" src="/brands/stages/stage-4.svg" width="160" height="132" alt="" loading="lazy" decoding="async"><h3>Success</h3><span class="g">$100K to $1M</span></li>
+    <li><img class="si" src="/brands/stages/stage-5.svg" width="160" height="132" alt="" loading="lazy" decoding="async"><h3>Significance</h3><span class="g">$1M to $10M</span></li>
+    <li><img class="si" src="/brands/stages/stage-6.svg" width="160" height="132" alt="" loading="lazy" decoding="async"><h3>SIXXAB</h3><span class="g">$10M and up</span></li>
   </ol>
 </div></section>
 
