@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 /* sign-up link carries the onboarding answers (no contact details) so the workspace starts from them */
 /* which page of the brands test this visitor was given (ab.js keeps it); sign-ups are counted per page */
 const PAGE=document.body.dataset.page==='start'?'start':'full';
-function variant(){try{const v=localStorage.getItem('sxb.page');if(v==='start'||v==='full')return v}catch(e){}return PAGE}
+function variant(){return PAGE} // the page this visitor actually saw, so each sign-up counts for the page that brought it
 function signupHref(plan){const q=new URLSearchParams({next:'start',from:'brands',v:variant()});let s={};try{s=st||{}}catch(e){}const a=[['cat',s.cat],['stage',s.stage],['budget',s.budget],['mkt',(s.market||[]).join(', ')],['idea',(s.idea||'').slice(0,300)]].filter(x=>x[1]);a.forEach(([k,v])=>q.set(k,v));if(plan)q.set('plan',plan);return 'https://sixxab.ai/login?'+q.toString()}
 const on=(sel,fn)=>{const el=$(sel);if(el)fn(el);return el};
 const ICON={
