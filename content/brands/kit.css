@@ -33,3 +33,6 @@ html:is(:lang(hi),:lang(mr)) :is(.kit-tag,.kit-grid i){letter-spacing:0}
 @media(max-width:980px){.kit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.kit3 ol{grid-template-columns:1fr;gap:34px}.kit3 li:not(:last-child)::after{top:auto;bottom:-24px;right:calc(50% - 8px);transform:rotate(135deg)}.kit-cta .btn{width:100%}}
 @media(max-width:420px){.kit-grid{gap:10px}.kit-grid li{padding:10px 10px 14px}.kit-grid b{font-size:16px}.kit-grid span{font-size:13px}}
+
+/* the "How it works" label, so it looks the same on the full page, which has no kicker style of its own */
+.kit3 .kicker{display:block;font:700 12px Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#946F12;margin-bottom:14px}
