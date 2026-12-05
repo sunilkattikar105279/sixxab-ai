@@ -165,3 +165,27 @@ rule for the radar ONLY:
   no "buy", "sell" or "accumulate" words, no return promises.
 - Sector colour for the day can still come from the screener's sector mix in the Sigma line.
 
+## Weekend Brief: same design rules, consolidated week + next week's plan (Sunil, Dec 4)
+
+Sunday 9:00 AM CT (build 6:30 AM). Same look and rules as the weekday briefs: opening title box with date/time,
+3 hook chips and money.sixxab.com; Sandie clone three times in ONE look, polo colour from the S&P 500 stage (the
+weekend's lead market); Sunil's voice at 0.9, GAP 0.35; agents named; under 100 s; free education close; six
+destinations including X (no link). Template: daily-brief/am-1204/story.json + this section.
+Opening history chart (lines 1–3): the S&P 500's real path from its last cycle top to Friday (Yahoo ^GSPC, same recipe
+as the Nifty one), then the cycle diagram in Epoch's line.
+Nine lines:
+1. Clone open: "Hi, I'm Sunil. Here's your week in markets, and how to prepare for the next one." + the headline.
+2. Tape: US week: S&P 500, Nasdaq, Dow weekly % and Friday close; the week's main driver.
+3. Tape: India week: Nifty 50 then Sensex weekly %; RBI / rupee / foreign flows.
+4. Asia + Europe week in one line each; macro movers (payrolls, 10-yr, oil, gold, bitcoin), verified.
+5. Clone middle: "Now, next week's plan, and how to prepare."
+6. Epoch: S&P 500 stage on the cycle (and the Nifty's stage in one clause), with the evidence.
+7. Macro: next week's calendar (dates and times CT): Fed decision, CPI/inflation, big earnings, India data.
+8. Preparedness: Pulse (risk), Spread (credit) and Tide (liquidity) scores from money.sixxab.com, plus Pivot's SPY
+   if/then zones for the week. Education framing: "if this, then watch that", no calls.
+9. Clone close: "Learn money and markets with our AI agents. Register free at money.sixxab.com. Educational, not
+   financial advice."
+Title box: {"title": "WEEKEND BRIEF", "when": "SUN <DATE> · 9:00 AM CT", "hooks": ["<week headline>", "<India>", "<next week's big event>"]}.
+Kicker "SIXXAB MONEY · WEEKEND BRIEF"; lower-third "SUNIL KATTIKAR / SIXXAB MONEY · WEEKEND BRIEF · <DATE>".
+YouTube title "<headline> | Weekend Brief <Mon D> #Shorts". Save weekend-brief/wk-<MMDD>/story.json.
+
