@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIXXAB Brands | Start, scale and run your brand from India to the world</title>
+<meta name="description" content="One stop to start, scale and run your D2C brand: an AI brand co-founder, verified Indian makers, your own website and stores, operations and customer CRM. Start free.">
+<link rel="canonical" href="https://brands.sixxab.ai/brands">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SIXXAB Brands: Made in India. Sold everywhere.">
+<meta property="og:description" content="Start, scale and run your perfume, shoe, skincare or snack brand with an AI brand co-founder. Start free.">
+<meta property="og:url" content="https://brands.sixxab.ai/brands">
+<meta property="og:image" content="https://sixxab.ai/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#071426">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a launch site for SIXXAB's own brand, confident and premium
+   IDEA a brand launch tracker: the founder's product moves from idea to shelf to export
+   PICTURE a phone showing the Brand Co-founder chat with the launch journey filling
+   COLOUR SIXXAB navy #071426, gold #C9A227/#E7C766, cream #F3EBD8 (the site's own palette)
+   TYPE Playfair Display + Manrope (as on sixxab.ai)
+   LAYOUT laptop: title and sign-up left, phone right over a gold arc; phone: title, phone, buttons */
+:root{color-scheme:dark;--navy:#071426;--navy2:#0d2140;--navy3:#13294d;--gold:#C9A227;--gold2:#E7C766;--cream:#F3EBD8;--ink:#10131a;--mute:#9fb0c8;--line:rgba(231,199,102,.22)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{background:var(--navy);color:var(--cream);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+p{margin:0}
+a{color:inherit}
+.band{padding-block:clamp(40px,6vw,88px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.proto{background:var(--gold);color:#1a1405;font-size:13px;font-weight:700;text-align:center;padding:6px 16px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(7,20,38,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px max(5vw,16px,env(safe-area-inset-right,0px)) 12px max(5vw,16px,env(safe-area-inset-left,0px))}
+header .wrap{display:flex;align-items:center;gap:24px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.04em;color:var(--gold2);text-decoration:none}
+.logo b{display:grid;place-items:center;width:34px;height:34px;border:2px solid var(--gold2);border-radius:9px;font-family:'Playfair Display',serif;font-size:18px}
+.logo span small{display:block;font-size:11px;font-weight:600;color:var(--mute);letter-spacing:0}
+nav{display:flex;gap:22px;margin-left:auto;font-size:15px}
+nav a{text-decoration:none;color:var(--mute)}
+nav a:hover{color:var(--gold2)}
+.btn{font:700 15px Manrope,sans-serif;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;min-height:44px;white-space:nowrap}
+.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1405}
+.gold:hover{filter:brightness(1.06)}
+.ghost{background:transparent;color:var(--cream);border:1px solid var(--line)}
+.ghost:hover{border-color:var(--gold2)}
+.btn:focus-visible,.chip:focus-visible,.cat:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.hero{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 85% 40%,#183463 0,var(--navy) 60%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:center}
+.hero h1{font-size:clamp(40px,5.6vw,68px);color:#fff}
+.hero h1 span{color:var(--gold2)}
+.lede{font-size:18px;color:#c9d4e4;max-width:34em;margin-top:20px}
+.start{display:flex;gap:10px;margin-top:28px;flex-wrap:wrap;max-width:560px}
+.start input{flex:1 1 220px;font:16px Manrope,sans-serif;background:var(--navy2);border:1px solid var(--line);color:#fff;border-radius:999px;padding:12px 20px;min-height:48px}
+.start input::placeholder{color:#7f90aa}
+.facts{display:flex;gap:28px;margin-top:30px;flex-wrap:wrap;color:var(--mute);font-size:14px}
+.facts b{display:block;font-size:24px;color:var(--gold2);font-family:'Playfair Display',serif}
+.stage{position:relative;min-height:600px;display:grid;place-items:center}
+.stage svg.arc{position:absolute;inset:0;width:100%;height:100%}
+.phone{position:relative;width:min(340px,100%);background:#050d1a;border:2px solid #2a3f63;border-radius:38px;padding:12px;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.screen{background:var(--cream);color:var(--ink);border-radius:28px;overflow:hidden;height:560px;display:flex;flex-direction:column}
+.sbar{display:flex;justify-content:space-between;font-size:12px;font-weight:700;padding:10px 20px 4px}
+.ptop{display:flex;align-items:center;gap:10px;padding:8px 16px 10px;border-bottom:1px solid #e0d5bd}
+.av{width:34px;height:34px;border-radius:50%;background:var(--navy);color:var(--gold2);display:grid;place-items:center;font:700 15px 'Playfair Display',serif;flex:none}
+.ptop b{font-size:14px;display:block}.ptop small{font-size:12px;color:#5d6b80}
+.track{padding:10px 16px;background:#fff;border-bottom:1px solid #e0d5bd}
+.track small{font-size:12px;color:#5d6b80;display:flex;justify-content:space-between}
+.dots{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
+.dots i{height:6px;border-radius:3px;background:#e2d8c2}
+.dots i.on{background:var(--gold)}
+.msgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.m{max-width:86%;padding:9px 12px;border-radius:14px;line-height:1.45}
+.m.u{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}
+.m.b{align-self:flex-start;background:#fff;border:1px solid #e3d9c4;border-bottom-left-radius:4px}
+.m.b table{border-collapse:collapse;margin-top:6px;font-size:13px;width:100%}
+.m.b td{padding:2px 0}.m.b td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.sec{background:var(--cream);color:var(--ink)}
+.sec .lead{color:#3f4a5c;font-size:17px;max-width:40em;margin-top:12px}
+h2{font-size:clamp(32px,4vw,48px)}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:32px}
+.cat{background:#fff;border:1px solid #e3d9c4;border-radius:18px;padding:16px;cursor:pointer;text-align:left;font:inherit;color:inherit;display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:start}
+.cat:hover{border-color:var(--gold);box-shadow:0 6px 18px rgba(7,20,38,.08)}
+.cat svg{width:56px;height:56px}
+.cat h3{font-size:19px}
+.cat p{font-size:13px;color:#56637a;margin-top:2px}
+.cat dl{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:4px 0 0;font-size:13px}
+.cat dt{color:#56637a}.cat dd{margin:0;font-weight:700;text-align:right}
+.note{font-size:13px;color:#56637a;margin-top:14px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
+.chip{font:600 14px Manrope,sans-serif;border:1px solid #d6c9aa;background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+.chip.on{background:var(--navy);color:var(--gold2);border-color:var(--navy)}
+.journey{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px;align-items:start}
+.road{position:relative;display:grid;gap:10px}
+.step{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;background:var(--navy2);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.step .n{width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;font:700 17px 'Playfair Display',serif;color:var(--gold2)}
+.step b{display:block;color:#fff}
+.step small{color:var(--mute);font-size:13px}
+.step em{font-style:normal;font-size:12px;font-weight:700;color:var(--gold2);border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.step.new em{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:32px}
+.card{background:#fff;border:1px solid #e3d9c4;border-radius:18px;padding:22px}
+.card h3{font-size:22px;margin-top:10px}
+.card p{font-size:15px;color:#3f4a5c;margin-top:8px}
+.card svg{width:40px;height:40px}
+.toggle{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:4px;margin-top:22px;gap:4px}
+.toggle button{font:700 14px Manrope,sans-serif;border:0;border-radius:999px;padding:8px 16px;background:transparent;color:var(--mute);cursor:pointer;min-height:40px}
+.toggle button.on{background:var(--gold);color:#1a1405}
+.plans{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:28px}
+.plan{background:var(--navy2);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.plan.hot{border:2px solid var(--gold2);background:var(--navy3)}
+.plan h3{font-size:24px;color:#fff}
+.price{font:700 34px 'Playfair Display',serif;color:var(--gold2);white-space:nowrap}
+.price small{font:600 14px Manrope,sans-serif;color:var(--mute)}
+.plan ul{margin:0;padding-left:18px;color:#c9d4e4;font-size:14px;display:grid;gap:6px;flex:1}
+.services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.services div{border:1px dashed var(--line);border-radius:16px;padding:16px 18px;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+.services b{color:#fff}.services span{color:var(--gold2);font-weight:700;white-space:nowrap}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+.badges{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.badge{border:1px solid #c9bc9b;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:700}
+.badge small{display:block;font-weight:500;color:#56637a;font-size:12px}
+details{border-bottom:1px solid #e0d5bd;padding:14px 0}
+summary{cursor:pointer;font-weight:700;font-size:17px}
+details p{color:#3f4a5c;margin-top:8px}
+.cta{text-align:left;background:linear-gradient(120deg,#0d2140,#071426)}
+.cta .wrap{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .wrap{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:24px}
+footer b{color:var(--cream);display:block;margin-bottom:6px}
+footer a{display:block;text-decoration:none;padding:2px 0}
+/* chat widget */
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.chatbox{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:41;width:min(380px,calc(100vw - 32px));height:min(560px,calc(100svh - 120px));background:var(--cream);color:var(--ink);border-radius:22px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.chatbox .ptop{background:var(--navy);color:#fff;border:0}
+.chatbox .ptop small{color:var(--mute)}
+.chatbox .x{margin-left:auto;background:none;border:0;color:#fff;font-size:22px;cursor:pointer;width:44px;height:44px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px}
+.quick .chip{font-size:13px;min-height:34px;padding:6px 12px;background:#fff}
+.compose{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #e0d5bd;background:#fff}
+.compose input{flex:1;font:16px Manrope,sans-serif;border:1px solid #d6c9aa;border-radius:999px;padding:10px 14px;color:var(--ink);background:#fff}
+.compose button{padding:10px 16px}
+.left{font-size:12px;color:#5d6b80;text-align:center;padding:4px}
+/* onboarding */
+.ov{position:fixed;inset:0;z-index:60;background:rgba(3,8,16,.72);display:grid;place-items:center;padding:16px}
+.modal{background:var(--cream);color:var(--ink);border-radius:24px;width:min(560px,100%);max-height:calc(100svh - 32px);overflow-y:auto;padding:28px}
+.modal h3{font-size:28px;margin-top:6px}
+.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:16px}
+.prog i{height:5px;border-radius:3px;background:#e0d5bd}.prog i.on{background:var(--gold)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.opt{font:600 15px Manrope,sans-serif;text-align:left;background:#fff;border:1px solid #d6c9aa;border-radius:14px;padding:14px;cursor:pointer;min-height:56px;color:var(--ink)}
+.opt.on{border:2px solid var(--navy);background:#fff8e6}
+.opt small{display:block;font-weight:500;color:#56637a;font-size:13px}
+.field{display:grid;gap:6px;margin-top:14px;font-weight:700;font-size:14px}
+.field input,.field select{font:16px Manrope,sans-serif;border:1px solid #c9bc9b;border-radius:12px;padding:12px;background:#fff;color:var(--ink)}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#3f4a5c;margin-top:14px}
+.consent input{width:20px;height:20px;flex:none;margin-top:1px}
+.mfoot{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+.mfoot .ghost{color:var(--ink);border-color:#c9bc9b}
+.plan-out{background:#fff;border:1px solid #e3d9c4;border-radius:16px;padding:16px;margin-top:14px}
+.plan-out li{margin:6px 0}
+.err{color:#a31b1b;font-size:13px;margin-top:8px;font-weight:600}
+.head{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1a1405;background:var(--gold2);border-radius:999px;padding:2px 8px;margin-right:6px;vertical-align:2px}
+.step .gate{display:block;color:var(--gold2);font-size:12px;font-weight:700;margin-top:2px}
+.step .eg{display:block;color:#9fb0c8;font-size:12px;margin-top:4px}
+.ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:28px;counter-reset:l}
+.rung{background:#fff;border:1px solid #e3d9c4;border-radius:16px;padding:16px;position:relative}
+.rung b{display:block;font-size:15px}.rung small{display:block;color:#56637a;font-size:13px;margin-top:4px}
+.rung i{display:inline-block;font-style:normal;font-size:11px;font-weight:800;color:#8a6d12;background:#f6edcf;border-radius:999px;padding:2px 8px;margin-bottom:8px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.trio .card ul{margin:10px 0 0;padding-left:18px;color:#3b475c;font-size:14px;display:grid;gap:5px}
+.ops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.ops div{background:#f7f2e6;border-radius:10px;padding:8px 10px;font-size:12px;color:#56637a}.ops b{display:block;font:700 18px 'Playfair Display',serif;color:var(--navy)}
+.ops .warn b{color:#a5521a}
+.brands{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:24px}
+.brands div{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--navy2)}
+.brands b{color:#fff;display:block}.brands small{color:var(--mute);font-size:13px;display:block;margin-top:4px}.brands em{font-style:normal;color:var(--gold2);font-size:12px;font-weight:700}
+@media(max-width:980px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}.journey{grid-template-columns:1fr}.ladder{grid-template-columns:repeat(3,minmax(0,1fr))}.trio{grid-template-columns:1fr}}
+@media(max-width:820px){.hero .wrap,.app,.services{grid-template-columns:1fr}.stage{min-height:auto;padding-block:8px}nav{display:none}footer .wrap{grid-template-columns:1fr 1fr}.screen{height:500px}}
+@media(max-width:560px){.plans,.services,.opts,.ladder{grid-template-columns:1fr}header .ghost{display:none}.fab span{display:none}.step{grid-template-columns:40px 1fr}.step em{grid-column:2;justify-self:start}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="#top"><b>S</b><span>SIXXAB BRANDS<small>by sixxab.ai</small></span></a>
+  <nav><a href="#categories">Categories</a><a href="#journey">Six stages</a><a href="#stores">Stores</a><a href="#services">Services</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+  <a class="btn ghost" href="https://sixxab.ai/login">Sign in</a>
+  <button class="btn gold" data-open="start">Start free</button>
+</div></header>
+
+<section class="band hero" id="top"><div class="wrap">
+  <div>
+    <h1>Made in India.<br><span>Sold everywhere.</span></h1>
+    <p class="lede">One stop to start, scale and run your perfume, shoe, skincare or snack brand: an AI brand co-founder, verified Indian makers, your own website and stores, operations run for you, and customers who come back.</p>
+    <form class="start" id="heroForm">
+      <input id="heroIdea" placeholder="What do you want to make? e.g. a vegan perfume" aria-label="Your brand idea">
+      <button class="btn gold" type="submit">Start my brand</button>
+    </form>
+    <div class="facts"><div><b>6</b>SIXXAB stages</div><div><b>Online</b>and own stores</div><div><b>₹0</b>to start</div></div>
+  </div>
+  <div class="stage">
+    <svg class="arc" viewBox="0 0 500 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="ga" x1="0" x2="1"><stop offset="0" stop-color="#E7C766" stop-opacity=".0"/><stop offset=".5" stop-color="#E7C766" stop-opacity=".55"/><stop offset="1" stop-color="#C9A227" stop-opacity=".1"/></linearGradient></defs>
+      <circle cx="250" cy="300" r="230" fill="none" stroke="url(#ga)" stroke-width="2"/>
+      <circle cx="250" cy="300" r="178" fill="none" stroke="#E7C766" stroke-opacity=".12" stroke-width="40"/>
+      <g fill="#E7C766"><circle cx="40" cy="250" r="5"/><circle cx="460" cy="230" r="5"/><circle cx="110" cy="490" r="4"/><circle cx="420" cy="470" r="4"/></g>
+    </svg>
+    <div class="phone"><div class="screen">
+      <div class="sbar"><span>9:41</span><span>5G ▮▮▮</span></div>
+      <div class="ptop"><div class="av">S</div><div><b>Brand Co-founder</b><small>Perfume · Startup · step 4 of 10</small></div></div>
+      <div class="track"><small><span>Startup launch steps</span><span>Sourcing</span></small><div class="dots" id="heroDots"></div></div>
+      <div class="msgs" id="heroMsgs"></div>
+    </div></div>
+  </div>
+</div></section>
+
+<section class="band sec" id="categories"><div class="wrap">
+  <h2>Pick what you want to make</h2>
+  <p class="lead">Every category comes with its maker clusters in India, typical margins and minimum order sizes, so your first conversation starts with real numbers.</p>
+  <div class="filters" id="filters"></div>
+  <div class="cats" id="cats"></div>
+  <p class="note">Margins and minimum orders are rough ranges to plan with; your co-founder checks current figures for your product.</p>
+</div></section>
+
+<section class="band" id="journey"><div class="wrap journey">
+  <div>
+    <h2 style="color:#fff">Start, scale and run, in six SIXXAB stages</h2>
+    <p class="lede">Each stage opens when your best month reaches its revenue gate. Agents do the legwork, you approve anything that spends money or reaches a customer, and a SIXXAB expert pod steps in when you want a person.</p>
+    <div class="badges"><span class="badge" style="border-color:var(--line);color:var(--cream)">35 sixxab.ai agents reused<small style="color:var(--mute)">marketing, sales, finance, support</small></span><span class="badge" style="border-color:var(--gold);color:var(--gold2)">15 new brand agents<small style="color:var(--mute)">marked New</small></span></div>
+  </div>
+  <div class="road" id="road"></div>
+</div></section>
+
+<section class="band sec" id="stores"><div class="wrap">
+  <h2>Your own website first. Your own stores next.</h2>
+  <p class="lead">Every brand gets a website and online store on its own domain from day one. Physical stores open step by step, in the cities where your online orders already cluster.</p>
+  <div class="ladder" id="ladder"></div>
+  <p class="note">Store Launch is a service: location, design brief, fit-out vendors, POS with one stock view, hiring and opening plan. Rent, fit-out and stock are paid by the brand.</p>
+  <div class="trio">
+    <div class="card"><h3>Operations, run by your COO agent</h3><p>Inventory, orders, returns, suppliers, stores and shipping in one daily brief. Purchase orders, refunds and stock transfers wait for your yes.</p>
+      <div class="ops"><div><b>142</b>orders today</div><div class="warn"><b>3</b>low stock</div><div><b>18</b>days of cover</div><div class="warn"><b>2</b>late shipments</div><div><b>4.1%</b>returns</div><div><b>₹38k</b>store sales</div></div>
+      <p class="note">Sample numbers.</p></div>
+    <div class="card"><h3>Stories people retell</h3><p>Your founder story, maker stories from Indian craft clusters and customer stories, turned into reels, posts and ads that you approve.</p>
+      <ul><li>Founder and maker story kit</li><li>Creator and UGC partners</li><li>Reels, posts and ads</li></ul></div>
+    <div class="card"><h3>Customers for life</h3><p>One customer record across your website, WhatsApp, stores and marketplaces, with thank-yous, refill reminders, birthdays and win-back.</p>
+      <ul><li>Customer CRM and segments</li><li>Loyalty and WhatsApp community</li><li>B2B pipeline for retailers, distributors and gifting</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band" id="brands"><div class="wrap">
+  <h2 style="color:#fff">The path the best brands took</h2>
+  <p class="lede">Launch lean online, prove repeat buying, then add stores, operations and new markets. Each pattern is a step in your tracker.</p>
+  <div class="brands" id="brandsList"></div>
+  <p class="note" style="color:var(--mute)">Patterns drawn from public reporting about these companies, shown to explain the path. SIXXAB Brands is not affiliated with them.</p>
+</div></section>
+
+<section class="band sec" id="services"><div class="wrap">
+  <h2>Everything a brand needs, in one place</h2>
+  <p class="lead">Software for the work you can do yourself, and people for the work you'd rather hand over.</p>
+  <div class="svc" id="svc"></div>
+</div></section>
+
+<section class="band" id="pricing"><div class="wrap">
+  <h2 style="color:#fff">A plan for every SIXXAB stage</h2>
+  <div class="toggle" role="group" aria-label="Currency"><button class="on" data-cur="inr">India ₹</button><button data-cur="usd">Global $</button></div>
+  <div class="toggle" role="group" aria-label="Billing" style="margin-left:8px"><button class="on" data-bill="m">Monthly</button><button data-bill="y">Yearly, save 20%</button></div>
+  <div class="plans" id="plans"></div>
+  <div class="services" id="services2"></div>
+  <p class="note" style="color:var(--mute)">Indian prices before 18% GST. Store Launch excludes rent, fit-out and stock. Start free today; paid plans open shortly and your free account carries over.</p>
+</div></section>
+
+<section class="band sec"><div class="wrap app">
+  <div>
+    <h2>Your brand in your pocket</h2>
+    <p class="lead">After you sign up, install the SIXXAB app on your phone straight from the browser. Approve orders, answer customers and check your launch from anywhere. A Google Play app is on the way.</p>
+    <div class="badges"><span class="badge">Add to home screen<small>Android and iPhone, from day one</small></span><span class="badge">Google Play<small>coming soon</small></span><span class="badge">App Store<small>after launch</small></span></div>
+  </div>
+  <svg viewBox="0 0 420 300" style="width:100%;max-height:320px" role="img" aria-label="Phone showing today's orders and approvals">
+    <rect x="130" y="10" width="160" height="290" rx="26" fill="#071426"/>
+    <rect x="140" y="22" width="140" height="270" rx="18" fill="#F3EBD8"/>
+    <text x="152" y="50" font-family="Manrope" font-weight="800" font-size="13" fill="#071426">Today</text>
+    <rect x="150" y="62" width="120" height="52" rx="10" fill="#fff" stroke="#e3d9c4"/><text x="160" y="82" font-family="Manrope" font-size="11" fill="#56637a">WhatsApp orders</text><text x="160" y="104" font-family="Playfair Display" font-weight="700" font-size="20" fill="#071426">14</text>
+    <rect x="150" y="122" width="120" height="52" rx="10" fill="#fff" stroke="#e3d9c4"/><text x="160" y="142" font-family="Manrope" font-size="11" fill="#56637a">Waiting for you</text><text x="160" y="164" font-family="Playfair Display" font-weight="700" font-size="20" fill="#C9A227">3 approvals</text>
+    <rect x="150" y="182" width="120" height="34" rx="17" fill="#C9A227"/><text x="210" y="204" text-anchor="middle" font-family="Manrope" font-weight="800" font-size="12" fill="#1a1405">Approve ad</text>
+    <g fill="#C9A227" opacity=".5"><circle cx="60" cy="90" r="34"/><circle cx="360" cy="210" r="44"/></g>
+    <g fill="#071426"><rect x="44" y="70" width="32" height="44" rx="6"/><rect x="54" y="60" width="12" height="12" rx="2"/><path d="M330 220 q20 -26 50 -14 l14 18 h-70z"/></g>
+  </svg>
+</div></section>
+
+<section class="band sec" id="faq" style="padding-top:0"><div class="wrap" style="max-width:860px">
+  <h2>Questions founders ask</h2>
+  <div id="faqs" style="margin-top:18px"></div>
+</div></section>
+
+<section class="band cta"><div class="wrap">
+  <h2 style="color:#fff;font-size:clamp(30px,4vw,46px)">Your brand starts with one question.<br><span style="color:var(--gold2)">Ask it now.</span></h2>
+  <button class="btn gold" data-open="start">Start free</button>
+</div></section>
+
+<footer class="band" style="padding-block:40px"><div class="wrap">
+  <div><a class="logo" href="#top"><b>S</b><span>SIXXAB BRANDS<small>part of sixxab.ai</small></span></a><p style="margin-top:12px;max-width:26em">From India to the world. Part of SIXXAB AI with SIXXAB Money, School and the CxO Network.</p></div>
+  <div><b>Product</b><a href="#categories">Categories</a><a href="#journey">How it works</a><a href="#pricing">Pricing</a></div>
+  <div><b>SIXXAB</b><a href="https://sixxab.ai/">sixxab.ai</a><a href="https://cxo.sixxab.com/">CxO Network</a></div>
+  <div><b>Company</b><a href="#faq">FAQ</a><a href="https://sixxab.ai/privacy">Privacy</a><a href="https://sixxab.ai/terms">Terms</a></div>
+</div></footer>
+
+<button class="btn gold fab" id="fab" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Ask your brand co-founder</span></button>
+<div class="chatbox" id="chat" hidden>
+  <div class="ptop"><div class="av">S</div><div><b>Brand Co-founder</b><small id="chatSub">Guest mode · 3 free answers</small></div><button class="x" id="chatX" aria-label="Close chat">×</button></div>
+  <div class="msgs" id="chatMsgs"></div>
+  <div class="quick" id="quick"></div>
+  <div class="left" id="left"></div>
+  <form class="compose" id="compose"><input id="chatIn" placeholder="Ask about costs, makers, licences, export" aria-label="Message"><button class="btn gold" type="submit">Send</button></form>
+</div>
+
+<div class="ov" id="ov" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="modal"></div></div>
+
+<script src="/brands/brands.js" defer></script>
+
+</body>
+</html>

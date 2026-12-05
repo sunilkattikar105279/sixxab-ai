@@ -19,6 +19,8 @@ fs.mkdirSync(path.join(dist, 'assets'), { recursive: true });
 fs.mkdirSync(path.join(dist, 'icons'), { recursive: true });
 // Landing visuals (content/media/*.webp) are served as-is from /media.
 fs.cpSync(path.join(root, 'content', 'media'), path.join(dist, 'media'), { recursive: true });
+// SIXXAB Brands (brands.sixxab.ai): a static launch page with no build step; vercel.json sends that host's / to /brands.
+fs.cpSync(path.join(root, 'content', 'brands'), path.join(dist, 'brands'), { recursive: true });
 
 const common = { bundle: true, minify: true, sourcemap: false, target: ['es2020'], jsx: 'automatic', legalComments: 'none', logLevel: 'warning', define: { 'process.env.NODE_ENV': '"production"' } };
 

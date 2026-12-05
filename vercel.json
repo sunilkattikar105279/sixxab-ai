@@ -19,7 +19,8 @@
     { "source": "/cxo/:path*", "destination": "/cxo" }
   ],
   "redirects": [
-    { "source": "/", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo", "permanent": false }
+    { "source": "/", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo", "permanent": false },
+    { "source": "/", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "/brands", "permanent": false }
   ],
   "functions": {
     "api/agents.js": { "maxDuration": 300 },
