@@ -290,7 +290,9 @@ def draw_history(d, tc):
     """Real index path from the last cycle top to today, drawn during the first part of the brief."""
     if not HIST or tc < H0 or tc > H1 + 0.6: return
     pts, idx = HL
-    a = 1.0 if tc <= H1 else 1 - ease((tc - H1) / 0.6)
+    hs = H0 + (0.5 if PHOTO is not None and abs(H0 - S[1]) < 1e-6 else 0.0)   # wait for the cover photo/progress text to fade out
+    if tc < hs: return
+    a = (1.0 if tc <= H1 else 1 - ease((tc - H1) / 0.6)) * min(1.0, ease((tc - hs) / 0.35))
     pr = lerp(0, len(pts) - 1, ease((tc - H0) / max(1e-6, (H1 - H0) * 0.7)))
     d.text((CX0 + 10, CY0 + 40), HIST.get('label', 'LAST CYCLE'), font=F(BODY, 30), fill=mix(INK, GOLD2, a), anchor='lm')
     if HIST.get('sub'): d.text((CX0 + 10, CY0 + 90), HIST['sub'], font=F(BODY, 24), fill=mix(INK, MUTED, a), anchor='lm')
