@@ -141,5 +141,21 @@
    "x": "https://x.com/i/status/2129711414226882858",
    "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7535478285682688000/"
   }
+ },
+ {
+  "id": "brief-1207am",
+  "type": "us",
+  "date": "2026-12-07",
+  "title": "US Brief: AI stocks slide, jobs shrink",
+  "story": "daily-brief/am-1207/story.json",
+  "stage": "Breakdown",
+  "links": {
+   "ig_sixxab": "https://www.instagram.com/reel/DgpkkMZiPdp/",
+   "ig_sunil": "https://www.instagram.com/reel/Dgpkw4MMQWn/",
+   "youtube": "https://youtube.com/shorts/cSrdncpD_Ts",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7535702550193483777/",
+   "facebook": "failed (Facebook rejected 3 attempts)",
+   "x": "pending"
+  }
  }
 ]
