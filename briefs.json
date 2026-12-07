@@ -155,7 +155,7 @@
    "youtube": "https://youtube.com/shorts/cSrdncpD_Ts",
    "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7535702550193483777/",
    "facebook": "failed (Facebook rejected 3 attempts)",
-   "x": "pending"
+   "x": "failed (X API 503 outage)"
   }
  }
 ]
