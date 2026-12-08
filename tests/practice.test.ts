@@ -44,7 +44,7 @@ test('the curriculum: 25 core modules over six phases, four skill tracks, three 
     assert.ok(m.quiz.length >= 2 && m.quiz.every((x) => x.answer >= 0 && x.answer < x.options.length), m.id);
     for (const l of m.lessons) assert.ok(l.steps.length >= 3 && l.exercise, l.id);
   }
-  assert.equal(ROLE_MODULES.length, FRACTIONAL_ROLES.length * 3);
+  for (const r of FRACTIONAL_ROLES) assert.ok(ROLE_MODULES.filter((m) => m.role === r.id).length >= 3, r.id);
   assert.equal(new Set(ALL_MODULES.map((m) => m.id)).size, ALL_MODULES.length, 'module ids unique');
   for (const id of ['ceo', 'cfo', 'cto', 'cio', 'cmo', 'cdo', 'chro', 'caio']) assert.ok(FRACTIONAL_ROLES.some((r) => r.id === id), id);
   assert.ok(getAgent('fractional-cxo-agent') && getAgent('academy-coach'));

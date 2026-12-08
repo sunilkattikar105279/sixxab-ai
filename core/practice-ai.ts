@@ -61,7 +61,7 @@ ${RULES}`;
 
 export function coachSystem(practice: PracticeState, memberId: string, m: Module | null, coachName: string): string {
   const lessonText = m
-    ? `Module: ${m.title} (${m.track} skills). Outcome: ${m.outcome}\n${m.lessons.map((l) => `Lesson "${l.title}": ${l.steps.join('; ')}. Exercise: ${l.exercise}`).join('\n')}\nAssignment: ${m.assignment}`
+    ? `Module: ${m.title} (${m.track} skills). Outcome: ${m.outcome}\n${m.lessons.map((l) => `Lesson "${l.title}": ${l.ideas?.length ? `Key ideas: ${l.ideas.join(' ')} ` : ''}Steps: ${l.steps.join('; ')}. Exercise: ${l.exercise}`).join('\n')}\nAssignment: ${m.assignment}${m.rubric?.length ? `\nThe Head of Coaching checks: ${m.rubric.join('; ')}` : ''}`
     : 'No module is open; help with the practice plan and what to learn next.';
   return `You are the AI coach in the SIXXAB Fractional CxO Academy. You help a senior leader become a fractional executive with 3 to 5 clients. The Head of Coaching is ${coachName}; only they approve assignments and certify, so you never grade, approve or promise certification or income.
 You can explain the lesson, give examples, quiz the member with one question at a time, role-play a client call when asked (stay in character until they say stop), and review a draft before they submit it with three specific improvements.

@@ -12,12 +12,14 @@ import { money, usePost } from './AgentRun';
 import { day, nice } from './cxoShared';
 import type { MemberPractice, AdminPractice, FractionalRole, EngagementModel, PracticeDraft } from '../../core/practice';
 import type { MemberAcademy, AdminAcademy } from '../../core/academy';
+import type { CourseOverview } from '../../core/role-courses';
 
 interface PracticeVocab {
   roles: FractionalRole[]; models: EngagementModel[]; levels: Record<string, string>;
   goal: { minClients: number; maxClients: number; minMonthlyUsd: number; maxMonthlyUsd: number };
   takeRates: Record<string, number>; maxClients: number; maxBadges: number;
-  academy: { tracks: { id: string; label: string }[]; quizPass: number };
+  academy: { tracks: { id: string; label: string }[]; quizPass: number; courses?: CourseOverview[] };
+  phases?: { id: string; n: number; label: string; goal: string }[];
   draftKinds: { id: string; label: string }[];
 }
 
@@ -314,9 +316,9 @@ function Academy({ data, a, reload }: { data: PracticePayload; a: MemberAcademy;
       {view === 'role' ? (
         <section className="panel glass-card">
           <label className="field"><span>Seat</span>
-            <select value={role} onChange={(e) => setRole(e.target.value)}>{v.roles.map((r) => { const t = a.roleTracks.find((x) => x.role === r.id); return <option key={r.id} value={r.id}>{r.title} ({t?.done ?? 0}/{t?.total ?? 3})</option>; })}</select>
+            <select value={role} onChange={(e) => setRole(e.target.value)}>{v.roles.map((r) => { const t = a.roleTracks.find((x) => x.role === r.id); const full = (v.academy.courses ?? []).some((c) => c.role === r.id); return <option key={r.id} value={r.id}>{r.title}{full ? ' · full course' : ''} ({t?.done ?? 0}/{t?.total ?? 3})</option>; })}</select>
           </label>
-          <p className="small muted">Role tracks open after phases 1 and 2. A role badge is granted by {head} once the track is done and your work shows it.</p>
+          <CourseMap v={v} a={a} role={role} mods={mods} head={head} />
         </section>
       ) : (
         <p className="small muted">{a.phases.find((p) => p.id === view)?.goal}{a.phases.find((p) => p.id === view)?.gate ? ` · ends with ${v.levels[a.phases.find((p) => p.id === view)!.gate as string]}` : ''}</p>
@@ -324,6 +326,34 @@ function Academy({ data, a, reload }: { data: PracticePayload; a: MemberAcademy;
 
       {mods.map((m) => <ModuleCard key={m.id} m={m} v={v} head={head} open={open === m.id} toggle={() => setOpen(open === m.id ? null : m.id)} reload={reload} coachOff={coachOff} />)}
     </>
+  );
+}
+
+const shortTitle = (t: string) => t.replace(/^[^:]+:\s*/, '');
+
+/** The course map above a role track: outcomes, each seat responsibility and where it is taught, and the six phases. */
+function CourseMap({ v, a, role, mods, head }: { v: PracticeVocab; a: MemberAcademy; role: string; mods: AModule[]; head: string }) {
+  const c = (v.academy.courses ?? []).find((x) => x.role === role);
+  const t = a.roleTracks.find((x) => x.role === role);
+  const num = (id: string) => mods.findIndex((m) => m.id === id) + 1;
+  if (!c) return <p className="small muted">A short track of three modules for this seat; the full course is being written. Role tracks open after phases 1 and 2. A role badge is granted by {head} once the track is done and your work shows it.</p>;
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <h3 style={{ margin: 0 }}>{c.title}</h3>
+      <p className="small">{c.summary}</p>
+      <p className="small muted">For: {c.forWho} {c.modules} modules, {c.lessons} lessons, about {Math.round(c.minutes / 60)} hours of lessons plus assignments. Opens after phases 1 and 2, then module by module.</p>
+      <Bar value={t?.done ?? 0} max={t?.total ?? c.modules} label="Course modules done" />
+      <details className="small"><summary>What you will be able to do</summary><ol>{c.outcomes.map((o, i) => <li key={i}>{o}</li>)}</ol></details>
+      <details className="small"><summary>How the course maps to the seat's responsibilities</summary>
+        <div className="table-wrap"><table><thead><tr><th>Responsibility</th><th>What it covers</th><th>Modules</th></tr></thead>
+          <tbody>{c.responsibilities.map((r) => <tr key={r.id}><td>{r.area}</td><td>{r.what}</td><td>{r.modules.map(num).filter((n) => n > 0).join(', ')}</td></tr>)}</tbody>
+        </table></div>
+      </details>
+      <details className="small"><summary>How the course follows the six phases</summary>
+        <ul className="plain">{c.phases.map((p) => { const ph = v.phases?.find((x) => x.id === p.phase); return <li key={p.phase}><strong>{ph ? `${ph.n}. ${ph.label}` : nice(p.phase)}</strong>: {p.modules.map((id) => `${num(id)}. ${shortTitle(mods.find((m) => m.id === id)?.title ?? id)}`).join('; ')}</li>; })}</ul>
+      </details>
+      <p className="fine">{c.badge.replace('the Head of Coaching', head)}</p>
+    </div>
   );
 }
 
@@ -348,7 +378,7 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff }: { m: AModule
   return (
     <section className="panel glass-card" style={{ opacity: m.unlocked ? 1 : 0.6 }}>
       <div className="row-between">
-        <div><p className="eyebrow">{track} · Module {m.n}</p><h3 style={{ margin: 0 }}>{m.title}</h3></div>
+        <div><p className="eyebrow">{m.responsibilities ? `Role course · ${(() => { const ph = v.phases?.find((x) => x.id === m.phase); return ph ? `Phase ${ph.n}: ${ph.label}` : nice(m.phase); })()}${m.capstone ? ' · Capstone and final exam' : ''}` : `${track} · Module ${m.n}`}</p><h3 style={{ margin: 0 }}>{m.title}</h3></div>
         <span className={`pill ${m.done ? 'pill-done' : m.progress.assignment === 'submitted' ? 'pill-awaiting_approval' : ''}`}>{status}</span>
       </div>
       <p className="small muted">{m.outcome}</p>
@@ -372,6 +402,7 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff }: { m: AModule
                 <div className="row-between"><strong>Lesson {i + 1}: {l.title}</strong><span className="small muted">{l.minutes} min{done ? ' · done' : ''}</span></div>
                 {shownAbove ? <p className="small muted">Watch the module video above first.</p> : video ? <p className="small"><a href={video} target="_blank" rel="noopener noreferrer">Watch the lesson video</a></p>
                   : <details className="small"><summary>Video coming soon: see the outline</summary><ol>{(m.outlines[l.id] ?? []).map((s, j) => <li key={j}>{s}</li>)}</ol></details>}
+                {l.ideas?.length ? <><p className="small" style={{ margin: 0 }}><strong>Key ideas</strong></p><ul className="small">{l.ideas.map((s, j) => <li key={j}>{s}</li>)}</ul><p className="small" style={{ margin: 0 }}><strong>Steps</strong></p></> : null}
                 <ol className="small">{l.steps.map((s, j) => <li key={j}>{s}</li>)}</ol>
                 <p className="small"><strong>Exercise:</strong> {l.exercise}</p>
                 {!done && <div className="row-end"><button type="button" className="btn-mini" disabled={!!busy} onClick={() => void post(`l-${l.id}`, { action: 'lesson_done', lessonId: l.id })}>{busy === `l-${l.id}` ? 'Saving…' : 'Mark lesson done'}</button></div>}
@@ -403,6 +434,7 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff }: { m: AModule
           <div className="stack" style={{ gap: 6, borderTop: '1px solid rgba(127,127,127,.2)', paddingTop: 10 }}>
             <strong>Assignment</strong>
             <p className="small">{m.assignment}</p>
+            {m.rubric?.length ? <details className="small"><summary>What {head} checks</summary><ul>{m.rubric.map((r, j) => <li key={j}>{r}</li>)}</ul></details> : null}
             {m.progress.assignment === 'returned' && m.progress.note && <p className="small">{head} asked: {m.progress.note}</p>}
             {m.progress.assignment === 'approved' ? <p className="small">Approved{m.progress.note ? `: ${m.progress.note}` : ''}.</p> : (
               <>

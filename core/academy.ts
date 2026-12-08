@@ -1,6 +1,7 @@
 // SIXXAB Fractional CxO Academy: the training that takes a senior leader from "new to fractional work" to running 3 to 5
 // clients. 25 core modules over six phases named for the SIXXAB stages, four skill tracks (soft, hard, tech, AI), and a
-// three-module track for each fractional role. Every module has three short lessons with step-by-step guides, an
+// track for each fractional role: a full course mapped to the seat's responsibilities and the six phases where one is
+// written (core/role-courses.ts), and a short three-module track for the others. Every module has three short lessons with step-by-step guides, an
 // assignment the Head of Coaching reviews, and a quiz. Progress is an append-only audit event in the network home org.
 //
 // What runs by itself and what waits for a person:
@@ -12,7 +13,8 @@
 //   Coaching can replace or remove any of them. Nothing here generates video or spends credits.
 import { DEFAULT_VIDEOS } from './academyVideos.js';
 import { NetworkError, loadNetwork, type Certification } from './network.js';
-import { FRACTIONAL_ROLES, PRACTICE_PHASES } from './practice.js';
+import { FRACTIONAL_ROLES, PRACTICE_PHASES, type FractionalRole } from './practice.js';
+import { ROLE_COURSES, courseFor, courseOverview, type CourseModule } from './role-courses.js';
 import { newId, nowIso, type Store } from './store.js';
 import type { AuditEvent } from './types.js';
 
@@ -20,11 +22,13 @@ export const TRACKS = ['soft', 'hard', 'tech', 'ai', 'role'] as const;
 export type Track = (typeof TRACKS)[number];
 export const TRACK_LABEL: Record<Track, string> = { soft: 'Soft skills', hard: 'Hard skills', tech: 'Tech skills', ai: 'AI skills', role: 'Role track' };
 
-export interface Lesson { id: string; title: string; minutes: number; steps: string[]; exercise: string }
+export interface Lesson { id: string; title: string; minutes: number; steps: string[]; exercise: string; ideas?: string[] }
 export interface QuizQuestion { q: string; options: string[]; answer: number }
 export interface Module {
   id: string; n: number; phase: string; track: Track; role?: string; title: string; outcome: string;
   lessons: Lesson[]; assignment: string; quiz: QuizQuestion[];
+  /** Role courses only: the seat responsibilities the module teaches, what the Head of Coaching checks, and the capstone. */
+  responsibilities?: string[]; rubric?: string[]; capstone?: boolean;
 }
 
 export const QUIZ_PASS = 0.67;
@@ -282,9 +286,15 @@ export const CORE_MODULES: Module[] = [
   ]),
 ];
 
-// ---------- Role tracks: three modules for each seat ----------
+// ---------- Role tracks: a full course where one is written, else three modules for the seat ----------
 
-export const ROLE_MODULES: Module[] = FRACTIONAL_ROLES.flatMap((r) => [
+function courseModule(r: FractionalRole, c: CourseModule): Module {
+  const m = mod(c.phase, 'role', c.id, c.title, c.outcome, c.lessons.map((l) => [l.title, l.minutes, l.steps, l.exercise] as Raw), c.assignment, c.quiz, r.id);
+  m.lessons.forEach((l, i) => { l.ideas = c.lessons[i].ideas; });
+  return { ...m, responsibilities: c.covers, rubric: c.rubric, capstone: Boolean(c.capstone) };
+}
+
+const shortTrack = (r: FractionalRole): Module[] => [
   mod('role', 'role', `role-${r.id}-playbook`, `${r.title}: the role playbook`, `Know what clients expect from a ${r.title} and where you add most value.`, [
     [`What a ${r.title} owns`, 10, [`Focus: ${r.focus}`, 'Who you work with in the client', 'What a good month looks like'], `Write the one-paragraph job description for a ${r.title} at an SME.`],
     ['When clients call', 9, r.triggers.map((t) => `Trigger: ${t}`), 'Pick the trigger you have solved best and write the proof story.'],
@@ -309,7 +319,12 @@ export const ROLE_MODULES: Module[] = FRACTIONAL_ROLES.flatMap((r) => [
     q('A diagnosis looks for', ['Root causes', 'Symptoms only', 'Blame'], 0),
     q('A recommendation includes', ['Options and your pick', 'Only one idea', 'No reasons'], 0),
   ], r.id),
-]);
+];
+
+export const ROLE_MODULES: Module[] = FRACTIONAL_ROLES.flatMap((r) => {
+  const c = courseFor(r.id);
+  return c ? c.modules.map((x) => courseModule(r, x)) : shortTrack(r);
+});
 
 export const ALL_MODULES: Module[] = [...CORE_MODULES, ...ROLE_MODULES];
 export const moduleById = (id: string) => ALL_MODULES.find((m) => m.id === id) ?? null;
@@ -317,7 +332,7 @@ const lessonModule = new Map(ALL_MODULES.flatMap((m) => m.lessons.map((l) => [l.
 
 /** The video outline for a lesson: what the Head of Coaching records or gives an AI presenter. */
 export function videoOutline(l: Lesson): string[] {
-  return [`Hook: why "${l.title}" matters to your clients`, ...l.steps.map((s, i) => `Step ${i + 1}: ${s}`), 'Worked example from a real engagement (anonymised)', `Your exercise: ${l.exercise}`];
+  return [`Hook: why "${l.title}" matters to your clients`, ...(l.ideas ?? []).map((s) => `Teach: ${s}`), ...l.steps.map((s, i) => `Step ${i + 1}: ${s}`), 'Worked example from a real engagement (anonymised)', `Your exercise: ${l.exercise}`];
 }
 
 // ---------- Progress ----------
@@ -374,9 +389,18 @@ export async function loadAcademy(store: Store, orgId: string): Promise<AcademyS
 export const moduleDone = (m: Module, p: ModuleProgress | undefined) =>
   Boolean(p && p.quizPassed && p.assignment === 'approved' && m.lessons.every((l) => p.lessonsDone.includes(l.id)));
 
-/** A core module opens once the one before it has its quiz passed; role tracks open after phase 2 (the Foundation work). */
+/**
+ * A core module opens once the one before it has its quiz passed. Role tracks open after phase 2 (the Foundation work);
+ * inside a full role course the modules then open in order, each after the quiz of the one before it.
+ */
 export function unlocked(m: Module, mine: Record<string, ModuleProgress>): boolean {
-  if (m.track === 'role') return CORE_MODULES.filter((x) => x.phase === 'startup' || x.phase === 'struggle').every((x) => mine[x.id]?.quizPassed);
+  if (m.track === 'role') {
+    if (!CORE_MODULES.filter((x) => x.phase === 'startup' || x.phase === 'struggle').every((x) => mine[x.id]?.quizPassed)) return false;
+    if (!m.role || !courseFor(m.role)) return true;
+    const own = ROLE_MODULES.filter((x) => x.role === m.role);
+    const i = own.findIndex((x) => x.id === m.id);
+    return i <= 0 || Boolean(mine[own[i - 1].id]?.quizPassed);
+  }
   const i = CORE_MODULES.findIndex((x) => x.id === m.id);
   return i <= 0 || Boolean(mine[CORE_MODULES[i - 1].id]?.quizPassed);
 }
@@ -513,4 +537,4 @@ export function adminAcademy(academy: AcademyState, members: { id: string; name:
   };
 }
 
-export const ACADEMY_VOCAB = { tracks: TRACKS.map((id) => ({ id, label: TRACK_LABEL[id] })), quizPass: QUIZ_PASS };
+export const ACADEMY_VOCAB = { tracks: TRACKS.map((id) => ({ id, label: TRACK_LABEL[id] })), quizPass: QUIZ_PASS, courses: ROLE_COURSES.map(courseOverview) };
