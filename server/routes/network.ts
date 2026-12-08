@@ -81,7 +81,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let cachedHome: string | null = null;
 
 /** The network's home org, if it has one yet. */
-async function findHome(store: SupabaseStore): Promise<string | null> {
+export async function findHome(store: SupabaseStore): Promise<string | null> {
   const fixed = process.env.NETWORK_ORG_ID?.trim();
   if (fixed && UUID.test(fixed)) return fixed;
   if (cachedHome) return cachedHome;
@@ -90,7 +90,7 @@ async function findHome(store: SupabaseStore): Promise<string | null> {
 }
 
 /** An admin opening the network for the first time makes their own org its home. */
-async function claimHome(store: SupabaseStore, orgId: string, by: string): Promise<string> {
+export async function claimHome(store: SupabaseStore, orgId: string, by: string): Promise<string> {
   const home = await findHome(store);
   if (home) return home;
   await store.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: 'network.home', taskId: null, detail: { summary: 'This workspace is the CxO Network home' } });

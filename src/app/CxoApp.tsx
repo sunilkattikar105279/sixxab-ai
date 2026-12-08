@@ -16,6 +16,7 @@ import type { Member, MemberView } from '../../core/network';
 import type { MemberLeads } from '../../core/consulting';
 import type { MemberWork } from '../../core/engine';
 import { MemberLeadsPanel } from './CxoLeads';
+import { AcademyTab, PracticeTab } from './CxoPractice';
 import { RESUME_ACCEPT, RESUME_MAX, nice, openResume, uploadResume, type Vocab } from './cxoShared';
 import { hasPartnerIntent, pageFromPath, rememberVisit, setPartnerIntent, storedRef } from './cxoShare';
 
@@ -56,8 +57,8 @@ function Welcome() {
   return <CxoLanding />;
 }
 
-type Tab = 'offers' | 'leads' | 'work' | 'scores' | 'school' | 'money' | 'profile' | 'business' | 'admin';
-const TABS: Tab[] = ['offers', 'leads', 'work', 'scores', 'school', 'money', 'profile', 'business', 'admin'];
+type Tab = 'offers' | 'leads' | 'practice' | 'academy' | 'work' | 'scores' | 'school' | 'money' | 'profile' | 'business' | 'admin';
+const TABS: Tab[] = ['offers', 'leads', 'practice', 'academy', 'work', 'scores', 'school', 'money', 'profile', 'business', 'admin'];
 /** Older links: the Credits and Earnings tabs became Money. */
 const OLD_TABS: Record<string, Tab> = { credits: 'money', earnings: 'money' };
 
@@ -74,12 +75,13 @@ function Signed({ session }: { session: Session }) {
   const member = me?.member ?? null;
   // Active members get the growth-engine tabs; anyone else keeps their Credits and payouts under Money.
   const engine: Tab[] = data.work && data.league ? ['work', 'scores', 'school', 'money'] : ['money'];
-  const tabs: Tab[] = [...(member ? (['offers', 'leads', ...engine, 'profile', 'business'] as Tab[]) : []), ...(data.admin ? (['admin'] as Tab[]) : [])];
+  const practiceTabs: Tab[] = member && member.status !== 'declined' ? ['practice', 'academy'] : [];
+  const tabs: Tab[] = [...(member ? (['offers', 'leads', ...practiceTabs, ...engine, 'profile', 'business'] as Tab[]) : []), ...(data.admin ? (['admin'] as Tab[]) : [])];
   const leadsWaiting = data.leads?.offered.length ?? 0;
   const workWaiting = (data.work?.assessments.filter((a) => !a.assessment).length ?? 0) + (data.work?.milestones.filter((m) => m.work === 'pending' || m.work === 'rework').length ?? 0);
   const plansWaiting = data.league?.plans.filter((p) => p.status === 'draft').length ?? 0;
   const count = (n: number) => (n ? ` (${n})` : '');
-  const LABEL: Record<Tab, string> = { offers: 'Offers', leads: 'Leads', work: 'Work', scores: 'Scores', school: 'School', money: 'Money', profile: 'Profile', business: 'Your business', admin: 'Network admin' };
+  const LABEL: Record<Tab, string> = { offers: 'Offers', leads: 'Leads', practice: 'Practice', academy: 'Academy', work: 'Work', scores: 'Scores', school: 'School', money: 'Money', profile: 'Profile', business: 'Your business', admin: 'Network admin' };
   const show: Tab = tabs.includes(tab) ? tab : member ? 'offers' : data.admin ? 'admin' : 'profile';
   const label = (t: Tab) => LABEL[t] + (t === 'offers' ? count(me?.offers.filter((o) => o.status === 'sent').length ?? 0) : t === 'leads' ? count(leadsWaiting) : t === 'work' ? count(workWaiting) : t === 'scores' ? count(plansWaiting) : '');
 
@@ -100,6 +102,8 @@ function Signed({ session }: { session: Session }) {
               <Status member={member} />
               {show === 'offers' && <Offers me={me!} reload={reload} />}
               {show === 'leads' && data.leads && <MemberLeadsPanel leads={data.leads} vocab={data.vocab} reload={reload} />}
+              {show === 'practice' && <PracticeTab industries={data.vocab.industries} />}
+              {show === 'academy' && <AcademyTab />}
               {show === 'profile' && <Apply vocab={data.vocab} reload={reload} member={member} />}
               {show === 'business' && <Business me={me!} reload={reload} />}
               {show === 'work' && data.work && <WorkTab work={data.work} vocab={data.vocab} reload={reload} />}

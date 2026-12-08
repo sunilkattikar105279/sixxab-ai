@@ -30,6 +30,7 @@ export default function CxoLanding() {
       <FoundingOffer applyHref={APPLY} />
       <Idea />
       <How />
+      <Fractional />
       <Paid />
       <Partners />
       <Teams />
@@ -176,6 +177,37 @@ function How() {
             </li>
           ))}
         </ol>
+      </div>
+    </Section>
+  );
+}
+
+function Fractional() {
+  const seats = ['CEO', 'COO', 'CFO', 'CTO', 'CIO', 'CMO', 'CRO', 'CDO', 'Chief AI Officer', 'CHRO', 'CISO', 'CPO', 'Chief Strategy Officer', 'General Counsel', 'Chief Customer Officer', 'Supply chain', 'ESG'];
+  const phases: [string, string][] = [
+    ['Startup', 'Understand fractional work, tell your executive story, learn the workspace and AI basics.'],
+    ['Struggle', 'Pick your offer and pricing, build your brand and practice, set up your personal agent.'],
+    ['Scale', 'Run discovery calls, write proposals, handle objections and use AI diagnostics.'],
+    ['Success', 'Deliver the first 90 days, report to boards and owners, run on data and agents.'],
+    ['Significance', 'Run three to five clients, lead teams, manage cyber risk and AI governance.'],
+    ['SIXXAB', 'Renew and get referrals, mentor pods, publish and lead an agent team.'],
+  ];
+  return (
+    <Section id="fractional" eyebrow="Fractional CxO practice" title="Build a practice of three to five clients, with a personal CxO agent"
+      intro="Growing businesses need a CFO, CTO or CMO for a day a week, not a full-time hire. SIXXAB brings them from its CRM and consulting leads, matches the seat to a certified member, and gives every CxO a personal AI agent that drafts the diagnostic, strategy and roadmap with them.">
+      <ul className="cxl-cards cxl-cards-3">
+        <li><h3>Every seat</h3><p>{seats.join(', ')}. Pick the seat you lead and up to two more you can cover.</p></li>
+        <li><h3>Ways to work</h3><p>Advisory (a few hours a week), fractional (about a day), embedded (two days), interim or a fixed sprint. You agree each fee with the client.</p></li>
+        <li><h3>Your personal agent</h3><p>Works from your plan and client notes to draft diagnostics, strategy on a page, 30/60/90-day roadmaps and board updates. It drafts; you decide what goes to the client.</p></li>
+      </ul>
+      <h3 className="cxl-h3">The Academy: six phases, soft, hard, tech and AI skills</h3>
+      <ol className="cxl-steps">
+        {phases.map(([h, p], i) => (
+          <li key={h}><span className="cxl-step-n" aria-hidden="true">{i + 1}</span><div><h3>{h}</h3><p>{p}</p></div></li>
+        ))}
+      </ol>
+      <div className="cxl-band">
+        <p><strong>Certification you earn, reviewed by a person.</strong> Fractional CxO Foundation, Certified Fractional CxO, then Senior Fractional CxO, plus role tracks for every seat. Lessons, quizzes and an AI coach help you practise; the Head of Coaching reviews your assignments and decides each level. Three to five clients and $10k to $20k a month is the goal the program is built around, not a promise of income.</p>
       </div>
     </Section>
   );
