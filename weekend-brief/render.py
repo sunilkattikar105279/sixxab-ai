@@ -107,7 +107,7 @@ def main_progress(tc):
 NOW_T = ANCH[-1][0]
 def seg_progress(tc, t0, t1, n): return lerp(0, n - 1, ease((tc - t0) / (t1 - t0))) if tc > t0 and n > 1 else 0
 
-LABEL_OFF = {'Accumulation': (-20, -34), 'Shake-out': (20, 36), 'Trend emergence': (-90, -34), 'Momentum building': (-150, -20), 'First sentiment extreme': (-170, -40),
+LABEL_OFF = {'Accumulation': (-20, -34), 'Shake-out': (20, 36), 'Trend emergence': (60, -40), 'Momentum building': (-150, -20), 'First sentiment extreme': (-170, -40),
              'Bear trap': (0, 40), 'Renewed optimism': (0, 45), 'FOMO': (-80, 0), 'Euphoria': (0, -36), 'Shoot across': (-125, 40), 'Bull trap': (-70, 40),
              'The lower high': (130, -30), 'Breakdown': (40, 44), 'Fear & capitulation': (-135, 0), 'Bottom fishing': (115, -10), 'Despair': (0, 36)}
 def stage_col(name):
