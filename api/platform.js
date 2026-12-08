@@ -7444,9 +7444,9 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-08T16:41:06.769Z",
-  "files": 183,
-  "lines": 32133,
+  "builtAt": "2026-12-08T18:58:01.870Z",
+  "files": 184,
+  "lines": 32173,
   "tests": 336,
   "e2e": 14,
   "rlsTables": 9,
@@ -15691,6 +15691,35 @@ var PRACTICE_VOCAB = {
   maxBadges: MAX_BADGES
 };
 
+// core/academyVideos.ts
+var DEFAULT_VIDEOS = {
+  "fractional-model-l1": "https://media.everygen.ai/canvas-renderer/e214c672f65689f6c32cde71aef2b30c62d8dc68faa929463854dec217e247ca/a8ba5435-b162-4ddf-b9fe-bf4c178b605d/a120d424be860f1b5428bf1127e2169a8043edee340a3c109577563f214caa00.mp4",
+  "executive-story-l1": "https://media.everygen.ai/canvas-renderer/bb4e82830fd6b1360a5854a2eb0b1147894b42b76541df5333bedb171e36bd99/effa28b6-b7d8-4188-aa39-4bc0ca59be40/58799fe98420635f48573ea3b24e4328b6ae699b7fa209b10c9a051430ea10ba.mp4",
+  "platform-workspace-l1": "https://media.everygen.ai/canvas-renderer/0122d77fa772fb789abf5c16fe426a2735bdb626cf1d1f0abeef2597ba68e91c/ad234479-80f1-41e5-929a-6485a343da46/0de21227e9739365ff4cca8ed898fd7a07962890d95605cf27faa106b5b696af.mp4",
+  "ai-fluency-l1": "https://media.everygen.ai/canvas-renderer/34c6a1d055f78095922ea00e1a47df647c877b2bddf8bfb01f6a2fe94b332982/bf7a094c-0683-4dd4-aeba-ec15cd4a804b/1dc838cca0d30c267f7ccca4ca9c5c91de7bdcbc3fa19701914de14ff94f34c2.mp4",
+  "offer-pricing-l1": "https://media.everygen.ai/canvas-renderer/aab3c6eff4d0e74e0e073dc0f9433d914d3e110d06d31ad6387ac0b5496229bb/c41c198a-8836-415b-a912-a77da89173ca/4f6304f5f16e93f38a745a43ff13a4395955a9bbb273ff42bfe9e3f619dd82a1.mp4",
+  "personal-brand-l1": "https://media.everygen.ai/canvas-renderer/3dc3e12939ec240ea22dc91a4665660d4b8cc8774cee0bb3368c8f180bfcfb16/9826127e-803d-42c2-a941-c849d9cd240f/c4492a08a5106e81543fcb93035159ca1845dc441b3c2af52c83bff4b66b2091.mp4",
+  "practice-ops-l1": "https://media.everygen.ai/canvas-renderer/7fb85e04e3ea933af20058e729556942e5e4032465f93f390d1f3ed46e943a52/ea2a6d21-febc-43af-9353-79593007175f/5c80578922418a99e4eea4b4ce34da04e2092f024ac546269982c06c06f5741d.mp4",
+  "agent-setup-l1": "https://media.everygen.ai/canvas-renderer/a61f652b8ccbc1a8e5624300e07b2b1321e7835b8f90c74590dbd0b036e37570/63a624b3-29d9-43a0-80ad-d120df0bc51f/c2f7abc2f3fb40b0fd37e45956e2dc1c60e031b51e96e5ae44c27e7a557779cb.mp4",
+  "discovery-calls-l1": "https://media.everygen.ai/canvas-renderer/e678678398111a3ef5d942994144a4885690385c4c400fc1bbe63ae9e881a3ed/e8f00e68-ddff-4f96-9839-0eacf4d19a37/f690f8df4bff368f9b109cd53c87eaaedda1e44723174653e83ebf46292d12e6.mp4",
+  "proposals-l1": "https://media.everygen.ai/canvas-renderer/7fc322e0ba176a2cf9ba0f52377d4f7f6a7e5b0c084310a8dd0c5443ff7f1170/4f507b8a-0784-41f7-8d35-ffe000cf21a8/b62d66ad9c7788a0ba367760b27551dfd73470858eeed6762083b5edf672a574.mp4",
+  "objections-closing-l1": "https://media.everygen.ai/canvas-renderer/ae361e55105d332deebc905e432777c78d5dbc384bfbc2bc0b54ec4ed679cedb/a64fda94-5ef2-4615-9dd7-8dffde3e3549/cb31f16008c27e5bdd732f171d2e88952c87d7c956e6d8d7bcfbe365ed13047f.mp4",
+  "ai-diagnostics-l1": "https://media.everygen.ai/canvas-renderer/360ab35c6045e8aae344ee185922647dfc99d6d929b4261de45483af0f458fda/711fe999-f701-4ca5-85a1-c31821a68e95/dfd3855f52db33d8d490c1d85e791b7c524f7360e635f00c74550ba14474a97c.mp4",
+  "first-90-days-l1": "https://media.everygen.ai/canvas-renderer/d2d683e61ba077cf46a670b8f3174825c0b8c450e6babd3e87c0097d2746f209/466ecb5b-6aaa-4a4c-a20c-5faa1fd536e8/7abd256537bda2efb3cf73a6c102115d54a3d6f494850069c49a874825b6477e.mp4",
+  "board-communication-l1": "https://media.everygen.ai/canvas-renderer/bdafec40413093f012884cd76ce90de1ad534daa7fde3f74494a5e2fb13456fb/38de2ef7-bd50-4096-af5d-bb7a416a1c24/d2f345060b34d0fba631dd2dad43a6ea6a5c8ef5f4c26a4f3e95ad8499727a09.mp4",
+  "data-kpis-l1": "https://media.everygen.ai/canvas-renderer/00c7d4027e91a32a45b50a80ff801f9f8d132bec9b0f1ce461bab1883d825974/b173c12a-2369-4c49-a751-d2383b5926be/fb59f62e7a666c4da73f20f7c7a9dd4686fa2f19045fe594898e64516c450e02.mp4",
+  "agents-in-delivery-l1": "https://media.everygen.ai/canvas-renderer/ad44afe4bc9f0166deb269fde54fa3d9b4d26c4593f8ee988c9c1603673c5514/718e1130-180e-49a7-8bb2-ea1ce7b95525/1b2bf80fe2064c75104004ca7de1b384903f6637a8b9e916afcf3483b5fc5f72.mp4",
+  "portfolio-l1": "https://media.everygen.ai/canvas-renderer/29198c26c16bade4c3c961cda2dab1c82126df15ed63d7cdcf2c562877961cba/aceac1e5-4139-49c0-b380-42c3096144a1/235b881061b9abe995cd109c271b4f99db697b87fa120e4f8c32d866d3927afd.mp4",
+  "leading-teams-l1": "https://media.everygen.ai/canvas-renderer/88b778aef0014b1dc3a3ce5cb5404cff7555e4f055e4b889fa17a95f7e2d8354/41601010-9d56-4088-bc9d-02932d28a0d0/5949781b32c85e2b7a3628d792d1768b18b5ef17b5989c85434996261fabcca9.mp4",
+  "cyber-risk-l1": "https://media.everygen.ai/canvas-renderer/c783fee177151512de4f7f8399b7a2ef894857ca956fb6448bdc447d341f762f/98867d09-ce70-4ad2-a7a8-f9518d96e308/816bdc7ea1685f957287ea3924a58027a62d687ca1a15adba1f9d76b50fcb62c.mp4",
+  "ai-governance-l1": "https://media.everygen.ai/canvas-renderer/1990e253c094428d6265efaeb238658f16c6b1ad164ff8879284ee113277b441/0aa9fc84-4976-4186-aa5d-6a9eaebec868/a5de65b164d14a7dcce24c37d4691df0ee53c2faebfe30d56c056fb7d68555c6.mp4",
+  "renewals-referrals-l1": "https://media.everygen.ai/canvas-renderer/84fd1af3176e6e4110320ba7dc688fca1a4d3cb378579a7bc9764d78f53982ba/5030ed6e-2b27-47f8-abf5-1b927b430db2/b7c33b3bedddb06ddfbe3c673f45ae0edc6a2b2b541bb2b5638267b9e28038fc.mp4",
+  "mentoring-pods-l1": "https://media.everygen.ai/canvas-renderer/3e85f176d9c237a255b7a76c54aa332b9531c71a269be26f8f38ee496f39e09b/345b623b-37d7-45ea-a627-0d80887d75cd/6ad1f402cf95d13be3a7b771cfc2c4b7b19968509358f8f7defa9eae3914172f.mp4",
+  "thought-leadership-l1": "https://media.everygen.ai/canvas-renderer/35210856dd2042d1e1c1b483d9efb821746acc0b0ddf6c2f57e90cb20877b398/875a378a-6fb9-440e-91ae-64a51f1d537b/5cefff06fb060e67b5e3872457c222fee115c600f0a96dcc8acf361ba2c210a4.mp4",
+  "tech-due-diligence-l1": "https://media.everygen.ai/canvas-renderer/6e8ad63692201b42a814d3d70bee5ec2579124af1c646941e3b55a8d9585221b/b66c19b6-2b77-41fa-b900-3f1d3927278e/68415077d9a8bef9f129065023d7f96a63d41d10368e9ba1332cc04f73499e0e.mp4",
+  "agent-team-l1": "https://media.everygen.ai/canvas-renderer/edef4b99aa7b9ace283662bb0ff97f1c116b058fa66814557ef09267533b5818/b74d78d1-655e-4cb9-b42e-c1c6d8e717bd/d5a202612f67c0e6eb7ddf9085be749ed63d7f26d627eb1ab0a28ae21c28af19.mp4"
+};
+
 // core/academy.ts
 var TRACKS = ["soft", "hard", "tech", "ai", "role"];
 var TRACK_LABEL2 = { soft: "Soft skills", hard: "Hard skills", tech: "Tech skills", ai: "AI skills", role: "Role track" };
@@ -15980,7 +16009,7 @@ function videoOutline(l) {
 }
 var blank = () => ({ lessonsDone: [], quizScore: null, quizPassed: false, assignment: "none", assignmentText: "", note: "", submittedAt: null });
 function computeAcademy(events) {
-  const s = { progress: {}, videos: {}, queue: [] };
+  const s = { progress: {}, videos: { ...DEFAULT_VIDEOS }, queue: [] };
   const get = (memberId, moduleId) => {
     const p = s.progress[memberId] ??= {};
     return p[moduleId] ??= blank();

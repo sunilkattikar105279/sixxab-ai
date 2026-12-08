@@ -8,7 +8,9 @@
 // - Assignments wait for the Head of Coaching, who approves them or returns them with notes.
 // - Certification and role badges stay a person's call (the existing member_status and practice badge actions); the
 //   Academy only shows who is ready for which level.
-// - Lesson videos are links the Head of Coaching pastes in. Nothing here generates video or spends credits.
+// - Lesson videos: the 25 core modules start with the clone-hosted videos in academyVideos.ts; the Head of
+//   Coaching can replace or remove any of them. Nothing here generates video or spends credits.
+import { DEFAULT_VIDEOS } from './academyVideos.js';
 import { NetworkError, loadNetwork, type Certification } from './network.js';
 import { FRACTIONAL_ROLES, PRACTICE_PHASES } from './practice.js';
 import { newId, nowIso, type Store } from './store.js';
@@ -331,7 +333,7 @@ export interface AcademyState {
 const blank = (): ModuleProgress => ({ lessonsDone: [], quizScore: null, quizPassed: false, assignment: 'none', assignmentText: '', note: '', submittedAt: null });
 
 export function computeAcademy(events: AuditEvent[]): AcademyState {
-  const s: AcademyState = { progress: {}, videos: {}, queue: [] };
+  const s: AcademyState = { progress: {}, videos: { ...DEFAULT_VIDEOS }, queue: [] };
   const get = (memberId: string, moduleId: string) => {
     const p = (s.progress[memberId] ??= {});
     return (p[moduleId] ??= blank());

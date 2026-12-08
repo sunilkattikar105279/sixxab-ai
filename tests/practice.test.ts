@@ -161,7 +161,11 @@ test('Academy: lessons, then a quiz, open the next module; assignments wait for 
   await setVideo(store, NET, m1.lessons[0].id, 'https://youtu.be/abc123', ADMIN);
   await assert.rejects(setVideo(store, NET, m1.lessons[0].id, 'javascript:alert(1)', ADMIN), /https link/);
   const admin = adminAcademy(await loadAcademy(store, NET), (await loadNetwork(store, NET)).members);
-  assert.equal(admin.totals.withVideo, 1);
+  assert.equal(admin.totals.withVideo, 25, 'the 25 core modules start with their clone-hosted videos');
+  assert.equal(admin.lessons.find((l) => l.id === m1.lessons[0].id)!.video, 'https://youtu.be/abc123', 'an admin link wins over the default');
+  await setVideo(store, NET, m1.lessons[0].id, '', ADMIN);
+  const cleared = adminAcademy(await loadAcademy(store, NET), (await loadNetwork(store, NET)).members);
+  assert.equal(cleared.totals.withVideo, 24, 'removing a video removes the default too');
   assert.equal(admin.queue.length, 0);
   assert.equal(scoreQuiz(m1, []).passed, false);
 });

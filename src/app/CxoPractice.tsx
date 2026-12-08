@@ -334,6 +334,7 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff }: { m: AModule
   const [quizErr, setQuizErr] = useState<string | null>(null);
   const [text, setText] = useState(m.progress.assignmentText);
   const allLessons = m.lessons.every((l) => m.progress.lessonsDone.includes(l.id));
+  const topVideo = m.lessons[0] ? m.videos[m.lessons[0].id] : undefined;
   const track = v.academy.tracks.find((t) => t.id === m.track)?.label ?? m.track;
   const status = m.done ? 'Done' : !m.unlocked ? 'Locked' : m.progress.quizPassed ? (m.progress.assignment === 'submitted' ? 'Waiting for review' : m.progress.assignment === 'returned' ? 'Assignment returned' : 'Assignment next') : `${m.progress.lessonsDone.length}/3 lessons`;
   async function quiz() {
@@ -357,13 +358,19 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff }: { m: AModule
       {open && m.unlocked && (
         <div className="stack">
           {msg && <p className="error">{msg}</p>}
+          {topVideo && (
+            <video controls preload="metadata" playsInline src={topVideo} style={{ width: '100%', borderRadius: 12, background: '#000' }}>
+              <a href={topVideo} target="_blank" rel="noopener noreferrer">Watch the module video</a>
+            </video>
+          )}
           {m.lessons.map((l, i) => {
             const done = m.progress.lessonsDone.includes(l.id);
-            const video = m.videos[l.id];
+            const video = i === 0 && topVideo ? '' : m.videos[l.id];
+            const shownAbove = i === 0 && Boolean(topVideo);
             return (
               <div key={l.id} className="stack" style={{ gap: 6, borderTop: '1px solid rgba(127,127,127,.2)', paddingTop: 10 }}>
                 <div className="row-between"><strong>Lesson {i + 1}: {l.title}</strong><span className="small muted">{l.minutes} min{done ? ' · done' : ''}</span></div>
-                {video ? <p className="small"><a href={video} target="_blank" rel="noopener noreferrer">Watch the lesson video</a></p>
+                {shownAbove ? <p className="small muted">Watch the module video above first.</p> : video ? <p className="small"><a href={video} target="_blank" rel="noopener noreferrer">Watch the lesson video</a></p>
                   : <details className="small"><summary>Video coming soon: see the outline</summary><ol>{(m.outlines[l.id] ?? []).map((s, j) => <li key={j}>{s}</li>)}</ol></details>}
                 <ol className="small">{l.steps.map((s, j) => <li key={j}>{s}</li>)}</ol>
                 <p className="small"><strong>Exercise:</strong> {l.exercise}</p>
