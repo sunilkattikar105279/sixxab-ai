@@ -5,12 +5,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/auth';
 import { clearPickedBrandPlan, pickedBrandPlan } from '../lib/brandstart';
 import type { BrandBilling, BrandPlan } from '../../core/brandplans';
+import { BRAND_MILESTONES, type BrandMilestone } from '../../core/brandmilestones';
 import type { PaySetup } from '../../core/payments';
 import { Spinner } from './ui';
 import { useLoad } from './useLoad';
 import { money } from './AgentRun';
 
-interface View extends BrandBilling { plans: BrandPlan[]; currency: 'INR' | 'USD'; providers: PaySetup; show: boolean }
+interface View extends BrandBilling { plans: BrandPlan[]; currency: 'INR' | 'USD'; providers: PaySetup; show: boolean; milestones?: BrandMilestone[] }
 type Provider = 'stripe' | 'paypal' | 'razorpay';
 
 const CHECKOUT_HOSTS = /^https:\/\/(checkout\.stripe\.com|(www\.)?(sandbox\.)?paypal\.com|rzp\.io|([a-z0-9-]+\.)?razorpay\.com)\//;
@@ -61,6 +62,12 @@ export function BrandPlans() {
       if (!CHECKOUT_HOSTS.test(r.url)) throw new Error('The checkout page address looked wrong, so it was not opened.');
       location.assign(r.url);
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Could not open checkout.'); setBusy(null); }
+  }
+
+  async function mark(milestone: BrandMilestone) {
+    setBusy(`m:${milestone}`); setMsg(null);
+    try { await api('/api/brandplans', { method: 'POST', body: JSON.stringify({ action: 'milestone', milestone }) }); reload(); }
+    catch (e) { setMsg(e instanceof Error ? e.message : 'Could not save that.'); } finally { setBusy(null); }
   }
 
   // Razorpay's page has no way back to the app, so the owner checks the payment here (the webhook records it too).
@@ -118,6 +125,21 @@ export function BrandPlans() {
       </p>
       {used.some((x) => !x.connected) && <p className="muted small">Paid plans open here soon. {used.filter((x) => !x.connected).map((x) => x.note).join(' ')}</p>}
       {msg && <p className="error" role="alert">{msg}</p>}
+      <div className="mk-progress" aria-label="Brand progress">
+        <h3>Your brand progress</h3>
+        <p className="muted small">Tick each one when it happens. Your Brand Co-founder uses it to pick your next step.</p>
+        <ul className="mk-pays">
+          {BRAND_MILESTONES.map((m) => {
+            const done = data.milestones?.includes(m.id);
+            return (
+              <li key={m.id}>
+                <span>{done ? '✓ ' : ''}{m.label}</span>
+                {done ? <strong>Done</strong> : <button type="button" className="btn-ghost" disabled={!!busy} onClick={() => mark(m.id)}>{busy === `m:${m.id}` ? <Spinner label="Saving…" /> : 'Mark done'}</button>}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       {data.payments.length > 0 && (
         <ul className="mk-pays">
           {data.payments.slice(0, 12).map((p) => <li key={`${p.provider}:${p.ref}`}><span>{day(p.at)} · {p.provider === 'razorpay' ? 'Razorpay' : p.provider === 'paypal' ? 'PayPal' : 'Card'}{p.kind === 'renewal' ? ' renewal' : ''}{p.mode === 'test' ? ' · test' : ''}</span><strong>{money(p.amount, p.currency)}</strong></li>)}

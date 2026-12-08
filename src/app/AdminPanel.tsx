@@ -6,7 +6,7 @@ import { useLoad } from './useLoad';
 interface Org { orgId: string; name: string | null; path: string | null }
 
 export function AdminPanel() {
-  const { data, error, reload } = useLoad<{ orgs: Org[]; brandPageTest?: { start: number; full: number } }>('/api/admin');
+  const { data, error, reload } = useLoad<{ orgs: Org[]; brandPageTest?: { start: number; full: number }; brandProgress?: Record<'brands' | 'first-sale' | 'repeat-orders' | 'ondc' | 'quick-commerce', number> }>('/api/admin');
   if (error || !data) return null; // not an admin, or not loaded yet
   return (
     <section className="panel glass-card">
@@ -15,6 +15,11 @@ export function AdminPanel() {
       {data.brandPageTest && (
         <p className="muted small" aria-label="Brands page test">
           SIXXAB Brands page test, sign-ups so far: startup page {data.brandPageTest.start}, full page {data.brandPageTest.full}. Visitors are split half and half.
+        </p>
+      )}
+      {data.brandProgress && (
+        <p className="muted small" aria-label="Brand progress">
+          SIXXAB Brands progress: {data.brandProgress.brands} brand businesses, {data.brandProgress['first-sale']} with a first sale, {data.brandProgress['repeat-orders']} with customers reordering, {data.brandProgress.ondc} live on ONDC, {data.brandProgress['quick-commerce']} live on quick commerce. Founders mark these themselves.
         </p>
       )}
       <div className="table-wrap">
