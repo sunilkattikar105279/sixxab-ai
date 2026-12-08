@@ -1,5 +1,30 @@
 [
  {
+  "id": "brief-1208am",
+  "type": "us",
+  "date": "2026-12-08",
+  "title": "US Brief: Tesla sinks 10%, Nvidia drags again",
+  "url": "https://www.instagram.com/reel/DgsLAlFTlb9/",
+  "account": "sixxab_money",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "us"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/959266058219699129/1f97335d-66f3-40ae-ab23-808d470832f5.first.jpg",
+  "story": "daily-brief/am-1208/story.json",
+  "stage": "Breakdown",
+  "note": "lip-sync service failed 5x; published with presenter stills instead of talking clips",
+  "links": {
+   "ig_sixxab": "https://www.instagram.com/reel/DgsLAlFTlb9/",
+   "ig_sunil": "https://www.instagram.com/reel/DgsLKhFJUch/",
+   "youtube": "https://youtube.com/shorts/JsC4tdyGq10",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7536068360351068160/",
+   "facebook": "failed: Facebook identity confirmation pending",
+   "x": "pending"
+  }
+ },
+ {
   "id": "brief-1207pm",
   "type": "india",
   "date": "2026-12-07",
