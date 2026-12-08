@@ -16,10 +16,13 @@ import { CIO } from './courses/cio.js';
 import { CRO } from './courses/cro.js';
 import { CDO } from './courses/cdo.js';
 import { CAIO } from './courses/caio.js';
+import { CHRO } from './courses/chro.js';
+import { CISO } from './courses/ciso.js';
+import { CPO } from './courses/cpo.js';
 
 export type { CourseLesson, CourseModule, CourseQuestion, Responsibility, RoleCourse } from './course-kit.js';
 
-export const ROLE_COURSES: RoleCourse[] = [CTO, CMO, CEO, COO, CFO, CIO, CRO, CDO, CAIO];
+export const ROLE_COURSES: RoleCourse[] = [CTO, CMO, CEO, COO, CFO, CIO, CRO, CDO, CAIO, CHRO, CISO, CPO];
 export const courseFor = (role: string) => ROLE_COURSES.find((c) => c.role === role) ?? null;
 
 /** What the portal shows above a role track: the course map, outcomes and how each responsibility is taught. */
