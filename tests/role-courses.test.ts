@@ -52,7 +52,8 @@ test('role modules come from the course where one exists, and stay three short m
   assert.deepEqual(m.responsibilities, ['architecture', 'cost']);
   assert.ok(m.rubric!.length >= 3 && m.lessons[0].ideas!.length >= 3);
   assert.ok(videoOutline(m.lessons[0]).some((s) => s.startsWith('Teach: ')), 'video outlines carry the key ideas');
-  assert.equal(moduleById('role-cfo-playbook')!.phase, 'role', 'short tracks are unchanged');
+  const short = FRACTIONAL_ROLES.find((r) => !ROLE_COURSES.some((c) => c.role === r.id));
+  if (short) assert.equal(moduleById(`role-${short.id}-playbook`)!.phase, 'role', 'short tracks are unchanged');
 });
 
 test('a course opens after the Foundation work, then module by module', () => {
@@ -63,7 +64,8 @@ test('a course opens after the Foundation work, then module by module', () => {
   assert.equal(unlocked(cto[1], foundation), false, 'module 2 waits for module 1');
   assert.equal(unlocked(cto[1], { ...foundation, [cto[0].id]: passed() }), true);
   assert.equal(unlocked(cto[10], { ...foundation, [cto[0].id]: passed() }), false, 'the capstone waits for the course');
-  assert.equal(unlocked(ROLE_MODULES.find((m) => m.id === 'role-cfo-case')!, foundation), true, 'short tracks open together');
+  const short = FRACTIONAL_ROLES.find((r) => !ROLE_COURSES.some((c) => c.role === r.id));
+  if (short) assert.equal(unlocked(ROLE_MODULES.find((m) => m.id === `role-${short.id}-case`)!, foundation), true, 'short tracks open together');
 });
 
 test('the AI coach sees the key ideas and what the Head of Coaching checks', async () => {
