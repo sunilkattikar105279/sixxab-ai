@@ -157,5 +157,21 @@
    "facebook": "failed (Facebook rejected 3 attempts)",
    "x": "failed (X API 503 outage)"
   }
+ },
+ {
+  "id": "brief-1207pm",
+  "type": "india",
+  "date": "2026-12-07",
+  "title": "India · Asia · Europe Brief: Nifty above 25,900, IT leads",
+  "story": "daily-brief/pm-1207/story.json",
+  "stage": "Trend emergence",
+  "links": {
+   "ig_sixxab": "https://www.instagram.com/reel/DgqugVxqPOh/",
+   "ig_sunil": "https://www.instagram.com/reel/DgquoeQyQwW/",
+   "youtube": "https://youtube.com/shorts/amkkuT3kw_0",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7535864953480622080/",
+   "x": "https://x.com/i/status/2130099365192601601",
+   "facebook": "failed: Facebook asks Sunil to confirm identity in the Facebook app before publishing as the Page"
+  }
  }
 ]
