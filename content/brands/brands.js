@@ -29,33 +29,35 @@ oil:'<path d="M23 10 h10 v8 l6 6 v24 H17 V24 l6-6z" fill="#071426"/><rect x="22"
 block:'<path d="M10 28 l18-10 18 10 v14 l-18 10 -18-10z" fill="#071426"/><path d="M10 28 l18 10 18-10 M28 38 v14" stroke="#C9A227" stroke-width="2" fill="none"/>',
 bag:'<rect x="10" y="22" width="36" height="26" rx="5" fill="#071426"/><path d="M20 22 v-6 q0-6 8-6 t8 6 v6" stroke="#C9A227" stroke-width="3" fill="none"/>'};
 const CATS=[
-['Perfume','Beauty','perfume','Kannauj, Mumbai','60 to 75%','100 to 500 bottles'],
-['Skincare','Beauty','skin','Baddi, Mumbai, Ahmedabad','60 to 75%','500 to 2,000 units'],
-['Haircare','Beauty','skin','Baddi, Delhi NCR','55 to 70%','500 to 2,000 units'],
-['Men’s grooming','Beauty','perfume','Mumbai, Baddi','55 to 70%','500 units'],
-['Footwear','Fashion','shoe','Agra, Chennai, Kanpur','45 to 60%','300 to 1,000 pairs'],
-['Apparel','Fashion','shirt','Tiruppur, Ludhiana, Jaipur','50 to 65%','100 to 500 pieces'],
-['Ethnic wear','Fashion','shirt','Surat, Jaipur, Varanasi','50 to 65%','50 to 300 pieces'],
-['Jewellery','Fashion','gem','Jaipur, Mumbai, Surat','55 to 75%','50 to 200 pieces'],
-['Bags','Fashion','bag','Kolkata, Kanpur, Dharavi','50 to 65%','100 to 300 pieces'],
-['Snacks','Food','snack','Indore, Rajkot, Pune','35 to 50%','300 to 500 kg'],
-['Coffee','Food','cup','Chikmagalur, Coorg','45 to 60%','50 to 100 kg'],
-['Tea','Food','cup','Assam, Darjeeling, Nilgiris','50 to 65%','50 to 100 kg'],
-['Spices','Food','leaf','Kerala, Guntur, Unjha','40 to 55%','100 to 500 kg'],
-['Ayurveda','Food','leaf','Kerala, Haridwar','55 to 70%','500 units'],
-['Candles','Home','candle','Delhi NCR, Pune','55 to 70%','100 to 300 pieces'],
-['Home fragrance','Home','perfume','Kannauj, Bengaluru','55 to 70%','200 to 500 units'],
 ['Farm honey','Agri and rural','honey','Satara, Uttarakhand, Kashmir','40 to 55%','100 to 500 kg'],
 ['Jaggery','Agri and rural','block','Kolhapur, Sangli, Muzaffarnagar','30 to 45%','500 to 1,000 kg'],
 ['Millets','Agri and rural','grain','Karnataka, Maharashtra, Rajasthan','35 to 50%','200 to 500 kg'],
 ['Cold-pressed oils','Agri and rural','oil','Tamil Nadu, Gujarat, Rajasthan','40 to 55%','200 to 500 litres'],
 ['A2 ghee','Agri and rural','jar','Gujarat, Rajasthan, Punjab','30 to 45%','50 to 200 kg'],
-['Pickles and papad','Agri and rural','jar','Maharashtra, Gujarat, Andhra Pradesh','40 to 55%','100 to 500 kg']];
+['Pickles and papad','Agri and rural','jar','Maharashtra, Gujarat, Andhra Pradesh','40 to 55%','100 to 500 kg'],
+['Snacks','Food','snack','Indore, Rajkot, Pune','35 to 50%','300 to 500 kg'],
+['Coffee','Food','cup','Chikmagalur, Coorg','45 to 60%','50 to 100 kg'],
+['Tea','Food','cup','Assam, Darjeeling, Nilgiris','50 to 65%','50 to 100 kg'],
+['Spices','Food','leaf','Kerala, Guntur, Unjha','40 to 55%','100 to 500 kg'],
+['Ayurveda','Food','leaf','Kerala, Haridwar','55 to 70%','500 units'],
+['Perfume','Beauty','perfume','Kannauj, Mumbai','60 to 75%','100 to 500 bottles'],
+['Skincare','Beauty','skin','Baddi, Mumbai, Ahmedabad','60 to 75%','500 to 2,000 units'],
+['Haircare','Beauty','skin','Baddi, Delhi NCR','55 to 70%','500 to 2,000 units'],
+['Men’s grooming','Beauty','perfume','Mumbai, Baddi','55 to 70%','500 units'],
+['Personal care','Beauty','skin','Baddi, Ahmedabad, Mumbai','50 to 65%','500 to 2,000 units'],
+['Candles','Home','candle','Delhi NCR, Pune','55 to 70%','100 to 300 pieces'],
+['Home fragrance','Home','perfume','Kannauj, Bengaluru','55 to 70%','200 to 500 units'],
+['Home care','Home','jar','Ahmedabad, Delhi NCR, Hyderabad','40 to 55%','500 to 2,000 units'],
+['Footwear','Fashion','shoe','Agra, Chennai, Kanpur','45 to 60%','300 to 1,000 pairs'],
+['Apparel','Fashion','shirt','Tiruppur, Ludhiana, Jaipur','50 to 65%','100 to 500 pieces'],
+['Ethnic wear','Fashion','shirt','Surat, Jaipur, Varanasi','50 to 65%','50 to 300 pieces'],
+['Jewellery','Fashion','gem','Jaipur, Mumbai, Surat','55 to 75%','50 to 200 pieces'],
+['Bags','Fashion','bag','Kolkata, Kanpur, Dharavi','50 to 65%','100 to 300 pieces']];
 let catF='All';
 const catBox=$('#cats'),catLimit=catBox?+(catBox.dataset.limit||0):0,catPick=catBox&&catBox.dataset.pick?catBox.dataset.pick.split('|'):null;
 function drawCats(){
   if(!catBox)return;
-  if($('#filters'))$('#filters').innerHTML=['All','Beauty','Fashion','Food','Agri and rural','Home'].map(f=>`<button class="chip ${f===catF?'on':''}" data-f="${f}">${T(f)}</button>`).join('');
+  if($('#filters'))$('#filters').innerHTML=['All','Agri and rural','Food','Beauty','Home','Fashion'].map(f=>`<button class="chip ${f===catF?'on':''}" data-f="${f}">${T(f)}</button>`).join('');
   catBox.innerHTML=(catPick&&catF==='All'?catPick.map(n=>CATS.find(c=>c[0]===n)).filter(Boolean):CATS.filter(c=>catF==='All'||c[1]===catF)).slice(0,catLimit||99).map(c=>`<button class="cat" data-cat="${esc(c[0])}"><svg viewBox="0 0 56 56">${ICON[c[2]]}</svg><div><h3>${esc(T(c[0]))}</h3><p>${esc(TN('Made in {n}',T(c[3])))}</p></div><dl><dt>${T('Gross margin')}</dt><dd>${T(c[4])}</dd><dt>${T('First order')}</dt><dd>${T(c[5])}</dd></dl></button>`).join('');
 }
 on('#filters',el=>el.onclick=e=>{const b=e.target.closest('[data-f]');if(b){catF=b.dataset.f;drawCats()}});
@@ -67,7 +69,7 @@ const LADDER=[['Day one','Website and store','Your domain, UPI, cards, COD, What
 on('#ladder',el=>el.innerHTML=LADDER.map(l=>`<div class="rung"><i>${l[0]}</i><b>${l[1]}</b><small>${l[2]}</small></div>`).join(''));
 const BRANDS=[['boAt','Marketplace launch with contract makers and creators','Startup'],['Mamaearth','One hero product online, later a house of brands','Startup to Significance'],['Sugar Cosmetics','Online first, then kiosks and stores','Struggle to Success'],['Lenskart','One customer record online and in its stores','Scale to Success'],['Glossier','Community and story first, retail partners later','Startup to Significance'],['Gymshark','Creators first, a flagship years later','Struggle to Success'],['Nike','Contract manufacturing early, own stores and direct sales later','Startup to SIXXAB'],['Zara','Design, supply and own stores run as one system','SIXXAB']];
 on('#brandsList',el=>el.innerHTML=BRANDS.map(b=>`<div><b>${b[0]}</b><small>${b[1]}</small><em>${b[2]}</em></div>`).join(''));
-const SVC=[['Brand Co-founder chat','Ask anything about your category and get numbers, sources and the next step, in English, Hindi or Marathi.','M4 5h16v11H9l-5 4z'],['Verified makers','Factories in India we have checked: GST, photos or a visit, and a sample. Contact goes out only when you approve.','M3 21V9l6 4V9l6 4V5l6 4v12z'],['Compliance kit','Licence and label checklist for India, US, UK, EU and Gulf, linked to the official rules. You or your agent files.','M6 3h9l4 4v14H6z M9 12h7 M9 16h7'],['Website and own stores','A website on your own domain with UPI, cards and WhatsApp orders, then pop-ups, kiosks and your own stores.','M3 9l2-5h14l2 5v2H3z M5 11v9h14v-9'],['Operations hub','Your COO agent runs inventory, fulfilment, returns, suppliers and store operations, with your approval on spend.','M12 3v3 M12 18v3 M3 12h3 M18 12h3 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],['CRM and storytelling','One customer record everywhere, a story engine for content, and relationship flows that bring buyers back.','M4 5h16v11H9l-5 4z M8 9h8 M8 12h5'],['Marketplaces','Listings and setup for Amazon, Flipkart, Myntra, Nykaa and Meesho.','M4 6h16 M4 12h16 M4 18h10'],['Ads and social','The sixxab.ai marketing agency: creatives, reels, posting and ads, with your approval.','M4 14V10l12-5v14l-12-5z M16 9a3 3 0 0 1 0 6'],['Export desk','Couriers, duties, HS codes and partner brokers for your first shipment abroad.','M2 12h20 M12 2a15 15 0 0 1 0 20 M12 2a15 15 0 0 0 0 20'],['Expert pods','A SIXXAB CxO pod runs the launch with you when you want people, not only software.','M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M16 11a3 3 0 1 0 0-6 M2 20c0-4 3-6 6-6s6 2 6 6 M14 14c3 0 8 1 8 6']];
+const SVC=[['Brand Co-founder chat','Ask anything about your category and get numbers, sources and the next step, in English, Hindi or Marathi.','M4 5h16v11H9l-5 4z'],['Verified makers and co-packers','Factories and co-packers in India we have checked: GST, photos or a visit, and a sample. Contact goes out only when you approve.','M3 21V9l6 4V9l6 4V5l6 4v12z'],['Shelf-ready pack','FSSAI, GS1 barcodes, labels with MRP and dates, shelf-life tests and EPR filing, ready for every app and shelf. You or your agent files and signs.','M6 3h9l4 4v14H6z M9 12h7 M9 16h7'],['Quick commerce and ONDC','Your path from your own site and ONDC to Blinkit, Zepto, Instamart and modern trade, with the reorder numbers each app asks for.','M13 2L4 14h7l-2 8 9-12h-7z'],['Website and own stores','A website on your own domain with UPI, cards and WhatsApp orders, then pop-ups, kiosks and your own stores.','M3 9l2-5h14l2 5v2H3z M5 11v9h14v-9'],['Operations hub','Your COO agent runs inventory, fulfilment, returns, suppliers and store operations, with your approval on spend.','M12 3v3 M12 18v3 M3 12h3 M18 12h3 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'],['CRM and storytelling','One customer record everywhere, a story engine for content, and relationship flows that bring buyers back.','M4 5h16v11H9l-5 4z M8 9h8 M8 12h5'],['Marketplaces','Listings and setup for Amazon, Flipkart, Myntra, Nykaa and Meesho.','M4 6h16 M4 12h16 M4 18h10'],['Ads and social','The sixxab.ai marketing agency: creatives, reels, posting and ads, with your approval.','M4 14V10l12-5v14l-12-5z M16 9a3 3 0 0 1 0 6'],['Export desk','Couriers, duties, HS codes and partner brokers for your first shipment abroad.','M2 12h20 M12 2a15 15 0 0 1 0 20 M12 2a15 15 0 0 0 0 20'],['Expert pods','A SIXXAB CxO pod runs the launch with you when you want people, not only software.','M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M16 11a3 3 0 1 0 0-6 M2 20c0-4 3-6 6-6s6 2 6 6 M14 14c3 0 8 1 8 6']];
 on('#svc',el=>el.innerHTML=SVC.map(s=>`<div class="card"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${s[2]}"/></svg><h3>${s[0]}</h3><p>${s[1]}</p></div>`).join(''));
 const PLANS=[['Free','Idea',0,0,['Brand Co-founder, 20 messages a day','Idea and cost check','Six-stage tracker','Browse the maker directory','Website preview'],'Start free'],['Start','Startup',499,9,['Publish your website and store, 50 products','WhatsApp orders','Customer CRM, 1,000 contacts','10 maker contacts a month','Compliance checklist'],'Choose Start'],['Grow','Struggle',1999,29,['500 products','Marketplace listings','Story engine and ad creatives','Relationship flows','CRM, 10,000 contacts'],'Choose Grow'],['Scale','Scale and Success',7999,99,['COO operations hub','Store POS with one stock view','Quick commerce and export desk','B2B sales CRM','Monthly strategy call'],'Choose Scale'],['Run','Significance and SIXXAB',null,null,['Franchise and multi-country ops','Dedicated CxO pod','Agents with earned autonomy'],'Talk to us']];
 const PLAN_IDS=[null,'brand-start','brand-grow','brand-scale',null];
@@ -83,7 +85,7 @@ function drawPlans(){
 document.querySelectorAll('[data-cur]').forEach(b=>b.onclick=()=>{cur=b.dataset.cur;document.querySelectorAll('[data-cur]').forEach(x=>x.classList.toggle('on',x===b));drawPlans()});
 document.querySelectorAll('[data-bill]').forEach(b=>b.onclick=()=>{bill=b.dataset.bill;document.querySelectorAll('[data-bill]').forEach(x=>x.classList.toggle('on',x===b));drawPlans()});
 drawPlans();
-const FAQ=[['Do I need a factory or a big budget?','No. Many categories start with a first order of 100 to 500 units from an Indian maker. The co-founder works out a launch plan from the budget you have.'],['Are the makers really verified?','A maker gets the Verified badge only after SIXXAB checks its GST registration, photos or a visit, and a sample. Others are listed as unverified until then.'],['Will you get my licences for me?','We give you the exact checklist, forms and official links for your category and markets, and connect you to licensed agents. Filing stays with you or your agent.'],['Can I sell outside India?','Yes. The Scale plan covers duties, HS codes, couriers and destination rules for the US, UK, EU and Gulf, and lists you on global marketplaces.'],['I already have a business. Is this for me?','Yes. Start at any stage: bring your product and use only the store, marketplaces, ads or export parts.'],['Can you help me open my own store?','Yes. When your online orders show demand in a city, Store Launch finds the location, briefs the design, lines up fit-out vendors, sets up POS and hiring, and plans opening day. Rent, fit-out and stock are yours.'],['Who runs operations as I grow?','Your COO agent runs inventory, fulfilment, returns, suppliers and stores, and sends you a daily brief. Purchase orders and refunds wait for your approval.'],['Is there an app?','Install it on your phone from the browser from day one. A Google Play app follows soon after launch.']];
+const FAQ=[['Do I need a factory or a big budget?','No. Many categories start with a first order of 100 to 500 units from an Indian maker. The co-founder works out a launch plan from the budget you have.'],['Are the makers really verified?','A maker gets the Verified badge only after SIXXAB checks its GST registration, photos or a visit, and a sample. Others are listed as unverified until then.'],['Can you get my product on Blinkit, Zepto or Instamart?','Each app decides who it lists. We make your product shelf-ready (FSSAI, barcodes, labels, shelf life, EPR), start you on your own website and ONDC, and prepare your application to each app with the sales numbers they ask for. Filings, signatures and contracts stay with you.'],['Will you get my licences for me?','We give you the exact checklist, forms and official links for your category and markets, and connect you to licensed agents. Filing stays with you or your agent.'],['Can I sell outside India?','Yes. The Scale plan covers duties, HS codes, couriers and destination rules for the US, UK, EU and Gulf, and lists you on global marketplaces.'],['I already have a business. Is this for me?','Yes. Start at any stage: bring your product and use only the store, marketplaces, ads or export parts.'],['Can you help me open my own store?','Yes. When your online orders show demand in a city, Store Launch finds the location, briefs the design, lines up fit-out vendors, sets up POS and hiring, and plans opening day. Rent, fit-out and stock are yours.'],['Who runs operations as I grow?','Your COO agent runs inventory, fulfilment, returns, suppliers and stores, and sends you a daily brief. Purchase orders and refunds wait for your approval.'],['Is there an app?','Install it on your phone from the browser from day one. A Google Play app follows soon after launch.']];
 on('#faqs',el=>el.innerHTML=FAQ.slice(0,+(el.dataset.limit||0)||99).map(f=>`<details><summary>${T(f[0])}</summary><p>${T(f[1])}</p></details>`).join(''));
 /* hero phone demo */
 const DEMO=[['u','I want to launch a perfume brand with ₹2 lakh. Where do I start?'],['b','Good budget for a first batch. A rough split for 300 bottles of 50 ml:<table><tr><td>Juice and bottling (Kannauj)</td><td>₹78,000</td></tr><tr><td>Packaging and labels</td><td>₹36,000</td></tr><tr><td>Licences and testing</td><td>₹18,000</td></tr><tr><td>Store, photos, first ads</td><td>₹60,000</td></tr></table>Sample estimate. Want three makers to request samples from?'],['u','Yes, show me makers'],['b','3 makers fit your order size. I’ve drafted the sample request. It goes out when you approve.']];
@@ -94,6 +96,7 @@ if(reduce){DEMO.forEach(()=>nextDemo())}else nextDemo();
 /* chatbot */
 const chat=$('#chat'),cm=$('#chatMsgs');let free=3,greeted=false;
 const REPLIES=[
+[/quick.?commerce|blinkit|zepto|instamart|\bondc\b|dark store|ब्लिंकिट|ज़ेप्टो|झेप्टो|क्विक/i,'Quick-commerce apps like Blinkit, Zepto and Instamart decide who they list and usually want a shelf-ready product: FSSAI, GS1 barcodes, a full label, shelf life and steady stock. Most brands first prove reorders on their own website and ONDC, then apply. I prepare the pack and the application; filings and contracts stay with you.'],
 [/perfume|attar|fragrance|परफ्यूम|इत्र|अत्तर|सुगंध/i,'A first perfume batch of 300 bottles usually needs about ₹1.5 to 2.5 lakh including packaging, licences and launch ads. Kannauj makers often start at 100 to 500 bottles. Sample estimate; I check live prices when you sign up.'],
 [/shoe|footwear|sneaker|chappal|जूत|चप्पल|बूट|पादत्राण/i,'Footwear makers in Agra, Chennai and Kanpur usually want 300 to 1,000 pairs per design. Start with one or two designs in three sizes to keep stock low. BIS rules may apply for some footwear types; I’ll give you the official checklist.'],
 [/supplier|maker|manufactur|factory|moq|निर्मात|कारखान|फ़ैक्टरी|फॅक्टरी|सप्लायर/i,'Tell me your category and quantity and I’ll shortlist makers by city, MOQ and price, then draft a sample request. Nothing is sent until you approve it.'],
@@ -105,7 +108,7 @@ const REPLIES=[
 [/crm|customer|loyal|story|repeat|community/i,'Every buyer gets one record across your website, WhatsApp, stores and marketplaces. I write your founder and maker stories, run thank-yous, refill reminders and win-back, and you approve every message.'],
 [/ops|operation|inventory|stock|return|coo/i,'Your COO agent runs inventory, orders, returns, suppliers and stores and sends a daily brief. Purchase orders, refunds and stock transfers wait for your yes.'],
 [/plan|pricing|free|pay/i,'You can start free with 20 messages a day and the full launch tracker. Start at ₹499 a month publishes your website and store with WhatsApp orders.']];
-const QUICK=['Cost to start a perfume brand','Start a farm honey brand','Find shoe makers','Open my own store'];
+const QUICK=['Start an A2 ghee brand','Sell on Blinkit and Zepto','Cost to start a perfume brand','Open my own store'];
 const QUICK_T=QUICK.map(T);
 function add(r,t){cm.insertAdjacentHTML('beforeend',`<div class="m ${r}">${t}</div>`);cm.scrollTop=cm.scrollHeight}
 function upd(){$('#left').textContent=free>0?(free===1?T('1 free answer left before sign-up'):TN('{n} free answers left before sign-up',free)):T('Sign up free to keep chatting');$('#chatSub').textContent=free>0?TN('Guest mode · {n} free answers',free):T('Guest mode');$('#quick').innerHTML=free>0?QUICK_T.map(q=>`<button class="chip" type="button">${esc(q)}</button>`).join(''):`<a class="btn gold" href="${esc(signupHref())}" style="width:100%;text-align:center">${T('Sign up free to continue')}</a>`}
@@ -127,7 +130,7 @@ $('#quick').onclick=e=>{const b=e.target.closest('.chip');if(b)ask(b.textContent
 /* onboarding */
 const ov=$('#ov'),md=$('#modal');let st={step:0,cat:'',stage:'',budget:'',market:[],name:'',contact:'',idea:'',consent:false};
 /* categories offered in the sign-up questions: a mix across the groups, farm products included */
-const ONB=['Perfume','Skincare','Footwear','Apparel','Ethnic wear','Jewellery','Snacks','Spices','Farm honey','Jaggery','Millets','Cold-pressed oils'];
+const ONB=['Farm honey','A2 ghee','Millets','Cold-pressed oils','Jaggery','Snacks','Spices','Personal care','Skincare','Perfume','Footwear','Apparel'];
 const STG=[['Just an idea','Nothing made yet'],['Have a product','Samples or a maker'],['Already selling','Want to grow or export'],['Existing business','Want my own brand']];
 const BUD=['Under ₹1 lakh','₹1 to 5 lakh','₹5 to 20 lakh','Over ₹20 lakh'];
 const MKT=['India','US','UK and Europe','Gulf','Rest of world'];
