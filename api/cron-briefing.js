@@ -2012,6 +2012,30 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
     usesModel: false,
     instructions: ""
   },
+  {
+    id: "fractional-cxo-agent",
+    name: "Personal CxO agent",
+    layer: "department",
+    stage: 5,
+    reportsTo: "network-coach",
+    job: "Each fractional CxO's own agent: takes the persona of their seat and drafts diagnostics, strategy, 30/60/90 roadmaps and board updates for each client from the CxO's notes; the CxO edits and sends.",
+    modelTier: "worker",
+    tools: [],
+    usesModel: false,
+    instructions: "Prompt built per member and client in core/practice-ai.ts (agentSystem). Drafts only; never sends or contacts anyone."
+  },
+  {
+    id: "academy-coach",
+    name: "AI coach",
+    layer: "department",
+    stage: 3,
+    reportsTo: "network-coach",
+    job: "The Fractional CxO Academy coach: explains lessons, quizzes, role-plays client calls and reviews drafts before submission. Never grades, approves or certifies; the Head of Coaching does.",
+    modelTier: "router",
+    tools: [],
+    usesModel: false,
+    instructions: "Prompt built per member and lesson in core/practice-ai.ts (coachSystem)."
+  },
   // ---- SIXXAB Brands (brands.sixxab.ai): D2C consumer brands, India first, then export ----
   // Built on what works in retail, e-commerce, micro-commerce (WhatsApp, Instagram, live selling,
   // quick commerce, ONDC) and newer commerce (conversational shopping, one stock view across channels,
