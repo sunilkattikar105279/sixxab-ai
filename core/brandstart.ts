@@ -2,6 +2,7 @@
 // Carried through sign-up, saved once as a memory, read by every agent and used to prefill the business profile.
 import { BRAND_START_PREFIX, loadBusinessProfile, saveBusinessProfile, type BusinessProfile } from './profile.js';
 import { newId, nowIso, type Store } from './store.js';
+import { BRAND_MILESTONES, isBrandMilestone, type BrandMilestone } from './brandmilestones.js';
 
 export interface BrandStart { category?: string; stage?: string; budget?: string; markets?: string; idea?: string }
 
@@ -107,5 +108,38 @@ export async function brandSignupCounts(store: Store, orgIds: string[]): Promise
   const out: Record<BrandPage, number> = { start: 0, full: 0 };
   const lists = await Promise.all(orgIds.map((id) => store.listAuditByActions(id, ['brands.signup'])));
   for (const l of lists) { const p = l[0]?.detail.page; if (isBrandPage(p)) out[p] += 1; }
+  return out;
+}
+
+/** Brand progress the founder marks in the workspace: what the platform now counts instead of sign-ups.
+ * Each is recorded once per business, by the owner, and read by the brand agents. */
+export { BRAND_MILESTONES, isBrandMilestone, type BrandMilestone };
+
+/** The milestones this business has marked, in the fixed order. */
+export async function brandMilestones(store: Store, orgId: string): Promise<BrandMilestone[]> {
+  const done = new Set((await store.listAuditByActions(orgId, ['brands.milestone'])).map((e) => e.detail.milestone));
+  return BRAND_MILESTONES.filter((m) => done.has(m.id)).map((m) => m.id);
+}
+
+/** Records a milestone once. Returns false when it was already marked. */
+export async function recordBrandMilestone(store: Store, orgId: string, milestone: BrandMilestone, by: string): Promise<boolean> {
+  if ((await brandMilestones(store, orgId)).includes(milestone)) return false;
+  const label = BRAND_MILESTONES.find((m) => m.id === milestone)!.label;
+  const at = nowIso();
+  await store.audit({ id: newId(), orgId, at, actor: by, action: 'brands.milestone', taskId: null, detail: { milestone, summary: `Marked "${label}" for the brand` } });
+  await store.remember({ id: newId(), orgId, kind: 'fact', text: `Brand progress, marked by the owner on ${at.slice(0, 10)}: ${label}`, agentId: null, at });
+  return true;
+}
+
+/** Across businesses, for the admin console: brand businesses and how many reached each milestone. */
+export async function brandProgressCounts(store: Store, orgIds: string[]): Promise<{ brands: number } & Record<BrandMilestone, number>> {
+  const out = { brands: 0, 'first-sale': 0, 'repeat-orders': 0, ondc: 0, 'quick-commerce': 0 };
+  const lists = await Promise.all(orgIds.map((id) => store.listAuditByActions(id, ['brands.signup', 'brands.milestone', 'brandstart.saved'])));
+  for (const l of lists) {
+    if (!l.length) continue;
+    out.brands += 1;
+    const done = new Set(l.filter((e) => e.action === 'brands.milestone').map((e) => e.detail.milestone));
+    for (const m of BRAND_MILESTONES) if (done.has(m.id)) out[m.id] += 1;
+  }
   return out;
 }

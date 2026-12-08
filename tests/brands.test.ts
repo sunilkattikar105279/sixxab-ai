@@ -1,4 +1,4 @@
-// SIXXAB Brands: the 15 brand agents are real, runnable and safe. Contact goes through approval;
+// SIXXAB Brands: the 18 brand agents are real, runnable and safe. Contact goes through approval;
 // nothing spends, orders, refunds, files or publishes on its own.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,9 +9,9 @@ import { AGENTS, BRAND_AGENTS, getAgent } from '../core/agents.js';
 import type { ContentBlock, ModelClient, ModelRequest, ModelResponse } from '../core/types.js';
 
 const ORG = 'org-1';
-const BRAND_IDS = ['brand-cofounder', 'category-economist', 'supplier-scout', 'sample-qc', 'compliance-navigator', 'packaging-label', 'store-builder', 'catalog-listing', 'influencer-ugc', 'logistics-export', 'retention-loyalty', 'inventory-planner', 'fulfilment-returns', 'retail-location-scout', 'store-launch-ops'];
+const BRAND_IDS = ['brand-cofounder', 'category-economist', 'supplier-scout', 'sample-qc', 'compliance-navigator', 'packaging-label', 'store-builder', 'catalog-listing', 'influencer-ugc', 'logistics-export', 'retention-loyalty', 'inventory-planner', 'fulfilment-returns', 'retail-location-scout', 'store-launch-ops', 'shelf-ready', 'quick-commerce', 'supply-network'];
 
-test('all 15 brand agents exist, run on the model and have a safe first task', () => {
+test('all 18 brand agents exist, run on the model and have a safe first task', () => {
   assert.deepEqual(BRAND_AGENTS.map((a) => a.id).sort(), [...BRAND_IDS].sort());
   assert.equal(new Set(AGENTS.map((a) => a.id)).size, AGENTS.length, 'ids stay unique');
   for (const id of BRAND_IDS) {
@@ -32,6 +32,9 @@ test('brand agents never spend, and only the three outreach agents can message a
   }
   for (const id of ['inventory-planner', 'fulfilment-returns']) assert.match(getAgent(id)!.instructions, /you never (order|refund)/);
   assert.match(getAgent('compliance-navigator')!.instructions, /You advise only/);
+  assert.match(getAgent('shelf-ready')!.instructions, /You prepare only/);
+  assert.match(getAgent('supply-network')!.instructions, /you never contact, agree prices, place orders or pay/);
+  assert.match(getAgent('quick-commerce')!.instructions, /are the founder's decisions/);
   assert.match(getAgent('supplier-scout')!.instructions, /never guess an email or phone number/);
   assert.match(getAgent('influencer-ugc')!.instructions, /never guess contact details/);
   for (const id of ['brand-cofounder', 'category-economist', 'supplier-scout', 'compliance-navigator', 'catalog-listing', 'logistics-export', 'retail-location-scout']) {

@@ -2,11 +2,12 @@
 // GET  /api/brandplans → the plans (Start, Grow, Scale), the business's brand plan and payments, which payment providers (providers) can
 //                         take a payment now (connected, mode and a note; never a key) and whether to show the plans.
 // POST /api/brandplans { action: 'checkout', planId, provider } → a Stripe, PayPal or Razorpay (INR) page to send the browser to
+// POST /api/brandplans { action: 'milestone', milestone }       → the owner marks brand progress (first sale, reorders, ONDC, quick commerce)
 // POST /api/brandplans { action: 'confirm', provider, ref }    → record a finished checkout when the browser comes back, or when
 //                                                                the owner presses "Check my payment" after Razorpay
 // Provider webhooks (/api/payments) record renewals and cancellations. Live charges stay off until PAYMENTS_LIVE is "yes".
 import { BRAND_PLANS, getBrandPlan, loadBrandBilling } from '../../core/brandplans.js';
-import { loadBrandStart } from '../../core/brandstart.js';
+import { brandMilestones, isBrandMilestone, loadBrandStart, recordBrandMilestone } from '../../core/brandstart.js';
 import {
   confirmPaypalSubscription, confirmRazorpaySubscription, confirmStripeSession, createPaypalSubscription, createRazorpaySubscription, createStripeCheckout,
   paymentSetup, type PayEnv,
@@ -25,10 +26,10 @@ function returnBase(request: Request): string {
 }
 
 async function view(store: SupabaseStore, orgId: string) {
-  const [billing, brandStart, profile] = await Promise.all([loadBrandBilling(store, orgId), loadBrandStart(store, orgId), loadBusinessProfile(store, orgId)]);
+  const [billing, brandStart, profile, milestones] = await Promise.all([loadBrandBilling(store, orgId), loadBrandStart(store, orgId), loadBusinessProfile(store, orgId), brandMilestones(store, orgId)]);
   const p = paymentSetup(payEnv());
   return {
-    plans: BRAND_PLANS, ...billing,
+    plans: BRAND_PLANS, ...billing, milestones,
     currency: profile?.currency === 'USD' ? 'USD' : profile?.currency === 'INR' || brandStart ? 'INR' : 'USD',
     providers: { stripe: p.stripe, paypal: p.paypal, razorpay: p.razorpay },
     show: Boolean(brandStart || billing.subscription || billing.payments.length),
@@ -66,6 +67,11 @@ export const POST = handle(async (request) => {
         return json({ url: s.url });
       }
       throw new HttpError(400, 'Pay by UPI, card or PayPal');
+    }
+    if (b.action === 'milestone') {
+      if (!isBrandMilestone(b.milestone)) throw new HttpError(400, 'Unknown milestone');
+      await recordBrandMilestone(store, orgId, b.milestone, label);
+      return json(await view(store, orgId));
     }
     if (b.action === 'confirm') {
       const ref = String(b.ref ?? '');

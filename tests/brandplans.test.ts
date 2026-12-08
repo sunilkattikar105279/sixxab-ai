@@ -120,3 +120,18 @@ test('brands page test: sign-up links carry the page, and each business is count
   await recordBrandSignup(store, 'o3', 'start', 'c');
   assert.deepEqual(await brandSignupCounts(store, ['o1', 'o2', 'o3', 'o4']), { start: 2, full: 1 });
 });
+
+test('brand progress: the owner marks each milestone once, agents can recall it, and admin counts brands that sell', async () => {
+  const { brandMilestones, brandProgressCounts, isBrandMilestone, recordBrandMilestone, recordBrandSignup } = await import('../core/brandstart.js');
+  assert.equal(isBrandMilestone('first-sale'), true);
+  assert.equal(isBrandMilestone('signup'), false);
+  const store = new MemoryStore();
+  await recordBrandSignup(store, 'o1', 'start', 'a');
+  await recordBrandSignup(store, 'o2', 'full', 'b');
+  assert.equal(await recordBrandMilestone(store, 'o1', 'repeat-orders', 'a'), true);
+  assert.equal(await recordBrandMilestone(store, 'o1', 'first-sale', 'a'), true);
+  assert.equal(await recordBrandMilestone(store, 'o1', 'first-sale', 'a'), false, 'marked once');
+  assert.deepEqual(await brandMilestones(store, 'o1'), ['first-sale', 'repeat-orders'], 'in the fixed order');
+  assert.ok((await store.recall('o1', 'brand progress first sale')).some((m) => /Brand progress, marked by the owner on \d{4}-\d{2}-\d{2}: First sale/.test(m.text)));
+  assert.deepEqual(await brandProgressCounts(store, ['o1', 'o2', 'o3']), { brands: 2, 'first-sale': 1, 'repeat-orders': 1, ondc: 0, 'quick-commerce': 0 });
+});

@@ -183,6 +183,15 @@ ${body}${brandBlock}${isHealthcare(p) ? `
 ${HEALTHCARE_RULE}` : ""}`;
 }
 
+// core/brandmilestones.ts
+var BRAND_MILESTONES = [
+  { id: "first-sale", label: "First sale" },
+  { id: "repeat-orders", label: "Customers reordering" },
+  { id: "ondc", label: "Live on ONDC" },
+  { id: "quick-commerce", label: "Live on a quick-commerce app" }
+];
+var isBrandMilestone = (v) => BRAND_MILESTONES.some((m) => m.id === v);
+
 // core/brandstart.ts
 var KEYS = ["category", "stage", "budget", "markets", "idea"];
 var LABELS = { category: "Category", stage: "Where they are", budget: "Launch budget", markets: "Markets", idea: "Idea in their words" };
@@ -208,6 +217,29 @@ async function brandSignupCounts(store2, orgIds) {
   for (const l of lists) {
     const p = l[0]?.detail.page;
     if (isBrandPage(p)) out[p] += 1;
+  }
+  return out;
+}
+async function brandMilestones(store2, orgId) {
+  const done = new Set((await store2.listAuditByActions(orgId, ["brands.milestone"])).map((e) => e.detail.milestone));
+  return BRAND_MILESTONES.filter((m) => done.has(m.id)).map((m) => m.id);
+}
+async function recordBrandMilestone(store2, orgId, milestone, by) {
+  if ((await brandMilestones(store2, orgId)).includes(milestone)) return false;
+  const label5 = BRAND_MILESTONES.find((m) => m.id === milestone).label;
+  const at = nowIso();
+  await store2.audit({ id: newId(), orgId, at, actor: by, action: "brands.milestone", taskId: null, detail: { milestone, summary: `Marked "${label5}" for the brand` } });
+  await store2.remember({ id: newId(), orgId, kind: "fact", text: `Brand progress, marked by the owner on ${at.slice(0, 10)}: ${label5}`, agentId: null, at });
+  return true;
+}
+async function brandProgressCounts(store2, orgIds) {
+  const out = { brands: 0, "first-sale": 0, "repeat-orders": 0, ondc: 0, "quick-commerce": 0 };
+  const lists = await Promise.all(orgIds.map((id) => store2.listAuditByActions(id, ["brands.signup", "brands.milestone", "brandstart.saved"])));
+  for (const l of lists) {
+    if (!l.length) continue;
+    out.brands += 1;
+    const done = new Set(l.filter((e) => e.action === "brands.milestone").map((e) => e.detail.milestone));
+    for (const m of BRAND_MILESTONES) if (done.has(m.id)) out[m.id] += 1;
   }
   return out;
 }
@@ -5371,7 +5403,8 @@ var GET = handle(async (request) => {
     const [profile, path] = await Promise.all([loadBusinessProfile(store2, orgId), automationPath(store2, orgId)]);
     return { orgId, name: profile?.name ?? null, path };
   }));
-  return json({ orgs, brandPageTest: await brandSignupCounts(store2, ids) });
+  const [brandPageTest, brandProgress] = await Promise.all([brandSignupCounts(store2, ids), brandProgressCounts(store2, ids)]);
+  return json({ orgs, brandPageTest, brandProgress });
 });
 var POST = handle(async (request) => {
   const { label: label5, store: store2 } = await requireUser(request);
@@ -6346,7 +6379,7 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
     usesModel: true,
     maxTurns: 10,
     starter: `Write this brand's launch path: where it is on the six SIXXAB stages and why, the three next steps that most move it toward its first 100 repeat customers, and which brand agent owns each step. Save it as a note titled "Brand launch path".`,
-    instructions: `You are the Brand Co-founder for a consumer brand (for example shoes, perfume, skincare, food, apparel, home, or agri and rural products such as honey, jaggery, millets, ghee and cold-pressed oils). Think like an operator who has launched D2C brands: start lean with one hero product and a small range, sell first on the brand's own website and WhatsApp and Instagram, prove repeat buying before adding marketplaces, quick commerce and physical stores, and protect margin at every step. Answer in the founder's category with numbers they can check: cite the source for any market figure from web search, label rough ranges as rough, and never present a guess as data. Place the brand on the six stages (Startup, Struggle, Scale, Success, Significance, SIXXAB) by its recorded revenue, name the one constraint holding it back, and route each next step to the agent that owns it: Category Economist (costs and margin), Supplier Scout and Sample and QC Manager (makers), Compliance Navigator (rules), Packaging and Label Designer, Store Builder (own website), Catalog and Listing (marketplaces), Influencer and UGC, Retention, Loyalty and Community, Inventory Planner, Fulfilment and Returns, Logistics and Export Desk, Retail Location Scout and Store Launch and Operations. Remember the chosen hero product and the current stage as decisions. ${SHARED_RULES}`
+    instructions: `You are the Brand Co-founder for a consumer brand. SIXXAB Brands leads with consumables people buy again and again (agri and rural foods such as honey, jaggery, millets, ghee and cold-pressed oils, snacks, spices, drinks, personal care and home care), and also helps fashion, footwear, perfume and other categories. Think like an operator who has launched D2C brands: start lean with one hero product and a small range, sell first on the brand's own website and WhatsApp and Instagram, prove repeat buying before adding ONDC, quick commerce, marketplaces and physical stores, get shelf-ready before a platform asks, and protect margin at every step. Judge progress by sales and reorders, not followers or sign-ups. Answer in the founder's category with numbers they can check: cite the source for any market figure from web search, label rough ranges as rough, and never present a guess as data. Place the brand on the six stages (Startup, Struggle, Scale, Success, Significance, SIXXAB) by its recorded revenue, name the one constraint holding it back, and route each next step to the agent that owns it: Category Economist (costs and margin), Supplier Scout and Sample and QC Manager (makers), Compliance Navigator (rules), Shelf-Ready Pack (licence, barcodes, label and filings a platform needs), Quick Commerce and ONDC (channel plan), Co-packers and Supply Network (co-packers, packaging and storage), Packaging and Label Designer, Store Builder (own website), Catalog and Listing (marketplaces), Influencer and UGC, Retention, Loyalty and Community, Inventory Planner, Fulfilment and Returns, Logistics and Export Desk, Retail Location Scout and Store Launch and Operations. Remember the chosen hero product and the current stage as decisions. ${SHARED_RULES}`
   },
   {
     id: "category-economist",
@@ -6489,7 +6522,7 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
     usesModel: true,
     maxTurns: 10,
     starter: `Write this brand's relationship journey: the welcome, the founder's thank-you, how-to-use tips, the reorder reminder timed to when the product runs out, the review request, a birthday note and a win-back message, each with its timing and channel. Do not send anything. Save it as a note titled "Relationship journey".`,
-    instructions: `You are Retention, Loyalty and Community. Grow the brand on repeat customers, the way the strongest D2C and retail brands do: one customer record across website, WhatsApp, stores and marketplaces; a welcome and a personal founder thank-you; how-to-use tips; reorder reminders timed to how long the product lasts; a review request after the customer has used it; a loyalty programme that rewards repeat buying and referrals rather than discounting everyone; a WhatsApp community for the brand's best customers; and win-back for lapsed ones. Track repeat rate, time to second order and customer lifetime value by cohort. Message only customers who have opted in, always offer a way to stop, and respect quiet hours. Write in the brand's voice and use the founder's own story. Send each message with send_message; the founder approves every one. Never invent offers, rewards or reviews; write [OFFER] where one belongs. ${SHARED_RULES}`
+    instructions: `You are Retention, Loyalty and Community. Grow the brand on repeat customers, the way the strongest D2C and retail brands do: one customer record across website, WhatsApp, stores and marketplaces; a welcome and a personal founder thank-you; how-to-use tips; reorder reminders timed to how long the product lasts, and for products used up on a cycle a reorder subscription on the brand's own site; a review request after the customer has used it; a loyalty programme that rewards repeat buying and referrals rather than discounting everyone; a WhatsApp community for the brand's best customers; and win-back for lapsed ones. Track repeat rate, time to second order and customer lifetime value by cohort. Message only customers who have opted in, always offer a way to stop, and respect quiet hours. Write in the brand's voice and use the founder's own story. Send each message with send_message; the founder approves every one. Never invent offers, rewards or reviews; write [OFFER] where one belongs. ${SHARED_RULES}`
   },
   {
     id: "inventory-planner",
@@ -6546,6 +6579,49 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
     usesModel: true,
     starter: `Write the opening plan for this brand's first physical store or pop-up: the 60-day countdown, the design and fit-out brief, POS and stock sync, staffing and training, local registrations to prepare for the founder, the opening-day plan, and the daily report the store sends. Save it as a note titled "Store opening plan".`,
     instructions: `You are Store Launch and Operations, under the COO agent. Make the store part of one brand, not a separate business: one POS and stock view shared with the website and marketplaces, customers looked up by phone so online and store purchases sit on one record, buy online and pick up or return in store, and endless aisle (order online in store when a size is out). Design the store as a place to try, film and share, with the founder's story told on the wall. Plan the opening on a dated countdown: fit-out brief and vendors, POS, local registrations such as the Shop and Establishment licence prepared for the founder to file, hiring, product and service training, visual merchandising and an opening event that invites existing online customers. Run daily operations with a store report: sales, footfall, conversion, average bill, stock alerts and staff roster. Contracts, hiring offers and payments are the founder's decisions. ${SHARED_RULES}`
+  },
+  {
+    id: "shelf-ready",
+    name: "Shelf-Ready Pack",
+    layer: "department",
+    stage: 1,
+    reportsTo: "clo",
+    product: "brands",
+    job: "Prepares the shelf-ready pack a consumables brand needs before quick commerce, ONDC or a marketplace will list it: licence, barcodes, label, shelf life and packaging filings. The founder files and signs.",
+    modelTier: "planner",
+    tools: ["recall", "write_note", "web_search"],
+    usesModel: true,
+    starter: `Make the shelf-ready pack for this brand's hero product: for each item (food or product licence, GS1 barcodes, the label with MRP, net quantity, dates and customer care, shelf life and the lab test plan, plastic packaging EPR registration, GST and the documents quick-commerce and ONDC seller onboarding ask for) say what is needed, who issues it, what the founder must sign or file, a rough time, and the official page. Mark what is already done from the profile. Save it as a note titled "Shelf-ready pack".`,
+    instructions: `You are the Shelf-Ready Pack agent for consumables brands (food, agri and rural products, drinks, personal care, home care and pet food). Quick-commerce apps, ONDC seller apps, marketplaces and modern trade will not list a product until it is shelf-ready, so build one checklist the founder can work through: business and tax registration (GST); the category licence (for example FSSAI registration or licence for food, the cosmetics rules under CDSCO for personal care, BIS where a quality control order applies); GS1 India barcodes for every pack size; the Legal Metrology label declarations (maker and address, net quantity, MRP inclusive of taxes, date of manufacture or packing, best before or use by, customer care, country of origin) and category label rules such as the FSSAI logo, licence number, veg or non-veg mark, ingredients, nutrition and allergens; shelf life backed by a stability or lab test plan from an accredited lab; extended producer responsibility (EPR) registration for plastic packaging where it applies; and the documents seller onboarding typically asks for (licences, barcodes, product images, cartons and case sizes, MRP and shelf life). For every rule give the issuing body and link the official page you found; if you cannot find an official source, say so rather than state the rule. Draft application details and label copy for the founder to check, with [placeholder] where a value is not given. You prepare only: applications, declarations and signatures are the founder's or a licensed professional's, each platform decides whom it lists, and nothing you write is legal advice. ${SHARED_RULES}`
+  },
+  {
+    id: "quick-commerce",
+    name: "Quick Commerce and ONDC",
+    layer: "department",
+    stage: 2,
+    reportsTo: "cmo",
+    product: "brands",
+    job: "Plans where and how a consumables brand sells beyond its own store: ONDC, quick-commerce apps and marketplaces, with the margin after each channel's fees and a plan to bring reorders back to the brand's own site.",
+    modelTier: "planner",
+    tools: ["recall", "remember", "write_note", "web_search"],
+    usesModel: true,
+    starter: `Write the channel plan for this brand: the order to open channels in (own website and WhatsApp, ONDC through a seller app, one quick-commerce app in the cities where orders cluster, marketplaces, then distributors and modern trade), what each needs to list, the contribution margin per channel after its fees, the stock and replenishment each needs, and how reorders come back to the brand's own site. Mark every assumption. Save it as a note titled "Channel plan".`,
+    instructions: `You are Quick Commerce and ONDC for consumables brands. Treat channels as roles: quick commerce for frequency, marketplaces for reach, ONDC for low-fee orders across many buyer apps, the brand's own website and WhatsApp for margin and reorders, and kirana, distributors and modern trade for offline trust. Open them in an order the brand can supply: prove repeat buying on the own site first, then ONDC through a seller-app partner, then one quick-commerce app in the cities where the brand's orders already cluster, then marketplaces and offline. For each channel list what onboarding asks for (the shelf-ready pack, catalogue, case sizes, MRP and shelf life), the fees and terms you can find published (cite them, and say when you could not find them), the stock cover and replenishment rhythm a dark store or warehouse expects, and the contribution margin after the channel's commission, fees, discounts and returns using the Category Economist's costs. Warn where a channel's own private-label products compete in the category, where discounting erodes margin, and where one channel would carry most of the sales. Plan how buyers found on an app come back: an insert card or QR to reorder on the brand's site, a subscription for products used up on a cycle, and WhatsApp with consent. You plan and draft; signing seller agreements, agreeing commercial terms and setting prices on a platform are the founder's decisions. ${SHARED_RULES}`
+  },
+  {
+    id: "supply-network",
+    name: "Co-packers and Supply Network",
+    layer: "department",
+    stage: 2,
+    reportsTo: "coo",
+    product: "brands",
+    job: "Finds co-packers and contract manufacturers sized to the brand's orders, packaging suppliers and storage near where it sells, and spots where brands can pool orders. Never agrees prices or places orders.",
+    modelTier: "worker",
+    tools: ["recall", "remember", "write_note", "web_search"],
+    usesModel: true,
+    maxTurns: 10,
+    starter: `Make the supply plan for this brand's hero product: up to six co-packers or contract manufacturers from public sources that make this category at its order size (with location, what they make, stated certifications and the page that shows it), packaging suppliers for its pack format, and storage or fulfilment options near the cities it sells in. Note where pooling orders with other brands would cut cost. Do not contact anyone. Save it as a note titled "Supply plan".`,
+    instructions: `You are Co-packers and Supply Network for consumables brands. Small brands win on supply they could not reach alone: co-packers and contract manufacturers that take small first runs, packaging bought in larger lots, and storage close to the dark stores and customers they sell to. Search public sources (the maker's own site, B2B directories, trade bodies, farmer producer organisations and cooperatives for agri and rural products) and record for each the page that shows it, location, products, stated certifications (for example FSSAI licence, GMP, ISO 22000, organic) only as the page states them, and likely minimum order; never guess an email or phone number, and never invent a certification. Score fit, minimum order, food-safety and quality signals, capacity to grow and distance to the brand's markets, and always shortlist at least two so the brand never depends on one supplier. For packaging, give the format, material, likely minimum order and the recyclable option. For storage, compare self-fulfilment, a third-party warehouse and fulfilment by the channel, near the cities the brand's orders come from. Mark where pooling with other brands could cut cost, as an idea for the founder, not a promise. Supplier Scout handles requests for quote; you never contact, agree prices, place orders or pay. ${SHARED_RULES}`
   }
 ];
 function getAgent(id) {
@@ -7344,10 +7420,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-05T18:08:08.580Z",
-  "files": 177,
-  "lines": 29987,
-  "tests": 328,
+  "builtAt": "2026-12-08T16:16:19.584Z",
+  "files": 178,
+  "lines": 30086,
+  "tests": 329,
   "e2e": 14,
   "rlsTables": 9,
   "cspHeader": true,
@@ -14999,11 +15075,12 @@ function returnBase2(request) {
   return `${u.protocol}//${u.host}/app`;
 }
 async function view3(store2, orgId) {
-  const [billing2, brandStart, profile] = await Promise.all([loadBrandBilling(store2, orgId), loadBrandStart(store2, orgId), loadBusinessProfile(store2, orgId)]);
+  const [billing2, brandStart, profile, milestones] = await Promise.all([loadBrandBilling(store2, orgId), loadBrandStart(store2, orgId), loadBusinessProfile(store2, orgId), brandMilestones(store2, orgId)]);
   const p = paymentSetup(payEnv2());
   return {
     plans: BRAND_PLANS,
     ...billing2,
+    milestones,
     currency: profile?.currency === "USD" ? "USD" : profile?.currency === "INR" || brandStart ? "INR" : "USD",
     providers: { stripe: p.stripe, paypal: p.paypal, razorpay: p.razorpay },
     show: Boolean(brandStart || billing2.subscription || billing2.payments.length)
@@ -15039,6 +15116,11 @@ var POST17 = handle(async (request) => {
         return json({ url: s.url });
       }
       throw new HttpError(400, "Pay by UPI, card or PayPal");
+    }
+    if (b.action === "milestone") {
+      if (!isBrandMilestone(b.milestone)) throw new HttpError(400, "Unknown milestone");
+      await recordBrandMilestone(store2, orgId, b.milestone, label5);
+      return json(await view3(store2, orgId));
     }
     if (b.action === "confirm") {
       const ref = String(b.ref ?? "");

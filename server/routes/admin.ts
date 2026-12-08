@@ -1,8 +1,8 @@
 // Admin only (ADMIN_EMAILS). GET /api/admin → every business with its assigned n8n workflow.
-// Also the SIXXAB Brands page test: sign-ups from the light startup page and from the full page.
+// Also the SIXXAB Brands page test (sign-ups per page) and brand progress (first sale, reorders, ONDC, quick commerce).
 // POST /api/admin { orgId, path | null } → assign or remove a business's workflow path.
 import { automationPath, setAutomationPath } from '../../core/automation.js';
-import { brandSignupCounts } from '../../core/brandstart.js';
+import { brandProgressCounts, brandSignupCounts } from '../../core/brandstart.js';
 import { loadBusinessProfile } from '../../core/profile.js';
 import { handle, HttpError, json, readJson, requireAdmin, requireUser } from '../context.js';
 
@@ -14,7 +14,8 @@ export const GET = handle(async (request) => {
     const [profile, path] = await Promise.all([loadBusinessProfile(store, orgId), automationPath(store, orgId)]);
     return { orgId, name: profile?.name ?? null, path };
   }));
-  return json({ orgs, brandPageTest: await brandSignupCounts(store, ids) });
+  const [brandPageTest, brandProgress] = await Promise.all([brandSignupCounts(store, ids), brandProgressCounts(store, ids)]);
+  return json({ orgs, brandPageTest, brandProgress });
 });
 
 export const POST = handle(async (request) => {
