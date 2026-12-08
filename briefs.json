@@ -1,5 +1,77 @@
 [
  {
+  "id": "brief-1207pm",
+  "type": "india",
+  "date": "2026-12-07",
+  "title": "India · Asia · Europe Brief: Nifty above 25,900, IT leads",
+  "story": "daily-brief/pm-1207/story.json",
+  "stage": "Trend emergence",
+  "links": {
+   "ig_sixxab": "https://www.instagram.com/reel/DgqugVxqPOh/",
+   "ig_sunil": "https://www.instagram.com/reel/DgquoeQyQwW/",
+   "youtube": "https://youtube.com/shorts/amkkuT3kw_0",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7535864953480622080/",
+   "x": "https://x.com/i/status/2130099365192601601",
+   "facebook": "failed: Facebook asks Sunil to confirm identity in the Facebook app before publishing as the Page"
+  },
+  "url": "https://www.instagram.com/reel/DgqugVxqPOh/",
+  "account": "sixxab_money",
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/959059920186390110/759f523d-dbc4-4bc5-8030-bc3d7c612fb3.first.jpg",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "india"
+  ]
+ },
+ {
+  "id": "brief-1207am",
+  "type": "us",
+  "date": "2026-12-07",
+  "title": "US Brief: AI stocks slide, jobs shrink",
+  "story": "daily-brief/am-1207/story.json",
+  "stage": "Breakdown",
+  "links": {
+   "ig_sixxab": "https://www.instagram.com/reel/DgpkkMZiPdp/",
+   "ig_sunil": "https://www.instagram.com/reel/Dgpkw4MMQWn/",
+   "youtube": "https://youtube.com/shorts/cSrdncpD_Ts",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7535702550193483777/",
+   "facebook": "failed (Facebook rejected 3 attempts)",
+   "x": "failed (X API 503 outage)"
+  },
+  "url": "https://www.instagram.com/reel/DgpkkMZiPdp/",
+  "account": "sixxab_money",
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/958903504147074927/4bb39e60-e792-4fd7-a1bc-b77ca2055868.first.jpg",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "us"
+  ]
+ },
+ {
+  "id": "weekend-1206",
+  "type": "weekend",
+  "date": "2026-12-06",
+  "title": "Weekend Brief: Fed week ahead, AI jitters, bitcoin crash",
+  "story": "weekend-brief/wk-1206/story.json",
+  "stage": "Breakdown",
+  "links": {
+   "ig_sixxab": "https://www.instagram.com/reel/DgnILaiOiml/",
+   "ig_sunil": "https://www.instagram.com/reel/DgnIT9RNA_R/",
+   "youtube": "https://youtube.com/shorts/H8FBD9g4o2g",
+   "facebook_video_id": "1670219711170976",
+   "x": "https://x.com/i/status/2129711414226882858",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7535478285682688000/"
+  },
+  "url": "https://www.instagram.com/reel/DgnILaiOiml/",
+  "account": "sixxab_money",
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/958522414412596102/482889f4-dc32-48b9-b7c5-1b3616bf26bd.first.jpg",
+  "topics": [
+   "weekend-brief",
+   "markets",
+   "week-ahead"
+  ]
+ },
+ {
   "id": "brief-1204pm",
   "url": "https://www.instagram.com/reel/Dgi_EKsvbQh/",
   "title": "India · Asia · Europe Brief: RBI surprises, Nifty bounces",
@@ -125,53 +197,5 @@
   "title": "Daily brief: Best week since August, S&P on its 20-week line",
   "date": "2026-11-16",
   "account": "sixxab_money"
- },
- {
-  "id": "weekend-1206",
-  "type": "weekend",
-  "date": "2026-12-06",
-  "title": "Weekend Brief: Fed week ahead, AI jitters, bitcoin crash",
-  "story": "weekend-brief/wk-1206/story.json",
-  "stage": "Breakdown",
-  "links": {
-   "ig_sixxab": "https://www.instagram.com/reel/DgnILaiOiml/",
-   "ig_sunil": "https://www.instagram.com/reel/DgnIT9RNA_R/",
-   "youtube": "https://youtube.com/shorts/H8FBD9g4o2g",
-   "facebook_video_id": "1670219711170976",
-   "x": "https://x.com/i/status/2129711414226882858",
-   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7535478285682688000/"
-  }
- },
- {
-  "id": "brief-1207am",
-  "type": "us",
-  "date": "2026-12-07",
-  "title": "US Brief: AI stocks slide, jobs shrink",
-  "story": "daily-brief/am-1207/story.json",
-  "stage": "Breakdown",
-  "links": {
-   "ig_sixxab": "https://www.instagram.com/reel/DgpkkMZiPdp/",
-   "ig_sunil": "https://www.instagram.com/reel/Dgpkw4MMQWn/",
-   "youtube": "https://youtube.com/shorts/cSrdncpD_Ts",
-   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7535702550193483777/",
-   "facebook": "failed (Facebook rejected 3 attempts)",
-   "x": "failed (X API 503 outage)"
-  }
- },
- {
-  "id": "brief-1207pm",
-  "type": "india",
-  "date": "2026-12-07",
-  "title": "India · Asia · Europe Brief: Nifty above 25,900, IT leads",
-  "story": "daily-brief/pm-1207/story.json",
-  "stage": "Trend emergence",
-  "links": {
-   "ig_sixxab": "https://www.instagram.com/reel/DgqugVxqPOh/",
-   "ig_sunil": "https://www.instagram.com/reel/DgquoeQyQwW/",
-   "youtube": "https://youtube.com/shorts/amkkuT3kw_0",
-   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7535864953480622080/",
-   "x": "https://x.com/i/status/2130099365192601601",
-   "facebook": "failed: Facebook asks Sunil to confirm identity in the Facebook app before publishing as the Page"
-  }
  }
 ]
