@@ -13,12 +13,14 @@ import { day, nice } from './cxoShared';
 import type { MemberPractice, AdminPractice, FractionalRole, EngagementModel, PracticeDraft } from '../../core/practice';
 import type { MemberAcademy, AdminAcademy } from '../../core/academy';
 import type { CourseOverview } from '../../core/role-courses';
+import type { LearnerTracker } from '../../core/academy';
+import { AssignmentStarter, LessonLab, ModuleAgents, MyTracker, ProfilePanel, ScenarioQuiz, TrackerSummary, TrackerTable, type AgentCards, type LabPayload } from './AcademyLab';
 
 interface PracticeVocab {
   roles: FractionalRole[]; models: EngagementModel[]; levels: Record<string, string>;
   goal: { minClients: number; maxClients: number; minMonthlyUsd: number; maxMonthlyUsd: number };
   takeRates: Record<string, number>; maxClients: number; maxBadges: number;
-  academy: { tracks: { id: string; label: string }[]; quizPass: number; courses?: CourseOverview[] };
+  academy: { tracks: { id: string; label: string }[]; quizPass: number; courses?: CourseOverview[]; statusLabel?: Record<string, string>; agents?: AgentCards };
   phases?: { id: string; n: number; label: string; goal: string }[];
   draftKinds: { id: string; label: string }[];
 }
@@ -27,6 +29,7 @@ interface PracticePayload {
   open: boolean; admin: boolean; vocab: PracticeVocab; aiReady: boolean;
   member: { id: string; name: string; status: string; certification: string } | null;
   practice: MemberPractice | null; academy: MemberAcademy | null; aiUsedToday?: number; aiDailyCap?: number;
+  lab?: LabPayload | null; tracker?: LearnerTracker | null;
 }
 
 interface AdminPayload {
@@ -297,6 +300,8 @@ function Academy({ data, a, reload }: { data: PracticePayload; a: MemberAcademy;
   const head = data.practice?.headOfCoaching ?? 'the Head of Coaching';
   const coachOff = !data.aiReady ? 'The AI coach switches on once SIXXAB connects the AI service.' : (data.aiUsedToday ?? 0) >= (data.aiDailyCap ?? 30) ? `You've used today's ${data.aiDailyCap} AI answers. They reset tomorrow.` : null;
   const mods = view === 'role' ? a.modules.filter((m) => m.track === 'role' && m.role === role) : a.modules.filter((m) => m.track !== 'role' && m.phase === view);
+  const labels = v.academy.statusLabel ?? {};
+  const full = new Set((v.academy.courses ?? []).map((c) => c.role));
   return (
     <>
       <section className="panel glass-card">
@@ -305,9 +310,12 @@ function Academy({ data, a, reload }: { data: PracticePayload; a: MemberAcademy;
         <p className="small">{a.done} of {a.total} core modules done.</p>
         <Bar value={a.done} max={a.total} label="Core modules done" />
         {a.readyFor && <p className="notice">You've finished the modules for {v.levels[a.readyFor]}. {head} reviews your work and decides the certification.</p>}
-        {a.preview && <p className="notice">Head of Coaching preview: every module is open so you can read each course in full. Lessons, quizzes and assignments are tracked for members only.</p>}
-        <p className="fine">Each module: three short lessons (video or written steps), a quiz to pass ({Math.round(v.academy.quizPass * 100)}%), and an assignment {head} reviews. The next module opens when you pass the quiz.</p>
+        {a.preview && <p className="notice">Head of Coaching: every module is open, so you can take any course in any order. Your lessons, exercises, quizzes and assignments are tracked like a member's, and your assignments come to your own review queue.</p>}
+        <p className="fine">Each module: three short lessons (video or written steps), each with an exercise you do on your own profile, a quiz to pass ({Math.round(v.academy.quizPass * 100)}%), a scenario quiz on your profile, the sixxab.ai agents for that part of the job, and an assignment {head} reviews. The next module opens when you pass the quiz.</p>
       </section>
+
+      {data.lab && <ProfilePanel lab={data.lab} roles={v.roles} reload={reload} head={head} />}
+      {data.tracker && <MyTracker t={data.tracker} labels={labels} roleTitle={(id) => roleTitle(v, id)} />}
 
       <nav className="app-tabs" aria-label="Academy phases" style={{ padding: 0 }}>
         {a.phases.map((p) => <button key={p.id} type="button" className={view === p.id ? 'app-tab on' : 'app-tab'} onClick={() => setView(p.id)}>{p.n}. {p.label} ({p.done}/{p.total})</button>)}
@@ -316,6 +324,8 @@ function Academy({ data, a, reload }: { data: PracticePayload; a: MemberAcademy;
 
       {view === 'role' ? (
         <section className="panel glass-card">
+          <p className="small"><strong>{v.roles.filter((r) => full.has(r.id)).length} of {v.roles.length} seats have a full course</strong>: 8 responsibilities, 11 modules over the six phases, 33 lessons with exercises, a quiz per module and a capstone exam. Pick any seat below.</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{v.roles.map((r) => { const t = a.roleTracks.find((x) => x.role === r.id); return <button key={r.id} type="button" className={role === r.id ? 'pill pill-done' : 'pill'} style={{ border: 0, cursor: 'pointer', minHeight: 32 }} aria-pressed={role === r.id} onClick={() => setRole(r.id)}>{r.label} {t?.done ?? 0}/{t?.total ?? 11}{full.has(r.id) ? ' ✓' : ''}</button>; })}</div>
           <label className="field"><span>Seat</span>
             <select value={role} onChange={(e) => setRole(e.target.value)}>{v.roles.map((r) => { const t = a.roleTracks.find((x) => x.role === r.id); const full = (v.academy.courses ?? []).some((c) => c.role === r.id); return <option key={r.id} value={r.id}>{r.title}{full ? ' · full course' : ''} ({t?.done ?? 0}/{t?.total ?? 3})</option>; })}</select>
           </label>
@@ -325,7 +335,7 @@ function Academy({ data, a, reload }: { data: PracticePayload; a: MemberAcademy;
         <p className="small muted">{a.phases.find((p) => p.id === view)?.goal}{a.phases.find((p) => p.id === view)?.gate ? ` · ends with ${v.levels[a.phases.find((p) => p.id === view)!.gate as string]}` : ''}</p>
       )}
 
-      {mods.map((m) => <ModuleCard key={m.id} m={m} v={v} head={head} open={open === m.id} toggle={() => setOpen(open === m.id ? null : m.id)} reload={reload} coachOff={coachOff} preview={!!a.preview} />)}
+      {mods.map((m) => <ModuleCard key={m.id} m={m} v={v} head={head} open={open === m.id} toggle={() => setOpen(open === m.id ? null : m.id)} reload={reload} coachOff={coachOff} preview={!!a.preview} lab={data.lab ?? null} />)}
     </>
   );
 }
@@ -358,7 +368,7 @@ function CourseMap({ v, a, role, mods, head }: { v: PracticeVocab; a: MemberAcad
   );
 }
 
-function ModuleCard({ m, v, head, open, toggle, reload, coachOff, preview = false }: { m: AModule; v: PracticeVocab; head: string; open: boolean; toggle: () => void; reload: () => void; coachOff: string | null; preview?: boolean }) {
+function ModuleCard({ m, v, head, open, toggle, reload, coachOff, preview = false, lab }: { m: AModule; v: PracticeVocab; head: string; open: boolean; toggle: () => void; reload: () => void; coachOff: string | null; preview?: boolean; lab: LabPayload | null }) {
   const { busy, msg, post } = usePost('/api/practice', reload);
   const [answers, setAnswers] = useState<number[]>(m.quiz.map(() => -1));
   const [result, setResult] = useState<{ score: number; passed: boolean; correct: boolean[] } | null>(null);
@@ -367,7 +377,7 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff, preview = fals
   const allLessons = m.lessons.every((l) => m.progress.lessonsDone.includes(l.id));
   const topVideo = m.lessons[0] ? m.videos[m.lessons[0].id] : undefined;
   const track = v.academy.tracks.find((t) => t.id === m.track)?.label ?? m.track;
-  const status = preview ? 'Preview' : m.done ? 'Done' : !m.unlocked ? 'Locked' : m.progress.quizPassed ? (m.progress.assignment === 'submitted' ? 'Waiting for review' : m.progress.assignment === 'returned' ? 'Assignment returned' : 'Assignment next') : `${m.progress.lessonsDone.length}/3 lessons`;
+  const status = m.done ? 'Done' : !m.unlocked ? 'Locked' : m.progress.quizPassed ? (m.progress.assignment === 'submitted' ? 'Waiting for review' : m.progress.assignment === 'returned' ? 'Assignment returned' : 'Assignment next') : `${m.progress.lessonsDone.length}/3 lessons`;
   async function quiz() {
     setQuizErr(null);
     try {
@@ -384,7 +394,7 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff, preview = fals
       </div>
       <p className="small muted">{m.outcome}</p>
       {!m.unlocked ? <p className="small muted">{m.track === 'role' ? 'Opens after the phase 1 and 2 quizzes.' : 'Opens when you pass the quiz of the module before it.'}</p> : (
-        <div className="row-end"><button type="button" className="btn-mini" onClick={toggle}>{open ? 'Close' : preview ? 'Read' : m.progress.lessonsDone.length ? 'Continue' : 'Start'}</button></div>
+        <div className="row-end"><button type="button" className="btn-mini" onClick={toggle}>{open ? 'Close' : m.progress.lessonsDone.length ? 'Continue' : 'Start'}</button></div>
       )}
       {open && m.unlocked && (
         <div className="stack">
@@ -406,15 +416,15 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff, preview = fals
                 {l.ideas?.length ? <><p className="small" style={{ margin: 0 }}><strong>Key ideas</strong></p><ul className="small">{l.ideas.map((s, j) => <li key={j}>{s}</li>)}</ul><p className="small" style={{ margin: 0 }}><strong>Steps</strong></p></> : null}
                 <ol className="small">{l.steps.map((s, j) => <li key={j}>{s}</li>)}</ol>
                 <p className="small"><strong>Exercise:</strong> {l.exercise}</p>
-                {!done && !preview && <div className="row-end"><button type="button" className="btn-mini" disabled={!!busy} onClick={() => void post(`l-${l.id}`, { action: 'lesson_done', lessonId: l.id })}>{busy === `l-${l.id}` ? 'Saving…' : 'Mark lesson done'}</button></div>}
+                {lab && <LessonLab moduleId={m.id} lessonId={l.id} exercise={l.exercise} saved={lab.answers[l.id] ?? ''} aiOff={coachOff} />}
+                {!done && <div className="row-end"><button type="button" className="btn-mini" disabled={!!busy} onClick={() => void post(`l-${l.id}`, { action: 'lesson_done', lessonId: l.id })}>{busy === `l-${l.id}` ? 'Saving…' : 'Mark lesson done'}</button></div>}
               </div>
             );
           })}
 
           <div className="stack" style={{ gap: 6, borderTop: '1px solid rgba(127,127,127,.2)', paddingTop: 10 }}>
             <strong>Quiz{m.progress.quizScore !== null ? ` · best so far ${Math.round(m.progress.quizScore * 100)}%` : ''}</strong>
-            {preview ? <ol className="small">{m.quiz.map((q, qi) => <li key={qi}>{q.q}<ul>{q.options.map((o, oi) => <li key={oi}>{o}</li>)}</ul></li>)}</ol>
-              : !allLessons ? <p className="small muted">Finish the three lessons to take the quiz.</p> : (
+            {!allLessons ? <p className="small muted">Finish the three lessons to take the quiz.</p> : (
               <>
                 {m.quiz.map((q, qi) => (
                   <fieldset key={qi} className="small" style={{ border: 0, padding: 0 }}>
@@ -431,6 +441,7 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff, preview = fals
                 <div className="row-end"><button type="button" className="btn-mini" disabled={answers.some((x) => x < 0)} onClick={() => void quiz()}>Check answers</button></div>
               </>
             )}
+            {lab && <ScenarioQuiz moduleId={m.id} aiOff={coachOff} />}
           </div>
 
           <div className="stack" style={{ gap: 6, borderTop: '1px solid rgba(127,127,127,.2)', paddingTop: 10 }}>
@@ -438,21 +449,23 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff, preview = fals
             <p className="small">{m.assignment}</p>
             {m.rubric?.length ? <details className="small"><summary>What {head} checks</summary><ul>{m.rubric.map((r, j) => <li key={j}>{r}</li>)}</ul></details> : null}
             {m.progress.assignment === 'returned' && m.progress.note && <p className="small">{head} asked: {m.progress.note}</p>}
-            {preview ? null : m.progress.assignment === 'approved' ? <p className="small">Approved{m.progress.note ? `: ${m.progress.note}` : ''}.</p> : (
+            {m.progress.assignment === 'approved' ? <p className="small">Approved{m.progress.note ? `: ${m.progress.note}` : ''}.</p> : (
               <>
                 <textarea aria-label="Your assignment" rows={6} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write your answer here. Leave out client names and anything confidential." />
-                <div className="row-end"><button type="button" className="btn-mini" disabled={!!busy || !m.progress.quizPassed} onClick={() => void post(`a-${m.id}`, { action: 'assignment', moduleId: m.id, text })}>{busy === `a-${m.id}` ? 'Sending…' : m.progress.assignment === 'submitted' ? 'Update for review' : `Send to ${head}`}</button></div>
+                <div className="row-end" style={{ gap: 6 }}>{lab && <AssignmentStarter moduleId={m.id} aiOff={coachOff} onDraft={(t) => setText(text.trim() ? `${text}\n\n${t}` : t)} />}<button type="button" className="btn-mini" disabled={!!busy || !m.progress.quizPassed} onClick={() => void post(`a-${m.id}`, { action: 'assignment', moduleId: m.id, text })}>{busy === `a-${m.id}` ? 'Sending…' : m.progress.assignment === 'submitted' ? 'Update for review' : `Send to ${head}`}</button></div>
                 {!m.progress.quizPassed && <p className="fine">Pass the quiz first.</p>}
               </>
             )}
           </div>
 
-          {!preview && <div className="stack" style={{ gap: 6, borderTop: '1px solid rgba(127,127,127,.2)', paddingTop: 10 }}>
+          {lab && <ModuleAgents moduleId={m.id} ids={lab.agentsByModule[m.id] ?? []} cards={v.academy.agents ?? {}} draft={text} aiOff={coachOff} />}
+
+          <div className="stack" style={{ gap: 6, borderTop: '1px solid rgba(127,127,127,.2)', paddingTop: 10 }}>
             <strong>AI coach</strong>
             <p className="fine">The coach explains, quizzes you and helps you practise. It doesn't grade or certify: {head} does.</p>
             <Chat disabled={coachOff} placeholder="Quiz me on this module, or role-play a discovery call"
               send={async (turns) => (await api<{ answer: string }>('/api/practice', { method: 'POST', body: JSON.stringify({ action: 'coach_chat', moduleId: m.id, turns }) })).answer} />
-          </div>}
+          </div>
         </div>
       )}
     </section>
@@ -472,7 +485,7 @@ export function PracticeAdmin({ industries }: { industries: string[] }) {
   const m = data.practice.metrics;
   const SUBS: [ASub, string][] = [
     ['needs', `Client needs${m.openNeeds ? ` (${m.openNeeds})` : ''}`], ['coaching', `Coaching queue${data.academy.queue.length ? ` (${data.academy.queue.length})` : ''}`],
-    ['badges', 'Badges'], ['progress', 'Progress'], ['videos', `Videos (${data.academy.totals.withVideo}/${data.academy.totals.lessons})`], ['settings', 'Settings'],
+    ['badges', 'Badges'], ['progress', `Tracker (${data.academy.tracker.length})`], ['videos', `Videos (${data.academy.totals.withVideo}/${data.academy.totals.lessons})`], ['settings', 'Settings'],
   ];
   const ctx = { d: data, busy, post, industries };
   return (
@@ -635,10 +648,28 @@ function BadgesAdmin({ d, busy, post }: ACtx) {
 
 function ProgressAdmin({ d }: ACtx) {
   const v = d.vocab;
+  const labels = v.academy.statusLabel ?? {};
+  const [who, setWho] = useState<string | null>(null);
   return (
     <>
       <section className="panel glass-card">
-        <h2>Academy progress</h2>
+        <h2>Academy tracker</h2>
+        <p className="muted small">Every learner, members and you, with their status on each module: lessons, exercises, quiz, assignment and completion date. It updates as they work.</p>
+        {d.academy.tracker.length ? <div className="table-wrap"><table><thead><tr><th>Learner</th><th>Core completed</th><th>Completed</th><th>Waiting for review</th><th>In progress</th><th>Last activity</th><th></th></tr></thead><tbody>
+          {d.academy.tracker.map((t) => {
+            const going = t.counts.in_progress + t.counts.quiz_passed + t.counts.returned;
+            return (
+              <React.Fragment key={t.userId}>
+                <tr><td>{t.name}{t.kind === 'head_of_coaching' ? ' (Head of Coaching)' : ''}</td><td>{t.core.done}/{t.core.total}</td><td>{t.counts.done}</td><td>{t.counts.waiting_review}</td><td>{going}</td><td>{t.lastAt ? day(t.lastAt) : '—'}</td>
+                  <td><button type="button" className="btn-mini" onClick={() => setWho(who === t.userId ? null : t.userId)}>{who === t.userId ? 'Hide' : 'Modules'}</button></td></tr>
+                {who === t.userId && <tr><td colSpan={7}><TrackerSummary t={t} labels={labels} /><TrackerTable t={t} labels={labels} roleTitle={(id) => roleTitle(v, id)} /></td></tr>}
+              </React.Fragment>
+            );
+          })}
+        </tbody></table></div> : <p className="muted small">Nobody has started the Academy yet.</p>}
+      </section>
+      <section className="panel glass-card">
+        <h2>Academy progress by phase</h2>
         {d.academy.members.length ? <div className="table-wrap"><table><thead><tr><th>Member</th><th>Level</th><th>Phase</th><th>Core modules</th><th>Ready for</th></tr></thead><tbody>
           {d.academy.members.map((m) => <tr key={m.memberId}><td>{m.name}</td><td>{v.levels[m.certification]}</td><td>{m.phase}</td><td>{m.done}/{m.total}</td><td>{m.readyFor ? v.levels[m.readyFor] : ''}</td></tr>)}
         </tbody></table></div> : <p className="muted small">No members yet.</p>}

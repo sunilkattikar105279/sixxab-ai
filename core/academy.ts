@@ -338,23 +338,28 @@ export function videoOutline(l: Lesson): string[] {
 // ---------- Progress ----------
 
 export type AssignmentState = 'none' | 'submitted' | 'approved' | 'returned';
-export interface ModuleProgress { lessonsDone: string[]; quizScore: number | null; quizPassed: boolean; assignment: AssignmentState; assignmentText: string; note: string; submittedAt: string | null }
+export interface ModuleProgress { lessonsDone: string[]; quizScore: number | null; quizPassed: boolean; assignment: AssignmentState; assignmentText: string; note: string; submittedAt: string | null; startedAt: string | null; lastAt: string | null; completedAt: string | null }
 export interface AcademyState {
   progress: Record<string, Record<string, ModuleProgress>>;
   videos: Record<string, string>;
   queue: { memberId: string; moduleId: string; text: string; at: string }[];
 }
 
-const blank = (): ModuleProgress => ({ lessonsDone: [], quizScore: null, quizPassed: false, assignment: 'none', assignmentText: '', note: '', submittedAt: null });
+const blank = (): ModuleProgress => ({ lessonsDone: [], quizScore: null, quizPassed: false, assignment: 'none', assignmentText: '', note: '', submittedAt: null, startedAt: null, lastAt: null, completedAt: null });
 
 export function computeAcademy(events: AuditEvent[]): AcademyState {
   const s: AcademyState = { progress: {}, videos: { ...DEFAULT_VIDEOS }, queue: [] };
+  let at = '';
   const get = (memberId: string, moduleId: string) => {
-    const p = (s.progress[memberId] ??= {});
-    return (p[moduleId] ??= blank());
+    const mine = (s.progress[memberId] ??= {});
+    const p = (mine[moduleId] ??= blank());
+    p.startedAt ??= at;
+    p.lastAt = at;
+    return p;
   };
   for (const e of events) {
     const d = e.detail as Record<string, any>;
+    at = e.at;
     if (e.action === 'network.academy_video') {
       if (d.url) s.videos[d.lessonId] = d.url; else delete s.videos[d.lessonId];
       continue;
@@ -373,6 +378,12 @@ export function computeAcademy(events: AuditEvent[]): AcademyState {
     } else if (e.action === 'network.academy_review') {
       const p = get(d.memberId, d.moduleId);
       p.assignment = d.approve ? 'approved' : 'returned'; p.note = String(d.note ?? '');
+    }
+  }
+  for (const mods of Object.values(s.progress)) {
+    for (const [moduleId, p] of Object.entries(mods)) {
+      const m = moduleById(moduleId);
+      p.completedAt = m && moduleDone(m, p) ? p.lastAt : null;
     }
   }
   for (const [memberId, mods] of Object.entries(s.progress)) {
@@ -416,11 +427,11 @@ export interface MemberAcademy {
   phases: { id: string; n: number; label: string; goal: string; gate: Certification | null; done: number; total: number }[];
   modules: (Omit<Module, 'quiz'> & { quiz: { q: string; options: string[] }[]; unlocked: boolean; done: boolean; progress: ModuleProgress; videos: Record<string, string>; outlines: Record<string, string[]> })[];
   roleTracks: { role: string; done: number; total: number }[];
-  /** Set for an admin who is not a member: every module open to read, no progress kept. */
+  /** Set for an admin who is not a member (the Head of Coaching): every module open, progress tracked like a member's. */
   preview?: boolean;
 }
 
-/** The Head of Coaching's read-only view: the member Academy with every module open, so the whole course can be read. */
+/** The Head of Coaching's view: the member Academy with every module open, so any course can be taken in any order. */
 export function previewAcademy(academy: AcademyState, userId: string): MemberAcademy {
   const a = memberAcademy(academy, userId);
   return { ...a, preview: true, modules: a.modules.map((m) => ({ ...m, unlocked: true })) };
@@ -456,19 +467,21 @@ async function record(store: Store, orgId: string, by: string, action: string, d
   await store.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
 }
 
-async function requireMember(store: Store, orgId: string, memberId: string) {
+/** Members take the Academy; an admin (the Head of Coaching) may take it too, with every module open and progress tracked. */
+async function requireLearner(store: Store, orgId: string, memberId: string, admin: boolean): Promise<boolean> {
   const net = await loadNetwork(store, orgId);
   const m = net.members.find((x) => x.id === memberId);
-  if (!m || m.status === 'declined') throw new NetworkError('Apply to the CxO Network to use the Academy');
-  return m;
+  if (m && m.status !== 'declined') return false;
+  if (admin && !m) return true;
+  throw new NetworkError('Apply to the CxO Network to use the Academy');
 }
 
-export async function completeLesson(store: Store, orgId: string, memberId: string, lessonId: string): Promise<void> {
+export async function completeLesson(store: Store, orgId: string, memberId: string, lessonId: string, admin = false): Promise<void> {
   const m = lessonModule.get(lessonId);
   if (!m) throw new NetworkError('Lesson not found');
-  await requireMember(store, orgId, memberId);
+  const open = await requireLearner(store, orgId, memberId, admin);
   const academy = await loadAcademy(store, orgId);
-  if (!unlocked(m, academy.progress[memberId] ?? {})) throw new NetworkError('Finish the quiz of the module before this one first');
+  if (!open && !unlocked(m, academy.progress[memberId] ?? {})) throw new NetworkError('Finish the quiz of the module before this one first');
   await record(store, orgId, memberId, 'network.academy_lesson', { memberId, lessonId, summary: `Lesson done: ${m.lessons.find((l) => l.id === lessonId)!.title}` });
 }
 
@@ -479,27 +492,27 @@ export function scoreQuiz(m: Module, answers: unknown): { score: number; passed:
   return { score, passed: score >= QUIZ_PASS, correct };
 }
 
-export async function takeQuiz(store: Store, orgId: string, memberId: string, moduleId: string, answers: unknown): Promise<{ score: number; passed: boolean; correct: boolean[] }> {
+export async function takeQuiz(store: Store, orgId: string, memberId: string, moduleId: string, answers: unknown, admin = false): Promise<{ score: number; passed: boolean; correct: boolean[] }> {
   const m = moduleById(moduleId);
   if (!m) throw new NetworkError('Module not found');
-  await requireMember(store, orgId, memberId);
+  const open = await requireLearner(store, orgId, memberId, admin);
   const academy = await loadAcademy(store, orgId);
   const p = academy.progress[memberId]?.[moduleId];
-  if (!unlocked(m, academy.progress[memberId] ?? {})) throw new NetworkError('This module is not open yet');
+  if (!open && !unlocked(m, academy.progress[memberId] ?? {})) throw new NetworkError('This module is not open yet');
   if (!m.lessons.every((l) => p?.lessonsDone.includes(l.id))) throw new NetworkError('Finish the three lessons before the quiz');
   const r = scoreQuiz(m, answers);
   await record(store, orgId, memberId, 'network.academy_quiz', { memberId, moduleId, score: r.score, passed: r.passed, summary: `Quiz ${r.passed ? 'passed' : 'tried'}: ${m.title} (${Math.round(r.score * 100)}%)` });
   return r;
 }
 
-export async function submitAssignment(store: Store, orgId: string, memberId: string, moduleId: string, body: unknown): Promise<void> {
+export async function submitAssignment(store: Store, orgId: string, memberId: string, moduleId: string, body: unknown, admin = false): Promise<void> {
   const m = moduleById(moduleId);
   if (!m) throw new NetworkError('Module not found');
-  await requireMember(store, orgId, memberId);
+  const open = await requireLearner(store, orgId, memberId, admin);
   const t = typeof body === 'string' ? body.trim().slice(0, 12_000) : '';
   if (t.length < 40) throw new NetworkError('Write a little more: the assignment needs at least a short paragraph');
   const academy = await loadAcademy(store, orgId);
-  if (!unlocked(m, academy.progress[memberId] ?? {})) throw new NetworkError('This module is not open yet');
+  if (!open && !unlocked(m, academy.progress[memberId] ?? {})) throw new NetworkError('This module is not open yet');
   if (academy.progress[memberId]?.[moduleId]?.assignment === 'approved') throw new NetworkError('This assignment is already approved');
   await record(store, orgId, memberId, 'network.academy_assignment', { memberId, moduleId, text: t, summary: `Assignment submitted: ${m.title}` });
 }
@@ -522,20 +535,80 @@ export async function setVideo(store: Store, orgId: string, lessonId: string, ur
   await record(store, orgId, by, 'network.academy_video', { lessonId, url: u, summary: u ? 'Lesson video linked' : 'Lesson video removed' });
 }
 
+// ---------- Tracker: every learner's status on every module ----------
+
+export const MODULE_STATUSES = ['not_started', 'in_progress', 'quiz_passed', 'waiting_review', 'returned', 'done'] as const;
+export type ModuleStatus = (typeof MODULE_STATUSES)[number];
+export const STATUS_LABEL: Record<ModuleStatus, string> = {
+  not_started: 'Not started', in_progress: 'In progress', quiz_passed: 'Quiz passed, assignment next', waiting_review: 'Waiting for review', returned: 'Assignment returned', done: 'Completed',
+};
+
+export function moduleStatus(m: Module, p: ModuleProgress | undefined): ModuleStatus {
+  if (!p || !p.startedAt) return 'not_started';
+  if (moduleDone(m, p)) return 'done';
+  if (p.assignment === 'submitted') return 'waiting_review';
+  if (p.assignment === 'returned') return 'returned';
+  if (p.quizPassed) return 'quiz_passed';
+  return 'in_progress';
+}
+
+export interface TrackerRow {
+  moduleId: string; title: string; track: Track; role: string | null; phase: string; status: ModuleStatus;
+  lessonsDone: number; lessons: number; exercises: number; quizScore: number | null; startedAt: string | null; lastAt: string | null; completedAt: string | null;
+}
+export interface LearnerTracker {
+  userId: string; name: string; kind: 'member' | 'head_of_coaching'; lastAt: string | null;
+  core: { done: number; total: number }; roles: { role: string; done: number; total: number }[];
+  counts: Record<ModuleStatus, number>;
+  /** Only the modules the learner has started; every other module is "Not started". */
+  modules: TrackerRow[];
+}
+
+/** One learner's tracker. answers are their saved exercise answers (lesson id or "assignment:<module>" keys). */
+export function learnerTracker(academy: AcademyState, userId: string, name: string, kind: LearnerTracker['kind'], answers: Record<string, string> = {}): LearnerTracker {
+  const mine = academy.progress[userId] ?? {};
+  const counts = Object.fromEntries(MODULE_STATUSES.map((x) => [x, 0])) as Record<ModuleStatus, number>;
+  const rows: TrackerRow[] = [];
+  let lastAt: string | null = null;
+  for (const m of ALL_MODULES) {
+    const p = mine[m.id];
+    const exercises = m.lessons.filter((l) => answers[l.id]).length;
+    let status = moduleStatus(m, p);
+    if (status === 'not_started' && (exercises || answers[`assignment:${m.id}`])) status = 'in_progress';
+    counts[status]++;
+    if (status === 'not_started') continue;
+    const last = p?.lastAt ?? null;
+    if (last && (!lastAt || last > lastAt)) lastAt = last;
+    rows.push({ moduleId: m.id, title: m.title, track: m.track, role: m.role ?? null, phase: m.phase, status, lessonsDone: p?.lessonsDone.length ?? 0, lessons: m.lessons.length, exercises, quizScore: p?.quizScore ?? null, startedAt: p?.startedAt ?? null, lastAt: p?.lastAt ?? null, completedAt: p?.completedAt ?? null });
+  }
+  rows.sort((a, b) => ((b.lastAt ?? '') > (a.lastAt ?? '') ? 1 : -1));
+  return {
+    userId, name, kind, lastAt, counts, modules: rows,
+    core: { done: CORE_MODULES.filter((m) => moduleDone(m, mine[m.id])).length, total: CORE_MODULES.length },
+    roles: FRACTIONAL_ROLES.map((r) => { const mods = ROLE_MODULES.filter((m) => m.role === r.id); return { role: r.id, done: mods.filter((m) => moduleDone(m, mine[m.id])).length, total: mods.length }; })
+      .filter((r) => ROLE_MODULES.some((m) => m.role === r.role && mine[m.id])),
+  };
+}
+
 // ---------- Admin view ----------
 
 export interface AdminAcademy {
   queue: (AcademyState['queue'][number] & { name: string; module: string })[];
+  /** Every learner (members and the Head of Coaching) with their status on each module they have started. */
+  tracker: LearnerTracker[];
   members: { memberId: string; name: string; certification: Certification; phase: string; done: number; total: number; readyFor: Certification | null }[];
   lessons: { id: string; module: string; title: string; video: string }[];
   totals: { modules: number; coreModules: number; lessons: number; withVideo: number };
 }
 
-export function adminAcademy(academy: AcademyState, members: { id: string; name: string; certification: Certification; status: string }[]): AdminAcademy {
-  const name = (id: string) => members.find((m) => m.id === id)?.name ?? 'Unknown member';
+export function adminAcademy(academy: AcademyState, members: { id: string; name: string; certification: Certification; status: string }[], answers: Record<string, Record<string, string>> = {}, learnerNames: Record<string, string> = {}): AdminAcademy {
+  const name = (id: string) => members.find((m) => m.id === id)?.name ?? learnerNames[id] ?? 'Head of Coaching';
+  const learners = new Set([...members.filter((m) => m.status === 'active' || m.status === 'applied').map((m) => m.id), ...Object.keys(academy.progress), ...Object.keys(answers)]);
+  const tracker = [...learners].map((id) => learnerTracker(academy, id, name(id), members.some((m) => m.id === id) ? 'member' : 'head_of_coaching', answers[id] ?? {}))
+    .sort((a, b) => ((b.lastAt ?? '') > (a.lastAt ?? '') ? 1 : -1));
   const lessons = ALL_MODULES.flatMap((m) => m.lessons.map((l) => ({ id: l.id, module: m.title, title: l.title, video: academy.videos[l.id] ?? '' })));
   return {
-    queue: academy.queue.map((x) => ({ ...x, name: name(x.memberId), module: moduleById(x.moduleId)?.title ?? x.moduleId })),
+    queue: academy.queue.map((x) => ({ ...x, name: name(x.memberId), module: moduleById(x.moduleId)?.title ?? x.moduleId })), tracker,
     members: members.filter((m) => m.status === 'active' || m.status === 'applied').map((m) => {
       const v = memberAcademy(academy, m.id);
       return { memberId: m.id, name: m.name, certification: m.certification, phase: v.phaseLabel, done: v.done, total: v.total, readyFor: v.readyFor };

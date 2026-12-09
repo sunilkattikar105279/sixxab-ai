@@ -23,7 +23,7 @@ export const DRAFT_KINDS = {
 } as const;
 export type DraftKind = keyof typeof DRAFT_KINDS;
 
-const RULES = `Write in plain text with short headings and "- " bullets; no tables, no markdown symbols like ** or #.
+export const RULES = `Write in plain text with short headings and "- " bullets; no tables, no markdown symbols like ** or #.
 Use only facts in the notes and the plan. Never invent client names, numbers, quotes, prices, results or guarantees; write [NUMBER] or [CHECK] where a fact is missing.
 You draft for the CxO. You never send anything, contact anyone or promise anything to a client; the CxO edits and sends.
 For legal, tax, medical or investment questions, say a licensed professional should advise and give only general context.
@@ -96,14 +96,14 @@ export async function usedToday(store: Store, orgId: string, memberId: string, n
   return (await store.listAuditByActions(orgId, [AI_USAGE_EVENT])).filter((e) => e.actor === memberId && e.at >= since).length;
 }
 
-async function guard(store: Store, orgId: string, memberId: string, practice: PracticeState, kind: string) {
+export async function guard(store: Store, orgId: string, memberId: string, practice: PracticeState, kind: string) {
   const cap = practice.settings.aiDailyCap;
   if (cap <= 0) throw new NetworkError('The AI agent and coach are paused for now');
   if ((await usedToday(store, orgId, memberId)) >= cap) throw new NetworkError(`You've used today's ${cap} AI answers. They refresh over the next 24 hours.`);
   await store.audit({ id: newId(), orgId, at: nowIso(), actor: memberId, action: AI_USAGE_EVENT, taskId: null, detail: { memberId, kind, summary: `AI ${kind}` } });
 }
 
-async function answer(model: ModelClient, tier: 'router' | 'worker', system: string, messages: ChatMessage[], maxTokens: number): Promise<string> {
+export async function answer(model: ModelClient, tier: 'router' | 'worker', system: string, messages: ChatMessage[], maxTokens: number): Promise<string> {
   const res = await model.complete({ tier, system, messages, maxTokens });
   const text = res.content.filter((b): b is TextBlock => b.type === 'text').map((b) => b.text).join('\n').replace(/\*\*|__|^#+\s*/gm, '').trim();
   if (!text) throw new Error('empty answer');
@@ -124,8 +124,10 @@ export async function agentDraft(model: ModelClient, store: Store, orgId: string
   return { title: `${k.label}: ${clientKey === 'practice' ? 'my practice' : clientTitle}`, text };
 }
 
-export async function coachChat(model: ModelClient, store: Store, orgId: string, memberId: string, practice: PracticeState, moduleId: string, turns: unknown): Promise<string> {
+/** profile: the learner's real-life profile lines (academy-lab.ts), added so examples and role-plays use their career. */
+export async function coachChat(model: ModelClient, store: Store, orgId: string, memberId: string, practice: PracticeState, moduleId: string, turns: unknown, profile = ''): Promise<string> {
   const messages = checkTurns(turns);
   await guard(store, orgId, memberId, practice, 'coach');
-  return answer(model, 'router', coachSystem(practice, memberId, moduleById(moduleId), practice.settings.headOfCoaching), messages, 900);
+  const extra = profile ? `\n\nThe learner's real-life profile (use it for every example, quiz question and role-play):\n${profile}` : '';
+  return answer(model, 'router', coachSystem(practice, memberId, moduleById(moduleId), practice.settings.headOfCoaching) + extra, messages, 900);
 }

@@ -8,8 +8,11 @@
 //                                  queue, member progress, lesson videos, CRM deals and consulting leads to turn into needs.
 // POST /api/practice { action, ... }
 //   Member: profile_save { profile } · client_bring { need } (CRM referral, non-solicit checked) · client_note { clientKey, notes }
-//     · draft_save { clientKey, kind, title, text } · lesson_done { lessonId } · quiz { moduleId, answers } · assignment
-//     { moduleId, text } · agent_chat { clientKey, turns } · agent_draft { clientKey, kind } · coach_chat { moduleId, turns }
+//     · draft_save { clientKey, kind, title, text } · agent_chat { clientKey, turns } · agent_draft { clientKey, kind }
+//   Learner (members, and admins taking the Academy themselves, every module open and progress tracked): lesson_done
+//     { lessonId } · quiz { moduleId, answers } · assignment { moduleId, text } · coach_chat { moduleId, turns } · practice lab
+//     (core/academy-lab.ts, on the learner's real-life profile): lab_profile_save { profile } · exercise_save { key, text }
+//     · lab_worked { moduleId, lessonId } · lab_scenario { moduleId } · lab_starter { moduleId } · lab_agent { moduleId, agentId, text }
 //   Admin (each press is a person's decision): need_add { need } · need_status { needId, status } · need_offer { needId,
 //     memberId } (opens the network request and sends the offer in the member app; nothing is emailed) · badge { memberId,
 //     role, grant } · review { memberId, moduleId, approve, note } · video { lessonId, url } · settings { headOfCoaching, aiDailyCap }
@@ -22,15 +25,17 @@ import {
   saveDraft, savePracticeProfile, saveSettings, setBadge, setNeedStatus, type PracticeState,
 } from '../../core/practice.js';
 import {
-  ACADEMY_VOCAB, adminAcademy, completeLesson, loadAcademy, memberAcademy, previewAcademy, reviewAssignment, setVideo, submitAssignment, takeQuiz,
+  ACADEMY_VOCAB, STATUS_LABEL, adminAcademy, completeLesson, learnerTracker, loadAcademy, memberAcademy, previewAcademy, reviewAssignment, setVideo, submitAssignment, takeQuiz,
 } from '../../core/academy.js';
+import { labAgentCards, labAgentsByModule, learnerProfile, loadLab, profileLines, saveAnswer, saveLearnerProfile } from '../../core/academy-lab.js';
+import { assignmentStarter, runLabAgent, scenarioQuiz, workedExample } from '../../core/academy-lab-ai.js';
 import { DRAFT_KINDS, agentChat, agentDraft, coachChat, usedToday } from '../../core/practice-ai.js';
 import { AnthropicClient, modelsFromEnv } from '../../core/model.js';
 import type { SupabaseStore } from '../../core/supabase-store.js';
 import { handle, HttpError, json, readJson, requireUser } from '../context.js';
 import { claimHome, findHome } from './network.js';
 
-const vocab = { ...PRACTICE_VOCAB, academy: ACADEMY_VOCAB, draftKinds: Object.entries(DRAFT_KINDS).map(([id, k]) => ({ id, label: k.label })) };
+const vocab = { ...PRACTICE_VOCAB, academy: { ...ACADEMY_VOCAB, statusLabel: STATUS_LABEL, agents: labAgentCards() }, draftKinds: Object.entries(DRAFT_KINDS).map(([id, k]) => ({ id, label: k.label })) };
 const aiReady = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
 const model = () => {
   const key = process.env.ANTHROPIC_API_KEY?.trim();
@@ -40,19 +45,23 @@ const model = () => {
 
 async function memberPayload(store: SupabaseStore, home: string | null, userId: string, admin: boolean) {
   if (!home) return { open: false, admin, vocab, aiReady: aiReady(), member: null, practice: null, academy: null };
-  const [net, practice, academy] = await Promise.all([loadNetwork(store, home), loadPractice(store, home), loadAcademy(store, home)]);
+  const [net, practice, academy, lab] = await Promise.all([loadNetwork(store, home), loadPractice(store, home), loadAcademy(store, home), loadLab(store, home)]);
   const m = net.members.find((x) => x.id === userId) ?? null;
+  const learner = (m && m.status !== 'declined') || (admin && !m);
+  const profile = learner ? learnerProfile(lab, userId, m, practice.profiles[userId] ?? null, admin && !m) : null;
   return {
     open: true, admin, vocab, aiReady: aiReady(),
     member: m ? { id: m.id, name: m.name, status: m.status, certification: m.certification } : null,
     practice: m ? memberPractice(practice, net, userId) : null,
     academy: m && m.status !== 'declined' ? memberAcademy(academy, userId) : admin ? previewAcademy(academy, userId) : null,
-    aiUsedToday: m ? await usedToday(store, home, userId) : 0, aiDailyCap: practice.settings.aiDailyCap,
+    lab: profile ? { profile, answers: lab.answers[userId] ?? {}, agentsByModule: labAgentsByModule(profile.targetSeat) } : null,
+    tracker: profile ? learnerTracker(academy, userId, profile.name || m?.name || 'You', m ? 'member' : 'head_of_coaching', lab.answers[userId] ?? {}) : null,
+    aiUsedToday: learner ? await usedToday(store, home, userId) : 0, aiDailyCap: practice.settings.aiDailyCap,
   };
 }
 
 async function adminPayload(store: SupabaseStore, home: string) {
-  const [{ net, desk }, practice, academy, crm] = await Promise.all([loadNetworkAndDesk(store, home), loadPractice(store, home), loadAcademy(store, home), loadCrm(store, home).catch(() => null)]);
+  const [{ net, desk }, practice, academy, crm, lab] = await Promise.all([loadNetworkAndDesk(store, home), loadPractice(store, home), loadAcademy(store, home), loadCrm(store, home).catch(() => null), loadLab(store, home)]);
   const used = new Set(practice.needs.filter((n) => n.status !== 'closed' && n.dealId).map((n) => n.dealId as string));
   const crmQueue = (crm?.contacts ?? [])
     .filter((c) => ['lead', 'contacted', 'qualified', 'proposal'].includes(c.stage) && !used.has(c.id))
@@ -62,7 +71,7 @@ async function adminPayload(store: SupabaseStore, home: string) {
     .slice(-30).reverse().map((l) => ({ leadId: l.id, dealId: l.dealId, client: l.client, budgetUsd: l.budgetUsd, industry: l.industry, region: l.region, brief: l.summary, status: l.status }));
   return {
     admin: true, vocab, aiReady: aiReady(),
-    practice: adminPractice(practice, net), academy: adminAcademy(academy, net.members), crmQueue, leads,
+    practice: adminPractice(practice, net), academy: adminAcademy(academy, net.members, lab.answers, Object.fromEntries(Object.entries(lab.profiles).map(([id, p]) => [id, p.name || 'Head of Coaching']))), crmQueue, leads,
     members: net.members.filter((m) => m.status === 'active').map((m) => ({ id: m.id, name: m.name, certification: m.certification, badges: practice.badges[m.id] ?? [] })),
   };
 }
@@ -80,10 +89,12 @@ export const GET = handle(async (request) => {
 interface Body {
   action?: string; profile?: Record<string, unknown>; need?: Record<string, unknown>; clientKey?: string; notes?: string; kind?: string; title?: string;
   text?: string; lessonId?: string; moduleId?: string; answers?: unknown; turns?: unknown; needId?: string; status?: string; memberId?: string; role?: string;
-  grant?: boolean; approve?: boolean; note?: string; url?: string; headOfCoaching?: string; aiDailyCap?: number;
+  grant?: boolean; approve?: boolean; note?: string; url?: string; headOfCoaching?: string; aiDailyCap?: number; key?: string; agentId?: string;
 }
 
 const MEMBER = ['profile_save', 'client_bring', 'client_note', 'draft_save', 'lesson_done', 'quiz', 'assignment', 'agent_chat', 'agent_draft', 'coach_chat'];
+/** The Academy and its practice lab: members, and admins (the Head of Coaching) who take the course themselves. */
+const LEARNER = ['lesson_done', 'quiz', 'assignment', 'coach_chat', 'lab_profile_save', 'exercise_save', 'lab_worked', 'lab_scenario', 'lab_starter', 'lab_agent'];
 const ADMIN = ['need_add', 'need_status', 'need_offer', 'badge', 'review', 'video', 'settings'];
 
 function clientTitle(practice: PracticeState, net: NetworkState, memberId: string, clientKey: string): string {
@@ -106,17 +117,18 @@ async function write(request: Request): Promise<Response> {
   const { userId, orgId, label, store } = await requireUser(request);
   const admin = isAdmin(label, process.env.ADMIN_EMAILS);
 
+  if (LEARNER.includes(action)) {
+    const home = await findHome(store);
+    if (!home) throw new HttpError(503, 'The CxO Network is not open yet');
+    return learnerWrite(store, home, userId, admin, action, b);
+  }
+
   if (MEMBER.includes(action)) {
     const home = await findHome(store);
     if (!home) throw new HttpError(503, 'The CxO Network is not open yet');
     if (action === 'profile_save') await savePracticeProfile(store, home, userId, b.profile ?? {});
     else if (action === 'client_bring') await bringClient(store, home, userId, b.need ?? {});
     else if (action === 'client_note') await saveClientNote(store, home, userId, String(b.clientKey ?? ''), b.notes);
-    else if (action === 'lesson_done') await completeLesson(store, home, userId, String(b.lessonId ?? ''));
-    else if (action === 'quiz') {
-      const r = await takeQuiz(store, home, userId, String(b.moduleId ?? ''), b.answers);
-      return json({ ...(await memberPayload(store, home, userId, admin)), quiz: r });
-    } else if (action === 'assignment') await submitAssignment(store, home, userId, String(b.moduleId ?? ''), b.text);
     else {
       const [net, practice] = await Promise.all([loadNetwork(store, home), loadPractice(store, home)]);
       const me = net.members.find((m) => m.id === userId);
@@ -127,7 +139,6 @@ async function write(request: Request): Promise<Response> {
         const draft = await saveDraft(store, home, userId, key, String(b.kind ?? 'note'), String(b.title ?? 'Draft'), String(b.text ?? ''));
         return json({ draft });
       }
-      if (action === 'coach_chat') return json({ answer: await coachChat(model(), store, home, userId, practice, String(b.moduleId ?? ''), b.turns) });
       const key = String(b.clientKey ?? 'practice');
       const title = clientTitle(practice, net, userId, key);
       if (action === 'agent_chat') return json({ answer: await agentChat(model(), store, home, userId, practice, key, title, b.turns) });
@@ -149,4 +160,28 @@ async function write(request: Request): Promise<Response> {
   else if (action === 'video') await setVideo(store, home, String(b.lessonId ?? ''), b.url, label);
   else if (action === 'settings') await saveSettings(store, home, { headOfCoaching: b.headOfCoaching, aiDailyCap: b.aiDailyCap }, label);
   return json(await adminPayload(store, home));
+}
+
+async function learnerWrite(store: SupabaseStore, home: string, userId: string, admin: boolean, action: string, b: Body): Promise<Response> {
+  const [net, practice, lab] = await Promise.all([loadNetwork(store, home), loadPractice(store, home), loadLab(store, home)]);
+  const me = net.members.find((m) => m.id === userId) ?? null;
+  const asAdmin = admin && !me;
+  if (!asAdmin && (!me || me.status === 'declined')) throw new NetworkError('Apply to the CxO Network to use the Academy');
+  const moduleId = String(b.moduleId ?? '');
+  if (action === 'lesson_done') await completeLesson(store, home, userId, String(b.lessonId ?? ''), asAdmin);
+  else if (action === 'quiz') {
+    const r = await takeQuiz(store, home, userId, moduleId, b.answers, asAdmin);
+    return json({ ...(await memberPayload(store, home, userId, admin)), quiz: r });
+  } else if (action === 'assignment') await submitAssignment(store, home, userId, moduleId, b.text, asAdmin);
+  else if (action === 'lab_profile_save') await saveLearnerProfile(store, home, userId, b.profile ?? {});
+  else if (action === 'exercise_save') await saveAnswer(store, home, userId, b.key, b.text);
+  else {
+    const profile = learnerProfile(lab, userId, me, practice.profiles[userId] ?? null, asAdmin);
+    if (action === 'coach_chat') return json({ answer: await coachChat(model(), store, home, userId, practice, moduleId, b.turns, profileLines(profile)) });
+    if (action === 'lab_worked') return json({ answer: await workedExample(model(), store, home, userId, practice, profile, moduleId, String(b.lessonId ?? '')) });
+    if (action === 'lab_scenario') return json({ questions: await scenarioQuiz(model(), store, home, userId, practice, profile, moduleId) });
+    if (action === 'lab_starter') return json({ answer: await assignmentStarter(model(), store, home, userId, practice, profile, moduleId) });
+    return json({ answer: await runLabAgent(model(), store, home, userId, practice, profile, moduleId, String(b.agentId ?? ''), String(b.text ?? '')) });
+  }
+  return json(await memberPayload(store, home, userId, admin));
 }
