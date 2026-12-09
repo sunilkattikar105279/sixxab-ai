@@ -7444,10 +7444,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-08T18:58:01.870Z",
-  "files": 184,
-  "lines": 32173,
-  "tests": 336,
+  "builtAt": "2026-12-09T21:49:48.766Z",
+  "files": 203,
+  "lines": 38963,
+  "tests": 340,
   "e2e": 14,
   "rlsTables": 9,
   "cspHeader": true,
@@ -15720,6 +15720,10020 @@ var DEFAULT_VIDEOS = {
   "agent-team-l1": "https://media.everygen.ai/canvas-renderer/edef4b99aa7b9ace283662bb0ff97f1c116b058fa66814557ef09267533b5818/b74d78d1-655e-4cb9-b42e-c1c6d8e717bd/d5a202612f67c0e6eb7ddf9085be749ed63d7f26d627eb1ab0a28ae21c28af19.mp4"
 };
 
+// core/course-kit.ts
+var L = (title, minutes, ideas, steps, exercise) => ({ title, minutes, ideas, steps, exercise });
+function Q(q2, options) {
+  let h = 0;
+  for (const c of q2) h = h * 31 + c.charCodeAt(0) >>> 0;
+  const k = h % options.length;
+  return { q: q2, options: [...options.slice(options.length - k), ...options.slice(0, options.length - k)], answer: k };
+}
+var BADGE = (title) => `Finish all eleven modules, pass each quiz and the final exam, and have every assignment and the capstone approved. The Head of Coaching then reviews your work and decides the ${title} badge.`;
+
+// core/courses/cto.ts
+var CTO = {
+  role: "cto",
+  title: "Fractional CTO: from first call to trusted technology leader",
+  summary: "Learn to own technology for a 10 to 200 person company part-time: set the strategy, make the architecture and build-or-buy calls, fix delivery, build the team, keep it secure and affordable, bring in AI safely, and speak for technology to the board.",
+  forWho: "Senior engineering leaders, architects and heads of technology moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional CTO owns at an SME, when one is hired and how success is measured.",
+    "Package and price CTO offers: health check, fractional retainer, technical due diligence and interim CTO.",
+    "Run a technology health check and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days and leave a roadmap the CEO and the team agree on.",
+    "Make architecture and build-or-buy calls and record them so others can follow.",
+    "Make delivery faster and more reliable with measured, lightweight practices.",
+    "Shape, hire and lead the tech team, and manage agencies and contractors.",
+    "Put a security, reliability and technology cost baseline in place.",
+    "Bring data and AI into the product and operations with clear value and guardrails.",
+    "Report to the board, prepare for due diligence, and run 3 to 5 CTO clients with a clean handover."
+  ],
+  responsibilities: [
+    { id: "strategy", area: "Technology strategy and roadmap", what: "Tie technology choices to business goals and own the roadmap." },
+    { id: "architecture", area: "Architecture and platforms", what: "Design that scales with the business; build, buy or partner decisions." },
+    { id: "delivery", area: "Engineering delivery", what: "How software is built, tested and released: process, DevOps and quality." },
+    { id: "people", area: "Team, hiring and vendors", what: "Team shape, hiring, technical leads, agencies and contractors." },
+    { id: "security", area: "Security and reliability", what: "Security baseline, uptime, incidents, and readiness for audits." },
+    { id: "cost", area: "Technology cost", what: "Cloud, tools, licences and contracts; spend tied to value." },
+    { id: "data-ai", area: "Data and AI", what: "Data foundations, AI in the product and operations, guardrails." },
+    { id: "leadership", area: "Executive and board voice", what: "Explain technology to the CEO, board and investors; due diligence." }
+  ],
+  badge: BADGE("Fractional CTO"),
+  modules: [
+    {
+      id: "role-cto-playbook",
+      phase: "startup",
+      title: "Fractional CTO: the role playbook",
+      covers: ["strategy", "leadership"],
+      outcome: "Know what a fractional CTO owns at an SME, why clients hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CTO owns",
+          10,
+          [
+            "At a 10 to 200 person company the CTO owns the technology that makes or delivers the product. Office IT, laptops and business systems sit with the CIO seat.",
+            "The job has eight areas: strategy, architecture, delivery, people, security, cost, data and AI, and the executive voice. This course has a module for each.",
+            "Fractional means two to four days a month up to two days a week: you set direction, make the hard calls and build the team, while engineers or an agency do the building."
+          ],
+          ["Read the eight responsibility areas in the course map", "Mark the three you are strongest in and the one that needs most work", "Note where the CTO seat stops and the CIO, CPO and CISO seats begin"],
+          "Write a one-paragraph job description for a fractional CTO at a 40-person software company."
+        ),
+        L(
+          "Why clients call a fractional CTO",
+          10,
+          [
+            "Most calls start with one of five triggers: a non-technical founder building a product, tech debt slowing releases, an agency that is late or expensive, a raise or sale that needs technical due diligence, or a full-time CTO who has just left.",
+            "The trigger tells you the first deliverable: a roadmap, a health check, an agency reset, a diligence pack or a hiring plan.",
+            "The buyer is usually the CEO or founder, sometimes an investor. They buy confidence and speed, not technology."
+          ],
+          ["List the five common triggers", "Match each trigger to its first deliverable", "Write the question that reveals the trigger on a first call"],
+          "Pick the trigger you have solved best and write the proof story in five lines: situation, what you did, result with a number."
+        ),
+        L(
+          "How a CTO's success is measured",
+          9,
+          [
+            "Agree three to five measures in the first month, each with a baseline and a target, or the client will judge you on feel.",
+            "Useful CTO measures: release frequency, lead time from idea to production, uptime, change failure rate, engineering cost per feature or per customer, and roadmap items delivered.",
+            "Report them monthly on one page. The trend matters more than any single number."
+          ],
+          ["Pick three to five measures that fit the trigger", "Find where each baseline will come from", "Set a 90-day and a 12-month target"],
+          "Fill in a KPI table (measure, baseline, 90-day target, source) for a sample client."
+        )
+      ],
+      assignment: "Submit your CTO playbook: a job description, two proof stories mapped to triggers, and a KPI table with baselines, targets and sources for one sample client.",
+      rubric: ["The job description stays in the CTO seat and covers the eight areas", "Proof stories have a situation, an action and a measured result", "Every KPI has a baseline, a target and a data source", "A CEO could read it in two minutes"],
+      quiz: [
+        Q("Who usually buys a fractional CTO at an SME?", ["The CEO or founder", "The engineering team", "The office manager"]),
+        Q("Office laptops and business systems belong mainly to which seat?", ["CIO", "CTO", "CMO"]),
+        Q("A KPI is only useful when it has", ["A baseline and a target", "A colourful chart", "Daily updates"]),
+        Q("An agency that is late and over budget usually leads to which first deliverable?", ["An agency reset and delivery review", "A rebrand", "A new office"])
+      ]
+    },
+    {
+      id: "role-cto-offers",
+      phase: "struggle",
+      title: "Fractional CTO: offers, pricing and toolkit",
+      covers: ["strategy", "leadership"],
+      outcome: "Package your CTO work into clear offers with defensible prices and a ready toolkit of templates.",
+      lessons: [
+        L(
+          "Four CTO offers that sell",
+          11,
+          [
+            "Technology health check: a fixed-fee review over two to three weeks that ends with a scorecard and a roadmap. It is the easiest yes and leads to the retainer.",
+            "Fractional CTO retainer: one to two days a week for six months or more, owning the roadmap, the team and the vendors.",
+            "Technical due diligence: a fixed-fee review for an investor or buyer, with a hard deadline and a written report.",
+            "Interim CTO: close to full-time for three to six months while a permanent CTO is hired."
+          ],
+          ["Write a one-line scope for each offer", "Set the time and length of each", "Decide which offer leads to which"],
+          "Draft your offer ladder: health check, retainer, due diligence and interim, with scope and length."
+        ),
+        L(
+          "Pricing your CTO offers",
+          10,
+          [
+            "Price the health check as a fixed fee so the client can say yes fast, and credit part of it against the retainer if they continue.",
+            "Price the retainer on the value of the outcome (a release date, a raise, a lower cloud bill), then check it against the SIXXAB guide range and your floor per day.",
+            "Due diligence is urgent and time-boxed: price it higher per day than the retainer."
+          ],
+          ["Estimate the value of the client's outcome", "Check the SIXXAB guide range for the model", "Set your floor per day and test each price against it"],
+          "Price your four offers and show the value and floor check for each."
+        ),
+        L(
+          "Your CTO toolkit",
+          9,
+          [
+            "Reuse beats reinvention. Keep templates for the health-check scorecard, the technology roadmap, an architecture decision record, a hiring scorecard, a vendor review and a board technology update.",
+            "Your personal CxO agent can draft each of these from client notes. You edit them and add your judgement.",
+            "A good toolkit makes the first two weeks with a new client feel fast and calm."
+          ],
+          ["List the six templates", "Draft one template with your agent", "Save it in your practice notes"],
+          "Build your health-check scorecard template: areas, questions and a 1 to 5 score."
+        )
+      ],
+      assignment: "Submit your four CTO offers with scope, length, price and value logic, plus your health-check scorecard template.",
+      rubric: ["Each offer has a clear scope, length and price", "Prices are anchored on value and pass the floor check", "The offers lead into each other", "The scorecard covers all eight CTO areas"],
+      quiz: [
+        Q("Which CTO offer is usually the easiest first yes?", ["Technology health check", "Interim CTO", "A 24-month retainer"]),
+        Q("Technical due diligence is usually priced", ["Higher per day, because it is urgent and time-boxed", "Lower than a retainer day", "Free, to win the client"]),
+        Q("An architecture decision record captures", ["A decision, its options and why it was made", "The team holiday plan", "Marketing copy"]),
+        Q("Part of the health-check fee can be", ["Credited against a retainer", "Always refunded", "Charged twice"])
+      ]
+    },
+    {
+      id: "role-cto-diagnostic",
+      phase: "scale",
+      title: "Fractional CTO: the technology health check",
+      covers: ["architecture", "delivery", "people", "security", "cost"],
+      outcome: "Win the engagement with a two-week technology health check that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the right first call",
+          10,
+          [
+            "Ask about business goals first, then what technology is stopping them, then the cost of that delay in money or time.",
+            "Ask for access early: read-only access to the code repository and cloud console, the ticketing tool, and 30 minutes with each tech lead or the agency.",
+            "Close the call with a fixed-fee health check and a start date."
+          ],
+          ["Prepare five hypotheses with your agent", "Ask goals, gaps and impact questions", "Agree access and the health-check start date"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Running the review",
+          12,
+          [
+            "Score each area from 1 to 5 with evidence: architecture, code and delivery, team and vendors, security and reliability, cost, and data and AI.",
+            "Measure delivery with four numbers where you can: how often they release, how long a change takes to reach production, how often releases break, and how fast they recover.",
+            "Interview people one to one. The biggest issues are often in how decisions are made, not in the code."
+          ],
+          ["Collect data and interview the team", "Score each area with evidence", "Find the top three root causes"],
+          "Score a sample company on your scorecard with one line of evidence per area."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Present findings as risks to the business and options to fix them, not as a list of what the engineers did wrong.",
+            "Give three options: fix the top risks only, a fractional retainer to run the roadmap, or interim leadership while hiring.",
+            "Share it with the CEO first and then with the team, so nobody is surprised."
+          ],
+          ["Write the one-page summary", "Turn each root cause into an option with cost and time", "Propose the next engagement"],
+          "Write a one-page health-check summary with three options."
+        )
+      ],
+      assignment: "Submit a full health-check pack for a real or sample client: call recap, scorecard with evidence, top three root causes and a one-page proposal with three options.",
+      rubric: ["Scores are backed by evidence, not opinion", "Root causes, not symptoms", "Findings are framed as business risk", "Options have cost, time and a clear recommendation"],
+      quiz: [
+        Q("In discovery, ask first about", ["Business goals", "The tech stack", "Salaries"]),
+        Q("Which is one of the four delivery measures?", ["How long a change takes to reach production", "Lines of code written", "Number of meetings"]),
+        Q("Access to code and cloud during a review should be", ["Read-only", "Full admin", "Shared passwords"]),
+        Q("Who should see the findings first?", ["The CEO or sponsor", "The whole company", "The agency"])
+      ]
+    },
+    {
+      id: "role-cto-plan",
+      phase: "success",
+      title: "Fractional CTO: your first 90 days",
+      covers: ["strategy", "leadership", "people"],
+      outcome: "Lead the first 90 days and leave the client with a technology roadmap everyone agrees on.",
+      lessons: [
+        L(
+          "Days 1 to 30: listen and stabilise",
+          10,
+          [
+            "Meet every engineer, the product owner, customer-facing staff and any agency. Ask what slows them down.",
+            "Fix urgent risks first: untested backups, shared admin access, a single point of failure, a contract about to expire.",
+            "Deliver the first artefact: the health-check scorecard or a current-state architecture map."
+          ],
+          ["Plan your interviews", "List and fix urgent risks", "Agree the top three priorities with the CEO"],
+          "Draft days 1 to 30: interviews, risks to check and the first deliverable."
+        ),
+        L(
+          "Days 31 to 60: set direction and cadence",
+          10,
+          [
+            "Set the operating rhythm: a weekly delivery review, a monthly CEO update and a quarterly roadmap review.",
+            "Publish the technology roadmap: what changes, in what order and why, tied to business goals.",
+            "Show a quick win the business notices, like a faster release or the end of a recurring outage."
+          ],
+          ["Set the cadence", "Publish the roadmap draft", "Pick and deliver one quick win"],
+          "Draft days 31 to 60, including your quick win and the meeting cadence."
+        ),
+        L(
+          "Days 61 to 90: build and renew",
+          9,
+          [
+            "Agree the 12-month roadmap and the technology budget with the CEO.",
+            "Put the team plan in place: hires, agency changes, and who owns what.",
+            "Hold a 90-day review on your KPIs and agree the next term."
+          ],
+          ["Agree the 12-month roadmap and budget", "Lock in the team plan", "Run the 90-day review"],
+          "Draft days 61 to 90 and the agenda for the 90-day review."
+        )
+      ],
+      assignment: "Submit your full 30/60/90-day CTO plan for a sample client, with deliverables, cadence, quick win and KPIs.",
+      rubric: ["Starts with listening and urgent risks", "A clear cadence and a quick win by day 60", "The roadmap is tied to business goals", "Ends with a measured 90-day review"],
+      quiz: [
+        Q("The first 30 days start with", ["Interviews and urgent risks", "Rewriting the product", "Firing the agency"]),
+        Q("A good quick win is", ["Something the business notices", "A new framework", "A long report"]),
+        Q("The 90-day review is measured against", ["The agreed KPIs", "Hours logged", "Slides shown"]),
+        Q("A monthly CEO update is part of", ["The operating cadence", "The hiring plan", "The brand guide"])
+      ]
+    },
+    {
+      id: "role-cto-architecture",
+      phase: "success",
+      title: "Fractional CTO: architecture, platforms and build-or-buy",
+      covers: ["architecture", "cost"],
+      outcome: "Make sound architecture and build, buy or partner calls, and record them so others can follow.",
+      lessons: [
+        L(
+          "Architecture for a growing company",
+          11,
+          [
+            "Good SME architecture is simple. For most teams under 30 engineers, a well-structured monolith on a managed cloud platform beats early microservices.",
+            "Design for the next ten times of load and team size, not a thousand times.",
+            "Draw the current state and the target state on one page each. The gap between them is your roadmap."
+          ],
+          ["Map the current architecture", "Mark the bottlenecks and single points of failure", "Draw the target state for the next 18 months"],
+          "Draw the current and target architecture for a sample product, one page each."
+        ),
+        L(
+          "Build, buy or partner",
+          10,
+          [
+            "Build what makes the company different. Buy, or use open source, for everything else: payments, sign-in, email, CRM.",
+            "Compare total cost over about three years: licences, build time, running cost, and the people to maintain it.",
+            "Check lock-in and exit: can you get your data out, and what would switching cost?"
+          ],
+          ["List the options", "Compare three-year cost and risk", "Decide, and note what would change your mind"],
+          "Write a build-or-buy comparison for one capability, such as search or billing."
+        ),
+        L(
+          "Decisions others can follow",
+          8,
+          [
+            "Write an architecture decision record for every decision that is expensive to reverse: the context, the options, the decision and its consequences.",
+            "Keep the records next to the code, so new engineers and the next CTO can see why.",
+            "Review big decisions with the team before you make them. They own the result."
+          ],
+          ["Learn the decision record format", "Write one record", "Share it with the team for comment"],
+          "Write an architecture decision record for your build-or-buy decision."
+        )
+      ],
+      assignment: "Submit a current and target architecture, one build-or-buy comparison with three-year cost, and one architecture decision record.",
+      rubric: ["The target state fits the team size and the next ten times of growth", "Three-year cost includes people and running cost", "Lock-in and exit risk are named", "The decision record has context, options, decision and consequences"],
+      quiz: [
+        Q("For a 15-engineer team, a good default is usually", ["A well-structured monolith on a managed platform", "Dozens of microservices", "Servers in the office"]),
+        Q("A company should build what", ["Makes it different", "Every vendor already sells", "Is cheapest to start"]),
+        Q("Build-or-buy cost should be compared over", ["About three years, including people", "One month", "The licence price only"]),
+        Q("Decision records matter most for decisions that are", ["Expensive to reverse", "Trivial", "Secret"])
+      ]
+    },
+    {
+      id: "role-cto-delivery",
+      phase: "success",
+      title: "Fractional CTO: delivery, DevOps and quality",
+      covers: ["delivery"],
+      outcome: "Make delivery faster and more reliable with measured, lightweight practices.",
+      lessons: [
+        L(
+          "Measure delivery",
+          10,
+          [
+            "Track four delivery measures: deployment frequency, lead time for changes, change failure rate and time to restore service. Together they show speed and stability.",
+            "Pull them from the code repository, the build pipeline and the incident log, not from opinions.",
+            "Use them to find the bottleneck, never to rank engineers."
+          ],
+          ["Find the data source for each measure", "Take a baseline", "Name the biggest bottleneck"],
+          "Take a baseline of the four delivery measures for a sample or real team."
+        ),
+        L(
+          "The delivery basics",
+          11,
+          [
+            "Small changes released often are safer than big releases.",
+            "The basics: version control with code review, automated tests on every change, one-click deploys, and feature flags to release safely.",
+            "Plan in short cycles of one to two weeks with a clear definition of done."
+          ],
+          ["Check each basic: review, tests, deploys, flags", "Pick the one gap that slows the team most", "Plan a two-week fix"],
+          "Write the delivery improvement plan for the next six weeks."
+        ),
+        L(
+          "Quality and technical debt",
+          9,
+          [
+            "Technical debt is a business decision: borrow speed now, pay it back later. Make the interest visible.",
+            "Keep a debt register with the cost of each item in slower releases or incidents.",
+            "Agree a steady share of capacity, often 15 to 20 percent, to pay the debt down."
+          ],
+          ["Start a debt register", "Estimate the cost of the top five items", "Agree the capacity share with the CEO"],
+          "Write the top five debt items with their business cost."
+        )
+      ],
+      assignment: "Submit a delivery baseline (the four measures), a six-week improvement plan and a technical debt register with business costs.",
+      rubric: ["Measures come from data, with sources named", "The plan targets the real bottleneck", "Debt is described in business terms", "Nothing in the plan ranks individual engineers"],
+      quiz: [
+        Q("Which pair shows both speed and stability?", ["Deployment frequency and change failure rate", "Lines of code and hours worked", "Tickets opened and meetings held"]),
+        Q("Delivery measures should be used to", ["Find bottlenecks", "Rank engineers", "Set bonuses"]),
+        Q("Safer releases come from", ["Small changes released often", "Big releases twice a year", "Skipping tests"]),
+        Q("Technical debt should be explained to the CEO as", ["A business cost", "An engineering secret", "Something to ignore"])
+      ]
+    },
+    {
+      id: "role-cto-team",
+      phase: "success",
+      title: "Fractional CTO: team, hiring and agencies",
+      covers: ["people", "cost"],
+      outcome: "Shape, hire and lead the tech team, and manage agencies and contractors well.",
+      lessons: [
+        L(
+          "Team shape",
+          10,
+          [
+            "Organise around products or customer journeys, with small teams of three to eight people that own their work end to end.",
+            "Name a technical lead for each team and coach them, so the company does not depend on you.",
+            "Decide what stays in-house (core product knowledge) and what can be outsourced."
+          ],
+          ["Map who does what today", "Design the target team shape", "Name owners and leads"],
+          "Draw the current and target tech organisation for a sample client."
+        ),
+        L(
+          "Hiring engineers",
+          10,
+          [
+            "Write a scorecard before the job ad: outcomes for the first year, the skills needed, and how you will test each.",
+            "Use a short practical task close to real work and a structured interview, with the same questions for every candidate.",
+            "Sell the role honestly: the problems, the stage of the company and how the person will grow."
+          ],
+          ["Write the scorecard", "Design the interview loop", "Plan the new hire's first 30 days"],
+          "Write a hiring scorecard and interview loop for a senior engineer."
+        ),
+        L(
+          "Agencies and contractors",
+          9,
+          [
+            "Agencies work when the client owns the product decisions, the code repository and the cloud accounts.",
+            "Contract for outcomes and milestones, with code in the client's repository from day one and a clear exit clause.",
+            "Review agency work like your own team's: delivery measures, code review and a monthly performance check."
+          ],
+          ["Check who owns the code and accounts", "Review the contract terms", "Set up the monthly agency review"],
+          "Write a one-page agency review with three changes you would make."
+        )
+      ],
+      assignment: "Submit a target tech organisation, a hiring scorecard with interview loop, and an agency or contractor review with recommendations.",
+      rubric: ["Teams are small and own outcomes", "The scorecard has outcomes and how each is tested", "The client owns code, accounts and decisions", "A clear plan so the company does not depend on you"],
+      quiz: [
+        Q("When an agency builds the product, who should own the code repository and cloud accounts?", ["The client", "The agency", "The lead freelancer"]),
+        Q("Write the hiring scorecard", ["Before the job ad", "After the offer", "Never"]),
+        Q("Good product teams are usually", ["Three to eight people owning work end to end", "Thirty people in one team", "One person per feature"]),
+        Q("A fractional CTO coaches technical leads so that", ["The company does not depend on the CTO", "Meetings get longer", "Nobody else makes decisions"])
+      ]
+    },
+    {
+      id: "role-cto-risk",
+      phase: "success",
+      title: "Fractional CTO: security, reliability and technology cost",
+      covers: ["security", "cost"],
+      outcome: "Put a security and reliability baseline in place and bring technology spend under control.",
+      lessons: [
+        L(
+          "Security baseline",
+          10,
+          [
+            "Start with the basics that stop most incidents: multi-factor sign-in everywhere, least-privilege access, patching, backups you have tested, and secrets kept out of code.",
+            "Answer customer security questionnaires from one maintained set of answers.",
+            "Bring in a CISO for formal programmes such as SOC 2 or ISO 27001. The CTO gets engineering ready for them."
+          ],
+          ["Check the five basics", "List the gaps by risk", "Agree owners and dates"],
+          "Write a security baseline checklist with status and owner for a sample company."
+        ),
+        L(
+          "Reliability and incidents",
+          10,
+          [
+            "Set the uptime goal the business needs, not 100 percent. Each extra nine costs more.",
+            "Have monitoring and alerts on what customers feel, a written incident process and a fair on-call rota.",
+            "After every serious incident, hold a blameless review and fix the cause."
+          ],
+          ["Agree uptime goals", "Check monitoring and the incident process", "Write a blameless review template"],
+          "Write the incident process on one page."
+        ),
+        L(
+          "Technology cost and FinOps",
+          9,
+          [
+            "List every technology cost: cloud, tools, licences and contractors. Many SMEs find unused licences and idle servers.",
+            "Tag cloud resources by product or team so cost is visible, then right-size, and use commitments for steady load.",
+            "Report engineering cost per customer or per feature, so spend is tied to value."
+          ],
+          ["Build the technology cost list", "Find the top three savings", "Set up a monthly cost review"],
+          "Estimate the savings on a sample cloud and tools bill and write the plan."
+        )
+      ],
+      assignment: "Submit a security baseline with owners, a one-page incident process, and a technology cost review with the top three savings.",
+      rubric: ["The basics are covered: multi-factor sign-in, access, patching, tested backups, secrets", "The uptime goal is tied to business need", "Incident reviews are blameless and fix causes", "Savings are specific and estimated"],
+      quiz: [
+        Q("Which stops many common incidents?", ["Multi-factor sign-in everywhere", "A new logo", "More meetings"]),
+        Q("A sensible uptime goal is", ["What the business needs, since each extra nine costs more", "100 percent, always", "Not needed"]),
+        Q("After a serious incident, run", ["A blameless review that fixes the cause", "A search for someone to blame", "Nothing"]),
+        Q("Tagging cloud resources by team helps to", ["Make cost visible", "Hide costs", "Speed up the internet"])
+      ]
+    },
+    {
+      id: "role-cto-ai",
+      phase: "success",
+      title: "Fractional CTO: data and AI in the product and the business",
+      covers: ["data-ai", "strategy", "security"],
+      outcome: "Bring data and AI into the product and operations with clear value and guardrails.",
+      lessons: [
+        L(
+          "Data foundations",
+          10,
+          [
+            "AI is only as good as the data under it: know where the key data lives, who owns it and how clean it is.",
+            "Start with one reliable source of truth for customers, product usage and revenue.",
+            "Work with the CDO or data lead if there is one. The CTO makes the platform and the pipelines dependable."
+          ],
+          ["Map the key data sources", "Score data quality", "Pick the first data fix"],
+          "Map the data a sample company has on customers, usage and revenue."
+        ),
+        L(
+          "Picking AI use cases",
+          11,
+          [
+            "Score use cases on value, feasibility and risk. Start with internal ones (support drafts, coding assistants, document search) before customer-facing ones.",
+            "Prefer hosted models through an API over training your own.",
+            "Define success up front, such as hours saved, faster responses or more conversions, measured against a baseline."
+          ],
+          ["List ten use cases", "Score value, feasibility and risk", "Pick two pilots with success measures"],
+          "Write an AI use-case shortlist with scores and two pilots."
+        ),
+        L(
+          "Guardrails and getting to production",
+          9,
+          [
+            "Keep a person reviewing anything customers see until quality is proven.",
+            "Set rules for data: what may be sent to an AI provider, how it is logged and who can see the outputs.",
+            "Most pilots stall between demo and production. Plan monitoring, cost limits and a fallback before launch."
+          ],
+          ["Write AI usage rules", "Plan monitoring and cost limits", "Plan the human review step"],
+          "Write one-page AI guardrails for a sample client."
+        )
+      ],
+      assignment: "Submit a data map, an AI use-case shortlist with two scored pilots and their success measures, and one-page AI guardrails.",
+      rubric: ["Use cases are scored on value, feasibility and risk", "Success is measured against a baseline", "Data rules and human review are clear", "The plan covers getting from pilot to production"],
+      quiz: [
+        Q("A good first AI use case is often", ["Internal, like support drafts", "Fully automatic customer refunds", "Training a model from scratch"]),
+        Q("Until quality is proven, AI outputs that customers see should be", ["Reviewed by a person", "Sent automatically", "Kept out of the logs"]),
+        Q("AI pilot success should be measured", ["Against a baseline", "By how impressive the demo looks", "It does not need measuring"]),
+        Q("Many AI pilots stall between", ["Demo and production", "Idea and demo", "Budget and approval"])
+      ]
+    },
+    {
+      id: "role-cto-board",
+      phase: "significance",
+      title: "Fractional CTO: board, investors and running several clients",
+      covers: ["leadership", "strategy"],
+      outcome: "Speak for technology at board level, prepare for due diligence, and run 3 to 5 CTO clients without dropping any.",
+      lessons: [
+        L(
+          "The board technology update",
+          10,
+          [
+            "Boards want four answers: are we on track, what are the risks, what does it cost, and what do you need from us.",
+            "Keep it to one page: KPI trend, roadmap progress, top risks with owners, spend against budget, and decisions needed.",
+            "No jargon: explain each technical point as business impact."
+          ],
+          ["Use the one-page structure", "Turn technical points into business impact", "Name the decision you need"],
+          "Write a one-page board technology update for a sample client."
+        ),
+        L(
+          "Technical due diligence",
+          10,
+          [
+            "Investors and buyers check architecture, scalability, code quality, security, IP ownership, open-source licences, team risk and technology cost.",
+            "Prepare a data room early: architecture diagrams, decision records, security policies, KPI history and contracts.",
+            "When you run diligence for an investor, be factual and independent, and flag red flags plainly."
+          ],
+          ["Learn the diligence checklist", "Build the data room list", "Note the red flags buyers look for"],
+          "Write a due diligence readiness checklist with status for a sample client."
+        ),
+        L(
+          "Running 3 to 5 CTO clients",
+          9,
+          [
+            "Give each client fixed days and a fixed cadence, and keep client notes current so you can switch context fast.",
+            "Use your agent to draft updates and plans. Keep your own time for decisions, people and the board.",
+            "Plan your exit from day one: build leads and documentation, and help hire a full-time CTO when the company is ready."
+          ],
+          ["Plan your week across clients", "Set up a notes template for each client", "Write a handover plan"],
+          "Draw your week across four clients and write a handover checklist."
+        )
+      ],
+      assignment: "Submit a one-page board technology update, a due diligence readiness checklist, and your multi-client calendar with a handover plan.",
+      rubric: ["The board update covers progress, risk, cost and decisions", "The diligence list covers IP, licences, security and team risk", "The calendar is realistic for 3 to 5 clients", "The handover leaves the company stronger without you"],
+      quiz: [
+        Q("A board technology update should end with", ["The decisions you need", "A code sample", "A list of tools"]),
+        Q("Technical due diligence usually checks", ["IP ownership and open-source licences", "The office furniture", "Only the logo"]),
+        Q("When running diligence for an investor, be", ["Factual and independent", "A salesperson for the company", "Quiet about red flags"]),
+        Q("From day one, a fractional CTO plans", ["The exit and handover", "To stay forever", "To avoid documentation"])
+      ]
+    },
+    {
+      id: "role-cto-case",
+      phase: "sixxab",
+      title: "Fractional CTO: capstone engagement and final exam",
+      covers: ["strategy", "architecture", "delivery", "people", "security", "cost", "data-ai", "leadership"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CTO engagement, from first call to the day-90 board update.",
+      lessons: [
+        L(
+          "The case: NorthPeak Logistics",
+          10,
+          [
+            "NorthPeak Logistics (a made-up company) has 60 people and a route-planning app built by an agency. Releases are monthly and often break, the cloud bill doubled in a year, and there is no engineer in-house above mid-level.",
+            "The CEO wants to raise a Series A in nine months and needs faster, reliable releases, lower cost and a technology story investors trust.",
+            "You have been offered a health check that may become a fractional retainer."
+          ],
+          ["Read the case and its numbers", "List what you need to learn first", "Write your first-call questions"],
+          "Write the ten questions you would ask in the first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Use your health-check scorecard across all eight CTO areas.",
+            "Look for root causes such as agency ownership of code and accounts, missing tests, no cost visibility and no technical leader.",
+            "Turn them into a 90-day plan and a 12-month roadmap with KPIs."
+          ],
+          ["Score the eight areas", "Name the root causes", "Write the 90-day plan and the roadmap"],
+          "Write your scorecard and 90-day plan."
+        ),
+        L(
+          "Your board story",
+          9,
+          [
+            "Show how the plan makes the company ready for Series A due diligence.",
+            "Write the board update you would present on day 90.",
+            "Propose the next engagement and price it."
+          ],
+          ["Write the day-90 board update", "List the diligence readiness items", "Propose and price the next term"],
+          "Write the day-90 board update."
+        )
+      ],
+      assignment: "Submit the capstone pack: first-week questions, an eight-area scorecard, root causes, a 90-day plan, a 12-month roadmap with KPIs, the day-90 board update, and a priced proposal for the next term.",
+      rubric: ["Covers all eight CTO responsibility areas", "Root causes link to the plan and the KPIs", "The board update is clear to non-technical readers", "The proposal is priced on value and passes the floor check", "Shows judgement: what to do first and what to leave"],
+      quiz: [
+        Q("NorthPeak's agency owns the code repository. Your first move is to", ["Move the code and accounts into the client's ownership", "Rewrite the app", "Hire ten engineers"]),
+        Q("Releases often break. Which measure tracks that?", ["Change failure rate", "Deployment frequency", "The uptime goal"]),
+        Q("The cloud bill doubled. A good first step is to", ["Tag resources and find idle spend", "Move to servers in the office", "Ignore it until after the raise"]),
+        Q("With no senior engineer in-house, the hiring plan should start with", ["A strong technical lead", "Five junior engineers", "A designer"]),
+        Q("For the Series A, investors will check", ["IP ownership, security and scalability", "Only revenue", "The office address"]),
+        Q("The best first offer to NorthPeak is", ["A fixed-fee health check", "A 24-month interim contract", "Free work"])
+      ]
+    }
+  ]
+};
+
+// core/courses/cmo.ts
+var CMO = {
+  role: "cmo",
+  title: "Fractional CMO: from first call to a predictable growth engine",
+  summary: "Learn to own marketing for a 10 to 200 person company part-time: sharpen positioning, build a channel mix that fills the pipeline, run content and launches with AI and human review, measure what works, manage the budget, team and agencies, align with sales, and tell the growth story to the board.",
+  forWho: "Senior marketing, growth and brand leaders moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional CMO owns at an SME, when one is hired and how success is measured.",
+    "Package and price CMO offers: marketing audit, 90-day demand sprint, fractional retainer and launch.",
+    "Run a marketing audit and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days with a demand plan the CEO and sales agree on.",
+    "Sharpen positioning and messaging that wins a defined customer.",
+    "Build a channel mix and run tests that grow qualified pipeline.",
+    "Run a content and launch engine that uses AI with human review.",
+    "Measure marketing with a funnel dashboard, acquisition cost and payback, and manage the budget.",
+    "Lead the marketing team and agencies, and share one funnel with sales and customer success.",
+    "Tell the growth story to the board and run 3 to 5 CMO clients with a clean handover."
+  ],
+  responsibilities: [
+    { id: "positioning", area: "Positioning and brand", what: "Who we serve, why we win, and how we look and sound." },
+    { id: "demand", area: "Demand generation", what: "The channel mix and campaigns that fill the pipeline." },
+    { id: "content", area: "Content, launches and AI", what: "The content engine, product marketing, launches, and AI with human review." },
+    { id: "measurement", area: "Marketing data and attribution", what: "Funnel metrics, tracking, attribution and dashboards." },
+    { id: "budget", area: "Budget and return", what: "Where the money goes and what it returns: acquisition cost, payback, ROI." },
+    { id: "people", area: "Team and agencies", what: "The in-house team, freelancers and agencies." },
+    { id: "revenue", area: "Sales and customer alignment", what: "One funnel with sales and customer success, from lead to renewal." },
+    { id: "leadership", area: "Executive and board voice", what: "The growth story for the CEO, the board and investors." }
+  ],
+  badge: BADGE("Fractional CMO"),
+  modules: [
+    {
+      id: "role-cmo-playbook",
+      phase: "startup",
+      title: "Fractional CMO: the role playbook",
+      covers: ["positioning", "leadership"],
+      outcome: "Know what a fractional CMO owns at an SME, why clients hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CMO owns",
+          10,
+          [
+            "At a 10 to 200 person company the CMO owns how the company is found, chosen and remembered: positioning, demand, content, data, budget, team and the growth story.",
+            "The job has eight areas, and this course has a module for each. Sales process and quotas sit with the CRO, and the product roadmap with the CPO.",
+            "Fractional means setting strategy, making the calls and leading the people and agencies who run the campaigns, not posting every post yourself."
+          ],
+          ["Read the eight responsibility areas in the course map", "Mark the three you are strongest in and the one that needs most work", "Note where the CMO seat stops and the CRO and CPO seats begin"],
+          "Write a one-paragraph job description for a fractional CMO at a 40-person B2B company."
+        ),
+        L(
+          "Why clients call a fractional CMO",
+          10,
+          [
+            "Common triggers: leads are unpredictable, ad money is spent without knowing what works, a rebrand or launch is coming, the founder can no longer do marketing alone, or a marketing team has no senior leader.",
+            "The trigger tells you the first deliverable: a marketing audit, a 90-day demand plan, positioning work, a launch plan or a team review.",
+            "The buyer is usually the CEO or founder. They buy predictable pipeline, not campaigns."
+          ],
+          ["List the five common triggers", "Match each trigger to its first deliverable", "Write the question that reveals the trigger on a first call"],
+          "Pick the trigger you have solved best and write the proof story in five lines: situation, what you did, result with a number."
+        ),
+        L(
+          "How a CMO's success is measured",
+          9,
+          [
+            "Measure marketing by the pipeline it creates, not by likes or traffic alone.",
+            "Useful CMO measures: qualified leads, pipeline and revenue from marketing, cost to acquire a customer, payback period, conversion at each funnel stage, and share of voice in the niche.",
+            "Agree three to five measures in month one, each with a baseline and a target, and report them monthly on one page."
+          ],
+          ["Pick three to five measures that fit the trigger", "Find where each baseline will come from", "Set a 90-day and a 12-month target"],
+          "Fill in a KPI table (measure, baseline, 90-day target, source) for a sample client."
+        )
+      ],
+      assignment: "Submit your CMO playbook: a job description, two proof stories mapped to triggers, and a KPI table with baselines, targets and sources for one sample client.",
+      rubric: ["The job description stays in the CMO seat and covers the eight areas", "Proof stories have a situation, an action and a measured result", "KPIs are tied to pipeline, with baselines, targets and sources", "A CEO could read it in two minutes"],
+      quiz: [
+        Q("A CMO's work is best measured by", ["The pipeline and revenue it creates", "Likes and followers alone", "The number of posts"]),
+        Q("Quotas and the sales process belong mainly to which seat?", ["CRO", "CMO", "CTO"]),
+        Q("Ad money spent without knowing what works usually leads to which first deliverable?", ["A marketing audit", "A new office", "A product rewrite"]),
+        Q("A fractional CMO mainly", ["Sets strategy and leads the people and agencies", "Posts every social post personally", "Writes the code for the website"])
+      ]
+    },
+    {
+      id: "role-cmo-offers",
+      phase: "struggle",
+      title: "Fractional CMO: offers, pricing and toolkit",
+      covers: ["leadership", "budget"],
+      outcome: "Package your CMO work into clear offers with defensible prices and a ready toolkit of templates.",
+      lessons: [
+        L(
+          "Four CMO offers that sell",
+          11,
+          [
+            "Marketing audit: a fixed-fee review over two to three weeks of positioning, channels, funnel, data and budget, ending in a scorecard and a 90-day plan. It is the easiest yes.",
+            "90-day demand sprint: you set the plan and run tests with the client's team or agency to prove which channels work.",
+            "Fractional CMO retainer: one to two days a week for six months or more, owning strategy, budget, team and reporting.",
+            "Launch or rebrand project: fixed scope and date, from positioning to launch day and the review after it."
+          ],
+          ["Write a one-line scope for each offer", "Set the time and length of each", "Decide which offer leads to which"],
+          "Draft your offer ladder: audit, sprint, retainer and launch, with scope and length."
+        ),
+        L(
+          "Pricing your CMO offers",
+          10,
+          [
+            "Price the audit as a fixed fee and credit part of it against the next engagement.",
+            "Price the sprint and the retainer on the value of more qualified pipeline, then check against the SIXXAB guide range and your floor per day.",
+            "Keep your fee separate from the ad budget, and never take a hidden cut of media spend."
+          ],
+          ["Estimate the value of the extra pipeline", "Check the SIXXAB guide range for the model", "Set your floor per day and test each price against it"],
+          "Price your four offers and show the value and floor check for each."
+        ),
+        L(
+          "Your CMO toolkit",
+          9,
+          [
+            "Keep templates for the audit scorecard, a positioning canvas, the 90-day demand plan, a campaign brief, a funnel dashboard and a board growth update.",
+            "Your personal CxO agent can draft each from client notes, and the SIXXAB marketing agents can produce first drafts of content. You edit and decide.",
+            "A good toolkit lets you show a client a plan in week one."
+          ],
+          ["List the six templates", "Draft one template with your agent", "Save it in your practice notes"],
+          "Build your marketing audit scorecard template: areas, questions and a 1 to 5 score."
+        )
+      ],
+      assignment: "Submit your four CMO offers with scope, length, price and value logic, plus your marketing audit scorecard template.",
+      rubric: ["Each offer has a clear scope, length and price", "Prices are anchored on value and pass the floor check", "Fee and media budget are kept separate", "The scorecard covers all eight CMO areas"],
+      quiz: [
+        Q("Which CMO offer is usually the easiest first yes?", ["A fixed-fee marketing audit", "A 24-month retainer", "A full rebrand"]),
+        Q("Your CMO fee and the client's ad budget should be", ["Kept separate and transparent", "Mixed together", "Hidden from the CEO"]),
+        Q("A 90-day demand sprint is mainly for", ["Proving which channels work", "Designing a new logo", "Hiring a sales team"]),
+        Q("Agent-drafted content should be", ["Edited and approved by you", "Published as is", "Kept secret from the client"])
+      ]
+    },
+    {
+      id: "role-cmo-diagnostic",
+      phase: "scale",
+      title: "Fractional CMO: the marketing audit",
+      covers: ["positioning", "demand", "measurement", "budget"],
+      outcome: "Win the engagement with a two-week marketing audit that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the right first call",
+          10,
+          [
+            "Ask about revenue goals first, then where customers really come from today, then what an unpredictable pipeline costs the company.",
+            "Ask for read-only access to the ad accounts, web analytics, CRM reports and email tool, plus the last 12 months of marketing spend.",
+            "Close the call with a fixed-fee audit and a start date."
+          ],
+          ["Prepare five hypotheses with your agent", "Ask goals, gaps and impact questions", "Agree access and the audit start date"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Running the audit",
+          12,
+          [
+            "Score each area from 1 to 5 with evidence: positioning and message, channels, website and conversion, content, data and tracking, budget and return, team and agencies, and sales alignment.",
+            "Rebuild the funnel from real numbers: visitors, leads, qualified leads, opportunities and customers, with the conversion rate between each stage.",
+            "Talk to five recent customers and two lost deals. Their words often show the positioning gap."
+          ],
+          ["Rebuild the funnel from data", "Interview customers and lost deals", "Score each area with evidence"],
+          "Rebuild a sample funnel and find the weakest conversion step."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Show findings as pipeline lost and money wasted, with the evidence behind each.",
+            "Give three options: fix the top leaks with the current team, a 90-day demand sprint, or a fractional CMO retainer.",
+            "Share it with the CEO first and then with the marketing team and agencies."
+          ],
+          ["Write the one-page summary", "Turn each finding into an option with cost and time", "Propose the next engagement"],
+          "Write a one-page audit summary with three options."
+        )
+      ],
+      assignment: "Submit a full audit pack for a real or sample client: call recap, the rebuilt funnel, the scorecard with evidence, customer insights and a one-page proposal with three options.",
+      rubric: ["The funnel is rebuilt from real numbers", "Scores are backed by evidence, including customer voice", "Findings are framed as pipeline and money", "Options have cost, time and a clear recommendation"],
+      quiz: [
+        Q("In discovery, ask first about", ["Revenue goals", "Favourite colours", "Which social network is trending"]),
+        Q("The weakest point in a funnel is found by", ["Conversion rates between stages", "Total page views", "The number of campaigns"]),
+        Q("Customer and lost-deal interviews often reveal", ["The positioning gap", "The office rent", "Server costs"]),
+        Q("Audit findings are strongest when framed as", ["Pipeline lost and money wasted", "Opinions on design", "A list of tools"])
+      ]
+    },
+    {
+      id: "role-cmo-plan",
+      phase: "success",
+      title: "Fractional CMO: your first 90 days",
+      covers: ["leadership", "demand", "revenue"],
+      outcome: "Lead the first 90 days with a demand plan the CEO and sales agree on, and show early results.",
+      lessons: [
+        L(
+          "Days 1 to 30: listen and fix the leaks",
+          10,
+          [
+            "Meet the CEO, sales, customer success, the marketing team and agencies. Ask what a good lead looks like to each.",
+            "Fix the leaks first: broken tracking, slow lead follow-up, a confusing website message, ads spending on the wrong people.",
+            "Agree one shared definition of a qualified lead with sales."
+          ],
+          ["Plan your interviews", "List and fix the top leaks", "Agree the qualified-lead definition with sales"],
+          "Draft days 1 to 30: interviews, leaks to fix and the lead definition."
+        ),
+        L(
+          "Days 31 to 60: plan and test",
+          10,
+          [
+            "Publish the 90-day demand plan: target customer, message, two or three channels to test, budget and KPIs.",
+            "Set the cadence: a weekly marketing standup, a weekly pipeline review with sales and a monthly CEO update.",
+            "Launch the first tests with a clear hypothesis and a stop rule for each."
+          ],
+          ["Publish the demand plan", "Set the cadence", "Launch the first tests"],
+          "Draft days 31 to 60, including your first three tests and their stop rules."
+        ),
+        L(
+          "Days 61 to 90: double down and renew",
+          9,
+          [
+            "Move budget to what works and stop what does not, using the funnel numbers.",
+            "Agree the 12-month marketing plan and budget with the CEO.",
+            "Hold a 90-day review on the agreed KPIs and propose the next term."
+          ],
+          ["Review test results and move budget", "Agree the 12-month plan and budget", "Run the 90-day review"],
+          "Draft days 61 to 90 and the agenda for the 90-day review."
+        )
+      ],
+      assignment: "Submit your full 30/60/90-day CMO plan for a sample client, with the lead definition, tests, cadence, budget and KPIs.",
+      rubric: ["Starts by listening and fixing leaks", "A shared lead definition with sales", "Tests have a hypothesis and a stop rule", "Ends with a measured 90-day review and a 12-month plan"],
+      quiz: [
+        Q("Early in the engagement, agree with sales on", ["One definition of a qualified lead", "The office layout", "Each other's salaries"]),
+        Q("Every marketing test should have", ["A hypothesis and a stop rule", "An unlimited budget", "No measurement"]),
+        Q("Between days 61 and 90, budget should move", ["To what the funnel shows is working", "Evenly to every channel", "Back to last year's plan"]),
+        Q("The first fixes are usually", ["Leaks like broken tracking and slow follow-up", "A new logo", "A bigger office"])
+      ]
+    },
+    {
+      id: "role-cmo-positioning",
+      phase: "success",
+      title: "Fractional CMO: positioning, messaging and brand",
+      covers: ["positioning"],
+      outcome: "Define who the company wins with and why, and turn it into messaging and a brand the team uses every day.",
+      lessons: [
+        L(
+          "Positioning that wins",
+          11,
+          [
+            "Positioning answers four questions: who is the best-fit customer, what problem do they have, what else would they choose, and why are we the better choice for them.",
+            "Find it in the data: your best customers by revenue, retention and speed to close, and the words they use.",
+            "A narrow position is easier to win and easier to remember. Grow out from a niche you lead."
+          ],
+          ["List your best customers and what they share", "Map the alternatives they consider", "Write the reason you win for them"],
+          "Fill in a positioning canvas for a sample company."
+        ),
+        L(
+          "Messaging people remember",
+          10,
+          [
+            "Lead with the customer's problem and the outcome, then the proof, then how it works.",
+            "Write one core message and three supporting points, each with proof, and use them on the website, in ads, in sales decks and on social.",
+            "Test messages with real buyers and in ads before you roll them out everywhere."
+          ],
+          ["Write the core message", "Add three points with proof", "Plan a quick message test"],
+          "Write a message house: core message, three pillars, proof for each."
+        ),
+        L(
+          "Brand on a budget",
+          9,
+          [
+            "Brand is the promise people expect you to keep. Consistency builds it faster than big spending.",
+            "A simple brand guide covers voice, colours, type, logo use and a few example layouts.",
+            "Rebrand only when the position has changed or the brand is holding sales back, and plan the rollout carefully."
+          ],
+          ["Audit current brand consistency", "Write the voice in three words with examples", "Decide refresh, rebrand or keep"],
+          "Write a one-page brand guide for a sample company."
+        )
+      ],
+      assignment: "Submit a positioning canvas, a message house with proof, and a one-page brand guide, with the customer evidence behind them.",
+      rubric: ["Best-fit customer is backed by data", "Alternatives and the reason to win are clear", "Messages lead with problem and outcome and carry proof", "The brand guide is simple enough for the team to use daily"],
+      quiz: [
+        Q("Positioning starts with", ["Who the best-fit customer is", "The logo colour", "The office location"]),
+        Q("A strong message leads with", ["The customer's problem and outcome", "The company's history", "A list of features"]),
+        Q("Brand is built fastest by", ["Consistency", "A big one-off campaign", "Changing the logo often"]),
+        Q("Messages should be tested", ["With real buyers and in ads before rolling out", "Never", "Only after a full rebrand"])
+      ]
+    },
+    {
+      id: "role-cmo-demand",
+      phase: "success",
+      title: "Fractional CMO: demand generation and channel mix",
+      covers: ["demand", "budget"],
+      outcome: "Build a channel mix and a testing rhythm that grow qualified pipeline at a cost the business can afford.",
+      lessons: [
+        L(
+          "Choosing channels",
+          11,
+          [
+            "Pick channels where your best-fit buyers already spend time and buy: search, paid social, LinkedIn, partners, events, outbound, communities or referrals.",
+            "Most SMEs win with two or three channels done well, not ten done badly.",
+            "Balance demand capture (people already looking, such as search) with demand creation (people not yet looking, such as content and social)."
+          ],
+          ["List the channels your best customers came from", "Score channels on fit, cost and speed", "Pick two or three to focus on"],
+          "Write a channel scorecard and your pick of two or three channels."
+        ),
+        L(
+          "Campaigns and offers",
+          10,
+          [
+            "A campaign is one audience, one problem, one offer and one call to action across a few channels.",
+            "Offers that convert for SMEs: a useful tool or checklist, a free assessment, a short demo, a case study or a webinar.",
+            "Respond to every lead within minutes when you can. Speed to lead often beats more spend."
+          ],
+          ["Write one campaign brief", "Pick the offer and call to action", "Set the lead follow-up rule with sales"],
+          "Write a campaign brief for one audience and offer."
+        ),
+        L(
+          "Testing and scaling",
+          9,
+          [
+            "Run tests in short cycles with one change at a time and a set budget and stop rule.",
+            "Judge channels by cost per qualified lead and pipeline created, not clicks.",
+            "Scale a winner step by step, watching acquisition cost as you go, and keep a small budget for new tests."
+          ],
+          ["Plan four tests for the next eight weeks", "Set budgets and stop rules", "Set up the weekly test review"],
+          "Write an eight-week test plan with budgets and stop rules."
+        )
+      ],
+      assignment: "Submit a channel scorecard, one campaign brief and an eight-week test plan with budgets, stop rules and the measures you will use.",
+      rubric: ["Channels are chosen from evidence on best-fit buyers", "Focus on two or three channels", "Campaign has one audience, problem, offer and call to action", "Tests are judged on qualified leads and pipeline"],
+      quiz: [
+        Q("Most SMEs do best with", ["Two or three channels done well", "Ten channels at once", "Only one post a year"]),
+        Q("Search ads mostly capture", ["Demand from people already looking", "Demand from people not yet looking", "No demand at all"]),
+        Q("Channels should be judged on", ["Cost per qualified lead and pipeline", "Clicks alone", "How fun they are"]),
+        Q("Fast follow-up on new leads", ["Often beats spending more", "Does not matter", "Annoys every buyer"])
+      ]
+    },
+    {
+      id: "role-cmo-content",
+      phase: "success",
+      title: "Fractional CMO: content, launches and AI-powered marketing",
+      covers: ["content", "positioning"],
+      outcome: "Run a content and launch engine that uses AI to go faster, with a person approving everything that goes out.",
+      lessons: [
+        L(
+          "A content engine",
+          10,
+          [
+            "Start from the buyer's questions at each stage, from problem to choosing a supplier, and answer them better than anyone.",
+            "Make one strong piece a week (an article, video or case study) and cut it into posts, emails and sales material.",
+            "Customer stories and the founder's point of view usually beat generic content."
+          ],
+          ["List the buyer's top questions by stage", "Plan one cornerstone piece a week", "Plan how each piece is reused"],
+          "Write a four-week content calendar with reuse plans."
+        ),
+        L(
+          "Product marketing and launches",
+          10,
+          [
+            "Product marketing turns features into reasons to buy for each audience, and arms sales with decks, battle cards and case studies.",
+            "A launch has a date, a clear audience, one message and a plan for before, on and after launch day.",
+            "Measure a launch by adoption and pipeline, then hold a review."
+          ],
+          ["Write the launch message", "Plan before, on and after launch day", "Set launch success measures"],
+          "Write a one-page launch plan for a sample feature or offer."
+        ),
+        L(
+          "AI in marketing, with guardrails",
+          9,
+          [
+            "AI can draft copy, cut long content into short pieces, make ad variations and summarise customer calls, so a small team can do much more.",
+            "Keep a person approving anything published, check facts and claims, and follow advertising rules and platform policies.",
+            "Do not paste customer personal data into tools without permission, and keep the brand voice guide in every prompt."
+          ],
+          ["Pick three AI uses for the team", "Write the approval step", "Write the AI rules for content"],
+          "Write one-page AI marketing rules for a sample team."
+        )
+      ],
+      assignment: "Submit a four-week content calendar with reuse plans, a one-page launch plan, and one-page AI marketing rules with the approval step.",
+      rubric: ["Content answers real buyer questions by stage", "Each cornerstone piece is reused across channels", "The launch plan covers before, on and after with measures", "A person approves everything published, and data rules are clear"],
+      quiz: [
+        Q("Content ideas should come from", ["The buyer's questions at each stage", "Whatever is trending today", "The longest blog posts competitors wrote"]),
+        Q("Before AI-drafted content is published", ["A person checks and approves it", "It goes out automatically", "It is hidden from the brand guide"]),
+        Q("A launch should be measured by", ["Adoption and pipeline", "The number of slides", "Party attendance"]),
+        Q("Product marketing arms sales with", ["Decks, battle cards and case studies", "Server access", "Payroll data"])
+      ]
+    },
+    {
+      id: "role-cmo-measure",
+      phase: "success",
+      title: "Fractional CMO: marketing data, attribution and budget",
+      covers: ["measurement", "budget"],
+      outcome: "Measure marketing with a funnel dashboard and manage the budget on acquisition cost and payback.",
+      lessons: [
+        L(
+          "Tracking and the funnel dashboard",
+          10,
+          [
+            "Get the basics right: web analytics, conversion tracking on forms and calls, campaign tags on links, and every lead in the CRM with its source.",
+            "One dashboard: leads, qualified leads, opportunities, customers and revenue by channel, with conversion rates and the trend.",
+            "Agree with sales on the stage definitions so the numbers match."
+          ],
+          ["Check the tracking basics", "Build the funnel dashboard", "Agree stage definitions with sales"],
+          "Design a one-page funnel dashboard for a sample company."
+        ),
+        L(
+          "Attribution without the drama",
+          10,
+          [
+            "No attribution model is perfect. Use a simple one consistently and look at trends.",
+            'Add a "How did you hear about us?" question to forms and sales calls. Self-reported sources catch what tools miss.',
+            "For big decisions, run holdout or on-off tests rather than trusting a single report."
+          ],
+          ["Pick a simple attribution model", "Add the self-reported source question", "Plan one holdout test"],
+          "Write your attribution approach on half a page."
+        ),
+        L(
+          "Budget, acquisition cost and payback",
+          9,
+          [
+            "Customer acquisition cost is total sales and marketing spend divided by new customers. Payback is how many months of gross margin it takes to earn that back.",
+            "Set the budget from the revenue goal working back through the funnel, then check payback is acceptable to the CEO and the CFO.",
+            "Review spend monthly and move it to the channels with the best cost per qualified lead and pipeline."
+          ],
+          ["Work out acquisition cost and payback", "Build the budget from the revenue goal", "Set the monthly budget review"],
+          "Build a reverse-funnel budget for a sample revenue goal."
+        )
+      ],
+      assignment: "Submit a funnel dashboard design, your attribution approach, and a reverse-funnel budget with acquisition cost and payback.",
+      rubric: ["Tracking basics are covered and every lead has a source", "The dashboard matches sales stage definitions", "Attribution is simple, consistent and checked with tests", "The budget works back from the revenue goal with payback shown"],
+      quiz: [
+        Q("Customer acquisition cost is", ["Sales and marketing spend divided by new customers", "The price of one ad", "Revenue divided by employees"]),
+        Q('Self-reported "How did you hear about us?" answers help', ["Catch sources that tracking tools miss", "Replace all tracking", "Slow down sales"]),
+        Q("A marketing budget is best built", ["Back from the revenue goal through the funnel", "As a random share of last year", "From what competitors say they spend"]),
+        Q("Funnel numbers match sales numbers when", ["Both teams agree the stage definitions", "Each team uses its own words", "Nobody tracks sources"])
+      ]
+    },
+    {
+      id: "role-cmo-team",
+      phase: "success",
+      title: "Fractional CMO: team, agencies and sales alignment",
+      covers: ["people", "revenue", "budget"],
+      outcome: "Shape and lead the marketing team and agencies, and run one shared funnel with sales and customer success.",
+      lessons: [
+        L(
+          "Team shape and hiring",
+          10,
+          [
+            "A small marketing team usually needs a generalist marketing manager first, then specialists for the channels that work.",
+            "Hire with a scorecard: first-year outcomes, skills and a practical task such as a campaign brief.",
+            "Coach a marketing lead so the company does not depend on you."
+          ],
+          ["Map who does what today", "Design the target team", "Write a scorecard for the first hire"],
+          "Write the target marketing team and a scorecard for the next hire."
+        ),
+        L(
+          "Agencies and freelancers",
+          10,
+          [
+            "Use agencies for specialist skills or scale, and keep strategy, positioning and data ownership in-house.",
+            "The client owns the ad accounts, analytics, website and creative files. Agencies get access, not ownership.",
+            "Brief agencies well and review them monthly on agreed measures, not on activity reports."
+          ],
+          ["Check who owns accounts and files", "Review agency scopes and measures", "Set up the monthly agency review"],
+          "Write a one-page agency review with three changes you would make."
+        ),
+        L(
+          "One funnel with sales and success",
+          9,
+          [
+            "Agree a service level with sales: what marketing hands over, how fast sales follows up, and what happens to leads that are not ready.",
+            "Hold a weekly pipeline meeting with sales on the same dashboard.",
+            "Work with customer success on onboarding, referrals, reviews and case studies. Retention and expansion are growth too."
+          ],
+          ["Write the marketing and sales service level", "Set up the weekly pipeline meeting", "Plan one referral or case study programme"],
+          "Write the marketing and sales service level for a sample company."
+        )
+      ],
+      assignment: "Submit a target marketing team with a hiring scorecard, an agency review, and a marketing and sales service level agreement.",
+      rubric: ["The team plan fits the stage and the channels that work", "The client owns accounts, data and files", "Agencies are reviewed on agreed measures", "Clear hand-off, follow-up speed and recycling rules with sales"],
+      quiz: [
+        Q("Who should own the ad accounts and analytics?", ["The client", "The agency", "The freelancer who set them up"]),
+        Q("A small marketing team usually hires first", ["A generalist marketing manager", "Five specialists", "A brand ambassador"]),
+        Q("A service level with sales defines", ["Hand-off, follow-up speed and what happens to unready leads", "Office hours", "Holiday cover"]),
+        Q("Customer success helps growth through", ["Referrals, reviews, case studies and retention", "Server upgrades", "Tax filings"])
+      ]
+    },
+    {
+      id: "role-cmo-board",
+      phase: "significance",
+      title: "Fractional CMO: the growth story and running several clients",
+      covers: ["leadership", "revenue", "budget"],
+      outcome: "Tell the growth story at board level, and run 3 to 5 CMO clients without dropping any.",
+      lessons: [
+        L(
+          "The board growth update",
+          10,
+          [
+            "Boards want to know: is the pipeline on track, what is it costing, what is working, what are the risks, and what do you need.",
+            "One page: pipeline against target, acquisition cost and payback trend, channel results, top risks and decisions needed.",
+            "Speak in revenue and payback, not impressions."
+          ],
+          ["Use the one-page structure", "Turn marketing numbers into revenue terms", "Name the decision you need"],
+          "Write a one-page board growth update for a sample client."
+        ),
+        L(
+          "Marketing for a raise or a sale",
+          10,
+          [
+            "Investors look for a repeatable way to win customers: steady acquisition cost, sound payback, clear positioning and a growing pipeline.",
+            "Prepare the evidence: 12 months of funnel data by channel, cohorts, customer stories and the plan for the money raised.",
+            "Never overstate results. Investors check the numbers."
+          ],
+          ["List what investors will ask about marketing", "Prepare the funnel and cohort evidence", "Write the use-of-funds marketing plan"],
+          "Write the marketing section of a sample investor pack."
+        ),
+        L(
+          "Running 3 to 5 CMO clients",
+          9,
+          [
+            "Give each client fixed days and a fixed cadence, and keep client notes current so you can switch context fast.",
+            "Use your agent and the SIXXAB marketing agents for first drafts and reports. Keep your time for strategy, people and decisions.",
+            "Plan your exit from day one: build a marketing lead, write things down, and help hire a full-time CMO when the company is ready."
+          ],
+          ["Plan your week across clients", "Set up a notes template for each client", "Write a handover plan"],
+          "Draw your week across four clients and write a handover checklist."
+        )
+      ],
+      assignment: "Submit a one-page board growth update, the marketing section of an investor pack, and your multi-client calendar with a handover plan.",
+      rubric: ["The board update covers pipeline, cost, results, risks and decisions", "Investor evidence is factual and complete", "The calendar is realistic for 3 to 5 clients", "The handover leaves the company stronger without you"],
+      quiz: [
+        Q("A board growth update speaks mainly in", ["Pipeline, revenue and payback", "Impressions and likes", "Fonts and colours"]),
+        Q("Investors look for marketing that is", ["Repeatable, with steady acquisition cost", "Viral once", "Mostly brand awareness"]),
+        Q("Marketing results in an investor pack should be", ["Factual and checkable", "Rounded up generously", "Left out"]),
+        Q("From day one, a fractional CMO plans", ["The exit and handover", "To stay forever", "To keep all knowledge in their head"])
+      ]
+    },
+    {
+      id: "role-cmo-case",
+      phase: "sixxab",
+      title: "Fractional CMO: capstone engagement and final exam",
+      covers: ["positioning", "demand", "content", "measurement", "budget", "people", "revenue", "leadership"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CMO engagement, from first call to the day-90 board update.",
+      lessons: [
+        L(
+          "The case: BrightDesk Software",
+          10,
+          [
+            "BrightDesk Software (a made-up company) has 45 people and sells booking software to clinics. Leads swing month to month, half the ad budget goes to broad paid social, and sales says most marketing leads are poor.",
+            "There is one marketing coordinator and an ad agency on a retainer. Nobody can say which channel brings paying customers.",
+            "The CEO wants predictable pipeline and is planning a launch for dental clinics in four months. You have been offered an audit that may become a retainer."
+          ],
+          ["Read the case and its numbers", "List what you need to learn first", "Write your first-call questions"],
+          "Write the ten questions you would ask in the first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Use your audit scorecard across all eight CMO areas and rebuild the funnel.",
+            "Look for root causes such as no qualified-lead definition, weak positioning for clinics, untracked sources and an agency judged on clicks.",
+            "Turn them into a 90-day plan, a dental launch plan and a 12-month budget with KPIs."
+          ],
+          ["Score the eight areas and rebuild the funnel", "Name the root causes", "Write the 90-day plan, launch plan and budget"],
+          "Write your scorecard and 90-day plan."
+        ),
+        L(
+          "Your board story",
+          9,
+          [
+            "Show how pipeline, acquisition cost and payback improve over the 90 days and the year.",
+            "Write the board growth update you would present on day 90.",
+            "Propose the next engagement and price it."
+          ],
+          ["Write the day-90 board update", "Show the pipeline and payback plan", "Propose and price the next term"],
+          "Write the day-90 board update."
+        )
+      ],
+      assignment: "Submit the capstone pack: first-week questions, an eight-area scorecard with the rebuilt funnel, root causes, a 90-day plan, the dental launch plan, a 12-month budget with KPIs, the day-90 board update, and a priced proposal for the next term.",
+      rubric: ["Covers all eight CMO responsibility areas", "Root causes link to the plan, the budget and the KPIs", "Positioning for clinics is backed by customer evidence", "The proposal is priced on value and passes the floor check", "Shows judgement: what to do first and what to stop"],
+      quiz: [
+        Q("Sales says BrightDesk's marketing leads are poor. Your first move is to", ["Agree a qualified-lead definition with sales", "Double the ad budget", "Change the logo"]),
+        Q("Nobody knows which channel brings paying customers. A good first fix is", ["Source tracking in the CRM plus a self-reported source question", "Stopping all marketing", "Asking the agency for more clicks"]),
+        Q("Half the budget is on broad paid social. You should", ["Test it against focused channels and move spend to what creates pipeline", "Keep it because it has the most reach", "Move it all to billboards"]),
+        Q("The agency should be judged on", ["Agreed pipeline measures", "Clicks and impressions", "The length of its reports"]),
+        Q("The dental clinic launch needs", ["One audience, one message and a before, on and after plan", "Every message at once", "No measurement"]),
+        Q("The best first offer to BrightDesk is", ["A fixed-fee marketing audit", "A 24-month retainer", "Free work"])
+      ]
+    }
+  ]
+};
+
+// core/courses/ceo.ts
+var CEO = {
+  role: "ceo",
+  title: "Fractional CEO: leading a company you do not own, part-time",
+  summary: "Learn to lead a 10 to 200 person company as a fractional CEO or general manager: set the strategy and the annual plan, run the operating cadence, build the leadership team, manage cash and investors with the CFO, lead turnarounds and change, and work with the board and the founder.",
+  forWho: "Former CEOs, general managers, presidents and business unit heads moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional CEO or GM owns, when one is hired and how success is measured.",
+    "Package and price CEO offers: business health check, strategy reset, fractional CEO retainer and turnaround.",
+    "Run a business health check and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days with priorities the founder, team and board agree on.",
+    "Write a strategy on a page and an annual plan with clear targets.",
+    "Run an operating cadence with a scorecard and clear accountability.",
+    "Build and lead the leadership team, and work well with the founder.",
+    "Manage cash, funding and investors together with the CFO.",
+    "Lead turnarounds and change, and get a company ready for an exit or a new leader.",
+    "Work with the board, keep good governance, and run 3 to 5 CEO clients with a clean handover."
+  ],
+  responsibilities: [
+    { id: "strategy", area: "Strategy and plan", what: "Where the company plays, how it wins, and the annual plan." },
+    { id: "cadence", area: "Operating cadence", what: "Meetings, scorecard and accountability that turn the plan into results." },
+    { id: "team", area: "Leadership team and culture", what: "The right leaders in the right seats, and how the company works." },
+    { id: "growth", area: "Growth and customers", what: "Revenue growth, key customers and the market position." },
+    { id: "capital", area: "Cash, funding and investors", what: "Runway, funding and investor relations, with the CFO." },
+    { id: "board", area: "Board and governance", what: "Board meetings, reporting, decisions and good governance." },
+    { id: "change", area: "Turnarounds and change", what: "Fixing a struggling business and leading people through change." },
+    { id: "succession", area: "Exit and succession", what: "Readiness for a sale, a raise or a permanent CEO." }
+  ],
+  badge: BADGE("Fractional CEO"),
+  modules: [
+    {
+      id: "role-ceo-playbook",
+      phase: "startup",
+      title: "Fractional CEO: the role playbook",
+      covers: ["strategy", "board"],
+      outcome: "Know what a fractional CEO owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CEO owns",
+          10,
+          [
+            "A fractional CEO or GM owns the whole company's results part-time: strategy, plan, people, cash and the board relationship.",
+            "It is the hardest fractional seat to define, so agree in writing what decisions you can make alone and which stay with the founder or board.",
+            "You lead through the leadership team. Your time goes to direction, decisions, people and the board, not to doing the work of each function."
+          ],
+          ["Read the eight responsibility areas in the course map", "List the decisions a fractional CEO usually owns", "Note what stays with the founder and the board"],
+          "Write a one-paragraph role description for a fractional CEO at a 50-person company, including the decisions you own."
+        ),
+        L(
+          "Why companies hire a fractional CEO",
+          10,
+          [
+            "Common triggers: a founder stretched across every job, investors wanting a seasoned operator, a turnaround, a founder stepping back, or planning a sale.",
+            "The trigger tells you the first deliverable: a health check, a strategy reset, a cash plan, a leadership review or exit readiness.",
+            "The buyer may be the founder, the board or an investor. Know who you really answer to before you start."
+          ],
+          ["List the five common triggers", "Match each trigger to its first deliverable", "Write down who the buyer and the boss are in each case"],
+          "Pick the trigger you have handled best and write the proof story in five lines with a number."
+        ),
+        L(
+          "How a CEO's success is measured",
+          9,
+          [
+            "Measure the company, not your activity: revenue growth, gross margin, cash runway, plan milestones hit and leadership team health.",
+            "Agree three to five measures with a baseline and target in month one, and who judges success: the founder, the board or both.",
+            "Report monthly on one page, and quarterly against the annual plan."
+          ],
+          ["Pick three to five measures", "Agree who judges success", "Set 90-day and 12-month targets"],
+          "Fill in a KPI table (measure, baseline, 90-day target, source) for a sample company."
+        )
+      ],
+      assignment: "Submit your CEO playbook: a role description with decision rights, two proof stories mapped to triggers, and a KPI table with baselines and targets.",
+      rubric: ["Decision rights are clear: what you own and what the founder or board keeps", "Proof stories have a situation, an action and a measured result", "KPIs measure the company with baselines and targets", "It names who you answer to"],
+      quiz: [
+        Q("Before starting as a fractional CEO, agree in writing", ["Which decisions you can make alone", "Your office location", "The company colours"]),
+        Q("A fractional CEO mostly leads", ["Through the leadership team", "By doing every function's work", "By email only"]),
+        Q("A good CEO measure is", ["Cash runway", "Hours in meetings", "Emails sent"]),
+        Q("In a fractional CEO role, the buyer may be", ["The founder, the board or an investor", "Always the newest employee", "A supplier"])
+      ]
+    },
+    {
+      id: "role-ceo-offers",
+      phase: "struggle",
+      title: "Fractional CEO: offers, pricing and toolkit",
+      covers: ["strategy", "board", "change"],
+      outcome: "Package your CEO work into clear offers with defensible prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four CEO offers that sell",
+          11,
+          [
+            "Business health check: a fixed-fee review over two to three weeks of strategy, numbers, team and operations, ending in a scorecard and priorities.",
+            "Strategy reset: a four to six week project that ends in a strategy on a page, an annual plan and a cadence.",
+            "Fractional CEO or GM retainer: one to three days a week, leading the team and owning results for six months or more.",
+            "Turnaround or transition: near full-time for a set period to stabilise the company or bridge to a permanent CEO."
+          ],
+          ["Write a one-line scope for each offer", "Set time and length", "Decide which offer leads to which"],
+          "Draft your offer ladder with scope and length."
+        ),
+        L(
+          "Pricing your CEO offers",
+          10,
+          [
+            "Price on the value of the outcome: a growth plan delivered, a company saved, a sale prepared.",
+            "Check against the SIXXAB guide range and your floor per day. CEO work carries high stakes, so price with confidence.",
+            "Equity or a bonus tied to results can be part of the deal, but get the terms written and checked by a lawyer."
+          ],
+          ["Estimate the value of the outcome", "Check the guide range and your floor", "Decide where a results bonus fits"],
+          "Price your four offers and show the value and floor check."
+        ),
+        L(
+          "Your CEO toolkit",
+          9,
+          [
+            "Keep templates for the health-check scorecard, a strategy on a page, the annual plan, a company scorecard, a leadership team review and a board pack.",
+            "Your personal CxO agent can draft these from client notes. You edit and add judgement.",
+            "A ready toolkit lets you show progress in week one."
+          ],
+          ["List the six templates", "Draft one with your agent", "Save it in your practice notes"],
+          "Build your business health-check scorecard: areas, questions and a 1 to 5 score."
+        )
+      ],
+      assignment: "Submit your four CEO offers with scope, length, price and value logic, plus your business health-check scorecard.",
+      rubric: ["Each offer has a clear scope, length and price", "Prices are anchored on value and pass the floor check", "Any equity or bonus terms are flagged for legal review", "The scorecard covers all eight CEO areas"],
+      quiz: [
+        Q("The easiest first yes for a CEO engagement is usually", ["A fixed-fee business health check", "A five-year contract", "Joining the board for free"]),
+        Q("Equity or a results bonus should be", ["Written down and checked by a lawyer", "Agreed on a handshake", "Kept secret from the board"]),
+        Q("A strategy reset ends with", ["A strategy on a page, an annual plan and a cadence", "A new logo", "A list of complaints"]),
+        Q("A turnaround offer is usually", ["Near full-time for a set period", "One hour a month", "Unpaid"])
+      ]
+    },
+    {
+      id: "role-ceo-diagnostic",
+      phase: "scale",
+      title: "Fractional CEO: the business health check",
+      covers: ["strategy", "cadence", "team", "growth", "capital"],
+      outcome: "Win the engagement with a two-week business health check that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the right first call",
+          10,
+          [
+            "Ask the founder or board what success looks like in 12 months, what is stopping it, and what happens if nothing changes.",
+            "Ask for the last 24 months of financials, the current plan, the org chart and 30 minutes with each leader.",
+            "Close with a fixed-fee health check and a start date."
+          ],
+          ["Prepare five hypotheses with your agent", "Ask goals, gaps and impact questions", "Agree access and the start date"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Running the review",
+          12,
+          [
+            "Score each area from 1 to 5 with evidence: strategy, growth, margins, cash, leadership team, operations, customers and governance.",
+            "Read the numbers before the interviews: revenue by customer and product, margin trend, cash runway and the forecast against actual.",
+            "Interview every leader and a few customers. Look for where decisions get stuck."
+          ],
+          ["Read the financials", "Interview leaders and customers", "Score each area and find the top three root causes"],
+          "Score a sample company with one line of evidence per area."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Frame findings as risks and opportunities for the company's goals, never as blame on the founder or the team.",
+            "Offer three paths: fix the top issues with the current team, a strategy reset, or a fractional CEO retainer.",
+            "Share it privately with the founder or board chair first."
+          ],
+          ["Write the one-page summary", "Turn root causes into options with cost and time", "Propose the next engagement"],
+          "Write a one-page health-check summary with three options."
+        )
+      ],
+      assignment: "Submit a full health-check pack for a real or sample company: call recap, scorecard with evidence, top three root causes and a one-page proposal.",
+      rubric: ["Scores are backed by numbers and interviews", "Root causes, not symptoms", "Findings are framed without blame", "Options have cost, time and a recommendation"],
+      quiz: [
+        Q("Before the interviews in a health check, read", ["The financials", "The social media feed", "The office lease only"]),
+        Q("Findings should be framed as", ["Risks and opportunities for the goals", "Blame on the founder", "Gossip from interviews"]),
+        Q("Who should see the findings first?", ["The founder or board chair", "All staff", "Competitors"]),
+        Q("A sign of trouble in the numbers is", ["Forecasts that keep missing actuals", "Steady margins", "A long cash runway"])
+      ]
+    },
+    {
+      id: "role-ceo-plan",
+      phase: "success",
+      title: "Fractional CEO: your first 90 days",
+      covers: ["strategy", "cadence", "team"],
+      outcome: "Lead the first 90 days and leave the company with priorities, a cadence and a team that is aligned.",
+      lessons: [
+        L(
+          "Days 1 to 30: listen and stabilise",
+          10,
+          [
+            "Meet every leader, key customers, key suppliers and investors. Ask what they would change first.",
+            "Stabilise what could hurt fast: cash, a key customer at risk, a leader about to leave, a legal deadline.",
+            "Agree three priorities for the quarter with the founder or board."
+          ],
+          ["Plan your listening tour", "List and act on urgent risks", "Agree three priorities"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: set direction and cadence",
+          10,
+          [
+            "Publish a draft strategy on a page and the quarter's priorities with owners.",
+            "Start the cadence: a weekly leadership meeting on a scorecard, monthly reviews and a quarterly plan check.",
+            "Deliver a visible win, such as saving a key account or fixing a cash leak."
+          ],
+          ["Publish the strategy draft", "Start the cadence", "Deliver one visible win"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: commit and renew",
+          9,
+          [
+            "Agree the annual plan and budget with the board.",
+            "Make the leadership team decisions you have been testing: roles, hires and exits.",
+            "Hold a 90-day review on the agreed measures and agree the next term."
+          ],
+          ["Agree the annual plan", "Make leadership decisions", "Run the 90-day review"],
+          "Draft days 61 to 90 and the 90-day review agenda."
+        )
+      ],
+      assignment: "Submit a full 30/60/90-day CEO plan for a sample company, with priorities, cadence, a visible win and measures.",
+      rubric: ["Starts with listening and stabilising", "Priorities have owners and a cadence", "Leadership decisions are made by day 90", "Ends with a measured review"],
+      quiz: [
+        Q("The first 30 days as CEO start with", ["Listening and stabilising urgent risks", "A reorganisation", "A new office"]),
+        Q("A weekly leadership meeting works best on", ["A scorecard", "Opinions only", "No agenda"]),
+        Q("By day 90, a fractional CEO should have", ["An agreed annual plan", "Changed the company name", "Hired a whole new team"]),
+        Q("A visible early win helps because it", ["Builds trust in the new direction", "Replaces planning", "Ends the engagement"])
+      ]
+    },
+    {
+      id: "role-ceo-strategy",
+      phase: "success",
+      title: "Fractional CEO: strategy on a page and the annual plan",
+      covers: ["strategy", "growth"],
+      outcome: "Write a clear strategy and an annual plan the whole company can follow.",
+      lessons: [
+        L(
+          "Where to play and how to win",
+          11,
+          [
+            "Strategy is a set of choices: which customers and markets, which offers, and why you will win there.",
+            "Base the choices on evidence: where you make the most margin, where customers stay longest, and where you have an edge.",
+            "Saying no matters as much as saying yes. List what you will stop doing."
+          ],
+          ["Analyse profit by customer, product and market", "Choose where to play and how to win", "List what to stop"],
+          "Write the where-to-play and how-to-win choices for a sample company."
+        ),
+        L(
+          "The strategy on a page",
+          10,
+          [
+            "One page: purpose, three-year target, where we play, how we win, three to five priorities and the measures.",
+            "Write it in plain words so every employee can explain it.",
+            "Test it with the leadership team and change it until they can commit to it."
+          ],
+          ["Draft the page", "Test it with the team", "Finalise it"],
+          "Write a strategy on a page for a sample company."
+        ),
+        L(
+          "The annual plan and budget",
+          9,
+          [
+            "Turn the priorities into quarterly goals with owners, and a budget that pays for them.",
+            "Plan revenue from the bottom up (customers, pipeline, price) and check it against the top-down target.",
+            "Agree the plan with the board, then review it every quarter."
+          ],
+          ["Set quarterly goals and owners", "Build the revenue and cost plan", "Agree it with the board"],
+          "Turn your strategy into four quarters of goals."
+        )
+      ],
+      assignment: "Submit a strategy on a page backed by profit analysis, a stop list, and an annual plan with quarterly goals and owners.",
+      rubric: ["Choices are backed by profit and customer evidence", "A clear stop list", "Plain words any employee can explain", "The plan has owners, quarters and a budget"],
+      quiz: [
+        Q("Strategy is mainly", ["A set of clear choices", "A long list of goals", "A mission statement only"]),
+        Q("Good strategic choices are based on", ["Where the company makes margin and has an edge", "What competitors post", "Gut feel alone"]),
+        Q("A strategy on a page should be", ["Clear enough for any employee to explain", "Full of jargon", "Kept secret from staff"]),
+        Q("A revenue plan is strongest when", ["Built bottom up and checked against the top-down target", "Copied from last year", "Set by the newest hire"])
+      ]
+    },
+    {
+      id: "role-ceo-operating",
+      phase: "success",
+      title: "Fractional CEO: operating cadence and accountability",
+      covers: ["cadence"],
+      outcome: "Run the company on a simple cadence and scorecard so the plan happens even when you are not there.",
+      lessons: [
+        L(
+          "The company scorecard",
+          10,
+          [
+            "Pick 10 to 15 weekly numbers that predict results: leads, sales, delivery, cash, quality and people.",
+            "Give each number an owner and a target, and show red and green.",
+            "The scorecard turns meetings from opinions into facts."
+          ],
+          ["Choose the numbers", "Set owners and targets", "Build the scorecard"],
+          "Build a weekly scorecard for a sample company."
+        ),
+        L(
+          "The meeting rhythm",
+          10,
+          [
+            "Weekly leadership meeting: scorecard, priorities on track or not, and solve the top issues.",
+            "Monthly business review and a quarterly planning day.",
+            "Keep the rhythm fixed so the team can run it when you are not in the room."
+          ],
+          ["Set the weekly agenda", "Set the monthly and quarterly reviews", "Name who runs each meeting"],
+          "Write the weekly leadership meeting agenda."
+        ),
+        L(
+          "Accountability without micromanaging",
+          9,
+          [
+            "Each priority and number has one owner. Shared ownership means no ownership.",
+            "Ask for what is off track and the plan to fix it, not long updates.",
+            "Deal with repeated misses quickly and fairly. The team watches what you tolerate."
+          ],
+          ["Assign single owners", "Set the off-track rule", "Plan how you will handle repeated misses"],
+          "Write how you handle a leader who misses their number three weeks running."
+        )
+      ],
+      assignment: "Submit a company scorecard with owners and targets, the meeting rhythm with agendas, and your accountability rules.",
+      rubric: ["Numbers predict results and each has an owner", "The cadence can run without you", "Single owners for every priority", "Misses are handled quickly and fairly"],
+      quiz: [
+        Q("A good weekly scorecard has", ["10 to 15 numbers with owners and targets", "100 numbers", "No targets"]),
+        Q("A priority owned by three people is", ["Owned by no one in practice", "Three times as safe", "Best practice"]),
+        Q("The cadence should be designed so that", ["It runs when you are not there", "It needs you in every meeting", "It changes every week"]),
+        Q("In updates, ask mainly for", ["What is off track and the plan to fix it", "Long stories", "Only good news"])
+      ]
+    },
+    {
+      id: "role-ceo-team",
+      phase: "success",
+      title: "Fractional CEO: leadership team, culture and the founder",
+      covers: ["team"],
+      outcome: "Build a strong leadership team and a healthy partnership with the founder.",
+      lessons: [
+        L(
+          "The right leaders in the right seats",
+          11,
+          [
+            "Draw the structure the strategy needs, then place people, not the other way round.",
+            "For each seat ask: do they understand it, want it and have the capacity for it?",
+            "Fill gaps with hires, fractional leaders or a change of role, and act within your first quarter."
+          ],
+          ["Draw the needed structure", "Assess each leader", "Plan hires and changes"],
+          "Draw the leadership structure for a sample company and assess each seat."
+        ),
+        L(
+          "Culture you can see",
+          9,
+          [
+            "Culture is what people do when nobody is watching: how decisions are made, how mistakes are handled, who gets promoted.",
+            "Write three to five values with behaviours you can see, and use them in hiring and reviews.",
+            "Leaders show the culture. Fix the behaviour of leaders first."
+          ],
+          ["Observe how decisions are made", "Write values as behaviours", "Plan where they are used"],
+          "Write three values with the behaviours that show them."
+        ),
+        L(
+          "Working with the founder",
+          9,
+          [
+            "Founders hire a fractional CEO and then find it hard to let go. Agree roles and decision rights early and review them monthly.",
+            "Disagree in private, align in public.",
+            "Your job includes helping the founder grow into the role they want, whether that is CEO, chair or product lead."
+          ],
+          ["Write the decision-rights agreement", "Set a monthly founder check-in", "Agree how you handle disagreement"],
+          "Write a founder and fractional CEO working agreement."
+        )
+      ],
+      assignment: "Submit the leadership structure with a seat-by-seat assessment, three values written as behaviours, and a founder working agreement.",
+      rubric: ["Structure follows the strategy", "Each seat is assessed fairly with a plan", "Values are behaviours you can see", "Founder decision rights are clear and reviewed"],
+      quiz: [
+        Q("Design the leadership structure", ["From the strategy first, then place people", "Around current people only", "By copying a big company"]),
+        Q("Values are useful when written as", ["Behaviours you can see", "Single words on a wall", "Slogans"]),
+        Q("Disagreements with the founder should be", ["Settled in private, with alignment in public", "Aired in all-hands meetings", "Ignored"]),
+        Q("Culture changes fastest when", ["Leaders change their behaviour first", "A new poster goes up", "The office is repainted"])
+      ]
+    },
+    {
+      id: "role-ceo-capital",
+      phase: "success",
+      title: "Fractional CEO: cash, funding and investors",
+      covers: ["capital", "board"],
+      outcome: "Keep the company funded and investors confident, working hand in hand with the CFO.",
+      lessons: [
+        L(
+          "Cash first",
+          10,
+          [
+            "Cash runs out before profit does. Know the runway every week with a 13-week cash forecast.",
+            "Levers: collect faster, pay on agreed terms, cut low-value spend, change prices, and raise money early.",
+            "Work with the CFO or finance lead. The CEO owns the decisions, the CFO owns the numbers."
+          ],
+          ["Review the 13-week cash forecast", "List the cash levers", "Agree a minimum cash rule"],
+          "Write a cash plan for a sample company with 5 months of runway."
+        ),
+        L(
+          "Funding options",
+          10,
+          [
+            "Options include revenue, bank loans, revenue-based finance, grants, angels and venture capital. Each has a cost and strings.",
+            "Raise when you do not desperately need to, and raise enough for clear milestones plus a buffer.",
+            "In the US, fees tied to the amount of money raised can be a regulated activity, so keep your pay as a fixed or time-based fee and check with a lawyer."
+          ],
+          ["Compare funding options", "Set the milestones the money buys", "Check how you are paid for fundraising work"],
+          "Compare three funding options for a sample company."
+        ),
+        L(
+          "Investor relations",
+          9,
+          [
+            "Send investors a short monthly update: highlights, numbers, lowlights and asks.",
+            "Bad news early, with a plan, keeps trust. Surprises destroy it.",
+            "Keep the data room up to date so a raise or sale can move fast."
+          ],
+          ["Write the investor update template", "Plan how bad news is shared", "List what goes in the data room"],
+          "Write a monthly investor update for a sample company."
+        )
+      ],
+      assignment: "Submit a cash plan with levers and a minimum cash rule, a funding options comparison, and a monthly investor update.",
+      rubric: ["Cash is managed weekly with clear levers", "Funding options compare cost and strings", "Pay for fundraising work is fixed or time-based and checked", "Investor update includes lowlights and asks"],
+      quiz: [
+        Q("Companies usually fail because they run out of", ["Cash", "Ideas", "Office space"]),
+        Q("The best time to raise money is", ["Before you desperately need it", "When cash is nearly gone", "Never"]),
+        Q("A fractional CEO's pay for fundraising work in the US is safest as", ["A fixed or time-based fee, checked with a lawyer", "A percentage of money raised", "Shares given by investors"]),
+        Q("Bad news for investors should be shared", ["Early, with a plan", "Hidden until the next raise", "Only if they ask"])
+      ]
+    },
+    {
+      id: "role-ceo-change",
+      phase: "success",
+      title: "Fractional CEO: turnarounds, change and exit readiness",
+      covers: ["change", "succession", "capital"],
+      outcome: "Lead a struggling company back to health, lead people through change, and prepare for an exit or a new CEO.",
+      lessons: [
+        L(
+          "The turnaround playbook",
+          11,
+          [
+            "First stabilise: take control of cash, stop the bleeding and protect key customers and people.",
+            "Then fix: focus on the profitable core, cut what does not pay, and fix pricing and costs.",
+            "Then grow again from the healthy core. Communicate honestly at every step."
+          ],
+          ["Find the cash and profit leaks", "Write the stabilise, fix and grow plan", "Plan the communication"],
+          "Write a 100-day turnaround plan for a sample company."
+        ),
+        L(
+          "Leading people through change",
+          9,
+          [
+            "Explain why the change is needed, what will change and what will not.",
+            "Involve the people affected in how the change is made, and support those who leave with respect.",
+            "Repeat the message often and show progress with numbers."
+          ],
+          ["Write the case for change", "Plan who is involved and how", "Plan the updates"],
+          "Write the all-hands message announcing a restructuring."
+        ),
+        L(
+          "Exit and succession readiness",
+          9,
+          [
+            "Buyers pay more for companies that do not depend on the founder, have clean numbers and a strong team.",
+            "Prepare early: clean financials, documented processes, key contracts in order and a leadership bench.",
+            "If the goal is a permanent CEO, write the profile, help run the search and plan the handover."
+          ],
+          ["List what buyers check", "Build the readiness checklist", "Plan the CEO handover if needed"],
+          "Write an exit readiness checklist for a sample company."
+        )
+      ],
+      assignment: "Submit a 100-day turnaround plan, a change announcement, and an exit or succession readiness checklist.",
+      rubric: ["Stabilise, fix, grow in that order", "Change is explained honestly with respect for people", "Readiness covers numbers, team, processes and contracts", "A clear handover plan"],
+      quiz: [
+        Q("The first step in a turnaround is to", ["Stabilise cash and protect key customers", "Launch new products", "Rebrand"]),
+        Q("People accept change more when", ["They understand why and help shape how", "It is announced with no reasons", "It changes every week"]),
+        Q("Buyers pay more for a company that", ["Does not depend on the founder", "Has messy numbers", "Has no documented processes"]),
+        Q("When hiring a permanent CEO, the fractional CEO should", ["Help with the profile, search and handover", "Block the search", "Leave on day one"])
+      ]
+    },
+    {
+      id: "role-ceo-board",
+      phase: "significance",
+      title: "Fractional CEO: board, governance and running several clients",
+      covers: ["board", "succession"],
+      outcome: "Run good board meetings and governance, and lead 3 to 5 clients without dropping any.",
+      lessons: [
+        L(
+          "Board meetings that help",
+          10,
+          [
+            "Send a short board pack a week ahead: scorecard, plan progress, cash, risks and decisions needed.",
+            "Spend the meeting on the two or three biggest decisions, not on reading slides.",
+            "Record decisions and actions, and follow up."
+          ],
+          ["Build the board pack template", "Plan a decision-focused agenda", "Set the minutes and actions format"],
+          "Write a board pack outline and agenda for a sample company."
+        ),
+        L(
+          "Good governance",
+          10,
+          [
+            "Know the difference between the board's role (oversight, strategy, hiring the CEO) and management's role (running the company).",
+            "Keep conflicts of interest declared, decisions minuted, and legal and tax duties on a calendar.",
+            "As a fractional CEO you are often an officer with legal duties. Check your insurance and contract."
+          ],
+          ["List board versus management decisions", "Set up a compliance calendar", "Check your officer insurance and contract"],
+          "Write a one-page governance checklist for a sample company."
+        ),
+        L(
+          "Running 3 to 5 CEO clients",
+          9,
+          [
+            "CEO work is the most demanding fractional seat. Many fractional CEOs carry two to three clients, not five.",
+            "Give each client fixed days, and use your agent for packs and updates.",
+            "Plan your exit from day one: build the team, document the cadence and help hire your successor."
+          ],
+          ["Decide your realistic client load", "Plan your week across clients", "Write a handover plan"],
+          "Draw your week across your clients and write a handover checklist."
+        )
+      ],
+      assignment: "Submit a board pack outline and agenda, a governance checklist, and your client calendar with a handover plan.",
+      rubric: ["Board time goes to decisions", "Board and management roles are clear", "Officer duties and insurance are checked", "Client load is realistic with a handover plan"],
+      quiz: [
+        Q("Board meeting time is best spent on", ["The biggest decisions", "Reading slides aloud", "Catering"]),
+        Q("Hiring and firing the CEO is the role of", ["The board", "The marketing team", "The auditors"]),
+        Q("As a fractional CEO acting as an officer, you should check", ["Your insurance and contract", "Only your title", "Nothing"]),
+        Q("Many fractional CEOs carry", ["Two to three clients, since the seat is demanding", "Ten clients", "One client for life"])
+      ]
+    },
+    {
+      id: "role-ceo-case",
+      phase: "sixxab",
+      title: "Fractional CEO: capstone engagement and final exam",
+      covers: ["strategy", "cadence", "team", "growth", "capital", "board", "change", "succession"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CEO engagement, from first call to the day-90 board meeting.",
+      lessons: [
+        L(
+          "The case: Harbor Fresh Foods",
+          10,
+          [
+            "Harbor Fresh Foods (a made-up company) has 80 people and makes chilled meals for grocers. Revenue grew but margins fell, cash runway is six months, and two of the five leaders are about to leave.",
+            "The founder wants to step back to product and chair the board. Investors want a plan within 90 days.",
+            "You have been offered a health check that may become a fractional CEO retainer."
+          ],
+          ["Read the case and its numbers", "List what you need to learn first", "Write your first-call questions"],
+          "Write the ten questions you would ask in the first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Score all eight CEO areas on your health-check scorecard.",
+            "Find root causes such as unprofitable customers, no cadence, weak leaders and no cash discipline.",
+            "Write a stabilise-fix-grow plan, a strategy on a page and a leadership plan."
+          ],
+          ["Score the eight areas", "Name the root causes", "Write the plan"],
+          "Write your scorecard and 90-day plan."
+        ),
+        L(
+          "Your board story",
+          9,
+          [
+            "Show how cash, margin and the team improve in 90 days and in a year.",
+            "Write the day-90 board pack.",
+            "Propose the next engagement and the founder transition, and price it."
+          ],
+          ["Write the day-90 board pack", "Plan the founder transition", "Propose and price the next term"],
+          "Write the day-90 board pack."
+        )
+      ],
+      assignment: "Submit the capstone pack: first-week questions, an eight-area scorecard, root causes, a 90-day stabilise-fix-grow plan, a strategy on a page, a leadership plan, the day-90 board pack and a priced proposal.",
+      rubric: ["Covers all eight CEO responsibility areas", "Cash is stabilised first", "Root causes link to the plan and measures", "The founder transition is handled with care", "Shows judgement: what to do first and what to stop"],
+      quiz: [
+        Q("With six months of runway, the first priority at Harbor Fresh is", ["A weekly cash forecast and cash levers", "A new product line", "A rebrand"]),
+        Q("Revenue grew but margins fell. A first analysis is", ["Profit by customer and product", "Counting social followers", "Office costs only"]),
+        Q("Two leaders are about to leave. You should", ["Assess each seat and decide quickly whether to keep, replace or redesign", "Wait a year", "Hide it from the board"]),
+        Q("The founder wants to move to product and chair. You should", ["Agree new roles and decision rights in writing", "Ignore their wishes", "Ask them to leave"]),
+        Q("Investors want a plan in 90 days. The day-90 board pack should cover", ["Cash, margin, team, plan progress and decisions needed", "Only good news", "The office move"]),
+        Q("The best first offer to Harbor Fresh is", ["A fixed-fee health check", "A three-year contract", "Free advice"])
+      ]
+    }
+  ]
+};
+
+// core/courses/coo.ts
+var COO = {
+  role: "coo",
+  title: "Fractional COO: running operations that scale",
+  summary: "Learn to run operations for a growing company as a fractional COO: map and fix processes, plan capacity and hiring, lift quality and on-time delivery, manage cost and margin, run the weekly operating review, manage suppliers and tools, and take the founder out of day-to-day operations.",
+  forWho: "Former COOs, operations directors, heads of delivery and general managers moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional COO owns, when one is hired and how success is measured.",
+    "Package and price COO offers: operations review, process sprint, fractional COO retainer and scale-up program.",
+    "Run an operations review and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days and take the founder out of daily operations.",
+    "Map processes and write SOPs the team actually uses.",
+    "Plan capacity, hiring and the structure of the operations team.",
+    "Lift quality, on-time delivery and customer experience with clear measures.",
+    "Manage operating cost, unit cost and gross margin.",
+    "Choose and run suppliers, tools and automation.",
+    "Run the weekly operating review and 3 to 5 COO clients with a clean handover."
+  ],
+  responsibilities: [
+    { id: "process", area: "Processes and SOPs", what: "How work flows from order to delivery, written down and improved." },
+    { id: "capacity", area: "Capacity and hiring", what: "Enough people and capacity at the right time, without waste." },
+    { id: "quality", area: "Quality and delivery", what: "On-time, right-first-time delivery and the customer experience." },
+    { id: "cost", area: "Cost and margin", what: "Unit cost, operating cost and gross margin." },
+    { id: "cadence", area: "Operating cadence", what: "The weekly operating review, scorecards and accountability." },
+    { id: "people", area: "Operations team", what: "Structure, managers, roles and performance in operations." },
+    { id: "vendors", area: "Suppliers, tools and automation", what: "Suppliers, operational software and automation." },
+    { id: "leadership", area: "Founder and leadership partnership", what: "Freeing the founder and working with the CEO and other leaders." }
+  ],
+  badge: BADGE("Fractional COO"),
+  modules: [
+    {
+      id: "role-coo-playbook",
+      phase: "startup",
+      title: "Fractional COO: the role playbook",
+      covers: ["leadership", "cadence"],
+      outcome: "Know what a fractional COO owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional COO owns",
+          10,
+          [
+            "A fractional COO owns how the company delivers: processes, capacity, quality, operating cost and the people who do the work.",
+            "The CEO decides what the company does. The COO makes sure it gets done well, on time and at the right cost.",
+            "Your time goes to designing the system and coaching managers, not doing the daily work yourself."
+          ],
+          ["Read the eight responsibility areas in the course map", "Write what you own versus the CEO", "Note what managers own day to day"],
+          "Write a one-paragraph role description for a fractional COO at a 40-person services company."
+        ),
+        L(
+          "Why companies hire a fractional COO",
+          10,
+          [
+            "Common triggers: delivery quality slipping as volume grows, no repeatable processes, and a founder who is the bottleneck.",
+            "Each trigger points to a first deliverable: an operations review, SOPs, a capacity plan or a weekly operating review.",
+            "Growth usually exposes operations first. Customers notice before the founder does."
+          ],
+          ["List the three triggers", "Match each to its first deliverable", "Note the warning signs you would look for"],
+          "Write the proof story for the trigger you have handled best, in five lines with a number."
+        ),
+        L(
+          "How a COO's success is measured",
+          9,
+          [
+            "Measure outcomes: on-time delivery, gross margin, cost per unit, quality defects and founder hours spent in operations.",
+            "Agree three to five measures with a baseline and target in month one.",
+            "Show them on one page every week."
+          ],
+          ["Pick three to five measures", "Find the baseline", "Set 90-day targets"],
+          "Fill in a KPI table (measure, baseline, 90-day target, source) for a sample company."
+        )
+      ],
+      assignment: "Submit your COO playbook: a role description that separates your job from the CEO's, two proof stories mapped to triggers, and a KPI table.",
+      rubric: ["Clear split between COO, CEO and managers", "Proof stories have a measured result", "KPIs include on-time delivery, margin and unit cost", "Baselines and targets are realistic"],
+      quiz: [
+        Q("A fractional COO mainly owns", ["How the company delivers", "The company's brand", "Fundraising"]),
+        Q("A common trigger for hiring a COO is", ["The founder being the bottleneck", "A new logo", "A tax audit only"]),
+        Q("A good COO measure is", ["On-time delivery", "Number of meetings", "Office size"]),
+        Q("A fractional COO's time is best spent", ["Designing the system and coaching managers", "Doing every task personally", "On social media"])
+      ]
+    },
+    {
+      id: "role-coo-offers",
+      phase: "struggle",
+      title: "Fractional COO: offers, pricing and toolkit",
+      covers: ["process", "cadence"],
+      outcome: "Package your COO work into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four COO offers that sell",
+          11,
+          [
+            "Operations review: a fixed-fee two-week review of processes, capacity, quality and cost, ending in a scorecard and plan.",
+            "Process sprint: four to eight weeks to map and fix the core order-to-delivery process with SOPs.",
+            "Fractional COO retainer: one to three days a week running operations and the weekly review.",
+            "Scale-up program: a set period to prepare operations for a jump in volume, a new site or a new product."
+          ],
+          ["Write a one-line scope for each", "Set time and length", "Decide which leads to which"],
+          "Draft your offer ladder with scope and length."
+        ),
+        L(
+          "Pricing COO work",
+          10,
+          [
+            "Anchor on value: hours freed, margin gained, late deliveries avoided, customers kept.",
+            "A two-point gross margin gain on a $5 million business is $100,000 a year. Show that maths.",
+            "Check the price against the SIXXAB guide range and your day-rate floor."
+          ],
+          ["Estimate the value", "Check the guide range and floor", "Write the value line for each offer"],
+          "Price your four offers with the value logic."
+        ),
+        L(
+          "Your COO toolkit",
+          9,
+          [
+            "Keep templates for a process map, an SOP, a capacity plan, a weekly operating scorecard, a RACI chart and a supplier scorecard.",
+            "Your personal CxO agent can draft SOPs from a call recording or notes. You check and simplify.",
+            "A ready toolkit means the client sees structure in week one."
+          ],
+          ["List the six templates", "Draft one with your agent", "Save it in your practice notes"],
+          "Build your operations review scorecard: areas, questions and a 1 to 5 score."
+        )
+      ],
+      assignment: "Submit four COO offers with scope, length, price and value logic, plus your operations review scorecard.",
+      rubric: ["Offers are clear and form a ladder", "Prices are anchored on margin, time or retention value", "Floor check passes", "Scorecard covers all eight COO areas"],
+      quiz: [
+        Q("An easy first yes for a COO engagement is", ["A fixed-fee operations review", "A five-year contract", "Free advice"]),
+        Q("A two-point margin gain on $5 million of revenue is worth about", ["$100,000 a year", "$1,000 a year", "$10 million a year"]),
+        Q("A process sprint focuses on", ["Mapping and fixing the core delivery process", "Rebranding", "Fundraising"]),
+        Q("Your agent can draft SOPs, but you should", ["Check and simplify them", "Send them unread", "Never use them"])
+      ]
+    },
+    {
+      id: "role-coo-diagnostic",
+      phase: "scale",
+      title: "Fractional COO: the operations review",
+      covers: ["process", "capacity", "quality", "cost"],
+      outcome: "Win the engagement with a two-week operations review that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask where work gets stuck, what customers complain about, and how much of the founder's week goes to operations.",
+            "Ask for delivery data, the org chart, current processes, cost by area and customer complaints.",
+            "Close with a fixed-fee operations review and a start date."
+          ],
+          ["Prepare five hypotheses", "Ask about bottlenecks, complaints and founder time", "Agree access and start date"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Walk the work",
+          12,
+          [
+            "Follow one order from first contact to delivery and invoice. Time each step and note every hand-off and wait.",
+            "Most delay is waiting between steps, not the work itself.",
+            "Score each area 1 to 5 with evidence: process, capacity, quality, cost, cadence, team, tools and founder dependence."
+          ],
+          ["Walk one order end to end", "Note waits, rework and hand-offs", "Score each area with evidence"],
+          "Draw the current process for a sample order and mark the three biggest delays."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Show the cost of the problems: late jobs, rework, overtime, lost customers.",
+            "Offer three paths: quick fixes with the current team, a process sprint, or a COO retainer.",
+            "Share it with the founder first and frame it as fixing the system, not blaming people."
+          ],
+          ["Cost the top problems", "Write three options", "Propose the next engagement"],
+          "Write a one-page operations review summary with three options."
+        )
+      ],
+      assignment: "Submit a full operations review pack: call recap, current process map with delays, scorecard with evidence and a one-page proposal.",
+      rubric: ["Based on walking the real work", "Problems are costed", "Root causes, not symptoms", "Options have cost, time and a recommendation"],
+      quiz: [
+        Q("The best way to see a process is to", ["Follow one order from start to finish", "Read the job titles", "Ask only the founder"]),
+        Q("Most delay in a process is usually", ["Waiting between steps", "The work itself", "Lunch breaks"]),
+        Q("Findings should be framed as", ["Fixing the system", "Blaming people", "Gossip"]),
+        Q("To make problems real for the founder,", ["Put a cost on them", "Use jargon", "Hide the numbers"])
+      ]
+    },
+    {
+      id: "role-coo-plan",
+      phase: "success",
+      title: "Fractional COO: your first 90 days",
+      covers: ["cadence", "leadership", "process"],
+      outcome: "Lead the first 90 days and take the founder out of daily operations.",
+      lessons: [
+        L(
+          "Days 1 to 30: see and stabilise",
+          10,
+          [
+            "Meet every operations manager and the people doing the work. Ask what slows them down.",
+            "Fix one painful problem fast, such as a late-job backlog or a broken hand-off.",
+            "List every operational decision the founder makes today."
+          ],
+          ["Plan the listening tour", "Pick and fix one painful problem", "List the founder's operational decisions"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: set the system",
+          10,
+          [
+            "Start the weekly operating review on a scorecard.",
+            "Map and document the core delivery process.",
+            "Hand the founder's operational decisions to named managers with clear rules."
+          ],
+          ["Start the weekly review", "Document the core process", "Hand over founder decisions"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: improve and renew",
+          9,
+          [
+            "Run the first improvement cycle on the biggest bottleneck.",
+            "Agree the capacity and hiring plan for the next two quarters.",
+            "Hold a 90-day review on the agreed measures, including founder hours freed."
+          ],
+          ["Run an improvement cycle", "Agree the capacity plan", "Run the 90-day review"],
+          "Draft days 61 to 90 and the review agenda."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day COO plan with a quick win, the weekly review, a founder hand-over list and measures.",
+      rubric: ["Starts with seeing the work", "An early win", "Founder decisions handed to named owners", "A measured 90-day review"],
+      quiz: [
+        Q("In the first 30 days, a COO should", ["See the work and fix one painful problem", "Reorganise everything", "Buy new software"]),
+        Q("Freeing the founder starts with", ["Listing the operational decisions they make", "Asking them to leave", "Hiding problems"]),
+        Q("The weekly operating review runs on", ["A scorecard", "Opinions", "No agenda"]),
+        Q("A good 90-day measure for a COO is", ["Founder hours freed from operations", "Emails sent", "Slides made"])
+      ]
+    },
+    {
+      id: "role-coo-process",
+      phase: "success",
+      title: "Fractional COO: process mapping and SOPs",
+      covers: ["process", "quality"],
+      outcome: "Map the core processes and write SOPs people actually use.",
+      lessons: [
+        L(
+          "Mapping the process",
+          11,
+          [
+            "Map the few processes that matter most: sell, deliver, invoice and support.",
+            "Show steps, owners, hand-offs, waiting time and where errors happen.",
+            "Map the current state first. Design the future state with the people who do the work."
+          ],
+          ["Pick the core processes", "Map current state with the team", "Design the future state"],
+          "Map the current and future state of one core process."
+        ),
+        L(
+          "Writing SOPs people use",
+          10,
+          [
+            "An SOP is short: purpose, trigger, steps, owner, and what good looks like.",
+            "Use checklists, screenshots and short videos rather than long documents.",
+            "Store SOPs where the work happens and give each one an owner who keeps it current."
+          ],
+          ["Write one SOP as a checklist", "Add a screenshot or video", "Name an owner and store it where work happens"],
+          "Write an SOP for one step in your future-state process."
+        ),
+        L(
+          "Continuous improvement",
+          9,
+          [
+            "Pick one bottleneck at a time and fix it. Then pick the next one.",
+            "Measure before and after: time, errors and cost.",
+            "Let the team suggest and test fixes. They know the work best."
+          ],
+          ["Pick the top bottleneck", "Measure before", "Test a fix and measure after"],
+          "Write an improvement plan for one bottleneck with before-and-after measures."
+        )
+      ],
+      assignment: "Submit current and future process maps for one core process, two SOPs, and an improvement plan with measures.",
+      rubric: ["Maps show owners, hand-offs and waits", "SOPs are short and usable", "Each SOP has an owner", "Improvements are measured"],
+      quiz: [
+        Q("Start process mapping with", ["The few processes that matter most", "Every process at once", "The office layout"]),
+        Q("A useful SOP is", ["Short, with steps and an owner", "A 50-page manual", "Kept secret"]),
+        Q("Fix bottlenecks", ["One at a time, measuring before and after", "All at once with no measures", "Never"]),
+        Q("Design the future-state process", ["With the people who do the work", "Alone in a room", "By copying a competitor"])
+      ]
+    },
+    {
+      id: "role-coo-capacity",
+      phase: "success",
+      title: "Fractional COO: capacity, hiring and the operations team",
+      covers: ["capacity", "people"],
+      outcome: "Plan capacity and build an operations team that can grow.",
+      lessons: [
+        L(
+          "Capacity planning",
+          11,
+          [
+            "Capacity is how much work the team can deliver well each week. Compare it to demand from the sales forecast.",
+            "Plan for peaks with overtime, contractors, partners or smoothing demand.",
+            "Hire ahead of demand only when the forecast is solid. Hiring too early burns cash."
+          ],
+          ["Measure current capacity", "Compare to the sales forecast", "Plan for peaks"],
+          "Build a 6-month capacity versus demand plan for a sample company."
+        ),
+        L(
+          "Structure and roles",
+          10,
+          [
+            "Design the operations structure around the work: teams by customer, product or step.",
+            "Give each role a clear outcome, measures and decision rights.",
+            "Good managers are the multiplier. Invest in them first."
+          ],
+          ["Draw the structure", "Write role outcomes and measures", "Plan manager development"],
+          "Draw the operations structure for the next 12 months with role outcomes."
+        ),
+        L(
+          "Hiring and onboarding",
+          9,
+          [
+            "Write a scorecard for each hire: outcomes, skills and values.",
+            "Use a structured interview and a work sample.",
+            "Onboard with SOPs and a buddy so new people are productive fast."
+          ],
+          ["Write a hire scorecard", "Plan the interview and work sample", "Write the onboarding plan"],
+          "Write a hire scorecard and 30-day onboarding plan for an operations role."
+        )
+      ],
+      assignment: "Submit a capacity versus demand plan, an operations structure with role outcomes, and a hire scorecard with onboarding plan.",
+      rubric: ["Capacity is compared to a real forecast", "Structure follows the work", "Roles have outcomes and measures", "Hiring is structured and fair"],
+      quiz: [
+        Q("Capacity planning compares team capacity to", ["Demand from the sales forecast", "Last year's holidays", "Competitor headcount"]),
+        Q("Hiring too early mainly", ["Burns cash", "Always improves quality", "Has no cost"]),
+        Q("The multiplier in an operations team is usually", ["Good managers", "More meetings", "Bigger offices"]),
+        Q("A fair hiring process uses", ["A scorecard, structured interviews and a work sample", "Gut feel only", "Who you know"])
+      ]
+    },
+    {
+      id: "role-coo-quality",
+      phase: "success",
+      title: "Fractional COO: quality, delivery and customer experience",
+      covers: ["quality", "process"],
+      outcome: "Lift on-time, right-first-time delivery and the customer experience.",
+      lessons: [
+        L(
+          "Measuring quality and delivery",
+          10,
+          [
+            "Track on-time delivery, right first time, rework, complaints and customer satisfaction.",
+            "Measure from the customer's view: did they get what was promised, when it was promised?",
+            "Review the numbers weekly and look for patterns, not one-offs."
+          ],
+          ["Pick the quality measures", "Define them from the customer view", "Add them to the weekly scorecard"],
+          "Define four quality and delivery measures for a sample company."
+        ),
+        L(
+          "Root causes and fixes",
+          10,
+          [
+            "When something goes wrong, ask why five times to find the root cause.",
+            "Fix the system: a checklist, a hand-off, a training gap or a tool. Not just the person.",
+            "Track fixes and check that the problem does not come back."
+          ],
+          ["Pick a recurring problem", "Ask why five times", "Fix the system and track it"],
+          "Do a five-whys analysis on a recurring delivery problem."
+        ),
+        L(
+          "Customer experience",
+          9,
+          [
+            "Map the customer journey and find the moments that matter most.",
+            "Set promises you can keep and tell customers early when something slips.",
+            "Use complaints as free consulting. Each one shows a gap."
+          ],
+          ["Map the customer journey", "Find the key moments", "Set the communication rules"],
+          "Write the customer communication rules for when a delivery is late."
+        )
+      ],
+      assignment: "Submit quality and delivery measures, a five-whys analysis with a system fix, and late-delivery communication rules.",
+      rubric: ["Measures are from the customer view", "Root cause found, not a symptom", "Fixes change the system", "Customers are told early"],
+      quiz: [
+        Q("On-time delivery should be measured from", ["The customer's view", "The team's mood", "The calendar only"]),
+        Q("Asking why five times helps you find", ["The root cause", "Someone to blame", "A shortcut"]),
+        Q("When a delivery will be late, the customer should be told", ["Early, with a new date", "After it is late", "Never"]),
+        Q("Complaints are useful because they", ["Show gaps in the system", "Can be ignored", "Prove the team is bad"])
+      ]
+    },
+    {
+      id: "role-coo-cost",
+      phase: "success",
+      title: "Fractional COO: cost, margin and unit economics",
+      covers: ["cost", "vendors"],
+      outcome: "Understand and improve operating cost, unit cost and gross margin.",
+      lessons: [
+        L(
+          "Know your unit cost",
+          11,
+          [
+            "Work out the cost to deliver one unit: one order, one job or one customer month.",
+            "Include labour, materials, tools, suppliers and rework.",
+            "Compare unit cost to price for each product or customer. Some lose money."
+          ],
+          ["List the cost parts", "Calculate unit cost", "Compare to price by product or customer"],
+          "Calculate unit cost and margin for three products at a sample company."
+        ),
+        L(
+          "Levers for margin",
+          10,
+          [
+            "Margin levers: price, mix, labour efficiency, rework, purchasing and automation.",
+            "Rework and waste are often the biggest hidden costs.",
+            "Work with the CFO so the numbers match the books."
+          ],
+          ["List the margin levers", "Estimate the gain from each", "Pick the top three"],
+          "Write a margin improvement plan with the top three levers and their value."
+        ),
+        L(
+          "Operating budget",
+          9,
+          [
+            "Build the operations budget from the capacity plan and unit cost.",
+            "Review spend against budget monthly with each manager.",
+            "Cut low-value spend first. Protect what customers value."
+          ],
+          ["Build the budget from capacity and unit cost", "Set the monthly review", "List low-value spend"],
+          "Build a one-page operations budget for a sample company."
+        )
+      ],
+      assignment: "Submit unit cost and margin by product, a margin improvement plan with three levers, and an operations budget.",
+      rubric: ["Unit cost includes all parts, including rework", "Levers are valued", "Numbers match the finance view", "Cuts protect what customers value"],
+      quiz: [
+        Q("Unit cost should include", ["Labour, materials, tools, suppliers and rework", "Only materials", "Only rent"]),
+        Q("A big hidden cost is often", ["Rework and waste", "Printer paper", "Coffee"]),
+        Q("Operations numbers should match", ["The finance books, with the CFO", "Nothing", "A competitor's report"]),
+        Q("When cutting cost, protect", ["What customers value", "Every expense equally", "Nothing"])
+      ]
+    },
+    {
+      id: "role-coo-systems",
+      phase: "success",
+      title: "Fractional COO: suppliers, tools and automation",
+      covers: ["vendors", "process", "cadence"],
+      outcome: "Choose and run suppliers, operational tools and automation that support the processes.",
+      lessons: [
+        L(
+          "Managing suppliers",
+          10,
+          [
+            "Score key suppliers on quality, delivery, cost and how easy they are to work with.",
+            "Have a backup for any supplier you cannot do without.",
+            "Hold quarterly reviews with your top suppliers."
+          ],
+          ["List key suppliers", "Score them", "Plan backups and reviews"],
+          "Build a supplier scorecard for a sample company."
+        ),
+        L(
+          "Choosing operational tools",
+          10,
+          [
+            "Fix the process first, then choose the tool. A tool on a bad process makes the mess faster.",
+            "Pick tools the team will use, that connect to the rest of your systems.",
+            "Plan the rollout with training and a named owner."
+          ],
+          ["Confirm the process is fixed", "Compare two or three tools", "Plan the rollout"],
+          "Write a tool selection and rollout plan for a job-management system."
+        ),
+        L(
+          "Automation and AI in operations",
+          9,
+          [
+            "Automate repetitive, rule-based steps: data entry, scheduling, reminders and status updates.",
+            "Keep a person in the loop for decisions that affect customers or money.",
+            "Measure hours saved and errors cut."
+          ],
+          ["List repetitive steps", "Pick the top three to automate", "Set human checks and measures"],
+          "Write an automation plan for three steps with the hours saved and the human checks."
+        )
+      ],
+      assignment: "Submit a supplier scorecard with backups, a tool selection and rollout plan, and an automation plan with measures.",
+      rubric: ["Suppliers are scored and backed up", "Process comes before the tool", "Rollout has training and an owner", "Automation keeps people in the loop for key decisions"],
+      quiz: [
+        Q("Before choosing a tool, you should", ["Fix the process", "Buy the most expensive one", "Skip training"]),
+        Q("A supplier you cannot do without needs", ["A backup", "No contract", "No review"]),
+        Q("Good steps to automate are", ["Repetitive and rule-based", "Big customer decisions", "Hiring decisions"]),
+        Q("Automation success is measured by", ["Hours saved and errors cut", "Number of tools bought", "Vendor emails"])
+      ]
+    },
+    {
+      id: "role-coo-board",
+      phase: "significance",
+      title: "Fractional COO: reporting and running several clients",
+      covers: ["cadence", "leadership"],
+      outcome: "Report operations to the CEO and board, and run 3 to 5 COO clients well.",
+      lessons: [
+        L(
+          "Reporting operations",
+          10,
+          [
+            "Give the CEO a weekly one-page scorecard and the board a monthly operations summary.",
+            "Show trends, the top risks and what you need from them.",
+            "Tie operations to money: margin, cost and customer retention."
+          ],
+          ["Build the weekly scorecard", "Write the monthly summary template", "Link measures to money"],
+          "Write a monthly operations summary for a board."
+        ),
+        L(
+          "Making operations run without you",
+          10,
+          [
+            "The cadence, SOPs and managers should keep things running in a week you are not there.",
+            "Test it: take a week with clients where you only read the scorecard.",
+            "Fix whatever breaks."
+          ],
+          ["Check the cadence runs without you", "Plan a test week", "Fix the gaps"],
+          'Write a checklist for "operations run without me".'
+        ),
+        L(
+          "Running 3 to 5 COO clients",
+          9,
+          [
+            "Give each client fixed days and a weekly review slot.",
+            "Use your agent for SOP drafts, scorecards and reports.",
+            "Plan your exit: a full-time operations leader or a lighter retainer."
+          ],
+          ["Plan your week", "Set agent tasks", "Write a handover plan"],
+          "Draw your week across four clients and write a handover checklist."
+        )
+      ],
+      assignment: 'Submit a monthly board operations summary, a "runs without me" checklist, and your client calendar with a handover plan.',
+      rubric: ["Reporting ties operations to money", "Operations can run without you", "Client time is protected", "Handover plan is complete"],
+      quiz: [
+        Q("Board reporting on operations should tie measures to", ["Money: margin, cost and retention", "Hours you worked", "Office events"]),
+        Q("A sign the COO did the job well is", ["Operations run in a week they are away", "Everything needs them", "More meetings"]),
+        Q("Each COO client should get", ["Fixed days and a weekly review slot", "Whatever time is left", "Only emails"]),
+        Q("Plan your exit from a COO client by", ["Building managers and SOPs", "Keeping knowledge to yourself", "Leaving suddenly"])
+      ]
+    },
+    {
+      id: "role-coo-case",
+      phase: "sixxab",
+      title: "Fractional COO: capstone engagement and final exam",
+      covers: ["process", "capacity", "quality", "cost", "cadence", "people", "vendors", "leadership"],
+      capstone: true,
+      outcome: "Show you can run a full fractional COO engagement from first call to the 90-day review.",
+      lessons: [
+        L(
+          "The case: Summit Home Services",
+          10,
+          [
+            "Summit Home Services (a made-up company) has 60 staff installing heating and cooling systems. Jobs grew 40% in a year.",
+            "On-time jobs fell to 70%, callbacks are up, overtime is high and the founder schedules every crew himself.",
+            "You have been offered an operations review that may become a COO retainer."
+          ],
+          ["Read the case and numbers", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Walk a job end to end and score all eight COO areas.",
+            "Find root causes: founder scheduling, no SOPs, poor hand-offs, weak capacity planning.",
+            "Write a 90-day plan with process, capacity, quality and cost actions."
+          ],
+          ["Walk a job and score the areas", "Name root causes", "Write the plan"],
+          "Write your scorecard and 90-day plan."
+        ),
+        L(
+          "Your results story",
+          9,
+          [
+            "Show how on-time jobs, callbacks, overtime and margin improve.",
+            "Write the founder hand-over plan for scheduling.",
+            "Propose and price the next engagement."
+          ],
+          ["Set targets", "Plan the founder hand-over", "Propose and price"],
+          "Write the 90-day review deck outline."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, process map with delays, eight-area scorecard, root causes, 90-day plan, founder hand-over plan and priced proposal.",
+      rubric: ["Covers all eight COO areas", "Root causes link to actions and measures", "Founder is freed from scheduling with clear rules", "Targets are realistic and costed", "Shows judgement on what to fix first"],
+      quiz: [
+        Q("The founder schedules every crew. A first fix is", ["Hand scheduling to a named owner with clear rules", "Hire more crews right away", "Ignore it"]),
+        Q("Callbacks are up. The first step is", ["Find the root cause with five whys", "Blame the installers", "Stop measuring callbacks"]),
+        Q("Jobs grew 40% and overtime is high. You should", ["Compare capacity to demand and plan for peaks", "Cut all overtime overnight", "Stop taking jobs"]),
+        Q("On-time jobs fell to 70%. Measure on-time from", ["The customer's promised date", "When the crew felt ready", "The invoice date"]),
+        Q("The best first offer to Summit is", ["A fixed-fee operations review", "A three-year contract", "Free advice"]),
+        Q("The 90-day review should show", ["On-time jobs, callbacks, overtime and margin against targets", "Only good news", "Hours you worked"])
+      ]
+    }
+  ]
+};
+
+// core/courses/cfo.ts
+var CFO = {
+  role: "cfo",
+  title: "Fractional CFO: cash, numbers and decisions for growing companies",
+  summary: "Learn to be the finance leader for a growing company part-time: run the 13-week cash forecast, build the monthly management pack, fix pricing and margins, plan and budget, prepare for a loan or a raise, set up finance operations and controls, and report to the board.",
+  forWho: "Former CFOs, finance directors, controllers and FP&A leaders moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional CFO owns, when one is hired and how success is measured.",
+    "Package and price CFO offers: finance health check, cash sprint, fractional CFO retainer and raise readiness.",
+    "Run a finance health check and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days and give the founder a clear view of cash and profit.",
+    "Build and run a 13-week cash forecast and manage working capital.",
+    "Produce a monthly management pack with KPIs and commentary.",
+    "Review pricing and margins and plan the budget and forecast.",
+    "Prepare the company for a loan or an equity raise within the rules.",
+    "Set up finance operations, controls and the right tools.",
+    "Report to the board and run 3 to 5 CFO clients with a clean handover."
+  ],
+  responsibilities: [
+    { id: "cash", area: "Cash and working capital", what: "The 13-week cash forecast, collections, payments and runway." },
+    { id: "reporting", area: "Management reporting", what: "The monthly pack, KPIs and commentary leaders can act on." },
+    { id: "pricing", area: "Pricing and margins", what: "Price, product and customer profitability." },
+    { id: "planning", area: "Budget and forecast", what: "The annual budget, rolling forecast and scenarios." },
+    { id: "funding", area: "Funding and investors", what: "Loans, equity raises, the data room and investor updates." },
+    { id: "controls", area: "Finance operations and controls", what: "Month-end close, approvals, controls and finance tools." },
+    { id: "compliance", area: "Tax, audit and compliance", what: "Working with accountants, auditors and tax advisers on deadlines." },
+    { id: "leadership", area: "Board and leadership partnership", what: "Advising the CEO, presenting to the board and leading the finance team." }
+  ],
+  badge: BADGE("Fractional CFO"),
+  modules: [
+    {
+      id: "role-cfo-playbook",
+      phase: "startup",
+      title: "Fractional CFO: the role playbook",
+      covers: ["leadership", "cash"],
+      outcome: "Know what a fractional CFO owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CFO owns",
+          10,
+          [
+            "A fractional CFO owns the financial picture and the decisions it drives: cash, reporting, pricing, planning, funding and controls.",
+            "A bookkeeper records, an accountant files and checks, and a CFO looks forward and advises. Know which role you are playing.",
+            "You give advice on the company's finances, not personal investment advice to the founder or staff."
+          ],
+          ["Read the eight responsibility areas", "Write the split between bookkeeper, accountant and CFO", "Note what you will not do"],
+          "Write a one-paragraph role description for a fractional CFO at a 30-person company."
+        ),
+        L(
+          "Why companies hire a fractional CFO",
+          10,
+          [
+            "Common triggers: cash surprises, raising a round or a loan, and pricing or margins that nobody understands.",
+            "Each trigger points to a first deliverable: a 13-week cash forecast, raise readiness or a pricing and margin review.",
+            "Founders often hire a CFO after a cash scare. Calm, clear numbers are the first thing they want."
+          ],
+          ["List the three triggers", "Match each to a first deliverable", "Note the warning signs"],
+          "Write the proof story for the trigger you have handled best, in five lines with a number."
+        ),
+        L(
+          "How a CFO's success is measured",
+          9,
+          [
+            "Measure outcomes: cash runway, gross margin, days sales outstanding, forecast accuracy and close speed.",
+            "Agree three to five measures with a baseline and target in month one.",
+            "Report them every month in the management pack."
+          ],
+          ["Pick three to five measures", "Find the baseline", "Set 90-day targets"],
+          "Fill in a KPI table for a sample company."
+        )
+      ],
+      assignment: "Submit your CFO playbook: a role description separating CFO, accountant and bookkeeper, two proof stories mapped to triggers, and a KPI table.",
+      rubric: ["Clear split between CFO, accountant and bookkeeper", "States that you do not give personal investment advice", "Proof stories have measured results", "KPIs include runway, margin and DSO"],
+      quiz: [
+        Q("A CFO differs from a bookkeeper because the CFO", ["Looks forward and advises", "Only records transactions", "Only files taxes"]),
+        Q("A fractional CFO should not give", ["Personal investment advice", "Cash forecasts", "Pricing advice"]),
+        Q("A common trigger for hiring a fractional CFO is", ["Cash surprises", "A new logo", "A team lunch"]),
+        Q("DSO measures", ["How fast customers pay", "Staff turnover", "Website speed"])
+      ]
+    },
+    {
+      id: "role-cfo-offers",
+      phase: "struggle",
+      title: "Fractional CFO: offers, pricing and toolkit",
+      covers: ["cash", "reporting", "funding"],
+      outcome: "Package your CFO work into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four CFO offers that sell",
+          11,
+          [
+            "Finance health check: a fixed-fee two-week review of cash, reporting, margins and controls.",
+            "Cash sprint: four weeks to build the 13-week forecast and fix collections and payments.",
+            "Fractional CFO retainer: two to six days a month for the management pack, planning and board work.",
+            "Raise readiness: a set project to build the model, data room and story for a loan or equity raise."
+          ],
+          ["Write a one-line scope for each", "Set time and length", "Decide which leads to which"],
+          "Draft your offer ladder."
+        ),
+        L(
+          "Pricing CFO work",
+          10,
+          [
+            "Anchor on value: cash freed, margin gained, a loan or raise made possible, and mistakes avoided.",
+            "Charge fixed or time-based fees for raise work. In the US, a fee tied to the amount raised can need a broker-dealer licence, so check with a lawyer.",
+            "Check against the SIXXAB guide range and your day-rate floor."
+          ],
+          ["Estimate the value", "Set fees for raise work as fixed or time-based", "Check the range and floor"],
+          "Price your four offers with value logic."
+        ),
+        L(
+          "Your CFO toolkit",
+          9,
+          [
+            "Keep templates for a 13-week cash forecast, a management pack, a three-statement model, a pricing review, a close checklist and a data room index.",
+            "Your personal CxO agent can draft commentary from the numbers. You check every figure.",
+            "A ready toolkit shows value in week one."
+          ],
+          ["List the six templates", "Draft one with your agent", "Save it in practice notes"],
+          "Build your finance health check scorecard."
+        )
+      ],
+      assignment: "Submit four CFO offers with scope, length, price and value logic, plus your finance health check scorecard.",
+      rubric: ["Offers form a clear ladder", "Raise work is priced as fixed or time-based, never a percentage of money raised", "Floor check passes", "Scorecard covers all eight CFO areas"],
+      quiz: [
+        Q("In the US, a fractional CFO's fee for raise work is safest as", ["A fixed or time-based fee, checked with a lawyer", "A percentage of the money raised", "Shares from investors"]),
+        Q("An easy first yes for a CFO engagement is", ["A fixed-fee finance health check", "A ten-year contract", "Free tax filing"]),
+        Q("A cash sprint builds", ["A 13-week cash forecast", "A new website", "A logo"]),
+        Q("Your agent can draft commentary, but you must", ["Check every figure", "Send it unread", "Never use it"])
+      ]
+    },
+    {
+      id: "role-cfo-diagnostic",
+      phase: "scale",
+      title: "Fractional CFO: the finance health check",
+      covers: ["cash", "reporting", "pricing", "controls"],
+      outcome: "Win the engagement with a two-week finance health check that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask how much cash they have, how long it lasts, how they know, and what keeps the founder awake.",
+            "Ask for 24 months of accounts, bank statements, the aged receivables and payables, and any budget or model.",
+            "Close with a fixed-fee health check and a start date."
+          ],
+          ["Prepare five hypotheses", "Ask about cash, profit and worries", "Agree access and start date"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Reading the numbers",
+          12,
+          [
+            "Check that the books are up to date and reconciled before you trust them.",
+            "Look at the trend in revenue, gross margin, overheads, cash and receivables over 24 months.",
+            "Score each area 1 to 5 with evidence: cash, reporting, pricing, planning, funding, controls, compliance and leadership."
+          ],
+          ["Check the books are reconciled", "Analyse trends", "Score each area"],
+          "Analyse a sample set of accounts and write the five biggest findings."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Lead with cash: how long it lasts and what could change that.",
+            "Offer three paths: quick fixes, a cash sprint, or a CFO retainer.",
+            "Explain numbers in plain words. The founder must leave the meeting understanding their business better."
+          ],
+          ["Write the cash headline", "Write three options", "Propose the next engagement"],
+          "Write a one-page health check summary with three options."
+        )
+      ],
+      assignment: "Submit a full finance health check pack: call recap, trend analysis, scorecard with evidence and a one-page proposal.",
+      rubric: ["Books checked before use", "Cash is the headline", "Findings in plain words", "Options have cost, time and a recommendation"],
+      quiz: [
+        Q("Before trusting the numbers, check that", ["The books are up to date and reconciled", "The logo is right", "The office is tidy"]),
+        Q("A finance health check summary should lead with", ["Cash and runway", "Your CV", "Tax law history"]),
+        Q("Findings should be explained", ["In plain words", "In heavy jargon", "Only in spreadsheets"]),
+        Q("Rising receivables while sales are flat usually means", ["Customers are paying slower", "Margins are rising", "Nothing"])
+      ]
+    },
+    {
+      id: "role-cfo-plan",
+      phase: "success",
+      title: "Fractional CFO: your first 90 days",
+      covers: ["cash", "reporting", "leadership"],
+      outcome: "Lead the first 90 days and give the founder a clear view of cash and profit.",
+      lessons: [
+        L(
+          "Days 1 to 30: cash and clean books",
+          10,
+          [
+            "Build the 13-week cash forecast in week one.",
+            "Get the books reconciled and the month-end close on a schedule.",
+            "Meet the bookkeeper, accountant, bank and key leaders."
+          ],
+          ["Build the cash forecast", "Fix the close schedule", "Meet the finance partners"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: reporting and margins",
+          10,
+          [
+            "Deliver the first monthly management pack with KPIs and commentary.",
+            "Start the pricing and margin review by product and customer.",
+            "Agree the finance calendar: close, pack, board and tax dates."
+          ],
+          ["Deliver the first pack", "Start the margin review", "Agree the finance calendar"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: plan and renew",
+          9,
+          [
+            "Build the budget or rolling forecast with scenarios.",
+            "Present the first board finance update.",
+            "Hold a 90-day review on the agreed measures."
+          ],
+          ["Build the forecast", "Present to the board", "Run the 90-day review"],
+          "Draft days 61 to 90 and the review agenda."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day CFO plan with the cash forecast in week one, the first pack by day 60 and measures.",
+      rubric: ["Cash forecast in week one", "Books are clean before reporting", "First management pack by day 60", "A measured 90-day review"],
+      quiz: [
+        Q("The first thing a new fractional CFO builds is usually", ["A 13-week cash forecast", "A five-year plan", "A new chart of accounts"]),
+        Q("Reporting is only useful when", ["The books are reconciled", "It has many colours", "It is long"]),
+        Q("A finance calendar includes", ["Close, pack, board and tax dates", "Holiday parties", "Social posts"]),
+        Q("By day 90, a fractional CFO should have", ["A forecast with scenarios", "Changed auditors", "Sold the company"])
+      ]
+    },
+    {
+      id: "role-cfo-cash",
+      phase: "success",
+      title: "Fractional CFO: the 13-week cash forecast and working capital",
+      covers: ["cash"],
+      outcome: "Run a reliable 13-week cash forecast and free cash from working capital.",
+      lessons: [
+        L(
+          "Building the 13-week forecast",
+          12,
+          [
+            "Start from today's bank balance. Forecast cash in and cash out week by week for 13 weeks.",
+            "Base receipts on real customer payment habits, not invoice due dates.",
+            "Each week, compare the forecast to actual and learn why it was wrong."
+          ],
+          ["Set the opening balance", "Forecast receipts and payments", "Compare to actual weekly"],
+          "Build a 13-week cash forecast for a sample company."
+        ),
+        L(
+          "Freeing cash from working capital",
+          10,
+          [
+            "Collect faster: invoice on time, chase early, offer easy payment and take deposits.",
+            "Pay on agreed terms, not early. Negotiate terms with key suppliers.",
+            "Hold less stock where possible."
+          ],
+          ["Measure DSO, DPO and stock days", "Pick the top levers", "Estimate the cash freed"],
+          "Write a working capital plan with the cash each lever frees."
+        ),
+        L(
+          "Runway and cash rules",
+          9,
+          [
+            "Runway is cash divided by monthly net burn. Know it every week.",
+            "Set a minimum cash rule, such as three months of costs, and what happens if you go below it.",
+            "Tell the founder early when the forecast shows trouble, with options."
+          ],
+          ["Calculate runway", "Set the minimum cash rule", "Write the early warning plan"],
+          "Write the cash rules and early warning steps for a sample company."
+        )
+      ],
+      assignment: "Submit a 13-week cash forecast, a working capital plan with cash freed, and cash rules with an early warning plan.",
+      rubric: ["Forecast starts from the bank and uses real payment habits", "Forecast versus actual is reviewed", "Working capital levers are valued", "Clear minimum cash rule"],
+      quiz: [
+        Q("A 13-week cash forecast starts from", ["Today's bank balance", "Last year's profit", "The sales target"]),
+        Q("Forecast customer receipts using", ["Real payment habits", "Invoice due dates only", "Hope"]),
+        Q("Runway equals", ["Cash divided by monthly net burn", "Revenue times two", "Profit divided by staff"]),
+        Q("A quick way to collect cash faster is", ["Invoice on time and chase early", "Pay suppliers early", "Stop invoicing"])
+      ]
+    },
+    {
+      id: "role-cfo-reporting",
+      phase: "success",
+      title: "Fractional CFO: the monthly management pack",
+      covers: ["reporting", "controls"],
+      outcome: "Produce a monthly management pack that leaders read and act on.",
+      lessons: [
+        L(
+          "A fast, clean close",
+          10,
+          [
+            "Close the books within 10 working days of month end. Faster is better.",
+            "Use a close checklist with owners and dates.",
+            "Reconcile bank, receivables, payables and key balances every month."
+          ],
+          ["Write the close checklist", "Set owners and dates", "Track close days"],
+          "Write a month-end close checklist."
+        ),
+        L(
+          "What goes in the pack",
+          10,
+          [
+            "One page of headlines: cash, revenue, margin, profit and the three things that matter.",
+            "Then the P&L, balance sheet and cash flow against budget and last year, and the KPIs.",
+            "Write commentary that explains why numbers moved and what to do."
+          ],
+          ["Draft the headline page", "Add statements against budget", "Write commentary"],
+          "Write a management pack headline page and commentary for a sample month."
+        ),
+        L(
+          "KPIs that drive action",
+          9,
+          [
+            "Pick the few KPIs that drive results: gross margin, cash runway, DSO, revenue per employee and customer retention.",
+            "Define each one clearly so it is calculated the same way every month.",
+            "Each KPI should have an owner who explains it."
+          ],
+          ["Pick the KPIs", "Define each one", "Assign owners"],
+          "Write a KPI dictionary for five KPIs."
+        )
+      ],
+      assignment: "Submit a close checklist, a sample management pack with headlines and commentary, and a KPI dictionary.",
+      rubric: ["Close is fast with owners", "Headlines fit on one page", "Commentary explains why and what to do", "KPIs are defined and owned"],
+      quiz: [
+        Q("A good target for month-end close is", ["Within 10 working days", "Within six months", "Whenever"]),
+        Q("Commentary in the pack should explain", ["Why numbers moved and what to do", "The weather", "Nothing"]),
+        Q("KPIs should be defined so they are", ["Calculated the same way every month", "Changed every month", "Secret"]),
+        Q("The first page of the pack should be", ["One page of headlines", "The full ledger", "A photo"])
+      ]
+    },
+    {
+      id: "role-cfo-pricing",
+      phase: "success",
+      title: "Fractional CFO: pricing, margins and the budget",
+      covers: ["pricing", "planning"],
+      outcome: "Improve pricing and margins and build a budget and rolling forecast.",
+      lessons: [
+        L(
+          "Product and customer profitability",
+          11,
+          [
+            "Work out gross margin by product and by customer, including discounts and the cost to serve.",
+            "Usually a few customers or products earn most of the profit and some lose money.",
+            "Share the findings with sales and operations before acting."
+          ],
+          ["Calculate margin by product and customer", "Find the losers", "Share with sales and operations"],
+          "Analyse margin by customer for a sample company and name the bottom five."
+        ),
+        L(
+          "Pricing decisions",
+          10,
+          [
+            "Price on value to the customer, not only cost plus a markup.",
+            "Test price rises on new customers first, and give existing customers notice.",
+            "Track discounts. Uncontrolled discounting is a common margin leak."
+          ],
+          ["Review price against value and competitors", "Plan a price test", "Set discount rules"],
+          "Write a pricing change plan with discount rules."
+        ),
+        L(
+          "Budget and rolling forecast",
+          10,
+          [
+            "Build the budget from drivers: customers, price, headcount and key costs.",
+            "Use a rolling 12-month forecast updated each month or quarter.",
+            "Model three scenarios: base, upside and downside, with the actions for each."
+          ],
+          ["Build a driver-based model", "Set the rolling update", "Model three scenarios"],
+          "Build a driver-based forecast with three scenarios."
+        )
+      ],
+      assignment: "Submit margin by product and customer, a pricing change plan with discount rules, and a driver-based forecast with three scenarios.",
+      rubric: ["Margin includes discounts and cost to serve", "Pricing is value-based with a test", "Discounts have rules", "Scenarios come with actions"],
+      quiz: [
+        Q("Customer profitability should include", ["Discounts and cost to serve", "Only list price", "Only rent"]),
+        Q("A common margin leak is", ["Uncontrolled discounting", "Clean books", "A fast close"]),
+        Q("A driver-based budget is built from", ["Customers, price, headcount and key costs", "Last year plus 10%", "Guesswork"]),
+        Q("Scenarios are most useful when they include", ["The actions for each case", "Only the upside", "No numbers"])
+      ]
+    },
+    {
+      id: "role-cfo-funding",
+      phase: "success",
+      title: "Fractional CFO: loans, raises and investors",
+      covers: ["funding", "leadership"],
+      outcome: "Prepare a company for a loan or equity raise and keep investors informed, within the rules.",
+      lessons: [
+        L(
+          "Choosing the right funding",
+          10,
+          [
+            "Match the funding to the need: working capital lines for timing gaps, term loans for assets, equity for growth with risk.",
+            "Compare cost, control, covenants and personal guarantees.",
+            "The founder and board decide. You lay out the options clearly."
+          ],
+          ["List the funding options", "Compare cost and strings", "Recommend options to the founder"],
+          "Compare three funding options for a sample company."
+        ),
+        L(
+          "Raise readiness",
+          11,
+          [
+            "Build a three-statement model, a clean data room and a clear use of funds.",
+            "Make sure the numbers in the deck match the accounts.",
+            "Raise work is paid as a fixed or time-based fee, never a fee tied to the money raised, and securities rules belong to the company's lawyer."
+          ],
+          ["Build the model", "Build the data room index", "Check the deck matches the accounts"],
+          "Write a data room index and use-of-funds table."
+        ),
+        L(
+          "Investor and lender reporting",
+          9,
+          [
+            "Send investors a short monthly or quarterly update: numbers, highlights, lowlights and asks.",
+            "Track loan covenants and warn early if one might be broken.",
+            "Never surprise lenders or investors."
+          ],
+          ["Write the update template", "List covenants and test them", "Plan early warnings"],
+          "Write an investor update and a covenant tracker for a sample company."
+        )
+      ],
+      assignment: "Submit a funding options comparison, a data room index with use of funds, and an investor update with a covenant tracker.",
+      rubric: ["Funding matches the need", "Deck numbers match the accounts", "Raise fees are fixed or time-based and legal questions go to the company's lawyer", "Covenants tracked with early warnings"],
+      quiz: [
+        Q("A working capital line is best for", ["Timing gaps in cash", "Buying a company", "Paying dividends"]),
+        Q("The numbers in a pitch deck must", ["Match the accounts", "Be rounded up", "Be secret from lenders"]),
+        Q("Securities rules in a raise belong to", ["The company's lawyer", "The fractional CFO alone", "The marketing team"]),
+        Q("If a loan covenant might be broken, you should", ["Warn the lender early", "Hide it", "Wait and see"])
+      ]
+    },
+    {
+      id: "role-cfo-controls",
+      phase: "success",
+      title: "Fractional CFO: finance operations, controls and compliance",
+      covers: ["controls", "compliance"],
+      outcome: "Set up finance operations, controls and a compliance calendar with the right partners.",
+      lessons: [
+        L(
+          "Controls that protect cash",
+          10,
+          [
+            "Split duties: the person who sets up a supplier should not be the one who pays them.",
+            "Require approval for payments over a set amount and for any change to a supplier's bank details.",
+            "Confirm bank detail changes by phone using a known number. This stops a common fraud."
+          ],
+          ["Map who does what", "Set approval limits", "Set the bank detail change rule"],
+          "Write a one-page controls policy for a sample company."
+        ),
+        L(
+          "Finance tools and team",
+          10,
+          [
+            "Pick tools that fit the size: accounting software, bill pay, expenses and payroll that connect.",
+            "Decide what the bookkeeper, accountant and you each do.",
+            "Automate data entry. Spend human time on review and analysis."
+          ],
+          ["Review the finance stack", "Write the finance team roles", "Pick what to automate"],
+          "Write the finance stack and role split for a 30-person company."
+        ),
+        L(
+          "Tax, audit and compliance",
+          9,
+          [
+            "Keep a compliance calendar for tax filings, payroll taxes, sales tax and audits.",
+            "Work with licensed accountants and tax advisers. They sign and file. You make sure it happens on time.",
+            "Keep records audit-ready all year."
+          ],
+          ["Build the compliance calendar", "Name the partners for each item", "Set record-keeping rules"],
+          "Build a 12-month compliance calendar with owners."
+        )
+      ],
+      assignment: "Submit a controls policy, a finance stack and role split, and a 12-month compliance calendar with owners.",
+      rubric: ["Duties are split and payments approved", "Bank detail changes are confirmed by phone", "Licensed partners sign and file", "Calendar has owners and dates"],
+      quiz: [
+        Q("A supplier's change of bank details should be", ["Confirmed by phone on a known number", "Accepted by email", "Ignored"]),
+        Q("Splitting duties means", ["The person who sets up a supplier does not pay them", "One person does everything", "No one approves anything"]),
+        Q("Tax returns are signed and filed by", ["Licensed accountants or tax advisers", "The marketing team", "Anyone"]),
+        Q("Human time in finance is best spent on", ["Review and analysis", "Typing data", "Printing invoices"])
+      ]
+    },
+    {
+      id: "role-cfo-board",
+      phase: "significance",
+      title: "Fractional CFO: board reporting and running several clients",
+      covers: ["leadership", "reporting"],
+      outcome: "Present finance to the board and run 3 to 5 CFO clients well.",
+      lessons: [
+        L(
+          "Finance at the board",
+          10,
+          [
+            "Show cash and runway, results against budget, the forecast and the key risks.",
+            "Bring decisions, not just numbers: what you recommend and why.",
+            "Keep it to a few pages. Put the detail in an appendix."
+          ],
+          ["Build the board finance pages", "Add recommendations", "Move detail to the appendix"],
+          "Write the finance section of a board pack."
+        ),
+        L(
+          "Advising the CEO",
+          10,
+          [
+            "Be the CEO's trusted partner: say the hard thing early and offer options.",
+            "Turn every big decision into numbers: hires, price changes, new markets.",
+            "Stay independent. Your job is the truth about the numbers."
+          ],
+          ["List the decisions to model", "Plan a monthly CEO session", "Agree how you raise bad news"],
+          "Model the impact of hiring three people on cash and runway."
+        ),
+        L(
+          "Running 3 to 5 CFO clients",
+          9,
+          [
+            "Fix each client's close, pack and board dates so they do not clash.",
+            "Use your agent for drafts and checks. You own the numbers.",
+            "Plan your exit: a full-time finance leader or a lighter retainer."
+          ],
+          ["Map all clients' finance calendars", "Set agent tasks", "Write a handover plan"],
+          "Draw your month across four clients and write a handover checklist."
+        )
+      ],
+      assignment: "Submit the finance section of a board pack, a hiring impact model, and your client calendar with a handover plan.",
+      rubric: ["Board pages bring recommendations", "Decisions are modelled in numbers", "Client calendars do not clash", "Handover plan is complete"],
+      quiz: [
+        Q("Board finance pages should include", ["Recommendations, not just numbers", "Every ledger line", "No forecast"]),
+        Q("A fractional CFO's duty to the CEO is", ["The truth about the numbers", "Only good news", "Silence"]),
+        Q("With several CFO clients, plan so that", ["Close, pack and board dates do not clash", "All boards are on the same day", "You skip packs"]),
+        Q("Before a big hire, the CFO should", ["Model the impact on cash and runway", "Say nothing", "Approve it blindly"])
+      ]
+    },
+    {
+      id: "role-cfo-case",
+      phase: "sixxab",
+      title: "Fractional CFO: capstone engagement and final exam",
+      covers: ["cash", "reporting", "pricing", "planning", "funding", "controls", "compliance", "leadership"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CFO engagement from first call to the first board meeting.",
+      lessons: [
+        L(
+          "The case: Crestline Outdoor",
+          10,
+          [
+            "Crestline Outdoor (a made-up company) sells outdoor gear online and to stores, with $8 million revenue and 35 staff.",
+            "Sales grew 25% but cash is tight, stock is high, store customers pay in 75 days, and the books close six weeks late.",
+            "The founder wants a bank loan to fund growth. You have been offered a finance health check."
+          ],
+          ["Read the case and numbers", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Score all eight CFO areas.",
+            "Find root causes: slow collections, high stock, unknown margins by channel, late close.",
+            "Write a 13-week cash forecast, a working capital plan and a 90-day plan."
+          ],
+          ["Score the areas", "Name root causes", "Write the plans"],
+          "Write your scorecard and 90-day plan."
+        ),
+        L(
+          "Your board and bank story",
+          9,
+          [
+            "Show cash freed from collections and stock, and the margin by channel.",
+            "Decide whether the loan is needed and how much.",
+            "Write the first board finance pages and a priced proposal."
+          ],
+          ["Value the working capital plan", "Decide on the loan", "Write board pages and proposal"],
+          "Write the board finance pages and loan recommendation."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, eight-area scorecard, root causes, 13-week cash forecast, working capital plan, margin by channel, loan recommendation, board finance pages and priced proposal.",
+      rubric: ["Covers all eight CFO areas", "Cash forecast uses real payment habits", "Working capital is fixed before borrowing", "Loan advice is for the company, with legal and tax items sent to licensed partners", "Shows judgement on what to do first"],
+      quiz: [
+        Q("Store customers pay in 75 days. A first fix is", ["Tighter terms and earlier chasing", "Give longer terms", "Stop selling to stores"]),
+        Q("Before taking a loan for growth, Crestline should", ["Free cash from stock and collections first", "Borrow the most possible", "Raise prices tenfold"]),
+        Q("The books close six weeks late. You should", ["Set a close checklist with owners and a 10-day target", "Stop reporting", "Change the logo"]),
+        Q("Margin by channel helps the founder decide", ["Where to grow and where to fix price", "Office colours", "Nothing"]),
+        Q("The first thing to build at Crestline is", ["A 13-week cash forecast", "A five-year plan", "A brand book"]),
+        Q("The best first offer to Crestline is", ["A fixed-fee finance health check", "A percentage of the loan", "Free bookkeeping"])
+      ]
+    }
+  ]
+};
+
+// core/courses/cio.ts
+var CIO = {
+  role: "cio",
+  title: "Fractional CIO: business systems, IT and the tools that run the company",
+  summary: "Learn to lead IT and business systems part-time: map the systems estate, design the target state, run ERP and CRM projects, manage vendors and licences, control IT cost, keep IT secure and supported, and report to the leadership team.",
+  forWho: "Former CIOs, IT directors, heads of business systems and ERP or CRM program leads moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional CIO owns, when one is hired and how success is measured.",
+    "Package and price CIO offers: systems review, vendor and licence review, fractional CIO retainer and system rollout.",
+    "Run a systems review and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days with a systems map, quick savings and an IT roadmap.",
+    "Design the target systems state and how systems connect.",
+    "Choose and lead an ERP or CRM project to real adoption.",
+    "Manage vendors, contracts and licences and cut waste.",
+    "Run IT support, devices and basic security well.",
+    "Build the IT roadmap and budget and report on it.",
+    "Run 3 to 5 CIO clients with a clean handover."
+  ],
+  responsibilities: [
+    { id: "systems", area: "Systems estate and target state", what: "What systems exist, how they connect and where they should go." },
+    { id: "projects", area: "ERP, CRM and system projects", what: "Choosing, implementing and getting people to use core systems." },
+    { id: "vendors", area: "Vendors and licences", what: "Contracts, renewals and licence waste." },
+    { id: "cost", area: "IT cost and budget", what: "IT spend per employee, the budget and value for money." },
+    { id: "support", area: "IT support and devices", what: "The help desk, devices, accounts and service levels." },
+    { id: "security", area: "IT security basics", what: "Access, backups, patching and working with the CISO." },
+    { id: "data", area: "Integration and data flow", what: "Data moving cleanly between systems." },
+    { id: "leadership", area: "Roadmap and leadership", what: "The IT roadmap, governance and reporting to leaders." }
+  ],
+  badge: BADGE("Fractional CIO"),
+  modules: [
+    {
+      id: "role-cio-playbook",
+      phase: "startup",
+      title: "Fractional CIO: the role playbook",
+      covers: ["leadership", "systems"],
+      outcome: "Know what a fractional CIO owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CIO owns",
+          10,
+          [
+            "A fractional CIO owns the systems and IT that run the business: finance, sales, operations, people, devices and support.",
+            "The CTO builds the product customers buy. The CIO runs the tools the company uses. In small companies one person may do both.",
+            "Your job is business results from technology, not technology for its own sake."
+          ],
+          ["Read the eight responsibility areas", "Write the split between CIO and CTO", "Note what IT staff or providers own"],
+          "Write a one-paragraph role description for a fractional CIO at a 120-person company."
+        ),
+        L(
+          "Why companies hire a fractional CIO",
+          10,
+          [
+            "Common triggers: systems that do not talk to each other, an ERP or CRM rollout, and IT cost creeping up.",
+            "Each trigger points to a first deliverable: a systems map, a selection project or a vendor and licence review.",
+            "Failed system projects are common and expensive. Clients hire you to avoid the next one."
+          ],
+          ["List the three triggers", "Match each to a first deliverable", "Note warning signs"],
+          "Write the proof story for the trigger you have handled best."
+        ),
+        L(
+          "How a CIO's success is measured",
+          9,
+          [
+            "Measure IT cost per employee, system adoption, tickets resolved on time, project delivery and savings.",
+            "Agree three to five measures with a baseline and target in month one.",
+            "Report them monthly on one page."
+          ],
+          ["Pick the measures", "Find the baseline", "Set targets"],
+          "Fill in a KPI table for a sample company."
+        )
+      ],
+      assignment: "Submit your CIO playbook: role description with the CIO and CTO split, two proof stories mapped to triggers, and a KPI table.",
+      rubric: ["Clear CIO and CTO split", "Focus on business results", "Proof stories have measured results", "KPIs include cost, adoption and service"],
+      quiz: [
+        Q("A CIO mainly owns", ["The systems the company uses to run itself", "The product customers buy", "The brand"]),
+        Q("A common trigger for a fractional CIO is", ["Systems that do not talk to each other", "A new office plant", "A marketing event"]),
+        Q("A good CIO measure is", ["System adoption", "Number of servers", "Lines of code"]),
+        Q("Clients often hire a CIO to avoid", ["Another failed system project", "Paying taxes", "Hiring"])
+      ]
+    },
+    {
+      id: "role-cio-offers",
+      phase: "struggle",
+      title: "Fractional CIO: offers, pricing and toolkit",
+      covers: ["vendors", "systems"],
+      outcome: "Package your CIO work into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four CIO offers that sell",
+          11,
+          [
+            "Systems review: a fixed-fee two-week map of systems, cost, risks and quick wins.",
+            "Vendor and licence review: find unused licences and renegotiate renewals. It often pays for itself.",
+            "Fractional CIO retainer: one to two days a week leading IT, vendors and the roadmap.",
+            "System rollout lead: owning an ERP or CRM selection and implementation for its length."
+          ],
+          ["Write a scope for each", "Set time and length", "Decide which leads to which"],
+          "Draft your offer ladder."
+        ),
+        L(
+          "Pricing CIO work",
+          10,
+          [
+            "Anchor on value: licence savings, a project delivered on time, hours saved by integration.",
+            "A licence review that saves $60,000 a year makes a $10,000 fee an easy yes.",
+            "Check against the SIXXAB guide range and your floor. Never take a vendor kickback; disclose any referral fee."
+          ],
+          ["Estimate the value", "Check range and floor", "Write your vendor independence rule"],
+          "Price your four offers with value logic and your independence rule."
+        ),
+        L(
+          "Your CIO toolkit",
+          9,
+          [
+            "Keep templates for a systems map, a licence register, a vendor scorecard, a requirements list, a project plan and an IT roadmap.",
+            "Your agent can turn exports of users and licences into a first register.",
+            "A ready toolkit shows value in week one."
+          ],
+          ["List the templates", "Draft one with your agent", "Save it"],
+          "Build your systems review scorecard."
+        )
+      ],
+      assignment: "Submit four CIO offers with scope, length, price and value logic, your vendor independence rule, and a systems review scorecard.",
+      rubric: ["Offers form a ladder", "Prices anchored on savings or value", "A clear vendor independence rule", "Scorecard covers all eight CIO areas"],
+      quiz: [
+        Q("An offer that often pays for itself is", ["A vendor and licence review", "A free lunch", "A logo redesign"]),
+        Q("If a vendor offers you a referral fee, you should", ["Disclose it or refuse it", "Keep it secret", "Pick that vendor"]),
+        Q("A systems review ends with", ["A map, costs, risks and quick wins", "A new product", "A press release"]),
+        Q("A licence register lists", ["Who has which licences and what they cost", "Office keys", "Holidays"])
+      ]
+    },
+    {
+      id: "role-cio-diagnostic",
+      phase: "scale",
+      title: "Fractional CIO: the systems review",
+      covers: ["systems", "cost", "vendors", "security"],
+      outcome: "Win the engagement with a two-week systems review that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask which tasks are done by hand between systems, which systems people avoid, and what IT costs.",
+            "Ask for the list of systems, contracts, user lists and the last 12 months of IT spend.",
+            "Close with a fixed-fee systems review and a start date."
+          ],
+          ["Prepare hypotheses", "Ask about manual work, avoided systems and cost", "Agree access and start"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Mapping the estate",
+          12,
+          [
+            "List every system, its owner, users, cost, renewal date and what it connects to.",
+            "Find duplicates, unused licences, spreadsheets acting as systems, and data typed twice.",
+            "Score each area 1 to 5 with evidence."
+          ],
+          ["Build the systems list", "Find waste and manual work", "Score each area"],
+          "Draw the systems map for a sample company and mark the gaps."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Lead with savings and hours lost to manual work.",
+            "Offer three paths: quick savings, a target-state plan, or a CIO retainer.",
+            "Show which projects come first and why."
+          ],
+          ["Value savings and hours", "Write three options", "Propose next steps"],
+          "Write a one-page systems review summary with three options."
+        )
+      ],
+      assignment: "Submit a systems review pack: call recap, systems map, waste and manual-work findings, scorecard and a one-page proposal.",
+      rubric: ["Every system has owner, cost and renewal", "Waste and manual work are valued", "Root causes, not symptoms", "Options have cost and time"],
+      quiz: [
+        Q("A systems map should show each system's", ["Owner, users, cost, renewal and connections", "Logo only", "Colour scheme"]),
+        Q("A spreadsheet that runs a key process is a sign of", ["A gap in the systems", "Great planning", "Nothing"]),
+        Q("A systems review summary should lead with", ["Savings and hours lost", "Technical jargon", "Your CV"]),
+        Q("Data typed into two systems by hand means", ["Integration is missing", "Everything works", "Staff like typing"])
+      ]
+    },
+    {
+      id: "role-cio-plan",
+      phase: "success",
+      title: "Fractional CIO: your first 90 days",
+      covers: ["systems", "leadership", "vendors"],
+      outcome: "Lead the first 90 days with a systems map, quick savings and an agreed IT roadmap.",
+      lessons: [
+        L(
+          "Days 1 to 30: map and protect",
+          10,
+          [
+            "Build the systems map and licence register.",
+            "Check the basics: backups work, admin access is controlled, leavers lose access.",
+            "Meet every department head and ask what slows them down."
+          ],
+          ["Build the map", "Check backups and access", "Meet department heads"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: quick savings and wins",
+          10,
+          [
+            "Cancel unused licences and plan renewals.",
+            "Fix one painful manual process with a simple integration.",
+            "Set up IT support service levels."
+          ],
+          ["Cut licence waste", "Fix one manual process", "Set service levels"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: roadmap and renew",
+          9,
+          [
+            "Agree the target state and the IT roadmap with leaders.",
+            "Agree the IT budget.",
+            "Hold a 90-day review on the measures."
+          ],
+          ["Agree the roadmap", "Agree the budget", "Run the review"],
+          "Draft days 61 to 90."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day CIO plan with access and backup checks, licence savings, one integration win and the roadmap.",
+      rubric: ["Basics protected early", "Savings found", "A quick win for users", "Roadmap agreed with leaders"],
+      quiz: [
+        Q("In the first 30 days, a CIO should check", ["Backups and admin access", "The office plants", "Brand colours"]),
+        Q("A quick saving is usually", ["Cancelling unused licences", "Buying new servers", "Adding more tools"]),
+        Q("The IT roadmap should be agreed with", ["Business leaders", "Vendors only", "Nobody"]),
+        Q("When someone leaves the company, they should", ["Lose system access quickly", "Keep access for a year", "Share their password"])
+      ]
+    },
+    {
+      id: "role-cio-architecture",
+      phase: "success",
+      title: "Fractional CIO: target state and integration",
+      covers: ["systems", "data"],
+      outcome: "Design a simple target systems state where data flows cleanly between systems.",
+      lessons: [
+        L(
+          "Designing the target state",
+          11,
+          [
+            "Start from business processes: sell, deliver, bill, pay, hire. Pick one system of record for each kind of data.",
+            "Fewer, well-used systems beat many half-used ones.",
+            "Plan the move in steps. Do not replace everything at once."
+          ],
+          ["List core processes", "Pick systems of record", "Plan the steps"],
+          "Draw the target state for a sample company."
+        ),
+        L(
+          "Integration that works",
+          10,
+          [
+            "Connect systems so data is entered once: customers, orders, invoices, employees.",
+            "Use native connectors first, then integration tools, then custom work.",
+            "Monitor integrations. A silent failure can corrupt data for weeks."
+          ],
+          ["List data typed twice", "Pick the integration approach", "Set monitoring"],
+          "Write an integration plan for three data flows."
+        ),
+        L(
+          "Data quality",
+          9,
+          [
+            "Each kind of data has one owner responsible for its quality.",
+            "Set simple rules: required fields, no duplicates, standard names.",
+            "Clean data before migrating it into a new system."
+          ],
+          ["Name data owners", "Set data rules", "Plan a cleanup"],
+          "Write data quality rules for customer records."
+        )
+      ],
+      assignment: "Submit a target-state map with systems of record, an integration plan with monitoring, and data quality rules.",
+      rubric: ["One system of record per data type", "Moves in steps", "Integrations are monitored", "Data has owners and rules"],
+      quiz: [
+        Q("A target state should have", ["One system of record for each kind of data", "As many systems as possible", "No owners"]),
+        Q("A silent integration failure can", ["Corrupt data for weeks", "Save money", "Speed things up"]),
+        Q("Before migrating data, you should", ["Clean it", "Copy it as is", "Delete it"]),
+        Q("First choice for connecting two systems is usually", ["A native connector", "Custom code", "Manual typing"])
+      ]
+    },
+    {
+      id: "role-cio-projects",
+      phase: "success",
+      title: "Fractional CIO: ERP and CRM projects that succeed",
+      covers: ["projects", "vendors"],
+      outcome: "Choose and lead an ERP or CRM project through to real adoption.",
+      lessons: [
+        L(
+          "Selecting the system",
+          11,
+          [
+            "Write requirements from processes, not from feature lists. Mark must-haves.",
+            "Shortlist three vendors and run scripted demos using your own scenarios.",
+            "Check references from companies your size and the total cost over five years."
+          ],
+          ["Write requirements", "Run scripted demos", "Compare five-year cost"],
+          "Write a requirements list and demo script for a CRM selection."
+        ),
+        L(
+          "Implementation",
+          10,
+          [
+            "Name a business owner, not just IT. Projects fail when the business is not in charge.",
+            "Keep the first release small. Change processes before customising the system.",
+            "Test with real users and real data before go-live."
+          ],
+          ["Name the business owner", "Define the first release", "Plan user testing"],
+          "Write a phased implementation plan."
+        ),
+        L(
+          "Adoption",
+          9,
+          [
+            "A system nobody uses is a failed project, however well it was built.",
+            "Train by role, provide quick guides and have champions in each team.",
+            "Measure adoption weekly: logins, records created, old tools retired."
+          ],
+          ["Plan role-based training", "Pick champions", "Set adoption measures"],
+          "Write an adoption plan with measures."
+        )
+      ],
+      assignment: "Submit a requirements list and demo script, a phased implementation plan with a business owner, and an adoption plan with measures.",
+      rubric: ["Requirements come from processes", "Five-year cost compared", "Business owner named and first release small", "Adoption is measured"],
+      quiz: [
+        Q("System requirements should come from", ["Business processes", "Vendor brochures", "Competitors"]),
+        Q("A key reason ERP projects fail is", ["The business is not in charge", "Too much testing", "Small first releases"]),
+        Q("A system nobody uses is", ["A failed project", "A success if on budget", "Fine"]),
+        Q("Compare vendors on", ["Total cost over five years", "First-year price only", "Logo design"])
+      ]
+    },
+    {
+      id: "role-cio-vendors",
+      phase: "success",
+      title: "Fractional CIO: vendors, licences and IT cost",
+      covers: ["vendors", "cost"],
+      outcome: "Control IT cost through good vendor management and licence discipline.",
+      lessons: [
+        L(
+          "The licence register",
+          10,
+          [
+            "Track every licence: who has it, last login, cost and renewal date.",
+            "Remove unused licences monthly and downgrade where a cheaper tier works.",
+            "Put renewals on a calendar 90 days ahead."
+          ],
+          ["Build the register", "Find unused licences", "Set renewal reminders"],
+          "Build a licence register and list the savings."
+        ),
+        L(
+          "Negotiating with vendors",
+          10,
+          [
+            "Start renewals early. Know your usage, alternatives and walk-away point.",
+            "Ask for multi-year discounts only when you are sure you will use the system.",
+            "Watch for auto-renewal clauses and price rises."
+          ],
+          ["Prepare usage and alternatives", "Set negotiation goals", "Check contract clauses"],
+          "Write a renewal negotiation plan for a key vendor."
+        ),
+        L(
+          "The IT budget",
+          9,
+          [
+            "Split the budget into run (keep things going) and change (projects).",
+            "Track IT cost per employee and compare to peers.",
+            "Show the value of each big line."
+          ],
+          ["Split run and change", "Calculate cost per employee", "Write value lines"],
+          "Build a one-page IT budget."
+        )
+      ],
+      assignment: "Submit a licence register with savings, a renewal negotiation plan, and a one-page IT budget split into run and change.",
+      rubric: ["Register includes last login and renewal", "Savings are real and measured", "Negotiation starts early with alternatives", "Budget shows run, change and value"],
+      quiz: [
+        Q("Renewals should be on the calendar", ["90 days ahead", "The day before", "After they renew"]),
+        Q("A sign of an unused licence is", ["No login for 60 days", "Daily use", "Many records created"]),
+        Q("An IT budget is usually split into", ["Run and change", "Red and blue", "Morning and evening"]),
+        Q("Before negotiating a renewal, know your", ["Usage, alternatives and walk-away point", "Favourite colour", "Vendor's birthday"])
+      ]
+    },
+    {
+      id: "role-cio-support",
+      phase: "success",
+      title: "Fractional CIO: IT support, devices and security basics",
+      covers: ["support", "security"],
+      outcome: "Run reliable IT support and devices, and keep the security basics in place with the CISO.",
+      lessons: [
+        L(
+          "The IT support model",
+          10,
+          [
+            "Decide in-house help desk, managed service provider or a mix, based on size and need.",
+            "Set service levels: response and fix times by priority.",
+            "Track tickets and fix the top recurring problems at the root."
+          ],
+          ["Choose the support model", "Set service levels", "Review top ticket types"],
+          "Write an IT support model with service levels."
+        ),
+        L(
+          "Devices and accounts",
+          10,
+          [
+            "Standard devices, set up automatically, with updates and encryption on.",
+            "Joiners get the right access on day one. Leavers lose it the same day.",
+            "Use single sign-on and multi-factor sign-in wherever possible."
+          ],
+          ["Set the device standard", "Write joiner and leaver steps", "Plan single sign-on and MFA"],
+          "Write the joiner and leaver checklist."
+        ),
+        L(
+          "Security basics with the CISO",
+          9,
+          [
+            "Backups tested, patches applied, admin rights limited, MFA on.",
+            "Work with the CISO, or a security partner, on policies and audits.",
+            "Run phishing awareness for staff."
+          ],
+          ["Check the basics", "Agree roles with the CISO", "Plan awareness training"],
+          "Write a one-page security basics checklist."
+        )
+      ],
+      assignment: "Submit an IT support model with service levels, a joiner and leaver checklist, and a security basics checklist.",
+      rubric: ["Support model fits the company size", "Leavers lose access the same day", "MFA and backups covered", "Clear split with the CISO"],
+      quiz: [
+        Q("When someone leaves, access should be removed", ["The same day", "Next quarter", "Never"]),
+        Q("A simple, high-value security step is", ["Turning on multi-factor sign-in", "A new logo", "More printers"]),
+        Q("Recurring help desk tickets should be", ["Fixed at the root", "Ignored", "Closed without action"]),
+        Q("Backups are only useful if", ["They are tested", "They exist on paper", "Nobody knows where"])
+      ]
+    },
+    {
+      id: "role-cio-roadmap",
+      phase: "success",
+      title: "Fractional CIO: the IT roadmap and governance",
+      covers: ["leadership", "projects", "cost"],
+      outcome: "Build an IT roadmap leaders support and govern projects and spend well.",
+      lessons: [
+        L(
+          "Building the roadmap",
+          11,
+          [
+            "Tie each roadmap item to a business goal and a measure.",
+            "Show 12 months in quarters, with cost and owners.",
+            "Say what you will not do this year."
+          ],
+          ["Link items to goals", "Lay out quarters", "List what you will not do"],
+          "Write a 12-month IT roadmap for a sample company."
+        ),
+        L(
+          "Prioritising requests",
+          10,
+          [
+            "Every department wants something. Use a simple score: value, cost, risk and urgency.",
+            "Decide with leaders in a monthly IT steering meeting.",
+            "Say no clearly and explain why."
+          ],
+          ["Set the scoring", "Set up the steering meeting", "Write how you communicate no"],
+          "Score five requests and decide which go on the roadmap."
+        ),
+        L(
+          "Governance and reporting",
+          9,
+          [
+            "Report monthly: projects, cost against budget, service levels and risks.",
+            "Keep a policy for buying new software so it does not sprawl again.",
+            "Review the roadmap every quarter."
+          ],
+          ["Write the report template", "Write the software buying policy", "Plan quarterly reviews"],
+          "Write a software buying policy."
+        )
+      ],
+      assignment: "Submit a 12-month IT roadmap linked to goals, a scored request list, and a software buying policy with a monthly report template.",
+      rubric: ["Every item tied to a goal", "Requests scored and decided with leaders", "A clear not-doing list", "A policy stops software sprawl"],
+      quiz: [
+        Q("Each roadmap item should link to", ["A business goal and a measure", "A vendor promotion", "Nothing"]),
+        Q("Requests are best decided", ["With leaders in a steering meeting", "By whoever shouts loudest", "By vendors"]),
+        Q("A software buying policy helps stop", ["Software sprawl", "Hiring", "Sales"]),
+        Q("A good roadmap also says", ["What you will not do", "Nothing about cost", "Only vendor names"])
+      ]
+    },
+    {
+      id: "role-cio-board",
+      phase: "significance",
+      title: "Fractional CIO: reporting and running several clients",
+      covers: ["leadership", "cost"],
+      outcome: "Report IT to leaders and the board and run 3 to 5 CIO clients well.",
+      lessons: [
+        L(
+          "Reporting IT to leaders",
+          10,
+          [
+            "Speak in business terms: cost, savings, hours saved, risk and adoption.",
+            "Bring decisions, such as approving a project or a renewal.",
+            "Keep it to one page plus an appendix."
+          ],
+          ["Build the one-page report", "Add decisions needed", "Move detail to the appendix"],
+          "Write a one-page IT report for the leadership team."
+        ),
+        L(
+          "Building the team that stays",
+          10,
+          [
+            "Your goal is an IT setup that runs without you: a provider or IT manager, documented systems and clear processes.",
+            "Document admin access, vendors and renewals in a safe, shared place.",
+            "Train an internal owner for each key system."
+          ],
+          ["List what must be documented", "Name system owners", "Plan the training"],
+          "Write the IT handbook outline."
+        ),
+        L(
+          "Running 3 to 5 CIO clients",
+          9,
+          [
+            "Give each client fixed days and a monthly steering meeting.",
+            "Use your agent for registers and reports.",
+            "Plan your exit: an IT manager, a provider or a lighter retainer."
+          ],
+          ["Plan your week", "Set agent tasks", "Write a handover plan"],
+          "Draw your week across four clients and write a handover checklist."
+        )
+      ],
+      assignment: "Submit a one-page IT report, an IT handbook outline, and your client calendar with a handover plan.",
+      rubric: ["Report uses business terms", "Knowledge is documented and shared safely", "Client time is protected", "Handover plan is complete"],
+      quiz: [
+        Q("IT reports to leaders should use", ["Business terms like cost, savings and risk", "Server names", "Jargon"]),
+        Q("Admin access and vendor details should be", ["Documented in a safe, shared place", "Only in your head", "Emailed to everyone"]),
+        Q("A good sign you did the CIO job well is", ["IT runs without you", "Everything needs you", "More tools"]),
+        Q("Each CIO client should get", ["Fixed days and a steering meeting", "Whatever time is left", "Only emails"])
+      ]
+    },
+    {
+      id: "role-cio-case",
+      phase: "sixxab",
+      title: "Fractional CIO: capstone engagement and final exam",
+      covers: ["systems", "projects", "vendors", "cost", "support", "security", "data", "leadership"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CIO engagement from first call to the 90-day review.",
+      lessons: [
+        L(
+          "The case: Ridgeway Manufacturing",
+          10,
+          [
+            "Ridgeway Manufacturing (a made-up company) has 150 staff and runs on an old accounting system, three spreadsheets for production and a CRM half the sales team ignores.",
+            "IT cost rose 30% in two years, orders are typed in twice, and a former employee still had email access last month.",
+            "The CEO wants to buy a new ERP. You have been offered a systems review."
+          ],
+          ["Read the case", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Map the systems and score all eight CIO areas.",
+            "Find root causes: no system owner, no leaver process, no integration, unclear requirements.",
+            "Write a 90-day plan and a view on whether and how to select an ERP."
+          ],
+          ["Map and score", "Name root causes", "Write the plan and ERP view"],
+          "Write your scorecard and 90-day plan."
+        ),
+        L(
+          "Your results story",
+          9,
+          [
+            "Show savings, hours saved, access fixed and a sound ERP selection path.",
+            "Write the IT roadmap for the year.",
+            "Propose and price the next engagement."
+          ],
+          ["Set targets", "Write the roadmap", "Propose and price"],
+          "Write the 90-day review outline."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, systems map, eight-area scorecard, root causes, 90-day plan, ERP selection approach, IT roadmap and priced proposal.",
+      rubric: ["Covers all eight CIO areas", "Fixes the access risk first", "ERP choice starts from processes and requirements", "Savings and adoption are measured", "Shows judgement on order of work"],
+      quiz: [
+        Q("A former employee still had email access. The first step is", ["Remove it and set a same-day leaver process", "Wait for the ERP", "Ignore it"]),
+        Q("The CEO wants a new ERP. You should first", ["Write requirements from processes", "Buy the best-known brand", "Customise the old system"]),
+        Q("Orders are typed in twice. This shows", ["Missing integration", "Great control", "Too few staff"]),
+        Q("Half of sales ignore the CRM. Fix this with", ["An adoption plan with training and measures", "Buying another CRM", "Doing nothing"]),
+        Q("IT cost rose 30%. A quick check is", ["A licence register with last logins", "Buying more hardware", "Cancelling support"]),
+        Q("The best first offer to Ridgeway is", ["A fixed-fee systems review", "Leading an ERP rollout unseen", "Free advice"])
+      ]
+    }
+  ]
+};
+
+// core/courses/cro.ts
+var CRO = {
+  role: "cro",
+  title: "Fractional CRO: building a sales engine that does not depend on the founder",
+  summary: "Learn to lead revenue part-time: move a company past founder-led sales, define the ideal customer and sales process, build pipeline and a forecast you can trust, hire and coach reps, design fair compensation, align marketing and customer success, and report revenue to the board.",
+  forWho: "Former CROs, VPs of sales, sales directors and revenue operations leaders moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional CRO owns, when one is hired and how success is measured.",
+    "Package and price CRO offers: sales review, playbook sprint, fractional CRO retainer and first-team build.",
+    "Run a sales review and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days and start moving sales off the founder.",
+    "Define the ideal customer, the sales stages and a written playbook.",
+    "Build pipeline and a forecast leaders can plan on.",
+    "Hire, onboard and coach a sales team.",
+    "Design compensation plans and quotas that are fair and drive the right behaviour.",
+    "Set up revenue operations, the CRM and alignment with marketing and customer success.",
+    "Report revenue to the board and run 3 to 5 CRO clients with a clean handover."
+  ],
+  responsibilities: [
+    { id: "icp", area: "Ideal customer and offer", what: "Who to sell to, the problem you solve and the value story." },
+    { id: "process", area: "Sales process and playbook", what: "Stages, exit criteria, scripts and how deals are won." },
+    { id: "pipeline", area: "Pipeline and forecast", what: "Enough qualified pipeline and a forecast you can trust." },
+    { id: "team", area: "Sales team and coaching", what: "Hiring, onboarding, coaching and managing reps." },
+    { id: "comp", area: "Compensation and quotas", what: "Pay plans, quotas and territories." },
+    { id: "revops", area: "Revenue operations and CRM", what: "The CRM, data, tools and reporting behind sales." },
+    { id: "alignment", area: "Marketing and customer success alignment", what: "Hand-offs with marketing before and customer success after." },
+    { id: "leadership", area: "Founder and board partnership", what: "Moving sales off the founder and reporting revenue to the board." }
+  ],
+  badge: BADGE("Fractional CRO"),
+  modules: [
+    {
+      id: "role-cro-playbook",
+      phase: "startup",
+      title: "Fractional CRO: the role playbook",
+      covers: ["leadership", "pipeline"],
+      outcome: "Know what a fractional CRO owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CRO owns",
+          10,
+          [
+            "A fractional CRO owns the revenue engine: who you sell to, how deals are won, the pipeline, the forecast and the sales team.",
+            "In a small company the CRO often also owns account management and works closely with marketing and customer success.",
+            "You build a system that sells without you, not just close deals yourself."
+          ],
+          ["Read the eight responsibility areas", "Write what you own versus the CMO and founder", "Note what reps and managers own"],
+          "Write a one-paragraph role description for a fractional CRO at a $3 million company."
+        ),
+        L(
+          "Why companies hire a fractional CRO",
+          10,
+          [
+            "Common triggers: founder-led sales hitting a ceiling, low close rates, and building the first sales team.",
+            "Each trigger points to a first deliverable: a playbook, a stage and forecast review, or a hiring and comp plan.",
+            "The founder usually sells well because they know the product deeply. Your job is to turn that into something others can repeat."
+          ],
+          ["List the three triggers", "Match each to its first deliverable", "Note the warning signs"],
+          "Write the proof story for the trigger you have handled best."
+        ),
+        L(
+          "How a CRO's success is measured",
+          9,
+          [
+            "Measure win rate, sales cycle length, revenue per rep, pipeline coverage and forecast accuracy.",
+            "Agree three to five measures with a baseline and target in month one.",
+            "Report them weekly."
+          ],
+          ["Pick measures", "Find baselines from the CRM", "Set targets"],
+          "Fill in a KPI table for a sample company."
+        )
+      ],
+      assignment: "Submit your CRO playbook: role description, two proof stories mapped to triggers, and a KPI table.",
+      rubric: ["Clear split with CMO, founder and reps", "Focus on a repeatable system", "Proof stories have measured results", "KPIs include win rate, cycle and forecast accuracy"],
+      quiz: [
+        Q("A fractional CRO mainly builds", ["A sales system that works without them", "Personal sales records", "The brand"]),
+        Q("A common trigger for a CRO is", ["Founder-led sales hitting a ceiling", "A tax filing", "An office move"]),
+        Q("A good CRO measure is", ["Win rate", "Number of emails sent", "Desk count"]),
+        Q("Pipeline coverage compares", ["Pipeline value to the revenue target", "Reps to managers", "Calls to emails"])
+      ]
+    },
+    {
+      id: "role-cro-offers",
+      phase: "struggle",
+      title: "Fractional CRO: offers, pricing and toolkit",
+      covers: ["process", "comp"],
+      outcome: "Package your CRO work into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four CRO offers that sell",
+          11,
+          [
+            "Sales review: a fixed-fee two-week review of pipeline, process, team and CRM.",
+            "Playbook sprint: four to six weeks to define the ideal customer, stages and a written playbook.",
+            "Fractional CRO retainer: one to three days a week leading the team and the forecast.",
+            "First-team build: hiring and onboarding the first two to four reps with comp plans."
+          ],
+          ["Write scope for each", "Set time and length", "Decide the ladder"],
+          "Draft your offer ladder."
+        ),
+        L(
+          "Pricing CRO work",
+          10,
+          [
+            "Anchor on value: a win-rate rise or shorter cycle on the current pipeline is worth real revenue.",
+            "A results bonus tied to revenue growth can work, but make the measure and baseline clear in writing.",
+            "Check against the SIXXAB guide range and your floor."
+          ],
+          ["Estimate the revenue value", "Decide on a bonus and write its measure", "Check range and floor"],
+          "Price your offers with value logic."
+        ),
+        L(
+          "Your CRO toolkit",
+          9,
+          [
+            "Keep templates for an ideal customer profile, a stage map with exit criteria, a discovery guide, a forecast sheet, a comp plan and a rep scorecard.",
+            "Your agent can draft call guides and objection handling from call notes.",
+            "A ready toolkit shows value fast."
+          ],
+          ["List the templates", "Draft one with your agent", "Save it"],
+          "Build your sales review scorecard."
+        )
+      ],
+      assignment: "Submit four CRO offers with scope, length, price and value logic, plus your sales review scorecard.",
+      rubric: ["Offers form a ladder", "Prices anchored on revenue value", "Any bonus has a written measure and baseline", "Scorecard covers all eight CRO areas"],
+      quiz: [
+        Q("An easy first yes for a CRO engagement is", ["A fixed-fee sales review", "A five-year contract", "Free cold calling"]),
+        Q("A results bonus needs", ["A clear written measure and baseline", "A handshake only", "No measure"]),
+        Q("A playbook sprint produces", ["The ideal customer, stages and a written playbook", "A new website", "A logo"]),
+        Q("Stage exit criteria say", ["What must be true to move a deal forward", "When reps go home", "Office rules"])
+      ]
+    },
+    {
+      id: "role-cro-diagnostic",
+      phase: "scale",
+      title: "Fractional CRO: the sales review",
+      covers: ["pipeline", "process", "team", "revops"],
+      outcome: "Win the engagement with a two-week sales review that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask about the revenue target, current pipeline, win rate, who sells today and why deals are lost.",
+            "Ask for CRM access, the last 12 months of won and lost deals and any sales materials.",
+            "Close with a fixed-fee sales review and a start date."
+          ],
+          ["Prepare hypotheses", "Ask about target, pipeline and losses", "Agree access and start"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Reading the pipeline",
+          12,
+          [
+            "Analyse won and lost deals: source, size, cycle, customer type and loss reason.",
+            "Check pipeline health: coverage, stage ages, deals with no next step.",
+            "Listen to recorded calls or join live ones. The truth is in the conversations."
+          ],
+          ["Analyse won and lost deals", "Check pipeline health", "Review calls"],
+          "Analyse a sample pipeline and write the five biggest findings."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Show the revenue gap and where it comes from: too little pipeline, low win rate or long cycle.",
+            "Offer three paths: quick fixes, a playbook sprint, or a CRO retainer.",
+            "Be honest about the founder's role in sales today."
+          ],
+          ["Size the revenue gap", "Write three options", "Propose next steps"],
+          "Write a one-page sales review summary with three options."
+        )
+      ],
+      assignment: "Submit a sales review pack: call recap, win-loss analysis, pipeline health check, scorecard and a one-page proposal.",
+      rubric: ["Win-loss analysis uses real deals", "Pipeline health checked", "Calls reviewed", "The revenue gap is sized and options are clear"],
+      quiz: [
+        Q("Win-loss analysis looks at", ["Source, size, cycle and loss reasons", "Office location", "Logo colour"]),
+        Q("A warning sign in a pipeline is", ["Deals with no next step", "Clear exit criteria", "Fresh deals"]),
+        Q("The truth about how deals are sold is often found in", ["Call recordings", "The org chart", "The handbook"]),
+        Q("A revenue gap usually comes from", ["Too little pipeline, low win rate or a long cycle", "The weather", "Office size"])
+      ]
+    },
+    {
+      id: "role-cro-plan",
+      phase: "success",
+      title: "Fractional CRO: your first 90 days",
+      covers: ["leadership", "pipeline", "process"],
+      outcome: "Lead the first 90 days and start moving sales off the founder.",
+      lessons: [
+        L(
+          "Days 1 to 30: learn the sale",
+          10,
+          [
+            "Join sales calls with the founder and reps. Learn why customers buy.",
+            "Clean the pipeline: every deal has a stage, value, close date and next step.",
+            "Start a weekly pipeline review."
+          ],
+          ["Join calls", "Clean the pipeline", "Start the weekly review"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: write it down",
+          10,
+          [
+            "Write the ideal customer profile and stage map with exit criteria.",
+            "Write the first version of the playbook from what works.",
+            "Give the founder's smaller deals to reps with coaching."
+          ],
+          ["Write the ICP and stages", "Write the playbook", "Hand deals from the founder"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: forecast and renew",
+          9,
+          [
+            "Deliver the first forecast leaders can plan on.",
+            "Agree the hiring and comp plan for the next two quarters.",
+            "Hold a 90-day review on the measures, including founder sales time."
+          ],
+          ["Deliver the forecast", "Agree hiring and comp", "Run the review"],
+          "Draft days 61 to 90."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day CRO plan with a clean pipeline, written playbook, founder hand-over and the first forecast.",
+      rubric: ["Starts by learning the sale", "Pipeline cleaned with next steps", "Founder hand-over planned", "Forecast by day 90"],
+      quiz: [
+        Q("In the first 30 days, a CRO should", ["Join calls and clean the pipeline", "Fire the team", "Change the price list"]),
+        Q("Every deal in the pipeline should have", ["A stage, value, close date and next step", "Only a name", "Nothing"]),
+        Q("A good 90-day measure is", ["Founder sales time reduced", "Slides made", "Hours worked"]),
+        Q("The first playbook should be written from", ["What already works", "A book only", "Guesswork"])
+      ]
+    },
+    {
+      id: "role-cro-process",
+      phase: "success",
+      title: "Fractional CRO: ideal customer, stages and the playbook",
+      covers: ["icp", "process"],
+      outcome: "Define who to sell to and a repeatable sales process written in a playbook.",
+      lessons: [
+        L(
+          "The ideal customer profile",
+          11,
+          [
+            "Use your best customers to define the ideal customer: industry, size, trigger events and the buyer.",
+            "Write the problem you solve and the value in numbers for that customer.",
+            "Disqualify early. Time on the wrong deals is the biggest waste in sales."
+          ],
+          ["Analyse best customers", "Write the ICP and value story", "Set disqualification rules"],
+          "Write an ideal customer profile and value story."
+        ),
+        L(
+          "Stages and exit criteria",
+          10,
+          [
+            "Define five to seven stages based on what the buyer does, not what the rep does.",
+            "Each stage has exit criteria: what must be true to move forward.",
+            "Use a qualification method, such as budget, authority, need and timing, to check deals."
+          ],
+          ["Define stages", "Write exit criteria", "Choose a qualification method"],
+          "Write a stage map with exit criteria."
+        ),
+        L(
+          "The sales playbook",
+          9,
+          [
+            "The playbook covers the ICP, value story, discovery questions, demo flow, objection handling, pricing rules and next steps.",
+            "Keep it short and update it from real wins and losses.",
+            "Use it to onboard and coach every rep."
+          ],
+          ["List playbook sections", "Write discovery questions and objection handling", "Plan updates"],
+          "Write discovery questions and five objection responses."
+        )
+      ],
+      assignment: "Submit an ideal customer profile with value story, a stage map with exit criteria, and playbook sections with discovery and objections.",
+      rubric: ["ICP is based on best customers", "Stages follow buyer actions", "Exit criteria are clear", "Playbook is short and practical"],
+      quiz: [
+        Q("Define the ideal customer from", ["Your best customers", "Every company in the market", "A competitor list"]),
+        Q("Sales stages should follow", ["What the buyer does", "What the rep wants", "The calendar"]),
+        Q("The biggest waste in sales is often", ["Time on the wrong deals", "Short calls", "Clear notes"]),
+        Q("A playbook should be updated from", ["Real wins and losses", "Nothing", "Rumours"])
+      ]
+    },
+    {
+      id: "role-cro-pipeline",
+      phase: "success",
+      title: "Fractional CRO: pipeline and forecasting",
+      covers: ["pipeline", "revops"],
+      outcome: "Build enough qualified pipeline and a forecast leaders can trust.",
+      lessons: [
+        L(
+          "Pipeline math",
+          11,
+          [
+            "Work backwards from the target: deals needed, at your win rate, means pipeline needed.",
+            "Most teams need three to four times pipeline coverage of the target.",
+            "Track pipeline created each week, not just pipeline total."
+          ],
+          ["Work back from the target", "Set coverage", "Track pipeline created weekly"],
+          "Build the pipeline math for a sample target."
+        ),
+        L(
+          "Forecasting",
+          10,
+          [
+            "Use categories: commit, best case and pipeline, with clear rules for each.",
+            "Inspect deals in the weekly review: what has changed, what is the next step, what could kill it.",
+            "Compare forecast to actual every month and improve."
+          ],
+          ["Set forecast categories", "Run deal inspection", "Track accuracy"],
+          "Write forecast category rules and a deal inspection checklist."
+        ),
+        L(
+          "Filling the pipeline",
+          9,
+          [
+            "Sources: marketing leads, outbound, partners, referrals and existing customers.",
+            "Set a weekly prospecting rhythm for reps.",
+            "Agree lead definitions and response times with marketing."
+          ],
+          ["List sources", "Set the prospecting rhythm", "Agree definitions with marketing"],
+          "Write a pipeline generation plan by source."
+        )
+      ],
+      assignment: "Submit pipeline math for a target, forecast rules with a deal inspection checklist, and a pipeline generation plan by source.",
+      rubric: ["Math works back from the target", "Forecast categories have rules", "Accuracy is tracked", "Sources and rhythm are clear"],
+      quiz: [
+        Q("Pipeline needed comes from", ["The target divided by the win rate", "Last year's pipeline", "A guess"]),
+        Q("Most teams need pipeline coverage of about", ["Three to four times the target", "Half the target", "Ten times the target"]),
+        Q("Forecast categories work when they have", ["Clear rules", "Only optimism", "No reviews"]),
+        Q("Lead definitions should be agreed with", ["Marketing", "Finance only", "Nobody"])
+      ]
+    },
+    {
+      id: "role-cro-team",
+      phase: "success",
+      title: "Fractional CRO: hiring, onboarding and coaching reps",
+      covers: ["team", "process"],
+      outcome: "Hire, onboard and coach a sales team that performs.",
+      lessons: [
+        L(
+          "Hiring reps",
+          11,
+          [
+            "Write a rep scorecard: outcomes, skills, experience with your type of sale and values.",
+            "Use a role play of a real discovery call in the interview.",
+            "Hire two reps at once when you can, so you can compare and learn."
+          ],
+          ["Write the scorecard", "Design the role play", "Plan the hiring"],
+          "Write a rep scorecard and interview role play."
+        ),
+        L(
+          "Onboarding",
+          10,
+          [
+            "A 30/60/90-day ramp plan: learn, shadow, sell with support, then sell alone.",
+            "Use the playbook, recorded calls and certification on the pitch.",
+            "Set ramp targets so you know early if a hire is working."
+          ],
+          ["Write the ramp plan", "Pick training materials", "Set ramp targets"],
+          "Write a 90-day rep onboarding plan."
+        ),
+        L(
+          "Coaching",
+          9,
+          [
+            "Coach on behaviours and skills, not just numbers.",
+            "Review one call per rep per week and give one thing to improve.",
+            "Deal with under-performance early and fairly, with a clear plan."
+          ],
+          ["Set the weekly call review", "Pick coaching focus", "Write an improvement plan template"],
+          "Write coaching notes for a sample call."
+        )
+      ],
+      assignment: "Submit a rep scorecard with interview role play, a 90-day onboarding plan with ramp targets, and coaching notes on a sample call.",
+      rubric: ["Hiring uses a real role play", "Ramp plan has targets", "Coaching focuses on behaviours", "Under-performance handled fairly"],
+      quiz: [
+        Q("A strong rep interview includes", ["A role play of a real discovery call", "Only a CV chat", "A trivia quiz"]),
+        Q("Ramp targets help you", ["Know early if a hire is working", "Avoid coaching", "Skip onboarding"]),
+        Q("Weekly coaching should focus on", ["One thing to improve from a real call", "Only the numbers", "Office rules"]),
+        Q("Under-performance should be handled", ["Early and fairly, with a plan", "Ignored for a year", "Publicly"])
+      ]
+    },
+    {
+      id: "role-cro-comp",
+      phase: "success",
+      title: "Fractional CRO: compensation, quotas and territories",
+      covers: ["comp", "team"],
+      outcome: "Design pay plans and quotas that are fair and drive the right behaviour.",
+      lessons: [
+        L(
+          "Comp plan design",
+          11,
+          [
+            "Set on-target earnings with a base and variable split that fits the sale. Longer, complex sales get more base.",
+            "Pay for what the company wants: new revenue, margin, multi-year deals.",
+            "Keep it simple. A rep should be able to work out their pay."
+          ],
+          ["Set on-target earnings and split", "Choose what to pay for", "Test it for simplicity"],
+          "Write a comp plan for an account executive."
+        ),
+        L(
+          "Setting quotas",
+          10,
+          [
+            "Base quotas on capacity and pipeline, not only on the company target divided by reps.",
+            "Expect most reps to hit 80 to 100% in a healthy plan.",
+            "Ramp quotas for new reps."
+          ],
+          ["Calculate rep capacity", "Set quotas", "Set ramp quotas"],
+          "Set quotas for a team of four with one new hire."
+        ),
+        L(
+          "Territories and fairness",
+          9,
+          [
+            "Split accounts so each rep has a fair chance.",
+            "Write rules for splits, house accounts and disputes before they happen.",
+            "Have finance check the cost of the plan, and HR check that it is clear and lawful where you operate."
+          ],
+          ["Split territories", "Write the rules", "Get finance and HR checks"],
+          "Write territory and split rules."
+        )
+      ],
+      assignment: "Submit a comp plan, quotas for a team including a new hire, and territory and split rules with finance and HR checks.",
+      rubric: ["Comp plan is simple and pays for the right outcomes", "Quotas based on capacity", "Ramp for new hires", "Rules written before disputes"],
+      quiz: [
+        Q("A good comp plan is", ["Simple enough for reps to work out their pay", "Complicated", "Secret"]),
+        Q("Quotas should be based on", ["Capacity and pipeline", "Only the target divided by reps", "Last year's best rep"]),
+        Q("In a healthy plan, most reps hit", ["80 to 100% of quota", "10% of quota", "300% of quota"]),
+        Q("Split and dispute rules should be written", ["Before disputes happen", "After a dispute", "Never"])
+      ]
+    },
+    {
+      id: "role-cro-revops",
+      phase: "success",
+      title: "Fractional CRO: revenue operations, CRM and alignment",
+      covers: ["revops", "alignment"],
+      outcome: "Set up the CRM and revenue operations, and align marketing and customer success.",
+      lessons: [
+        L(
+          "The CRM as the source of truth",
+          10,
+          [
+            "If it is not in the CRM, it did not happen. Keep required fields few and useful.",
+            "Build dashboards for pipeline, forecast, activity and win rate.",
+            "Automate data entry where possible so reps spend time selling."
+          ],
+          ["Set required fields", "Build dashboards", "Automate entry"],
+          "Design the CRM fields and dashboards for a sales team."
+        ),
+        L(
+          "Marketing hand-off",
+          10,
+          [
+            "Agree what a qualified lead is and how fast sales follows up.",
+            "Report pipeline and revenue by lead source back to marketing.",
+            "Hold a weekly or monthly sales and marketing meeting."
+          ],
+          ["Agree lead definition", "Set follow-up time", "Report by source"],
+          "Write a sales and marketing agreement."
+        ),
+        L(
+          "Customer success hand-off",
+          9,
+          [
+            "Hand over every new customer with what was promised and why they bought.",
+            "Agree who owns renewals and expansion.",
+            "Track churn by deal source and rep to spot bad-fit selling."
+          ],
+          ["Write the hand-off template", "Agree renewal ownership", "Track churn by source"],
+          "Write the sales to customer success hand-off template."
+        )
+      ],
+      assignment: "Submit a CRM field and dashboard design, a sales and marketing agreement, and a sales to customer success hand-off template.",
+      rubric: ["CRM fields are few and useful", "Lead definition and follow-up time agreed", "Hand-off includes what was promised", "Churn tracked by source"],
+      quiz: [
+        Q("In sales, the CRM should be", ["The source of truth", "Optional", "Updated once a year"]),
+        Q("Marketing and sales must agree", ["What a qualified lead is", "Office seats", "Lunch times"]),
+        Q("A good hand-off to customer success includes", ["What was promised and why they bought", "Nothing", "Only the invoice"]),
+        Q("Tracking churn by rep can reveal", ["Bad-fit selling", "Office temperature", "Nothing"])
+      ]
+    },
+    {
+      id: "role-cro-board",
+      phase: "significance",
+      title: "Fractional CRO: board reporting and running several clients",
+      covers: ["leadership", "pipeline"],
+      outcome: "Report revenue to the board and run 3 to 5 CRO clients well.",
+      lessons: [
+        L(
+          "Revenue at the board",
+          10,
+          [
+            "Show bookings against plan, pipeline coverage, win rate, cycle and the forecast.",
+            "Explain the drivers and what you are changing.",
+            "Bring decisions, such as hires or price changes."
+          ],
+          ["Build the revenue pages", "Explain drivers", "Add decisions"],
+          "Write the revenue section of a board pack."
+        ),
+        L(
+          "Building a sales leader",
+          10,
+          [
+            "Plan who leads sales after you: promote a strong rep, hire a sales manager, or a VP of sales.",
+            "Write the profile and help hire them.",
+            "Hand over the cadence, playbook and forecast."
+          ],
+          ["Decide the next leader", "Write the profile", "Plan the handover"],
+          "Write a sales leader profile and handover plan."
+        ),
+        L(
+          "Running 3 to 5 CRO clients",
+          9,
+          [
+            "Give each client fixed days, a weekly pipeline review and a monthly forecast.",
+            "Use your agent for call reviews and reports.",
+            "Avoid clients who compete with each other."
+          ],
+          ["Plan your week", "Set agent tasks", "Check for conflicts"],
+          "Draw your week across four clients and write a conflicts rule."
+        )
+      ],
+      assignment: "Submit the revenue section of a board pack, a sales leader profile with handover plan, and your client calendar with a conflicts rule.",
+      rubric: ["Board pages explain drivers and decisions", "A clear successor plan", "Client time is protected", "No competing clients without consent"],
+      quiz: [
+        Q("Board revenue pages should explain", ["Drivers and what is changing", "Only the total", "Office news"]),
+        Q("A fractional CRO should plan", ["Who leads sales after them", "To stay forever", "To hide the playbook"]),
+        Q("Working for two competing clients needs", ["Both clients' clear consent, or should be avoided", "Nothing", "A secret"]),
+        Q("Each CRO client should get", ["A weekly pipeline review", "Only quarterly calls", "No forecast"])
+      ]
+    },
+    {
+      id: "role-cro-case",
+      phase: "sixxab",
+      title: "Fractional CRO: capstone engagement and final exam",
+      covers: ["icp", "process", "pipeline", "team", "comp", "revops", "alignment", "leadership"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CRO engagement from first call to the 90-day review.",
+      lessons: [
+        L(
+          "The case: Ledgerly",
+          10,
+          [
+            "Ledgerly (a made-up company) sells accounting software to small firms, with $2.5 million in yearly revenue. The founder closes 80% of deals.",
+            "Two reps hired last year are behind quota, the win rate is 15%, deals take five months, and the CRM is half empty.",
+            "The board wants $4 million next year. You have been offered a sales review."
+          ],
+          ["Read the case", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Score all eight CRO areas.",
+            "Find root causes: no ICP, no stages, no onboarding, founder dependence and poor CRM use.",
+            "Write a 90-day plan with the ICP, playbook, pipeline math and team plan."
+          ],
+          ["Score the areas", "Name root causes", "Write the plan"],
+          "Write your scorecard and 90-day plan."
+        ),
+        L(
+          "Your board story",
+          9,
+          [
+            "Show the pipeline math to reach $4 million and what must be true.",
+            "Write the comp and hiring plan.",
+            "Propose and price the next engagement."
+          ],
+          ["Build the pipeline math", "Write comp and hiring", "Propose and price"],
+          "Write the board revenue pages."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, eight-area scorecard, root causes, 90-day plan, ICP and playbook outline, pipeline math to the target, comp and hiring plan, and priced proposal.",
+      rubric: ["Covers all eight CRO areas", "Founder hand-over is planned", "Pipeline math is honest about what must be true", "Comp and quotas are fair", "Shows judgement on order of work"],
+      quiz: [
+        Q("The founder closes 80% of deals. A first step is", ["Join calls and write down how they sell", "Stop the founder selling at once", "Hire ten reps"]),
+        Q("Win rate is 15%. Look first at", ["Lost deals and qualification", "Office layout", "Logo colour"]),
+        Q("The CRM is half empty. You should", ["Set a few required fields and a weekly review", "Buy a new CRM", "Ignore it"]),
+        Q("Two reps are behind quota. Check", ["Their onboarding, coaching and quota setting", "Only their attitude", "Nothing"]),
+        Q("To reach $4 million, the board needs", ["Pipeline math showing what must be true", "A promise", "A new logo"]),
+        Q("The best first offer to Ledgerly is", ["A fixed-fee sales review", "A commission-only deal", "Free selling"])
+      ]
+    }
+  ]
+};
+
+// core/courses/cdo.ts
+var CDO = {
+  role: "cdo",
+  title: "Fractional CDO: data, analytics and digital change that leaders use",
+  summary: "Learn to lead data and digital part-time: set a data strategy tied to decisions, build a simple modern data platform, define KPIs and dashboards people trust, put data governance and privacy basics in place, automate reporting, lead digital transformation and build a data culture.",
+  forWho: "Former chief data officers, heads of analytics, BI leaders and digital transformation leads moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional CDO owns, when one is hired and how success is measured.",
+    "Package and price CDO offers: data review, KPI and dashboard sprint, fractional CDO retainer and transformation program.",
+    "Run a data review and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days with a KPI dictionary and first trusted dashboards.",
+    "Write a data strategy tied to the decisions leaders make.",
+    "Design a simple data platform and automate reporting.",
+    "Define KPIs and build dashboards people trust and use.",
+    "Put data governance, quality and privacy basics in place.",
+    "Lead digital transformation projects to adoption.",
+    "Build a data culture and run 3 to 5 CDO clients with a clean handover."
+  ],
+  responsibilities: [
+    { id: "strategy", area: "Data strategy", what: "Which decisions data should improve, and the roadmap to get there." },
+    { id: "platform", area: "Data platform", what: "Where data is collected, stored and modelled." },
+    { id: "kpis", area: "KPIs and dashboards", what: "Clear definitions and dashboards leaders trust." },
+    { id: "automation", area: "Reporting automation", what: "Replacing manual reporting with automated flows." },
+    { id: "governance", area: "Governance, quality and privacy", what: "Owners, quality rules, access and privacy basics." },
+    { id: "digital", area: "Digital transformation", what: "Changing processes and customer journeys with digital tools." },
+    { id: "culture", area: "Data culture and skills", what: "Teams that ask good questions and use data in decisions." },
+    { id: "leadership", area: "Leadership partnership", what: "Working with the CEO, CFO, CIO and the board." }
+  ],
+  badge: BADGE("Fractional CDO"),
+  modules: [
+    {
+      id: "role-cdo-playbook",
+      phase: "startup",
+      title: "Fractional CDO: the role playbook",
+      covers: ["strategy", "leadership"],
+      outcome: "Know what a fractional CDO owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CDO owns",
+          10,
+          [
+            "A fractional CDO owns how the company uses data and digital tools to make better decisions and serve customers better.",
+            "The CIO runs systems. The CDO turns what those systems collect into insight and change. In small companies the roles may overlap.",
+            "Start from decisions, not from tools. A dashboard nobody uses is a cost, not an asset."
+          ],
+          ["Read the eight responsibility areas", "Write the split with CIO and CFO", "List the decisions data should support"],
+          "Write a one-paragraph role description for a fractional CDO at a 100-person company."
+        ),
+        L(
+          "Why companies hire a fractional CDO",
+          10,
+          [
+            "Common triggers: decisions made without data, reporting done by hand, and digital transformation stalled.",
+            "Each trigger points to a first deliverable: a data strategy, KPI dictionary and dashboards, or a transformation reset.",
+            "Leaders often have plenty of data but do not trust it. Trust is your first job."
+          ],
+          ["List the three triggers", "Match each to its first deliverable", "Note warning signs"],
+          "Write the proof story for the trigger you have handled best."
+        ),
+        L(
+          "How a CDO's success is measured",
+          9,
+          [
+            "Measure reports automated, hours saved, data quality issues, dashboard use and decisions backed by data.",
+            "Agree three to five measures with a baseline in month one.",
+            "Report them monthly."
+          ],
+          ["Pick measures", "Find baselines", "Set targets"],
+          "Fill in a KPI table for a sample company."
+        )
+      ],
+      assignment: "Submit your CDO playbook: role description, the decisions data should support, two proof stories, and a KPI table.",
+      rubric: ["Starts from decisions, not tools", "Clear split with CIO and CFO", "Proof stories have measured results", "KPIs include use and hours saved"],
+      quiz: [
+        Q("A data strategy should start from", ["The decisions leaders make", "The newest tool", "The data warehouse"]),
+        Q("A common trigger for a fractional CDO is", ["Reporting done by hand", "A new office", "A team party"]),
+        Q("A dashboard nobody uses is", ["A cost, not an asset", "A success", "Fine"]),
+        Q("A good CDO measure is", ["Hours saved by automated reporting", "Number of charts", "Data volume"])
+      ]
+    },
+    {
+      id: "role-cdo-offers",
+      phase: "struggle",
+      title: "Fractional CDO: offers, pricing and toolkit",
+      covers: ["kpis", "strategy"],
+      outcome: "Package your CDO work into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four CDO offers that sell",
+          11,
+          [
+            "Data review: a fixed-fee two-week review of data sources, reports, quality and decisions.",
+            "KPI and dashboard sprint: four to six weeks to define KPIs and build the first trusted dashboards.",
+            "Fractional CDO retainer: one to two days a week leading data and analytics.",
+            "Transformation program: leading a digital change project for its length."
+          ],
+          ["Write scope for each", "Set time and length", "Decide the ladder"],
+          "Draft your offer ladder."
+        ),
+        L(
+          "Pricing CDO work",
+          10,
+          [
+            "Anchor on value: hours of manual reporting saved, better decisions, revenue from insight.",
+            "Ten hours a week of manual reporting is over 500 hours a year. Show that maths.",
+            "Check against the SIXXAB guide range and your floor."
+          ],
+          ["Estimate the value", "Check range and floor", "Write the value line"],
+          "Price your offers with value logic."
+        ),
+        L(
+          "Your CDO toolkit",
+          9,
+          [
+            "Keep templates for a data source map, a KPI dictionary, a dashboard spec, a data quality checklist, a data roadmap and an access policy.",
+            "Your agent can draft KPI definitions and SQL. You check the logic and the numbers.",
+            "A ready toolkit shows value in week one."
+          ],
+          ["List the templates", "Draft one with your agent", "Save it"],
+          "Build your data review scorecard."
+        )
+      ],
+      assignment: "Submit four CDO offers with scope, length, price and value logic, plus your data review scorecard.",
+      rubric: ["Offers form a ladder", "Prices anchored on hours or decision value", "Floor check passes", "Scorecard covers all eight CDO areas"],
+      quiz: [
+        Q("Ten hours a week of manual reporting adds up to about", ["500 hours a year", "50 hours a year", "5,000 hours a year"]),
+        Q("An easy first yes is", ["A fixed-fee data review", "A data lake build", "Free dashboards"]),
+        Q("A KPI dictionary holds", ["Clear definitions for each KPI", "Staff phone numbers", "Passwords"]),
+        Q("When your agent drafts SQL, you should", ["Check the logic and numbers", "Run it unread in production", "Never use it"])
+      ]
+    },
+    {
+      id: "role-cdo-diagnostic",
+      phase: "scale",
+      title: "Fractional CDO: the data review",
+      covers: ["strategy", "platform", "kpis", "governance"],
+      outcome: "Win the engagement with a two-week data review that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask which decisions are hard to make, which reports take the most time, and which numbers leaders argue about.",
+            "Ask for the list of reports, data sources, owners and time spent on reporting.",
+            "Close with a fixed-fee data review and a start date."
+          ],
+          ["Prepare hypotheses", "Ask about decisions, reports and disputes", "Agree access and start"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Mapping data and reports",
+          12,
+          [
+            "List every data source, report, owner and how it is produced.",
+            "Find numbers that differ between reports. Each one costs trust.",
+            "Score each area 1 to 5 with evidence."
+          ],
+          ["Map sources and reports", "Find conflicting numbers", "Score each area"],
+          "Map the data sources and reports for a sample company."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Lead with hours lost and decisions made on bad numbers.",
+            "Offer three paths: quick fixes, a KPI and dashboard sprint, or a CDO retainer.",
+            "Pick one important decision to improve first."
+          ],
+          ["Value hours and bad decisions", "Write three options", "Pick the first decision"],
+          "Write a one-page data review summary with three options."
+        )
+      ],
+      assignment: "Submit a data review pack: call recap, source and report map, conflicting numbers, scorecard and one-page proposal.",
+      rubric: ["Every report has owner and method", "Conflicting numbers found", "Hours lost are valued", "Options start with one key decision"],
+      quiz: [
+        Q("Numbers that differ between reports mainly cost", ["Trust", "Nothing", "Storage"]),
+        Q("A data review summary should lead with", ["Hours lost and decisions on bad numbers", "Tool names", "Your CV"]),
+        Q("In discovery, ask which numbers", ["Leaders argue about", "Look nicest", "Are biggest"]),
+        Q("Start improvement with", ["One important decision", "Every report at once", "A data lake"])
+      ]
+    },
+    {
+      id: "role-cdo-plan",
+      phase: "success",
+      title: "Fractional CDO: your first 90 days",
+      covers: ["kpis", "leadership", "automation"],
+      outcome: "Lead the first 90 days with a KPI dictionary, first trusted dashboards and a roadmap.",
+      lessons: [
+        L(
+          "Days 1 to 30: decisions and definitions",
+          10,
+          [
+            "Meet each leader and list the decisions they make and the numbers they need.",
+            "Start the KPI dictionary with the ten numbers that matter most.",
+            "Fix one painful report fast."
+          ],
+          ["Meet leaders", "Start the KPI dictionary", "Fix one report"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: first trusted dashboards",
+          10,
+          [
+            "Build the leadership dashboard from the KPI dictionary.",
+            "Automate the most time-consuming report.",
+            "Name data owners for key sources."
+          ],
+          ["Build the dashboard", "Automate one report", "Name owners"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: roadmap and renew",
+          9,
+          [
+            "Agree the data roadmap and budget.",
+            "Measure dashboard use and hours saved.",
+            "Hold a 90-day review."
+          ],
+          ["Agree the roadmap", "Measure use and hours", "Run the review"],
+          "Draft days 61 to 90."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day CDO plan with the KPI dictionary, leadership dashboard, one automated report and the roadmap.",
+      rubric: ["Starts with leaders' decisions", "KPI definitions before dashboards", "An early automation win", "Use and hours measured"],
+      quiz: [
+        Q("Before building dashboards, agree", ["KPI definitions", "Chart colours", "Fonts"]),
+        Q("A good early win is", ["Automating the most time-consuming report", "Buying a data warehouse", "A 100-page strategy"]),
+        Q("Dashboard success is measured by", ["Use and hours saved", "Number of charts", "Data volume"]),
+        Q("In the first 30 days, list", ["The decisions leaders make and numbers they need", "Every table in every database", "Only vendor names"])
+      ]
+    },
+    {
+      id: "role-cdo-strategy",
+      phase: "success",
+      title: "Fractional CDO: data strategy and platform",
+      covers: ["strategy", "platform"],
+      outcome: "Write a data strategy tied to decisions and design a simple data platform.",
+      lessons: [
+        L(
+          "Writing the data strategy",
+          11,
+          [
+            "List the top decisions, the data each needs and the gap today.",
+            "Rank by value and effort. Pick the first three.",
+            "The strategy fits on two pages: goals, priorities, platform, people and measures."
+          ],
+          ["List decisions and gaps", "Rank by value and effort", "Write the two pages"],
+          "Write a two-page data strategy."
+        ),
+        L(
+          "A simple modern platform",
+          10,
+          [
+            "Most growing companies need: sources, a pipeline that copies data, a warehouse, a modelling layer and a BI tool.",
+            "Use managed services. Avoid building what you can rent.",
+            "Size the platform to the company. Do not build for a company ten times bigger."
+          ],
+          ["List the sources", "Sketch the platform", "Estimate cost"],
+          "Draw a data platform for a sample company with costs."
+        ),
+        L(
+          "The data roadmap",
+          9,
+          [
+            "Plan quarters: foundations first, then dashboards, then advanced uses like forecasting and AI.",
+            "Each step delivers something leaders can use.",
+            "Review the roadmap quarterly."
+          ],
+          ["Lay out quarters", "Link each step to a use", "Plan reviews"],
+          "Write a 12-month data roadmap."
+        )
+      ],
+      assignment: "Submit a two-page data strategy, a platform sketch with costs, and a 12-month data roadmap.",
+      rubric: ["Strategy ties to decisions", "Platform is right-sized and managed", "Each roadmap step delivers a use", "Costs are clear"],
+      quiz: [
+        Q("A good data platform for a growing company is", ["Right-sized and built on managed services", "Built for a company ten times bigger", "Fully custom"]),
+        Q("Advanced uses like AI come", ["After the foundations are solid", "First", "Never"]),
+        Q("Each roadmap step should", ["Deliver something leaders can use", "Only build plumbing", "Be secret"]),
+        Q("A data strategy should fit in", ["About two pages", "200 pages", "One word"])
+      ]
+    },
+    {
+      id: "role-cdo-kpis",
+      phase: "success",
+      title: "Fractional CDO: KPIs and dashboards people trust",
+      covers: ["kpis", "automation"],
+      outcome: "Define KPIs clearly and build dashboards leaders trust and use.",
+      lessons: [
+        L(
+          "The KPI dictionary",
+          11,
+          [
+            "Each KPI has a name, definition, formula, source, owner, refresh time and target.",
+            "Settle arguments about definitions once, in writing, with the owner.",
+            "Fewer KPIs beat more. Focus on the ones that drive decisions."
+          ],
+          ["Pick the KPIs", "Write full definitions", "Agree with owners"],
+          "Write a KPI dictionary for eight KPIs."
+        ),
+        L(
+          "Dashboards that get used",
+          10,
+          [
+            "Design for one audience and one set of decisions per dashboard.",
+            "Put the most important number top left, with the trend and target.",
+            "Show when data was last refreshed so people can trust it."
+          ],
+          ["Pick the audience", "Sketch the layout", "Add refresh time and targets"],
+          "Sketch a leadership dashboard."
+        ),
+        L(
+          "Automating reporting",
+          9,
+          [
+            "Replace copy-and-paste reports with automated pipelines.",
+            "Test automated numbers against the old report before switching.",
+            "Monitor failures and alert the owner."
+          ],
+          ["Pick reports to automate", "Test against the old numbers", "Set alerts"],
+          "Write an automation plan for three reports."
+        )
+      ],
+      assignment: "Submit a KPI dictionary for eight KPIs, a leadership dashboard sketch, and an automation plan with testing and alerts.",
+      rubric: ["Every KPI fully defined with an owner", "Dashboard serves one audience", "Refresh time shown", "Automated numbers tested against the old ones"],
+      quiz: [
+        Q("A KPI definition includes", ["Formula, source, owner and refresh time", "Only a name", "A colour"]),
+        Q("A dashboard works best when it serves", ["One audience and set of decisions", "Everyone at once", "Nobody"]),
+        Q("Before switching to an automated report, you should", ["Test it against the old numbers", "Delete the old one first", "Skip testing"]),
+        Q("Showing the last refresh time helps", ["Trust", "Speed", "Nothing"])
+      ]
+    },
+    {
+      id: "role-cdo-governance",
+      phase: "success",
+      title: "Fractional CDO: governance, quality and privacy",
+      covers: ["governance"],
+      outcome: "Put data ownership, quality rules, access control and privacy basics in place.",
+      lessons: [
+        L(
+          "Owners and quality",
+          11,
+          [
+            "Each key data set has a business owner who is responsible for its quality.",
+            "Set quality rules: complete, accurate, unique and up to date.",
+            "Track quality issues and fix them at the source."
+          ],
+          ["Name owners", "Set quality rules", "Track issues"],
+          "Write data quality rules for customer and order data."
+        ),
+        L(
+          "Access and security",
+          10,
+          [
+            "Give people access to the data they need for their job, no more.",
+            "Review access every quarter and remove leavers at once.",
+            "Work with the CIO and CISO on security."
+          ],
+          ["Write the access policy", "Set reviews", "Agree roles with CIO and CISO"],
+          "Write a data access policy."
+        ),
+        L(
+          "Privacy basics",
+          9,
+          [
+            "Know what personal data you hold, why, where and for how long.",
+            "Privacy laws differ by place, such as GDPR in Europe, state laws in the US and the DPDP Act in India. Get legal advice for the client's markets.",
+            "Collect only what you need and delete it when no longer needed."
+          ],
+          ["Map personal data", "Note the laws that may apply", "Set retention rules"],
+          "Write a personal data map with retention rules."
+        )
+      ],
+      assignment: "Submit data quality rules with owners, a data access policy, and a personal data map with retention rules.",
+      rubric: ["Owners are business people", "Access is need-to-know and reviewed", "Personal data mapped with retention", "Legal advice sought for privacy law"],
+      quiz: [
+        Q("A data owner should be", ["A business person responsible for quality", "Always IT", "Nobody"]),
+        Q("Data access should be", ["What people need for their job, reviewed quarterly", "Open to all", "Never reviewed"]),
+        Q("Privacy laws", ["Differ by place, so get legal advice", "Are the same everywhere", "Do not apply to small firms"]),
+        Q("Good practice for personal data is to", ["Collect only what you need and delete it when done", "Keep everything forever", "Share it freely"])
+      ]
+    },
+    {
+      id: "role-cdo-digital",
+      phase: "success",
+      title: "Fractional CDO: digital transformation and data culture",
+      covers: ["digital", "culture"],
+      outcome: "Lead digital change to adoption and build a culture that uses data.",
+      lessons: [
+        L(
+          "Digital transformation that sticks",
+          11,
+          [
+            "Transformation changes how work gets done, not just which tools are used.",
+            "Pick one customer journey or process, redesign it end to end and measure the result.",
+            "Most transformations stall on people, not technology."
+          ],
+          ["Pick one journey or process", "Redesign it", "Set measures"],
+          "Write a transformation plan for one customer journey."
+        ),
+        L(
+          "Change and adoption",
+          10,
+          [
+            "Involve the people affected early. Find champions in each team.",
+            "Train by role and support people after go-live.",
+            "Measure adoption, not just delivery."
+          ],
+          ["Find champions", "Plan training", "Set adoption measures"],
+          "Write a change and adoption plan."
+        ),
+        L(
+          "Building data culture",
+          9,
+          [
+            "Leaders go first: ask for the data in meetings and decide with it.",
+            "Teach teams to read dashboards and ask good questions.",
+            "Celebrate decisions improved by data."
+          ],
+          ["Plan leader habits", "Plan data skills training", "Share wins"],
+          "Write a 6-month data culture plan."
+        )
+      ],
+      assignment: "Submit a transformation plan for one journey, a change and adoption plan, and a 6-month data culture plan.",
+      rubric: ["Transformation changes how work is done", "People involved early", "Adoption measured", "Leaders model the behaviour"],
+      quiz: [
+        Q("Most digital transformations stall on", ["People, not technology", "Server speed", "Fonts"]),
+        Q("Start transformation with", ["One journey or process end to end", "Everything at once", "A new logo"]),
+        Q("Data culture grows fastest when", ["Leaders ask for data and decide with it", "Only analysts care", "Dashboards are hidden"]),
+        Q("Transformation success is measured by", ["Adoption and results", "Tools bought", "Meetings held"])
+      ]
+    },
+    {
+      id: "role-cdo-analytics",
+      phase: "success",
+      title: "Fractional CDO: from reports to insight, forecasting and AI",
+      covers: ["kpis", "strategy", "platform"],
+      outcome: "Move from reporting what happened to insight, forecasting and careful use of AI.",
+      lessons: [
+        L(
+          "Asking the right questions",
+          10,
+          [
+            "Reports say what happened. Insight says why and what to do.",
+            "Start from a business question, form a hypothesis and test it with data.",
+            "Present findings as a story with one clear recommendation."
+          ],
+          ["Pick a business question", "Test a hypothesis", "Write the recommendation"],
+          "Write an insight memo answering one business question."
+        ),
+        L(
+          "Forecasting",
+          10,
+          [
+            "Simple forecasts on clean data beat complex models on messy data.",
+            "Show a range, not one number, and track accuracy.",
+            "Agree with the CFO which forecast the company plans on."
+          ],
+          ["Pick what to forecast", "Build a simple forecast with a range", "Track accuracy"],
+          "Build a simple demand forecast with a range."
+        ),
+        L(
+          "AI on solid data",
+          9,
+          [
+            "AI is only as good as the data under it. Fix the foundations first.",
+            "Pick use cases with clear value and keep a person in the loop for decisions.",
+            "Work with the Chief AI Officer, if there is one, on policy and governance."
+          ],
+          ["Check data readiness", "Pick one use case", "Set human checks"],
+          "Write a one-page AI use case with data readiness check."
+        )
+      ],
+      assignment: "Submit an insight memo, a simple forecast with a range and accuracy tracking, and an AI use case with a data readiness check.",
+      rubric: ["Insight leads to one recommendation", "Forecast shows a range and is tracked", "AI starts from solid data", "People stay in the loop"],
+      quiz: [
+        Q("Insight differs from reporting because it explains", ["Why and what to do", "Only what happened", "Nothing"]),
+        Q("A good forecast shows", ["A range and tracks accuracy", "One exact number", "No source"]),
+        Q("Before using AI, check", ["That the data is ready", "The vendor's logo", "Nothing"]),
+        Q("Simple forecasts on clean data usually beat", ["Complex models on messy data", "Nothing", "All AI"])
+      ]
+    },
+    {
+      id: "role-cdo-board",
+      phase: "significance",
+      title: "Fractional CDO: reporting and running several clients",
+      covers: ["leadership", "culture"],
+      outcome: "Report data progress to leaders and run 3 to 5 CDO clients well.",
+      lessons: [
+        L(
+          "Reporting data progress",
+          10,
+          [
+            "Show hours saved, reports automated, dashboard use, quality trends and decisions improved.",
+            "Bring decisions, such as roadmap or budget changes.",
+            "Keep it to one page."
+          ],
+          ["Build the one-page report", "Add decisions", "Set the cadence"],
+          "Write a one-page data progress report."
+        ),
+        L(
+          "Leaving a team that runs",
+          10,
+          [
+            "Hire or train an analyst or data lead who owns the platform and dashboards.",
+            "Document the KPI dictionary, pipelines and access.",
+            "Hand over with a period of support."
+          ],
+          ["Decide the successor role", "Document key items", "Plan the handover"],
+          "Write a data handover checklist."
+        ),
+        L(
+          "Running 3 to 5 CDO clients",
+          9,
+          [
+            "Give each client fixed days and a monthly review.",
+            "Use your agent for definitions, queries and reports, and check them.",
+            "Keep each client's data strictly separate."
+          ],
+          ["Plan your week", "Set agent tasks", "Write your data separation rule"],
+          "Draw your week across four clients and write your data separation rule."
+        )
+      ],
+      assignment: "Submit a one-page data progress report, a handover checklist, and your client calendar with a data separation rule.",
+      rubric: ["Report shows value and use", "A clear successor", "Client data kept strictly separate", "Handover plan complete"],
+      quiz: [
+        Q("Data progress reports should show", ["Hours saved and decisions improved", "Table counts", "Only tools"]),
+        Q("Each client's data must be", ["Kept strictly separate", "Shared between clients", "Stored on a personal laptop"]),
+        Q("A sign of a good CDO handover is", ["Someone inside owns the platform and dashboards", "Nobody can change anything", "All knowledge leaves with you"]),
+        Q("Each CDO client should get", ["Fixed days and a monthly review", "Only emails", "No reporting"])
+      ]
+    },
+    {
+      id: "role-cdo-case",
+      phase: "sixxab",
+      title: "Fractional CDO: capstone engagement and final exam",
+      covers: ["strategy", "platform", "kpis", "automation", "governance", "digital", "culture", "leadership"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CDO engagement from first call to the 90-day review.",
+      lessons: [
+        L(
+          "The case: Meridian Clinics",
+          10,
+          [
+            "Meridian Clinics (a made-up company) runs 12 outpatient clinics with 300 staff.",
+            "Each clinic manager builds a weekly spreadsheet by hand, revenue figures differ between finance and operations, and a patient booking app launched last year has low use.",
+            "The CEO wants to make decisions on data. You have been offered a data review."
+          ],
+          ["Read the case", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Map data and reports and score all eight CDO areas.",
+            "Find root causes: no KPI definitions, no owners, manual reporting, weak adoption, patient data handled loosely.",
+            "Write a 90-day plan."
+          ],
+          ["Map and score", "Name root causes", "Write the plan"],
+          "Write your scorecard and 90-day plan."
+        ),
+        L(
+          "Your results story",
+          9,
+          [
+            "Show hours saved, one revenue number everyone trusts, and booking app adoption rising.",
+            "Write the data roadmap and a privacy plan with legal advice for health data.",
+            "Propose and price the next engagement."
+          ],
+          ["Set targets", "Write roadmap and privacy plan", "Propose and price"],
+          "Write the 90-day review outline."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, data map, eight-area scorecard, root causes, 90-day plan, KPI dictionary draft, data roadmap, privacy plan and priced proposal.",
+      rubric: ["Covers all eight CDO areas", "One agreed revenue definition", "Health data handled with legal advice and strict access", "Adoption is measured", "Shows judgement on order of work"],
+      quiz: [
+        Q("Revenue differs between finance and operations. First,", ["Agree one definition with the owner in the KPI dictionary", "Build another dashboard", "Ignore it"]),
+        Q("Clinic managers build spreadsheets by hand. A quick win is", ["Automating the weekly report", "Asking them to work faster", "Adding more columns"]),
+        Q("Patient data is health data, so", ["Get legal advice and tighten access", "Share it freely", "Ignore privacy"]),
+        Q("The booking app has low use. You should", ["Find out why with patients and staff, then plan adoption", "Build a second app", "Delete it"]),
+        Q("The 90-day review should show", ["Hours saved, trusted numbers and adoption", "Number of charts", "Tools bought"]),
+        Q("The best first offer to Meridian is", ["A fixed-fee data review", "A data lake build", "Free dashboards"])
+      ]
+    }
+  ]
+};
+
+// core/courses/caio.ts
+var CAIO = {
+  role: "caio",
+  title: "Fractional Chief AI Officer: AI strategy, agents and safe adoption",
+  summary: "Learn to lead AI part-time: build an AI opportunity map, write the AI policy and governance, move pilots into production, build and run agents with people in the loop, manage AI risk, vendors and cost, train staff, and report results to the board.",
+  forWho: "Senior technology, data, product and transformation leaders with hands-on AI experience moving into fractional AI leadership.",
+  outcomes: [
+    "Explain what a fractional Chief AI Officer owns, when one is hired and how success is measured.",
+    "Package and price AI offers: AI readiness review, opportunity sprint, fractional CAIO retainer and agent build.",
+    "Run an AI readiness review and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days with a policy, an opportunity map and the first use case live.",
+    "Find and rank AI use cases by value, feasibility and risk.",
+    "Write an AI policy and governance that staff follow.",
+    "Move pilots into production and run agents with people in the loop.",
+    "Manage AI risk, privacy, vendors and cost.",
+    "Train staff and lead the change AI brings to roles.",
+    "Report AI results to the board and run 3 to 5 CAIO clients with a clean handover."
+  ],
+  responsibilities: [
+    { id: "strategy", area: "AI strategy and opportunity map", what: "Where AI creates value for this company and in what order." },
+    { id: "governance", area: "AI policy and governance", what: "Rules for using AI, approvals and accountability." },
+    { id: "delivery", area: "Pilots to production", what: "Turning experiments into reliable tools people use." },
+    { id: "agents", area: "Agents and automation", what: "Designing agents with clear limits and people in the loop." },
+    { id: "risk", area: "AI risk, privacy and security", what: "Accuracy, bias, privacy, security and legal risk." },
+    { id: "vendors", area: "Vendors, models and cost", what: "Choosing models and tools and controlling spend." },
+    { id: "people", area: "Skills and change", what: "Training staff and redesigning roles fairly." },
+    { id: "leadership", area: "Board and leadership partnership", what: "Reporting value and risk to leaders and the board." }
+  ],
+  badge: BADGE("Fractional Chief AI Officer"),
+  modules: [
+    {
+      id: "role-caio-playbook",
+      phase: "startup",
+      title: "Fractional CAIO: the role playbook",
+      covers: ["strategy", "leadership"],
+      outcome: "Know what a fractional Chief AI Officer owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CAIO owns",
+          10,
+          [
+            "A fractional CAIO owns how the company uses AI: where it adds value, how it is governed, and how it gets into daily work safely.",
+            "You work with the CTO, CIO and CDO. They own systems and data. You own the AI agenda and its results.",
+            "AI is a means, not a goal. Every use case must tie to time saved, revenue, quality or risk reduced."
+          ],
+          ["Read the eight responsibility areas", "Write the split with CTO, CIO and CDO", "List the outcomes AI should drive"],
+          "Write a one-paragraph role description for a fractional CAIO at a 200-person company."
+        ),
+        L(
+          "Why companies hire a fractional CAIO",
+          10,
+          [
+            "Common triggers: the board asking for an AI plan, pilots that never reach production, and staff using AI with no policy.",
+            "Each trigger points to a first deliverable: an opportunity map, a production plan or an AI policy.",
+            "Many companies have tried AI and been disappointed. Your credibility comes from shipping something useful, safely."
+          ],
+          ["List the three triggers", "Match each to its first deliverable", "Note warning signs"],
+          "Write the proof story for the trigger you have handled best."
+        ),
+        L(
+          "How a CAIO's success is measured",
+          9,
+          [
+            "Measure hours saved by AI, use cases live, adoption, cost per use case and AI incidents.",
+            "Agree three to five measures with a baseline in month one.",
+            "Report them monthly."
+          ],
+          ["Pick measures", "Find baselines", "Set targets"],
+          "Fill in a KPI table for a sample company."
+        )
+      ],
+      assignment: "Submit your CAIO playbook: role description with the split from CTO, CIO and CDO, two proof stories, and a KPI table.",
+      rubric: ["AI tied to business outcomes", "Clear split with other tech roles", "Proof stories show something shipped and measured", "KPIs include incidents as well as value"],
+      quiz: [
+        Q("AI use cases should tie to", ["Time saved, revenue, quality or risk reduced", "Hype", "The newest model"]),
+        Q("A common trigger for a CAIO is", ["Staff using AI with no policy", "A new office", "A tax filing"]),
+        Q("A CAIO's credibility comes from", ["Shipping something useful, safely", "Long slide decks", "Buying many tools"]),
+        Q("A good CAIO measure alongside value is", ["AI incidents", "Number of prompts written", "Office size"])
+      ]
+    },
+    {
+      id: "role-caio-offers",
+      phase: "struggle",
+      title: "Fractional CAIO: offers, pricing and toolkit",
+      covers: ["strategy", "governance"],
+      outcome: "Package your AI leadership into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four CAIO offers that sell",
+          11,
+          [
+            "AI readiness review: a fixed-fee two-week review of data, tools, policy, skills and opportunities.",
+            "Opportunity sprint: four weeks to map and rank use cases and deliver one working prototype.",
+            "Fractional CAIO retainer: one to two days a week leading AI strategy, governance and delivery.",
+            "Agent build: a set project to put one agent into production with monitoring."
+          ],
+          ["Write scope for each", "Set time and length", "Decide the ladder"],
+          "Draft your offer ladder."
+        ),
+        L(
+          "Pricing AI work",
+          10,
+          [
+            "Anchor on value: hours saved times loaded cost, faster response, revenue gained.",
+            "Include running costs in the business case: model usage, tools and support.",
+            "Check against the SIXXAB guide range and your floor. Disclose any vendor referral fees."
+          ],
+          ["Estimate value and running cost", "Check range and floor", "Write your independence rule"],
+          "Price your offers with value and running cost."
+        ),
+        L(
+          "Your CAIO toolkit",
+          9,
+          [
+            "Keep templates for a readiness scorecard, a use case canvas, an AI policy, a risk assessment, an agent spec and an evaluation plan.",
+            "Your personal CxO agent can draft these. You check and adapt to the client.",
+            "A ready toolkit shows value in week one."
+          ],
+          ["List the templates", "Draft one with your agent", "Save it"],
+          "Build your AI readiness scorecard."
+        )
+      ],
+      assignment: "Submit four CAIO offers with scope, length, price and value logic including running cost, plus your AI readiness scorecard.",
+      rubric: ["Offers form a ladder", "Business cases include running costs", "Vendor independence stated", "Scorecard covers all eight CAIO areas"],
+      quiz: [
+        Q("An AI business case must include", ["Running costs like model usage and support", "Only the build cost", "Nothing about cost"]),
+        Q("An opportunity sprint usually ends with", ["A ranked use case list and one prototype", "A new logo", "A policy only"]),
+        Q("Vendor referral fees should be", ["Disclosed or refused", "Hidden", "Required"]),
+        Q("Value of hours saved equals", ["Hours times loaded cost", "Hours times zero", "Number of tools"])
+      ]
+    },
+    {
+      id: "role-caio-diagnostic",
+      phase: "scale",
+      title: "Fractional CAIO: the AI readiness review",
+      covers: ["strategy", "governance", "risk", "people"],
+      outcome: "Win the engagement with a two-week AI readiness review that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask what AI is used today, officially and unofficially, what pilots exist and what the board expects.",
+            "Ask for the list of AI tools in use, pilot results, data sources and any policy.",
+            "Close with a fixed-fee readiness review and a start date."
+          ],
+          ["Prepare hypotheses", "Ask about current use and expectations", "Agree access and start"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Assessing readiness",
+          12,
+          [
+            "Survey staff anonymously on how they use AI today. Shadow use is usually higher than leaders think.",
+            "Check data readiness, tools, skills, policy and risk controls.",
+            "Score each area 1 to 5 with evidence."
+          ],
+          ["Run the staff survey", "Check data, tools and controls", "Score each area"],
+          "Write a staff AI use survey with ten questions."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Lead with the top three opportunities and the top three risks.",
+            "Offer three paths: a policy and quick wins, an opportunity sprint, or a CAIO retainer.",
+            "Be honest about what AI cannot do for them yet."
+          ],
+          ["Name top opportunities and risks", "Write three options", "Propose next steps"],
+          "Write a one-page readiness summary with three options."
+        )
+      ],
+      assignment: "Submit a readiness review pack: call recap, staff survey and results, scorecard with evidence and a one-page proposal.",
+      rubric: ["Shadow use is measured", "Data readiness checked", "Opportunities and risks balanced", "Honest about limits"],
+      quiz: [
+        Q("Shadow AI use is usually", ["Higher than leaders think", "Zero", "Always approved"]),
+        Q("A readiness summary should lead with", ["Top opportunities and top risks", "Model benchmarks", "Your CV"]),
+        Q("A staff AI survey works best when", ["It is anonymous", "Names are published", "Only managers answer"]),
+        Q("A good CAIO is honest about", ["What AI cannot do yet", "Nothing", "Only successes"])
+      ]
+    },
+    {
+      id: "role-caio-plan",
+      phase: "success",
+      title: "Fractional CAIO: your first 90 days",
+      covers: ["governance", "strategy", "delivery"],
+      outcome: "Lead the first 90 days with a policy, an opportunity map and the first use case live.",
+      lessons: [
+        L(
+          "Days 1 to 30: policy and map",
+          10,
+          [
+            "Publish an interim AI policy so staff know what is allowed today.",
+            "Approve a safe set of AI tools for staff.",
+            "Build the opportunity map with each department."
+          ],
+          ["Publish interim policy", "Approve tools", "Map opportunities"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: first use case",
+          10,
+          [
+            "Pick one high-value, low-risk use case and build it with a small team.",
+            "Measure the baseline before you start.",
+            "Train the first users."
+          ],
+          ["Pick the use case", "Measure baseline", "Build and train"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: production and renew",
+          9,
+          [
+            "Put the first use case into production with monitoring.",
+            "Agree the AI roadmap and budget.",
+            "Hold a 90-day review with measured results."
+          ],
+          ["Go live with monitoring", "Agree roadmap", "Run the review"],
+          "Draft days 61 to 90."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day CAIO plan with an interim policy, approved tools, one use case to production and measured results.",
+      rubric: ["Policy comes first", "Use case is high value and low risk", "Baseline measured before build", "Production includes monitoring"],
+      quiz: [
+        Q("The first thing a new CAIO usually publishes is", ["An interim AI policy", "A press release", "A model benchmark"]),
+        Q("The first use case should be", ["High value and low risk", "The riskiest idea", "A customer-facing chatbot with no checks"]),
+        Q("Before building, measure", ["The baseline", "Nothing", "Only cost"]),
+        Q("Production AI needs", ["Monitoring", "No owner", "No users"])
+      ]
+    },
+    {
+      id: "role-caio-strategy",
+      phase: "success",
+      title: "Fractional CAIO: the AI opportunity map",
+      covers: ["strategy", "vendors"],
+      outcome: "Find, rank and plan AI use cases by value, feasibility and risk.",
+      lessons: [
+        L(
+          "Finding use cases",
+          11,
+          [
+            "Look for work that is repetitive, text-heavy or based on patterns: support, sales follow-up, documents, reporting, scheduling.",
+            "Interview each department about their most time-consuming tasks.",
+            "Write each idea on a use case canvas: task, users, data, value, risk."
+          ],
+          ["Interview departments", "List tasks", "Fill canvases"],
+          "Write five use case canvases for a sample company."
+        ),
+        L(
+          "Ranking use cases",
+          10,
+          [
+            "Score each on value, feasibility (data, tools, skills) and risk.",
+            "Start with high value, high feasibility and low risk.",
+            "Avoid use cases where a mistake would harm a customer or break the law, until controls are strong."
+          ],
+          ["Score each use case", "Plot value against effort", "Pick the first three"],
+          "Rank ten use cases and pick three."
+        ),
+        L(
+          "Build, buy or configure",
+          9,
+          [
+            "Many needs are met by AI features in tools the company already pays for.",
+            "Buy when a product fits. Build only where it gives a real edge.",
+            "Compare total cost: licences, usage, integration and support."
+          ],
+          ["Check existing tools", "Compare buy and build", "Estimate total cost"],
+          "Write a build-buy-configure decision for one use case."
+        )
+      ],
+      assignment: "Submit five use case canvases, a ranked list of ten with the first three chosen, and a build-buy-configure decision.",
+      rubric: ["Use cases come from real tasks", "Ranking uses value, feasibility and risk", "High-harm cases wait for controls", "Total cost compared"],
+      quiz: [
+        Q("Good first AI use cases are often", ["Repetitive, text-heavy tasks", "Life-or-death decisions", "Anything the CEO likes"]),
+        Q("Rank use cases by", ["Value, feasibility and risk", "Model size", "Vendor fame"]),
+        Q("Before building, check whether", ["Existing tools already have the AI feature", "A logo exists", "Nothing"]),
+        Q("Build custom AI only when", ["It gives a real edge", "Always", "Never"])
+      ]
+    },
+    {
+      id: "role-caio-governance",
+      phase: "success",
+      title: "Fractional CAIO: AI policy and governance",
+      covers: ["governance", "risk"],
+      outcome: "Write an AI policy and governance that staff follow and leaders trust.",
+      lessons: [
+        L(
+          "The AI policy",
+          11,
+          [
+            "Say which tools are approved, what data may and may not be entered, and when a person must check the output.",
+            "Never enter customer personal data or confidential data into unapproved tools.",
+            "Keep it to two pages in plain words, and explain why."
+          ],
+          ["List approved tools", "Set data rules", "Set human check rules"],
+          "Write a two-page AI policy."
+        ),
+        L(
+          "Governance and approvals",
+          10,
+          [
+            "Set up a small AI review group: business, legal or compliance, security and data.",
+            "Every new use case gets a short risk assessment before going live.",
+            "Keep a register of AI use cases, owners and risk levels."
+          ],
+          ["Form the review group", "Write the assessment template", "Start the register"],
+          "Write an AI use case risk assessment template."
+        ),
+        L(
+          "Rules and laws",
+          9,
+          [
+            "AI rules differ by place, such as the EU AI Act, US state laws and sector rules in health and finance.",
+            "Work with the company's lawyers on which rules apply. You are not giving legal advice.",
+            "Be open with customers when they are dealing with AI."
+          ],
+          ["List the markets served", "Note rules that may apply for legal review", "Set transparency rules"],
+          "Write a list of AI rules to check with counsel for a sample company."
+        )
+      ],
+      assignment: "Submit a two-page AI policy, a risk assessment template with a use case register, and a list of rules to check with counsel.",
+      rubric: ["Policy is short and clear on data", "Every use case is assessed and registered", "Legal questions go to lawyers", "Customers told when AI is used"],
+      quiz: [
+        Q("Staff should never enter into unapproved AI tools", ["Customer personal or confidential data", "Public facts", "Their own name"]),
+        Q("Before a new AI use case goes live, do", ["A short risk assessment", "Nothing", "A press release"]),
+        Q("Which AI laws apply should be decided with", ["The company's lawyers", "The vendor alone", "Nobody"]),
+        Q("A good AI policy is", ["Short and in plain words", "100 pages of jargon", "Secret"])
+      ]
+    },
+    {
+      id: "role-caio-agents",
+      phase: "success",
+      title: "Fractional CAIO: agents and pilots to production",
+      covers: ["agents", "delivery"],
+      outcome: "Design agents with clear limits and move pilots into reliable production.",
+      lessons: [
+        L(
+          "Designing an agent",
+          11,
+          [
+            "Write the agent spec: its job, the tools it can use, what it must never do, and when it hands to a person.",
+            "Give agents the least access they need. Never let an agent spend money, send messages to customers or delete data without a human approval.",
+            "Log every action so you can review what it did."
+          ],
+          ["Write the job and tools", "Set limits and hand-offs", "Set logging"],
+          "Write an agent spec for a support triage agent."
+        ),
+        L(
+          "Testing and evaluation",
+          10,
+          [
+            "Build a test set of real examples with the right answers.",
+            "Measure accuracy, failure types and cost before going live.",
+            "Re-test after every change to prompts, models or tools."
+          ],
+          ["Build a test set", "Measure accuracy and cost", "Plan re-testing"],
+          "Write an evaluation plan with a 20-example test set outline."
+        ),
+        L(
+          "From pilot to production",
+          9,
+          [
+            "Pilots fail to reach production when nobody owns them, the data is not ready or nobody changes the process.",
+            "Production needs an owner, monitoring, a support path and a rollback plan.",
+            "Roll out in stages and measure adoption and results."
+          ],
+          ["Name an owner", "Set monitoring and support", "Plan staged rollout"],
+          "Write a production readiness checklist."
+        )
+      ],
+      assignment: "Submit an agent spec with limits and hand-offs, an evaluation plan with a test set outline, and a production readiness checklist.",
+      rubric: ["Agent has least access and human approvals for risky actions", "Actions are logged", "Tested on real examples before launch", "Production has owner, monitoring and rollback"],
+      quiz: [
+        Q("An agent should never spend money or message customers", ["Without human approval", "Ever, even with approval, in any case", "Unless it is busy"]),
+        Q("Before going live, an agent should be tested on", ["Real examples with known answers", "Nothing", "One easy case"]),
+        Q("A common reason pilots never reach production is", ["Nobody owns them", "Too much monitoring", "Clear data"]),
+        Q("Production AI needs", ["An owner, monitoring and a rollback plan", "Only a demo", "No support"])
+      ]
+    },
+    {
+      id: "role-caio-risk",
+      phase: "success",
+      title: "Fractional CAIO: risk, vendors, cost and people",
+      covers: ["risk", "vendors", "people"],
+      outcome: "Manage AI risk, vendors and cost, and lead the people side of AI.",
+      lessons: [
+        L(
+          "AI risks to manage",
+          11,
+          [
+            "Main risks: wrong answers, bias, leaks of private data, security attacks like prompt injection, and copyright.",
+            "Match the control to the risk: human review, test sets, data limits, access limits, monitoring.",
+            "Have an incident process: report, stop, fix, learn."
+          ],
+          ["List risks per use case", "Match controls", "Write the incident process"],
+          "Write an AI risk and control table for three use cases."
+        ),
+        L(
+          "Vendors and cost",
+          10,
+          [
+            "Check vendors on data use, security, where data is stored, and contract terms on training with your data.",
+            "Track usage cost per use case and set budgets and alerts.",
+            "Avoid lock-in where you can: keep prompts, tests and data portable."
+          ],
+          ["Write vendor checks", "Set cost tracking", "Plan portability"],
+          "Write a vendor checklist for an AI tool."
+        ),
+        L(
+          "People and change",
+          9,
+          [
+            "Train everyone on the policy and good use. Train power users more deeply.",
+            "Be honest about how roles will change. Involve staff in redesigning work.",
+            "Measure adoption and listen to concerns."
+          ],
+          ["Plan training levels", "Plan role redesign with staff", "Set adoption measures"],
+          "Write an AI training and change plan."
+        )
+      ],
+      assignment: "Submit a risk and control table with an incident process, a vendor checklist with cost tracking, and a training and change plan.",
+      rubric: ["Controls match each risk", "Incident process is clear", "Vendors checked on data use", "People involved honestly in role changes"],
+      quiz: [
+        Q("Prompt injection is a", ["Security risk for AI systems", "Marketing method", "Type of invoice"]),
+        Q("Check AI vendors on", ["Data use, security and storage", "Logo design", "Office location"]),
+        Q("When AI changes roles, leaders should", ["Be honest and involve staff", "Hide it", "Announce it with no plan"]),
+        Q("An AI incident process is", ["Report, stop, fix, learn", "Ignore and move on", "Blame the vendor"])
+      ]
+    },
+    {
+      id: "role-caio-scale",
+      phase: "success",
+      title: "Fractional CAIO: scaling AI across the company",
+      covers: ["strategy", "delivery", "people"],
+      outcome: "Scale from a few use cases to AI in everyday work across the company.",
+      lessons: [
+        L(
+          "The AI roadmap",
+          10,
+          [
+            "Plan quarters of use cases, each with an owner, measure and budget.",
+            "Reuse what works: shared tools, prompts, tests and integrations.",
+            "Review the roadmap quarterly against results."
+          ],
+          ["Lay out quarters", "Plan reuse", "Set reviews"],
+          "Write a 12-month AI roadmap."
+        ),
+        L(
+          "An AI champions network",
+          10,
+          [
+            "Pick champions in each team who help others and share ideas.",
+            "Run monthly show-and-tell sessions on what works.",
+            "Feed good ideas into the opportunity map."
+          ],
+          ["Pick champions", "Plan sessions", "Link to the map"],
+          "Write a champions network plan."
+        ),
+        L(
+          "Measuring value",
+          9,
+          [
+            "Measure hours saved, quality, revenue and cost per use case against the baseline.",
+            "Retire use cases that do not deliver.",
+            "Share results openly to build trust."
+          ],
+          ["Set value measures", "Plan retirement rules", "Plan sharing"],
+          "Build an AI value tracker for five use cases."
+        )
+      ],
+      assignment: "Submit a 12-month AI roadmap, a champions network plan, and a value tracker with retirement rules.",
+      rubric: ["Roadmap has owners and measures", "Reuse is planned", "Value measured against baselines", "Weak use cases are retired"],
+      quiz: [
+        Q("Scaling AI is faster when you", ["Reuse shared tools, prompts and tests", "Start from scratch every time", "Hide results"]),
+        Q("AI champions help by", ["Supporting their teams and sharing ideas", "Blocking use", "Buying tools"]),
+        Q("A use case that does not deliver should be", ["Retired", "Kept forever", "Hidden"]),
+        Q("AI value is measured against", ["The baseline before AI", "Competitor claims", "Nothing"])
+      ]
+    },
+    {
+      id: "role-caio-board",
+      phase: "significance",
+      title: "Fractional CAIO: board reporting and running several clients",
+      covers: ["leadership", "governance"],
+      outcome: "Report AI value and risk to the board and run 3 to 5 CAIO clients well.",
+      lessons: [
+        L(
+          "AI at the board",
+          10,
+          [
+            "Show value delivered, use cases live, adoption, cost, incidents and top risks.",
+            "Explain AI plainly and avoid hype.",
+            "Bring decisions on investment and risk appetite."
+          ],
+          ["Build the board pages", "Write plain explanations", "Add decisions"],
+          "Write the AI section of a board pack."
+        ),
+        L(
+          "Building lasting capability",
+          10,
+          [
+            "Train an internal AI lead and the review group to carry on.",
+            "Document the policy, register, agent specs and tests.",
+            "Hand over with a period of support."
+          ],
+          ["Name the internal lead", "Document key items", "Plan handover"],
+          "Write an AI handover checklist."
+        ),
+        L(
+          "Running 3 to 5 CAIO clients",
+          9,
+          [
+            "Give each client fixed days and a monthly review.",
+            "Keep each client's data and prompts separate. Never reuse one client's confidential data for another.",
+            "Use your agent for drafts and tests, and check them."
+          ],
+          ["Plan your week", "Write your separation rule", "Set agent tasks"],
+          "Draw your week across four clients and write your separation rule."
+        )
+      ],
+      assignment: "Submit the AI section of a board pack, an AI handover checklist, and your client calendar with a separation rule.",
+      rubric: ["Board pages show value and risk without hype", "Capability stays inside the client", "Client data never reused across clients", "Handover plan complete"],
+      quiz: [
+        Q("AI board reporting should show", ["Value, incidents and top risks", "Only hype", "Model names only"]),
+        Q("One client's confidential data should", ["Never be reused for another client", "Be shared to save time", "Be posted online"]),
+        Q("A good CAIO handover leaves", ["An internal AI lead and documented controls", "Nothing documented", "Only a demo"]),
+        Q("When explaining AI to a board,", ["Use plain words and avoid hype", "Use jargon", "Overpromise"])
+      ]
+    },
+    {
+      id: "role-caio-case",
+      phase: "sixxab",
+      title: "Fractional CAIO: capstone engagement and final exam",
+      covers: ["strategy", "governance", "delivery", "agents", "risk", "vendors", "people", "leadership"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CAIO engagement from first call to the 90-day board update.",
+      lessons: [
+        L(
+          "The case: Keystone Insurance Brokers",
+          10,
+          [
+            "Keystone Insurance Brokers (a made-up company) has 180 staff. Staff use free AI chat tools to draft client emails, sometimes pasting client details.",
+            "Two pilots, a quote summariser and a chatbot, stalled. The board wants an AI plan in 90 days.",
+            "You have been offered an AI readiness review."
+          ],
+          ["Read the case", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Score all eight CAIO areas.",
+            "Find root causes: no policy, client data in unapproved tools, pilots with no owner, no evaluation.",
+            "Write a 90-day plan with policy, approved tools, one use case to production and governance."
+          ],
+          ["Score the areas", "Name root causes", "Write the plan"],
+          "Write your scorecard and 90-day plan."
+        ),
+        L(
+          "Your board story",
+          9,
+          [
+            "Show the risk reduced, the first use case's measured value and the roadmap.",
+            "Note the insurance-sector rules to check with counsel.",
+            "Propose and price the next engagement."
+          ],
+          ["Set targets", "Write the roadmap", "Propose and price"],
+          "Write the 90-day board AI update."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, eight-area scorecard, root causes, 90-day plan, AI policy, first use case spec with evaluation, roadmap, rules to check with counsel and priced proposal.",
+      rubric: ["Covers all eight CAIO areas", "Stops client data going into unapproved tools first", "First use case is measured and has human checks", "Sector rules sent to counsel", "Shows judgement on order of work"],
+      quiz: [
+        Q("Staff paste client details into free AI tools. The first step is", ["An interim policy and approved tools", "Ban all computers", "Ignore it"]),
+        Q("Two pilots stalled. Check whether they have", ["An owner, ready data and a changed process", "A better logo", "More slides"]),
+        Q("A customer-facing chatbot for insurance advice should", ["Wait for strong controls and legal review", "Launch tomorrow", "Give binding advice unchecked"]),
+        Q("A good first use case at Keystone is", ["An internal quote summariser with human review", "Fully automated claims decisions", "Auto-sending client emails"]),
+        Q("The board update should show", ["Risk reduced, value measured and the roadmap", "Only hype", "Model benchmarks"]),
+        Q("The best first offer to Keystone is", ["A fixed-fee AI readiness review", "A free chatbot", "A five-year contract"])
+      ]
+    }
+  ]
+};
+
+// core/courses/chro.ts
+var CHRO = {
+  role: "chro",
+  title: "Fractional CHRO: people, hiring and culture for growing companies",
+  summary: "Learn to lead people part-time: design the organisation, build a hiring engine, set fair pay bands, run performance reviews, grow managers, keep good people, put HR policies and compliance in place with employment counsel, and lead culture and change.",
+  forWho: "Former CHROs, HR directors, people leaders and talent heads moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional CHRO owns, when one is hired and how success is measured.",
+    "Package and price CHRO offers: people review, hiring sprint, fractional CHRO retainer and HR foundations.",
+    "Run a people review and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days with HR basics, a hiring process and a people plan.",
+    "Design the organisation and plan headcount with the CEO and CFO.",
+    "Build a fair, fast hiring and onboarding process.",
+    "Set pay bands and run fair performance reviews.",
+    "Grow managers and keep the people the company cannot lose.",
+    "Put HR policies, compliance and employee relations in place with employment counsel.",
+    "Lead culture and change and run 3 to 5 CHRO clients with a clean handover."
+  ],
+  responsibilities: [
+    { id: "org", area: "Organisation design and workforce plan", what: "Structure, roles and headcount for the strategy." },
+    { id: "hiring", area: "Hiring and onboarding", what: "Finding, choosing and starting the right people well." },
+    { id: "pay", area: "Compensation and benefits", what: "Fair pay bands, equity and benefits within budget." },
+    { id: "performance", area: "Performance and growth", what: "Goals, reviews, feedback and career paths." },
+    { id: "managers", area: "Manager development", what: "Training and supporting managers to lead well." },
+    { id: "retention", area: "Engagement and retention", what: "Keeping good people and measuring how they feel." },
+    { id: "compliance", area: "HR policy, compliance and employee relations", what: "Policies, laws, investigations and exits, with counsel." },
+    { id: "culture", area: "Culture, change and leadership partnership", what: "Values in practice, change and advising the CEO." }
+  ],
+  badge: BADGE("Fractional CHRO"),
+  modules: [
+    {
+      id: "role-chro-playbook",
+      phase: "startup",
+      title: "Fractional CHRO: the role playbook",
+      covers: ["culture", "org"],
+      outcome: "Know what a fractional CHRO owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CHRO owns",
+          10,
+          [
+            "A fractional CHRO owns the people side of the business: structure, hiring, pay, performance, managers, policies and culture.",
+            "You are a business leader who specialises in people, not only an administrator. Payroll and records may sit with an HR coordinator or a provider.",
+            "Employment law differs by country and state. You work with employment counsel on legal questions."
+          ],
+          ["Read the eight responsibility areas", "Write what you own versus HR admin and providers", "Note when you bring in counsel"],
+          "Write a one-paragraph role description for a fractional CHRO at an 80-person company."
+        ),
+        L(
+          "Why companies hire a fractional CHRO",
+          10,
+          [
+            "Common triggers: hiring fast without a process, turnover rising, and no HR policies or reviews.",
+            "Each trigger points to a first deliverable: a hiring process, a retention plan or HR foundations.",
+            "People problems grow quietly. By the time the founder notices, good people may already be leaving."
+          ],
+          ["List the three triggers", "Match each to a first deliverable", "Note warning signs"],
+          "Write the proof story for the trigger you have handled best."
+        ),
+        L(
+          "How a CHRO's success is measured",
+          9,
+          [
+            "Measure time to hire, quality of hire, regretted attrition, engagement score and manager effectiveness.",
+            "Agree three to five measures with a baseline in month one.",
+            "Report them monthly."
+          ],
+          ["Pick measures", "Find baselines", "Set targets"],
+          "Fill in a KPI table for a sample company."
+        )
+      ],
+      assignment: "Submit your CHRO playbook: role description, when you bring in employment counsel, two proof stories, and a KPI table.",
+      rubric: ["Business leader focus, not just admin", "Clear on when to use employment counsel", "Proof stories have measured results", "KPIs include regretted attrition"],
+      quiz: [
+        Q("Legal employment questions should go to", ["Employment counsel", "The fractional CHRO alone", "A search engine"]),
+        Q("A common trigger for a CHRO is", ["Turnover rising", "A new logo", "A server outage"]),
+        Q("Regretted attrition counts", ["Good people the company did not want to lose", "All leavers", "Retirements only"]),
+        Q("A fractional CHRO is best seen as", ["A business leader who specialises in people", "Only a payroll clerk", "A recruiter only"])
+      ]
+    },
+    {
+      id: "role-chro-offers",
+      phase: "struggle",
+      title: "Fractional CHRO: offers, pricing and toolkit",
+      covers: ["hiring", "compliance"],
+      outcome: "Package your CHRO work into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four CHRO offers that sell",
+          11,
+          [
+            "People review: a fixed-fee two-week review of structure, hiring, pay, policies, engagement and risk.",
+            "Hiring sprint: four to eight weeks to build the hiring process and fill key roles.",
+            "Fractional CHRO retainer: one to two days a week leading people.",
+            "HR foundations: a set project for handbook, policies, review cycle and pay bands."
+          ],
+          ["Write scope for each", "Set time and length", "Decide the ladder"],
+          "Draft your offer ladder."
+        ),
+        L(
+          "Pricing CHRO work",
+          10,
+          [
+            "Anchor on value: replacing an employee can cost a large share of their yearly pay. Fewer bad hires and leavers saves real money.",
+            "Show the cost of one regretted leaver for the client.",
+            "Check against the SIXXAB guide range and your floor."
+          ],
+          ["Estimate the cost of turnover", "Check range and floor", "Write value lines"],
+          "Price your offers with value logic."
+        ),
+        L(
+          "Your CHRO toolkit",
+          9,
+          [
+            "Keep templates for an org chart, a hire scorecard, interview guides, pay bands, a review form and a handbook outline.",
+            "Your agent can draft job descriptions and policies. Counsel checks policies before use.",
+            "A ready toolkit shows value in week one."
+          ],
+          ["List templates", "Draft one with your agent", "Save it"],
+          "Build your people review scorecard."
+        )
+      ],
+      assignment: "Submit four CHRO offers with scope, length, price and value logic, plus your people review scorecard.",
+      rubric: ["Offers form a ladder", "Value based on hiring and turnover cost", "Policies flagged for counsel review", "Scorecard covers all eight CHRO areas"],
+      quiz: [
+        Q("Value for CHRO work often comes from", ["Fewer bad hires and regretted leavers", "More meetings", "Bigger offices"]),
+        Q("Policies drafted by an agent should be", ["Checked by employment counsel before use", "Published at once", "Ignored"]),
+        Q("HR foundations usually include", ["Handbook, policies, review cycle and pay bands", "A new logo", "A sales plan"]),
+        Q("An easy first yes is", ["A fixed-fee people review", "A ten-year contract", "Free recruiting"])
+      ]
+    },
+    {
+      id: "role-chro-diagnostic",
+      phase: "scale",
+      title: "Fractional CHRO: the people review",
+      covers: ["org", "hiring", "retention", "compliance"],
+      outcome: "Win the engagement with a two-week people review that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask about hiring plans, who has left and why, how people are paid and reviewed, and any open complaints.",
+            "Ask for the org chart, headcount and leaver data, pay data, the handbook and recent engagement results.",
+            "Close with a fixed-fee people review and a start date."
+          ],
+          ["Prepare hypotheses", "Ask about hiring, leavers, pay and complaints", "Agree access and start"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Running the review",
+          12,
+          [
+            "Analyse leavers by team, manager and tenure. Turnover often clusters under certain managers.",
+            "Check pay for consistency and gaps, and policies against basic legal needs with counsel.",
+            "Interview managers and staff confidentially. Score each area 1 to 5."
+          ],
+          ["Analyse leavers", "Check pay and policies", "Interview and score"],
+          "Analyse sample leaver data and write the five biggest findings."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Lead with the cost of turnover and the biggest legal or people risks.",
+            "Offer three paths: quick fixes, HR foundations, or a CHRO retainer.",
+            "Protect confidentiality. Never name who said what."
+          ],
+          ["Cost turnover", "Write three options", "Check confidentiality"],
+          "Write a one-page people review summary with three options."
+        )
+      ],
+      assignment: "Submit a people review pack: call recap, leaver analysis, pay and policy check, scorecard and one-page proposal.",
+      rubric: ["Leavers analysed by team and manager", "Pay checked for consistency", "Confidentiality protected", "Risks flagged for counsel"],
+      quiz: [
+        Q("Turnover often clusters", ["Under certain managers", "Randomly", "Only in winter"]),
+        Q("In staff interviews, you should", ["Keep who said what confidential", "Publish names", "Record secretly"]),
+        Q("A people review summary should lead with", ["Cost of turnover and top risks", "Your CV", "Office decor"]),
+        Q("Pay data should be checked for", ["Consistency and gaps", "Font size", "Nothing"])
+      ]
+    },
+    {
+      id: "role-chro-plan",
+      phase: "success",
+      title: "Fractional CHRO: your first 90 days",
+      covers: ["compliance", "hiring", "culture"],
+      outcome: "Lead the first 90 days with HR basics in place, a hiring process and a people plan.",
+      lessons: [
+        L(
+          "Days 1 to 30: listen and fix risks",
+          10,
+          [
+            "Meet every manager and a cross-section of staff.",
+            "Fix urgent risks with counsel: missing contracts, open complaints, unsafe practices.",
+            "Make sure payroll and records are right."
+          ],
+          ["Plan listening", "Fix urgent risks with counsel", "Check payroll and records"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: hiring and basics",
+          10,
+          [
+            "Launch a simple, fair hiring process for open roles.",
+            "Publish the core policies and the handbook, checked by counsel.",
+            "Start monthly one-to-ones between managers and their people."
+          ],
+          ["Launch hiring process", "Publish policies", "Start one-to-ones"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: people plan and renew",
+          9,
+          [
+            "Agree the workforce plan and people budget with the CEO and CFO.",
+            "Plan the first review cycle and pay band work.",
+            "Hold a 90-day review."
+          ],
+          ["Agree workforce plan", "Plan reviews and bands", "Run the review"],
+          "Draft days 61 to 90."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day CHRO plan with risks fixed with counsel, a hiring process, policies and the workforce plan.",
+      rubric: ["Urgent risks first, with counsel", "Payroll and records checked", "Hiring process live", "People plan agreed with CEO and CFO"],
+      quiz: [
+        Q("In the first 30 days, a CHRO should fix", ["Urgent risks, with counsel", "The logo", "The office layout"]),
+        Q("Core policies should be", ["Checked by counsel before publishing", "Copied from the internet", "Kept secret"]),
+        Q("The workforce plan is agreed with", ["The CEO and CFO", "Vendors", "Nobody"]),
+        Q("Monthly one-to-ones help", ["Managers and people stay connected", "Nothing", "Only payroll"])
+      ]
+    },
+    {
+      id: "role-chro-org",
+      phase: "success",
+      title: "Fractional CHRO: organisation design and hiring",
+      covers: ["org", "hiring"],
+      outcome: "Design the organisation and build a fair, fast hiring and onboarding engine.",
+      lessons: [
+        L(
+          "Organisation design",
+          11,
+          [
+            "Start from the strategy: what work must be done, then group it into roles and teams.",
+            "Keep spans of control sensible and layers few.",
+            "Plan headcount by quarter with the CFO so hiring matches cash and demand."
+          ],
+          ["List the work", "Design roles and teams", "Plan headcount"],
+          "Draw the 12-month org design and headcount plan."
+        ),
+        L(
+          "A fair hiring process",
+          10,
+          [
+            "Every role has a scorecard: outcomes, skills and values.",
+            "Use structured interviews with the same questions for every candidate, and a work sample.",
+            "Remove bias: diverse panels, scoring before discussion, and fair job ads."
+          ],
+          ["Write a scorecard", "Write interview questions", "Set bias checks"],
+          "Write a scorecard and structured interview guide for one role."
+        ),
+        L(
+          "Onboarding",
+          9,
+          [
+            "Plan the first 90 days for each new hire: tools ready on day one, a buddy, clear goals.",
+            "Check in at 30, 60 and 90 days.",
+            "Measure new hire success and early leavers."
+          ],
+          ["Write the onboarding plan", "Set check-ins", "Track early leavers"],
+          "Write a 90-day onboarding plan."
+        )
+      ],
+      assignment: "Submit an org design with headcount plan, a scorecard with structured interview guide, and a 90-day onboarding plan.",
+      rubric: ["Design starts from the strategy", "Headcount matches cash with the CFO", "Interviews are structured and fair", "Onboarding has check-ins"],
+      quiz: [
+        Q("Organisation design starts from", ["The strategy and the work to be done", "Current job titles", "A competitor chart"]),
+        Q("Structured interviews mean", ["The same questions for every candidate", "Different questions each time", "No questions"]),
+        Q("Scoring before group discussion helps", ["Reduce bias", "Save paper", "Nothing"]),
+        Q("Onboarding check-ins usually happen at", ["30, 60 and 90 days", "Year five", "Never"])
+      ]
+    },
+    {
+      id: "role-chro-pay",
+      phase: "success",
+      title: "Fractional CHRO: pay, performance and growth",
+      covers: ["pay", "performance"],
+      outcome: "Set fair pay bands and run performance reviews that help people grow.",
+      lessons: [
+        L(
+          "Pay bands",
+          11,
+          [
+            "Group roles into levels and set a pay range for each, based on market data.",
+            "Check pay for unexplained gaps, including by gender and other protected groups, with counsel.",
+            "Be clear about how people move through a band and up a level."
+          ],
+          ["Set levels", "Set ranges from market data", "Check for gaps with counsel"],
+          "Build pay bands for five levels."
+        ),
+        L(
+          "Performance reviews",
+          10,
+          [
+            "Set clear goals at the start of each cycle.",
+            "Reviews should hold no surprises. Feedback happens all year in one-to-ones.",
+            "Calibrate ratings across managers so they are fair."
+          ],
+          ["Set goals", "Design the review form", "Plan calibration"],
+          "Design a twice-yearly review cycle."
+        ),
+        L(
+          "Career paths",
+          9,
+          [
+            "Show people what the next level looks like and what skills it needs.",
+            "Offer paths for experts as well as managers.",
+            "Link learning to the next step."
+          ],
+          ["Write level expectations", "Plan expert and manager paths", "Link learning"],
+          "Write career path expectations for one job family."
+        )
+      ],
+      assignment: "Submit pay bands with a gap check plan, a review cycle with calibration, and a career path for one job family.",
+      rubric: ["Bands use market data", "Gaps checked with counsel", "Reviews hold no surprises and are calibrated", "Paths for experts and managers"],
+      quiz: [
+        Q("Pay bands should be based on", ["Market data", "Who asks loudest", "Last year only"]),
+        Q("Unexplained pay gaps should be checked", ["With counsel", "Never", "Only by the CEO"]),
+        Q("Good performance reviews", ["Hold no surprises", "Are full of surprises", "Happen every five years"]),
+        Q("Career paths should include", ["Expert as well as manager paths", "Only manager paths", "No paths"])
+      ]
+    },
+    {
+      id: "role-chro-managers",
+      phase: "success",
+      title: "Fractional CHRO: managers, engagement and retention",
+      covers: ["managers", "retention"],
+      outcome: "Grow managers and keep the people the company cannot lose.",
+      lessons: [
+        L(
+          "Developing managers",
+          11,
+          [
+            "People leave managers more than companies. Managers are the biggest lever.",
+            "Train new managers on one-to-ones, feedback, goals, hiring and hard conversations.",
+            "Support them with coaching and simple tools."
+          ],
+          ["List manager skills", "Plan the training", "Set up coaching"],
+          "Write a 6-session manager training plan."
+        ),
+        L(
+          "Measuring engagement",
+          10,
+          [
+            "Run a short anonymous survey twice a year and pulse checks in between.",
+            "Share results and act on the top two themes. Not acting is worse than not asking.",
+            "Track results by team to find hot spots."
+          ],
+          ["Write the survey", "Plan sharing and actions", "Track by team"],
+          "Write a 12-question engagement survey."
+        ),
+        L(
+          "Keeping key people",
+          9,
+          [
+            "Know who you cannot afford to lose and what would make them leave.",
+            "Hold stay conversations: what keeps you here, what might make you leave.",
+            "Act on pay, growth and manager issues before people resign."
+          ],
+          ["List key people", "Plan stay conversations", "Write retention actions"],
+          "Write a stay conversation guide and retention plan."
+        )
+      ],
+      assignment: "Submit a manager training plan, an engagement survey with action plan, and a retention plan for key people.",
+      rubric: ["Managers trained on core skills", "Survey is anonymous and acted on", "Hot spots found by team", "Retention acts before resignations"],
+      quiz: [
+        Q("People most often leave because of", ["Their manager", "The carpet", "The logo"]),
+        Q("After an engagement survey, you must", ["Share results and act on top themes", "Hide the results", "Do nothing"]),
+        Q("A stay conversation asks", ["What keeps you here and what might make you leave", "When are you leaving", "Nothing"]),
+        Q("Engagement surveys should be", ["Anonymous", "Signed by name", "Run by the CEO personally"])
+      ]
+    },
+    {
+      id: "role-chro-compliance",
+      phase: "success",
+      title: "Fractional CHRO: policies, compliance and employee relations",
+      covers: ["compliance"],
+      outcome: "Put HR policies, compliance and fair employee relations in place with employment counsel.",
+      lessons: [
+        L(
+          "Policies and the handbook",
+          11,
+          [
+            "Core policies: conduct, anti-harassment, leave, working hours, expenses, data privacy and grievances.",
+            "Laws differ by country and state. Employment counsel checks the handbook for each place you employ people.",
+            "Write in plain words and get staff to confirm they have read it."
+          ],
+          ["List core policies", "Get counsel review", "Plan rollout"],
+          "Write a handbook outline with core policies."
+        ),
+        L(
+          "Compliance calendar",
+          10,
+          [
+            "Track filings, training, contract renewals, visa dates and policy reviews.",
+            "Keep employee records accurate and secure.",
+            "Assign owners for each item."
+          ],
+          ["List compliance items", "Assign owners", "Set dates"],
+          "Build a 12-month HR compliance calendar."
+        ),
+        L(
+          "Investigations and exits",
+          9,
+          [
+            "Take every complaint seriously. Investigate fairly, promptly and confidentially, with counsel for serious cases.",
+            "Handle exits with dignity, a clear process and legal advice where needed.",
+            "Document decisions and reasons."
+          ],
+          ["Write the complaint process", "Write the exit process", "Set documentation rules"],
+          "Write a complaint investigation process."
+        )
+      ],
+      assignment: "Submit a handbook outline with counsel review noted, a 12-month HR compliance calendar, and a complaint investigation process.",
+      rubric: ["Policies reviewed by counsel for each place", "Calendar has owners", "Investigations fair and confidential", "Exits handled with dignity and advice"],
+      quiz: [
+        Q("An employee handbook should be checked by", ["Employment counsel for each place you employ", "Nobody", "A competitor"]),
+        Q("Every complaint should be", ["Taken seriously and investigated fairly", "Ignored", "Shared publicly"]),
+        Q("Employee records must be", ["Accurate and secure", "Public", "Deleted weekly"]),
+        Q("Serious investigations should involve", ["Counsel", "Social media", "The whole company"])
+      ]
+    },
+    {
+      id: "role-chro-culture",
+      phase: "success",
+      title: "Fractional CHRO: culture, change and the CEO partnership",
+      covers: ["culture", "managers"],
+      outcome: "Turn values into daily practice, lead people through change and advise the CEO.",
+      lessons: [
+        L(
+          "Values in practice",
+          11,
+          [
+            "Values only matter if they show in hiring, reviews, promotions and how leaders behave.",
+            "Write each value as behaviours you can see.",
+            "Recognise people who live them. Address leaders who do not."
+          ],
+          ["Write values as behaviours", "Link to hiring and reviews", "Plan recognition"],
+          "Write three values as behaviours and where each is used."
+        ),
+        L(
+          "Leading people through change",
+          10,
+          [
+            "Explain why, what changes, what stays and how people are supported.",
+            "Tell managers first so they can answer questions.",
+            "For layoffs or restructures, follow the law with counsel and treat people with respect."
+          ],
+          ["Write the change story", "Brief managers first", "Plan support"],
+          "Write a change communication plan for a restructure."
+        ),
+        L(
+          "Advising the CEO",
+          9,
+          [
+            "Be the CEO's honest adviser on people: team strength, risks and culture.",
+            "Bring data: engagement, attrition, hiring and pay.",
+            "Coach the leadership team to work well together."
+          ],
+          ["Plan a monthly CEO people session", "Prepare the people dashboard", "Plan leadership team work"],
+          "Write a monthly people dashboard for the CEO."
+        )
+      ],
+      assignment: "Submit values written as behaviours, a change communication plan, and a monthly people dashboard.",
+      rubric: ["Values show in hiring and reviews", "Managers briefed first", "Restructures follow the law with counsel", "CEO advice uses data"],
+      quiz: [
+        Q("Values matter only when they show in", ["Hiring, reviews and how leaders behave", "Posters", "Slogans"]),
+        Q("In a change, tell first", ["Managers, so they can answer questions", "The press", "Nobody"]),
+        Q("Layoffs must follow", ["The law, with counsel, and treat people with respect", "Gut feel", "Speed only"]),
+        Q("A CHRO advising the CEO should bring", ["Data on people", "Rumours", "Only opinions"])
+      ]
+    },
+    {
+      id: "role-chro-board",
+      phase: "significance",
+      title: "Fractional CHRO: reporting and running several clients",
+      covers: ["culture", "retention"],
+      outcome: "Report people metrics to the board and run 3 to 5 CHRO clients well.",
+      lessons: [
+        L(
+          "People at the board",
+          10,
+          [
+            "Show headcount against plan, hiring, attrition, engagement and key people risks.",
+            "Bring decisions on people budget, key hires and succession.",
+            "Keep personal details private. Report trends, not names, unless needed."
+          ],
+          ["Build the people pages", "Add decisions", "Check privacy"],
+          "Write the people section of a board pack."
+        ),
+        L(
+          "Succession and handover",
+          10,
+          [
+            "Plan successors for the leadership team and key roles.",
+            "Build an internal HR lead or provider to carry on your work.",
+            "Document policies, processes and the calendar."
+          ],
+          ["Map key role successors", "Name the internal HR lead", "Document key items"],
+          "Write a succession map and HR handover checklist."
+        ),
+        L(
+          "Running 3 to 5 CHRO clients",
+          9,
+          [
+            "Give each client fixed days and a monthly people review.",
+            "Employee information is highly confidential. Keep each client's data separate and secure.",
+            "Use your agent for drafts, never for decisions about people."
+          ],
+          ["Plan your week", "Write your confidentiality rule", "Set agent limits"],
+          "Draw your week across four clients and write your confidentiality rule."
+        )
+      ],
+      assignment: "Submit the people section of a board pack, a succession map with HR handover checklist, and your client calendar with a confidentiality rule.",
+      rubric: ["Board pages show trends and protect privacy", "Successors mapped for key roles", "Employee data kept confidential and separate", "Agent never makes people decisions"],
+      quiz: [
+        Q("Board people reports should show", ["Trends, not names unless needed", "Every employee's salary", "Gossip"]),
+        Q("Decisions about people should be made by", ["People, not an AI agent", "The agent alone", "Random choice"]),
+        Q("Employee information must be", ["Kept confidential and separate per client", "Shared across clients", "Posted online"]),
+        Q("Succession planning covers", ["The leadership team and key roles", "Only the CEO's assistant", "Nobody"])
+      ]
+    },
+    {
+      id: "role-chro-case",
+      phase: "sixxab",
+      title: "Fractional CHRO: capstone engagement and final exam",
+      covers: ["org", "hiring", "pay", "performance", "managers", "retention", "compliance", "culture"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CHRO engagement from first call to the 90-day review.",
+      lessons: [
+        L(
+          "The case: Bluepoint Digital",
+          10,
+          [
+            "Bluepoint Digital (a made-up company) is a 90-person digital agency that grew from 40 people in 18 months.",
+            "Attrition is 35%, mostly under two managers. There is no handbook, pay was set offer by offer, and a harassment complaint was raised last month.",
+            "The CEO wants to hire 30 more people. You have been offered a people review."
+          ],
+          ["Read the case", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Score all eight CHRO areas.",
+            "Find root causes: weak managers, no hiring process, inconsistent pay, no policies.",
+            "Write a 90-day plan, starting with the open complaint handled properly with counsel."
+          ],
+          ["Score the areas", "Name root causes", "Write the plan"],
+          "Write your scorecard and 90-day plan."
+        ),
+        L(
+          "Your results story",
+          9,
+          [
+            "Show how attrition, time to hire and engagement improve.",
+            "Write the workforce plan for the 30 hires and the pay band approach.",
+            "Propose and price the next engagement."
+          ],
+          ["Set targets", "Write workforce plan", "Propose and price"],
+          "Write the 90-day review outline."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, eight-area scorecard, root causes, 90-day plan, complaint handling approach, workforce plan, pay band approach and priced proposal.",
+      rubric: ["Covers all eight CHRO areas", "The open complaint is handled first, fairly and with counsel", "Manager issues addressed", "Hiring 30 waits for a fair process", "Shows judgement on order of work"],
+      quiz: [
+        Q("An open harassment complaint should be", ["Investigated promptly and fairly with counsel", "Left until later", "Discussed in public"]),
+        Q("Attrition clusters under two managers. You should", ["Look into those teams and support or change the managers", "Ignore it", "Raise everyone's pay"]),
+        Q("Pay was set offer by offer. A fix is", ["Pay bands based on market data with a gap check", "Keep doing it", "Publish everyone's pay at once without a plan"]),
+        Q("Before hiring 30 people, put in place", ["A fair, structured hiring process", "Nothing", "Referrals only"]),
+        Q("The 90-day review should show", ["Attrition, time to hire and engagement against targets", "Office events", "Only hires made"]),
+        Q("The best first offer to Bluepoint is", ["A fixed-fee people review", "Recruiting all 30 at once", "Free advice"])
+      ]
+    }
+  ]
+};
+
+// core/courses/ciso.ts
+var CISO = {
+  role: "ciso",
+  title: "Fractional CISO: a security program that wins deals and passes audits",
+  summary: "Learn to lead security part-time: assess risk, write policies people follow, put the key controls in place, get ready for SOC 2 or ISO 27001, answer customer security questionnaires, manage vendor risk, plan for incidents and report security to the board.",
+  forWho: "Former CISOs, security directors, security architects and GRC leaders moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional CISO owns, when one is hired and how success is measured.",
+    "Package and price CISO offers: security review, audit readiness, fractional CISO retainer and incident readiness.",
+    "Run a security review and turn it into a risk register and a proposal.",
+    "Lead the first 90 days with the top risks reduced and a program in place.",
+    "Build and maintain a risk register tied to the business.",
+    "Write security policies and put the key controls in place.",
+    "Lead SOC 2 or ISO 27001 readiness and answer customer questionnaires.",
+    "Manage vendor risk and security awareness.",
+    "Plan, test and lead incident response.",
+    "Report security to the board and run 3 to 5 CISO clients with a clean handover."
+  ],
+  responsibilities: [
+    { id: "risk", area: "Risk assessment and register", what: "Knowing and ranking the risks that matter to the business." },
+    { id: "policy", area: "Policies and standards", what: "Clear security rules people follow." },
+    { id: "controls", area: "Key controls", what: "Identity, devices, data, cloud, patching and backups." },
+    { id: "compliance", area: "Audits and frameworks", what: "SOC 2, ISO 27001 and other frameworks." },
+    { id: "trust", area: "Customer trust and questionnaires", what: "Answering security questionnaires and supporting sales." },
+    { id: "vendors", area: "Vendor and third-party risk", what: "Checking suppliers who handle company data." },
+    { id: "incident", area: "Incident response and resilience", what: "Detecting, responding to and recovering from incidents." },
+    { id: "leadership", area: "Awareness, board and leadership", what: "Staff awareness and reporting security to leaders." }
+  ],
+  badge: BADGE("Fractional CISO"),
+  modules: [
+    {
+      id: "role-ciso-playbook",
+      phase: "startup",
+      title: "Fractional CISO: the role playbook",
+      covers: ["risk", "leadership"],
+      outcome: "Know what a fractional CISO owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CISO owns",
+          10,
+          [
+            "A fractional CISO owns the security program: risks, policies, controls, audits, vendor risk, incidents and reporting.",
+            "Security serves the business. Your job is to reduce the risks that matter most and help the company win and keep customers.",
+            "IT or engineering usually run the tools. You set the standard, check it is met and report on it."
+          ],
+          ["Read the eight responsibility areas", "Write the split with IT and engineering", "List the business outcomes security supports"],
+          "Write a one-paragraph role description for a fractional CISO at a 60-person software company."
+        ),
+        L(
+          "Why companies hire a fractional CISO",
+          10,
+          [
+            "Common triggers: customer security questionnaires, a SOC 2 or ISO 27001 requirement, and the aftermath of an incident.",
+            "Each trigger points to a first deliverable: a questionnaire answer bank, audit readiness, or incident review and fixes.",
+            "Often a big deal is waiting on security. That makes the value very clear."
+          ],
+          ["List the three triggers", "Match each to a first deliverable", "Note the warning signs"],
+          "Write the proof story for the trigger you have handled best."
+        ),
+        L(
+          "How a CISO's success is measured",
+          9,
+          [
+            "Measure open high risks, audit findings, time to patch, questionnaire turnaround and incidents.",
+            "Agree three to five measures with a baseline in month one.",
+            "Report them monthly."
+          ],
+          ["Pick measures", "Find baselines", "Set targets"],
+          "Fill in a KPI table for a sample company."
+        )
+      ],
+      assignment: "Submit your CISO playbook: role description with the split from IT and engineering, two proof stories, and a KPI table.",
+      rubric: ["Security tied to business outcomes", "Clear split with IT and engineering", "Proof stories have measured results", "KPIs include open high risks and time to patch"],
+      quiz: [
+        Q("A fractional CISO mainly owns", ["The security program and its risks", "All IT tickets", "The marketing plan"]),
+        Q("A common trigger for a CISO is", ["Customer security questionnaires", "A team lunch", "A new logo"]),
+        Q("Security should mainly serve", ["The business and its customers", "Only auditors", "Nobody"]),
+        Q("A good CISO measure is", ["Open high risks", "Number of firewalls", "Pages of policy"])
+      ]
+    },
+    {
+      id: "role-ciso-offers",
+      phase: "struggle",
+      title: "Fractional CISO: offers, pricing and toolkit",
+      covers: ["compliance", "trust"],
+      outcome: "Package your CISO work into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four CISO offers that sell",
+          11,
+          [
+            "Security review: a fixed-fee two-week assessment ending in a risk register and roadmap.",
+            "Audit readiness: a set project to get ready for SOC 2 or ISO 27001.",
+            "Fractional CISO retainer: two to six days a month running the program and answering questionnaires.",
+            "Incident readiness: an incident plan, a tabletop exercise and fixes."
+          ],
+          ["Write scope for each", "Set time and length", "Decide the ladder"],
+          "Draft your offer ladder."
+        ),
+        L(
+          "Pricing CISO work",
+          10,
+          [
+            "Anchor on value: deals unblocked, audit passed, the cost of an incident avoided.",
+            "If a $300,000 deal waits on a SOC 2 report, readiness work is easy to justify.",
+            "Check against the SIXXAB guide range and your floor. Never promise a breach cannot happen."
+          ],
+          ["Estimate the value", "Check range and floor", "Write your no-guarantee line"],
+          "Price your offers with value logic."
+        ),
+        L(
+          "Your CISO toolkit",
+          9,
+          [
+            "Keep templates for a risk register, policy set, control checklist, questionnaire answer bank, vendor review and incident plan.",
+            "Your agent can draft policies and questionnaire answers from your evidence. You check every answer is true.",
+            "A ready toolkit shows value in week one."
+          ],
+          ["List templates", "Draft one with your agent", "Save it"],
+          "Build your security review scorecard."
+        )
+      ],
+      assignment: "Submit four CISO offers with scope, length, price and value logic, your no-guarantee line, and a security review scorecard.",
+      rubric: ["Offers form a ladder", "Value tied to deals and risk", "Never promises no breach", "Scorecard covers all eight CISO areas"],
+      quiz: [
+        Q("A fractional CISO should never promise", ["That a breach cannot happen", "A risk register", "Monthly reports"]),
+        Q("Questionnaire answers drafted by an agent must be", ["Checked to be true", "Sent unread", "Made up"]),
+        Q("Audit readiness prepares for", ["SOC 2 or ISO 27001", "A tax audit", "A product launch"]),
+        Q("Value is clear when", ["A deal waits on a security report", "Nothing is at stake", "The CEO is bored"])
+      ]
+    },
+    {
+      id: "role-ciso-diagnostic",
+      phase: "scale",
+      title: "Fractional CISO: the security review",
+      covers: ["risk", "controls", "policy", "vendors"],
+      outcome: "Win the engagement with a two-week security review that ends in a risk register and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask what data they hold, what customers ask for, what frameworks they need and any past incidents.",
+            "Ask for the system list, existing policies, recent questionnaires and access to cloud and identity settings, read-only.",
+            "Close with a fixed-fee security review and a start date."
+          ],
+          ["Prepare hypotheses", "Ask about data, customers and incidents", "Agree read-only access and start"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Assessing risk and controls",
+          12,
+          [
+            "Check the controls that stop most attacks: multi-factor sign-in, patching, backups, admin rights, device security and email security.",
+            "Map where sensitive data lives and who can reach it.",
+            "Rate each risk by likelihood and impact on the business."
+          ],
+          ["Check key controls", "Map sensitive data", "Rate risks"],
+          "Write a risk register with ten risks for a sample company."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Lead with the top five risks in business terms: what could happen and what it would cost.",
+            "Offer three paths: quick fixes, audit readiness, or a CISO retainer.",
+            "Avoid fear. Be calm, clear and practical."
+          ],
+          ["Write top five risks", "Write three options", "Propose next steps"],
+          "Write a one-page security review summary with three options."
+        )
+      ],
+      assignment: "Submit a security review pack: call recap, control check, data map, risk register and one-page proposal.",
+      rubric: ["Key controls checked with read-only access", "Risks rated by business impact", "Calm, practical tone", "Options have cost and time"],
+      quiz: [
+        Q("During a review, request access that is", ["Read-only", "Full admin", "Shared passwords"]),
+        Q("A control that stops many attacks is", ["Multi-factor sign-in", "A bigger logo", "More meetings"]),
+        Q("Risks should be rated by", ["Likelihood and business impact", "How scary they sound", "Vendor advice only"]),
+        Q("A good security summary uses", ["Calm, business terms", "Fear", "Jargon"])
+      ]
+    },
+    {
+      id: "role-ciso-plan",
+      phase: "success",
+      title: "Fractional CISO: your first 90 days",
+      covers: ["risk", "controls", "leadership"],
+      outcome: "Lead the first 90 days with the top risks reduced and a security program in place.",
+      lessons: [
+        L(
+          "Days 1 to 30: biggest risks first",
+          10,
+          [
+            "Turn on multi-factor sign-in everywhere, check backups and remove unused admin accounts.",
+            "Start the risk register.",
+            "Meet the CEO, IT, engineering and sales leaders."
+          ],
+          ["Fix the biggest gaps", "Start the register", "Meet leaders"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: policies and trust",
+          10,
+          [
+            "Publish the core policies.",
+            "Build the questionnaire answer bank.",
+            "Start vendor reviews for the most critical suppliers."
+          ],
+          ["Publish policies", "Build the answer bank", "Start vendor reviews"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: program and renew",
+          9,
+          [
+            "Agree the security roadmap and budget.",
+            "Run a tabletop incident exercise.",
+            "Hold a 90-day review with the board or CEO."
+          ],
+          ["Agree roadmap", "Run tabletop", "Run review"],
+          "Draft days 61 to 90."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day CISO plan with the biggest gaps fixed first, policies, the answer bank, vendor reviews and a tabletop.",
+      rubric: ["Biggest risks fixed first", "Policies and answer bank by day 60", "Tabletop exercise run", "Roadmap agreed"],
+      quiz: [
+        Q("In the first 30 days, a CISO should", ["Fix the biggest gaps like MFA and backups", "Write 50 policies", "Buy every tool"]),
+        Q("A questionnaire answer bank helps", ["Sales answer customers faster", "Nothing", "Only auditors"]),
+        Q("A tabletop exercise tests", ["The incident plan with the team", "Office furniture", "Marketing"]),
+        Q("Unused admin accounts should be", ["Removed", "Kept just in case", "Shared"])
+      ]
+    },
+    {
+      id: "role-ciso-controls",
+      phase: "success",
+      title: "Fractional CISO: policies and key controls",
+      covers: ["policy", "controls"],
+      outcome: "Write policies people follow and put the key controls in place.",
+      lessons: [
+        L(
+          "Policies people follow",
+          10,
+          [
+            "Core policies: acceptable use, access control, data handling, incident response, vendor management and business continuity.",
+            "Keep each short and written for the people who must follow it.",
+            "Review yearly and get staff to confirm they have read them."
+          ],
+          ["List core policies", "Write short versions", "Plan reviews"],
+          "Write an access control policy in one page."
+        ),
+        L(
+          "Identity and devices",
+          11,
+          [
+            "Single sign-on, multi-factor sign-in and least privilege for every system.",
+            "Managed devices with encryption, updates and screen lock.",
+            "Joiners, movers and leavers handled the same day."
+          ],
+          ["Check SSO and MFA", "Set device standards", "Write joiner-mover-leaver steps"],
+          "Write an identity and device control checklist."
+        ),
+        L(
+          "Data, cloud and patching",
+          10,
+          [
+            "Know where sensitive data lives, encrypt it and limit access.",
+            "Check cloud settings against a secure baseline.",
+            "Patch critical issues fast, with a target such as within 14 days."
+          ],
+          ["Map sensitive data", "Check cloud baseline", "Set patch targets"],
+          "Write a patching and cloud baseline standard."
+        )
+      ],
+      assignment: "Submit a one-page access control policy, an identity and device checklist, and a patching and cloud baseline standard.",
+      rubric: ["Policies are short and readable", "MFA and least privilege everywhere", "Leavers handled the same day", "Patch targets are clear"],
+      quiz: [
+        Q("Least privilege means", ["People get only the access they need", "Everyone is admin", "No one has access"]),
+        Q("Critical security patches should be applied", ["Fast, against a target", "Once a year", "Never"]),
+        Q("Security policies work best when", ["Short and written for the reader", "Long and legal", "Secret"]),
+        Q("Sensitive data should be", ["Encrypted with limited access", "Emailed freely", "Stored on USB sticks"])
+      ]
+    },
+    {
+      id: "role-ciso-audit",
+      phase: "success",
+      title: "Fractional CISO: SOC 2, ISO 27001 and customer trust",
+      covers: ["compliance", "trust"],
+      outcome: "Lead audit readiness and answer customer security questionnaires well.",
+      lessons: [
+        L(
+          "Choosing the framework",
+          10,
+          [
+            "SOC 2 is common for US software customers. ISO 27001 is common internationally. Ask what customers require.",
+            "Pick the scope carefully: the systems and teams that serve customers.",
+            "Choose an independent auditor early. You prepare; they audit."
+          ],
+          ["Ask customers what they need", "Define the scope", "Pick an auditor"],
+          "Write a framework choice and scope note."
+        ),
+        L(
+          "Getting audit ready",
+          11,
+          [
+            "Map controls to the framework, find gaps and fix them.",
+            "Collect evidence as you go. Compliance tools can help automate it.",
+            "Run a readiness check before the real audit."
+          ],
+          ["Map controls", "Fix gaps", "Collect evidence"],
+          "Write a readiness gap list and plan."
+        ),
+        L(
+          "Questionnaires and the trust page",
+          9,
+          [
+            "Build an answer bank from true, evidenced answers.",
+            "Publish a trust page with policies, certifications and contacts.",
+            "Aim to answer questionnaires within days, not weeks."
+          ],
+          ["Build the answer bank", "Draft the trust page", "Set turnaround target"],
+          "Answer ten common questionnaire questions from evidence."
+        )
+      ],
+      assignment: "Submit a framework choice and scope note, a readiness gap plan, and ten evidenced questionnaire answers with a trust page outline.",
+      rubric: ["Framework matches customer needs", "Scope is sensible", "Answers are true and evidenced", "An independent auditor audits"],
+      quiz: [
+        Q("Choose between SOC 2 and ISO 27001 based on", ["What customers require", "Which is cheaper only", "Coin toss"]),
+        Q("The audit itself is done by", ["An independent auditor", "The fractional CISO", "The CEO"]),
+        Q("Questionnaire answers must be", ["True and backed by evidence", "Optimistic guesses", "Copied from competitors"]),
+        Q("A trust page shows", ["Policies, certifications and contacts", "Passwords", "Nothing"])
+      ]
+    },
+    {
+      id: "role-ciso-vendors",
+      phase: "success",
+      title: "Fractional CISO: vendor risk and security awareness",
+      covers: ["vendors", "leadership"],
+      outcome: "Manage third-party risk and build security awareness across the company.",
+      lessons: [
+        L(
+          "Vendor risk",
+          11,
+          [
+            "List vendors that hold or touch company or customer data.",
+            "Tier them by risk and review the high-risk ones: security reports, data location, breach notice terms.",
+            "Review yearly and when contracts renew."
+          ],
+          ["List vendors", "Tier by risk", "Review high-risk vendors"],
+          "Build a vendor risk register for ten vendors."
+        ),
+        L(
+          "Security awareness",
+          10,
+          [
+            "Most incidents start with a person: a phishing click, a reused password, a wrong attachment.",
+            "Train staff at joining and yearly, with short practical lessons.",
+            "Run phishing simulations and support people who click. Do not shame them."
+          ],
+          ["Plan training", "Plan phishing simulations", "Set a no-shame rule"],
+          "Write a 12-month awareness plan."
+        ),
+        L(
+          "Reporting to staff",
+          9,
+          [
+            "Make it easy to report something suspicious, and thank people who do.",
+            "Share short updates on real threats.",
+            "Make security part of how work is done, not a blocker."
+          ],
+          ["Set the reporting channel", "Plan updates", "Find blockers to remove"],
+          'Write a one-page "how to report something suspicious" guide.'
+        )
+      ],
+      assignment: "Submit a vendor risk register, a 12-month awareness plan, and a suspicious-activity reporting guide.",
+      rubric: ["Vendors tiered by risk", "High-risk vendors reviewed", "Training is practical with no shaming", "Reporting is easy and thanked"],
+      quiz: [
+        Q("Vendor reviews should focus first on", ["High-risk vendors that hold data", "All vendors equally", "The cheapest vendor"]),
+        Q("When someone clicks a phishing test, you should", ["Support and teach them", "Shame them publicly", "Fire them"]),
+        Q("Most incidents start with", ["A person, such as a phishing click", "The weather", "The printer"]),
+        Q("Reporting something suspicious should be", ["Easy and thanked", "Punished", "Hard"])
+      ]
+    },
+    {
+      id: "role-ciso-incident",
+      phase: "success",
+      title: "Fractional CISO: incident response and resilience",
+      covers: ["incident", "controls"],
+      outcome: "Plan, test and lead incident response and recovery.",
+      lessons: [
+        L(
+          "The incident plan",
+          11,
+          [
+            "Define roles, contacts, severity levels and steps: detect, contain, recover, learn.",
+            "Include legal counsel, insurers and communications. Notification rules differ by place and are set by counsel.",
+            "Keep the plan where people can reach it even if systems are down."
+          ],
+          ["Write roles and contacts", "Write the steps", "Store it offline too"],
+          "Write a two-page incident plan."
+        ),
+        L(
+          "Testing with tabletops",
+          10,
+          [
+            "Run a tabletop: walk leaders through a realistic scenario like ransomware or a data leak.",
+            "Find gaps in decisions, contacts and recovery.",
+            "Fix the gaps and test again yearly."
+          ],
+          ["Write a scenario", "Run the tabletop", "Fix gaps"],
+          "Write a ransomware tabletop scenario with five injects."
+        ),
+        L(
+          "Backups and recovery",
+          9,
+          [
+            "Keep backups that attackers cannot change or delete, and test restores.",
+            "Know how long each key system can be down and plan for it.",
+            "After an incident, do a blameless review and track fixes."
+          ],
+          ["Check backup protection", "Set recovery targets", "Write the review template"],
+          "Write recovery targets for five key systems."
+        )
+      ],
+      assignment: "Submit a two-page incident plan, a tabletop scenario with injects, and recovery targets for key systems.",
+      rubric: ["Roles, contacts and steps are clear", "Counsel and insurers included", "Backups tested and protected", "Reviews are blameless"],
+      quiz: [
+        Q("Incident steps are", ["Detect, contain, recover, learn", "Panic, hide, hope", "Ignore and wait"]),
+        Q("Breach notification rules are set with", ["Legal counsel", "The marketing team alone", "Nobody"]),
+        Q("Backups should be", ["Protected from attackers and tested", "On the same server", "Never tested"]),
+        Q("After an incident, the review should be", ["Blameless with tracked fixes", "A hunt for someone to fire", "Skipped"])
+      ]
+    },
+    {
+      id: "role-ciso-program",
+      phase: "success",
+      title: "Fractional CISO: the security roadmap and budget",
+      covers: ["risk", "compliance", "leadership"],
+      outcome: "Run security as an ongoing program with a roadmap, budget and measures.",
+      lessons: [
+        L(
+          "The risk register in use",
+          10,
+          [
+            "Review the register monthly: new risks, progress and accepted risks.",
+            "Every risk has an owner and a decision: fix, reduce, transfer or accept.",
+            "Accepted risks are signed off by a leader, not by you alone."
+          ],
+          ["Set monthly reviews", "Assign owners and decisions", "Set sign-off"],
+          "Update a risk register with owners and decisions."
+        ),
+        L(
+          "Roadmap and budget",
+          10,
+          [
+            "Plan the year in quarters, starting with the highest risks and customer needs.",
+            "Budget for tools, audits, training and time.",
+            "Show what each item reduces."
+          ],
+          ["Lay out quarters", "Build the budget", "Link items to risks"],
+          "Write a 12-month security roadmap and budget."
+        ),
+        L(
+          "Measuring the program",
+          9,
+          [
+            "Track open high risks, patch times, MFA coverage, training completion and audit findings.",
+            "Show trends, not just snapshots.",
+            "Adjust the roadmap when risks change."
+          ],
+          ["Pick metrics", "Build a trend view", "Plan adjustments"],
+          "Build a security metrics dashboard outline."
+        )
+      ],
+      assignment: "Submit a risk register with owners and decisions, a 12-month roadmap and budget, and a metrics dashboard outline.",
+      rubric: ["Every risk has an owner and decision", "Accepted risks signed off by a leader", "Roadmap tied to risks", "Metrics show trends"],
+      quiz: [
+        Q("Accepted risks should be signed off by", ["A business leader", "The CISO alone", "Nobody"]),
+        Q("Risk decisions are", ["Fix, reduce, transfer or accept", "Ignore or hide", "Panic"]),
+        Q("A security roadmap starts with", ["The highest risks and customer needs", "The newest tools", "Random items"]),
+        Q("Metrics are most useful as", ["Trends over time", "One-off snapshots", "Secrets"])
+      ]
+    },
+    {
+      id: "role-ciso-board",
+      phase: "significance",
+      title: "Fractional CISO: board reporting and running several clients",
+      covers: ["leadership", "risk"],
+      outcome: "Report security to the board and run 3 to 5 CISO clients well.",
+      lessons: [
+        L(
+          "Security at the board",
+          10,
+          [
+            "Show the top risks, progress, metrics, audit status and incidents in business terms.",
+            "Ask the board for decisions on risk appetite and budget.",
+            "Avoid technical detail and fear."
+          ],
+          ["Build the board pages", "Add decisions", "Remove jargon"],
+          "Write the security section of a board pack."
+        ),
+        L(
+          "Building lasting security",
+          10,
+          [
+            "Train an internal security lead or use a managed provider for daily work.",
+            "Document the program: register, policies, evidence, plans.",
+            "Hand over with a period of support."
+          ],
+          ["Name the internal lead", "Document the program", "Plan handover"],
+          "Write a security handover checklist."
+        ),
+        L(
+          "Running 3 to 5 CISO clients",
+          9,
+          [
+            "Give each client fixed days and a monthly risk review.",
+            "Keep each client's security information strictly separate and secure.",
+            "Plan for an incident at one client affecting your time with others."
+          ],
+          ["Plan your week", "Write your separation rule", "Plan incident cover"],
+          "Draw your week across four clients and write your incident cover plan."
+        )
+      ],
+      assignment: "Submit the security section of a board pack, a handover checklist, and your client calendar with separation and incident cover plans.",
+      rubric: ["Board pages in business terms with decisions", "Program documented", "Client information kept separate", "Incident cover planned"],
+      quiz: [
+        Q("Board security reports should be in", ["Business terms", "Technical jargon", "Code"]),
+        Q("Each client's security information must be", ["Kept strictly separate and secure", "Shared between clients", "Public"]),
+        Q("A fractional CISO with several clients should plan for", ["An incident at one client taking their time", "Nothing", "Holidays only"]),
+        Q("Daily security work after you leave can go to", ["An internal lead or managed provider", "Nobody", "The interns"])
+      ]
+    },
+    {
+      id: "role-ciso-case",
+      phase: "sixxab",
+      title: "Fractional CISO: capstone engagement and final exam",
+      covers: ["risk", "policy", "controls", "compliance", "trust", "vendors", "incident", "leadership"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CISO engagement from first call to the 90-day board update.",
+      lessons: [
+        L(
+          "The case: PayRoute",
+          10,
+          [
+            "PayRoute (a made-up company) sells invoicing software to mid-size firms, with 70 staff.",
+            "A $400,000 customer deal waits on a SOC 2 report. There is no MFA on the cloud console, policies are copied templates, and last quarter a phishing email led to a stolen password.",
+            "You have been offered a security review."
+          ],
+          ["Read the case", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Score all eight CISO areas and build the risk register.",
+            "Find root causes: no owner for security, weak identity controls, no awareness, no incident plan.",
+            "Write a 90-day plan and a path to SOC 2."
+          ],
+          ["Score and build the register", "Name root causes", "Write the plan"],
+          "Write your risk register and 90-day plan."
+        ),
+        L(
+          "Your board story",
+          9,
+          [
+            "Show the top risks reduced, the SOC 2 path and timing, and the deal supported with an interim answer pack.",
+            "Write the incident plan outline.",
+            "Propose and price the next engagement."
+          ],
+          ["Set targets", "Write the SOC 2 path", "Propose and price"],
+          "Write the 90-day board security update."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, eight-area scorecard, risk register, root causes, 90-day plan, SOC 2 path, interim answer pack for the customer, incident plan outline and priced proposal.",
+      rubric: ["Covers all eight CISO areas", "MFA on the cloud console fixed first", "SOC 2 path is honest about timing", "Customer answers are true and evidenced", "Shows judgement on order of work"],
+      quiz: [
+        Q("There is no MFA on the cloud console. The first step is", ["Turn on MFA right away", "Wait for the audit", "Write a policy first"]),
+        Q("A deal waits on SOC 2. To support it now,", ["Give an honest interim answer pack and readiness timeline", "Claim you are certified", "Ignore the customer"]),
+        Q("A phishing email led to a stolen password. Fix with", ["MFA, awareness training and an incident review", "Blaming the employee", "Nothing"]),
+        Q("Copied template policies should be", ["Rewritten to match how PayRoute works", "Kept as is", "Deleted with nothing in their place"]),
+        Q("The 90-day board update should show", ["Top risks reduced, SOC 2 path and decisions", "Only tool names", "Fear"]),
+        Q("The best first offer to PayRoute is", ["A fixed-fee security review", "A guarantee of no breaches", "Free penetration testing"])
+      ]
+    }
+  ]
+};
+
+// core/courses/cpo.ts
+var CPO = {
+  role: "cpo",
+  title: "Fractional CPO: product strategy, discovery and an outcome-based roadmap",
+  summary: "Learn to lead product part-time: set product strategy and vision, run continuous discovery, build an outcome-based roadmap, prioritise with evidence, work with engineering and design, drive adoption and retention, price and package, and build the product team.",
+  forWho: "Former CPOs, VPs of product, heads of product and senior product managers moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional CPO owns, when one is hired and how success is measured.",
+    "Package and price CPO offers: product review, discovery sprint, fractional CPO retainer and product team build.",
+    "Run a product review and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days with a product strategy, a discovery rhythm and an outcome roadmap.",
+    "Write a product strategy tied to company goals.",
+    "Run continuous discovery with real customers.",
+    "Build and manage an outcome-based roadmap and say no well.",
+    "Work with engineering and design to ship and measure.",
+    "Drive adoption, retention and pricing decisions with data.",
+    "Build the product team and run 3 to 5 CPO clients with a clean handover."
+  ],
+  responsibilities: [
+    { id: "strategy", area: "Product strategy and vision", what: "Who the product is for, the problem and where it is going." },
+    { id: "discovery", area: "Customer discovery", what: "Learning from customers before building." },
+    { id: "roadmap", area: "Roadmap and prioritisation", what: "An outcome-based roadmap and clear priorities." },
+    { id: "delivery", area: "Working with engineering and design", what: "Shipping the right thing well with the team." },
+    { id: "metrics", area: "Product metrics and analytics", what: "Adoption, retention, activation and time to value." },
+    { id: "growth", area: "Adoption, onboarding and retention", what: "Getting users to value and keeping them." },
+    { id: "pricing", area: "Pricing and packaging", what: "How the product is packaged and priced, with sales and finance." },
+    { id: "team", area: "Product team and leadership", what: "Hiring product managers and working with the CEO and board." }
+  ],
+  badge: BADGE("Fractional CPO"),
+  modules: [
+    {
+      id: "role-cpo-playbook",
+      phase: "startup",
+      title: "Fractional CPO: the role playbook",
+      covers: ["strategy", "team"],
+      outcome: "Know what a fractional CPO owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CPO owns",
+          10,
+          [
+            "A fractional CPO owns what gets built and why: strategy, discovery, roadmap and product results.",
+            "The CTO owns how it is built. The CPO owns what and why. They work as partners.",
+            "Success is customer and business outcomes, not features shipped."
+          ],
+          ["Read the eight responsibility areas", "Write the split with CTO, design and sales", "List the outcomes product should drive"],
+          "Write a one-paragraph role description for a fractional CPO at a 40-person software company."
+        ),
+        L(
+          "Why companies hire a fractional CPO",
+          10,
+          [
+            "Common triggers: building features nobody uses, no product owner, and a roadmap driven by the loudest customer.",
+            "Each trigger points to a first deliverable: a product strategy, a discovery cadence or an outcome-based roadmap.",
+            "Often the founder has been the product manager. Your job is to build a product practice that works without them."
+          ],
+          ["List the three triggers", "Match each to its first deliverable", "Note warning signs"],
+          "Write the proof story for the trigger you have handled best."
+        ),
+        L(
+          "How a CPO's success is measured",
+          9,
+          [
+            "Measure feature adoption, retention, activation, time to value and revenue from product changes.",
+            "Agree three to five measures with a baseline in month one.",
+            "Report them monthly."
+          ],
+          ["Pick measures", "Find baselines", "Set targets"],
+          "Fill in a KPI table for a sample company."
+        )
+      ],
+      assignment: "Submit your CPO playbook: role description with the CPO and CTO split, two proof stories, and a KPI table.",
+      rubric: ["Outcomes over features", "Clear CPO and CTO split", "Proof stories have measured results", "KPIs include retention and adoption"],
+      quiz: [
+        Q("A CPO owns", ["What gets built and why", "Only how code is written", "Office facilities"]),
+        Q("A common trigger for a CPO is", ["Features nobody uses", "A new office", "A tax audit"]),
+        Q("Product success is measured by", ["Customer and business outcomes", "Features shipped", "Lines of code"]),
+        Q("A roadmap driven by the loudest customer is", ["A warning sign", "Best practice", "Required"])
+      ]
+    },
+    {
+      id: "role-cpo-offers",
+      phase: "struggle",
+      title: "Fractional CPO: offers, pricing and toolkit",
+      covers: ["discovery", "roadmap"],
+      outcome: "Package your CPO work into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four CPO offers that sell",
+          11,
+          [
+            "Product review: a fixed-fee two-week review of strategy, roadmap, usage data and team.",
+            "Discovery sprint: four weeks of customer interviews and tests ending in validated priorities.",
+            "Fractional CPO retainer: one to two days a week leading product.",
+            "Product team build: hiring and coaching the first product managers."
+          ],
+          ["Write scope for each", "Set time and length", "Decide the ladder"],
+          "Draft your offer ladder."
+        ),
+        L(
+          "Pricing CPO work",
+          10,
+          [
+            "Anchor on value: engineering time saved by not building the wrong thing, retention gained, revenue from better pricing.",
+            "If a team of six engineers costs $900,000 a year, stopping one wasted quarter saves over $200,000.",
+            "Check against the SIXXAB guide range and your floor."
+          ],
+          ["Estimate the value", "Check range and floor", "Write value lines"],
+          "Price your offers with value logic."
+        ),
+        L(
+          "Your CPO toolkit",
+          9,
+          [
+            "Keep templates for a product strategy, an interview guide, an opportunity tree, an outcome roadmap, a prioritisation sheet and a product metrics dashboard.",
+            "Your agent can summarise interviews and usage data. You check the insight against the source.",
+            "A ready toolkit shows value in week one."
+          ],
+          ["List templates", "Draft one with your agent", "Save it"],
+          "Build your product review scorecard."
+        )
+      ],
+      assignment: "Submit four CPO offers with scope, length, price and value logic, plus your product review scorecard.",
+      rubric: ["Offers form a ladder", "Value tied to engineering time and retention", "Floor check passes", "Scorecard covers all eight CPO areas"],
+      quiz: [
+        Q("A strong value case for a CPO is", ["Engineering time not wasted on the wrong thing", "More meetings", "Nicer slides"]),
+        Q("A discovery sprint ends with", ["Validated priorities", "A finished product", "A logo"]),
+        Q("When your agent summarises interviews, you should", ["Check the insight against the source", "Trust it blindly", "Skip interviews"]),
+        Q("An easy first yes is", ["A fixed-fee product review", "A two-year contract", "Free features"])
+      ]
+    },
+    {
+      id: "role-cpo-diagnostic",
+      phase: "scale",
+      title: "Fractional CPO: the product review",
+      covers: ["strategy", "roadmap", "metrics", "discovery"],
+      outcome: "Win the engagement with a two-week product review that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask who the product is for, what is on the roadmap and why, which features are used and which customers leave.",
+            "Ask for usage data, the roadmap, recent releases, churn data and customer feedback.",
+            "Close with a fixed-fee product review and a start date."
+          ],
+          ["Prepare hypotheses", "Ask about users, roadmap and churn", "Agree access and start"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Running the review",
+          12,
+          [
+            "Check feature usage: what share of users use each major feature.",
+            "Talk to five customers and five lost customers.",
+            "Score each area 1 to 5 with evidence."
+          ],
+          ["Analyse feature usage", "Interview customers and lost customers", "Score each area"],
+          "Analyse sample feature usage and write the five biggest findings."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Lead with what is being built that customers do not use, and why customers leave.",
+            "Offer three paths: quick fixes, a discovery sprint, or a CPO retainer.",
+            "Respect the founder's vision while showing the evidence."
+          ],
+          ["Write top findings", "Write three options", "Propose next steps"],
+          "Write a one-page product review summary with three options."
+        )
+      ],
+      assignment: "Submit a product review pack: call recap, feature usage analysis, customer interview notes, scorecard and one-page proposal.",
+      rubric: ["Usage measured by feature", "Lost customers interviewed", "Evidence presented with respect", "Options have cost and time"],
+      quiz: [
+        Q("A product review should include talking to", ["Lost customers as well as current ones", "Only happy customers", "Nobody"]),
+        Q("Feature usage shows", ["What share of users use each feature", "Server cost", "Office hours"]),
+        Q("Findings should respect", ["The founder's vision while showing evidence", "Nothing", "Only opinions"]),
+        Q("A key product review question is", ["Why do customers leave?", "What colour is the app?", "Who has the biggest desk?"])
+      ]
+    },
+    {
+      id: "role-cpo-plan",
+      phase: "success",
+      title: "Fractional CPO: your first 90 days",
+      covers: ["strategy", "discovery", "roadmap"],
+      outcome: "Lead the first 90 days with a product strategy, a discovery rhythm and an outcome roadmap.",
+      lessons: [
+        L(
+          "Days 1 to 30: learn",
+          10,
+          [
+            "Talk to at least ten customers. Watch them use the product.",
+            "Learn the data: activation, retention and feature usage.",
+            "Meet engineering, design, sales and support."
+          ],
+          ["Interview customers", "Learn the data", "Meet teams"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: strategy and rhythm",
+          10,
+          [
+            "Write the product strategy and test it with leaders.",
+            "Start a weekly discovery rhythm with the team.",
+            "Pause or stop one feature that evidence does not support."
+          ],
+          ["Write the strategy", "Start weekly discovery", "Stop one weak feature"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: roadmap and renew",
+          9,
+          [
+            "Publish an outcome-based roadmap for the next two quarters.",
+            "Set up the product metrics dashboard.",
+            "Hold a 90-day review."
+          ],
+          ["Publish the roadmap", "Set up the dashboard", "Run the review"],
+          "Draft days 61 to 90."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day CPO plan with customer interviews, a strategy, a discovery rhythm and an outcome roadmap.",
+      rubric: ["Starts with real customers", "Strategy tested with leaders", "Weekly discovery rhythm", "Roadmap framed as outcomes"],
+      quiz: [
+        Q("In the first 30 days, a CPO should", ["Talk to at least ten customers", "Rewrite the whole roadmap alone", "Hire five PMs"]),
+        Q("Stopping a feature without evidence of value", ["Saves engineering time", "Is always wrong", "Is illegal"]),
+        Q("An outcome-based roadmap lists", ["Problems to solve and results to reach", "Only feature names and dates", "Nothing"]),
+        Q("Discovery works best as", ["A weekly rhythm", "A once-a-year event", "Something only the CEO does"])
+      ]
+    },
+    {
+      id: "role-cpo-strategy",
+      phase: "success",
+      title: "Fractional CPO: product strategy and discovery",
+      covers: ["strategy", "discovery"],
+      outcome: "Write a clear product strategy and run continuous discovery with customers.",
+      lessons: [
+        L(
+          "Writing the product strategy",
+          11,
+          [
+            "Answer: who is it for, what problem, why us, what we will not do, and how we measure success.",
+            "Tie it to company goals such as revenue, retention or a new segment.",
+            "Keep it to one or two pages and revisit it each quarter."
+          ],
+          ["Answer the five questions", "Tie to company goals", "Write it in two pages"],
+          "Write a product strategy for a sample company."
+        ),
+        L(
+          "Customer interviews",
+          10,
+          [
+            "Ask about past behaviour, not opinions about the future: tell me about the last time you did this.",
+            "Talk to customers every week, a few at a time.",
+            "Share notes with the team so everyone learns."
+          ],
+          ["Write the interview guide", "Schedule weekly interviews", "Set up shared notes"],
+          "Write a customer interview guide."
+        ),
+        L(
+          "Testing ideas before building",
+          9,
+          [
+            "Map opportunities from interviews, then test solutions cheaply: sketches, prototypes, fake doors.",
+            "Test the riskiest assumption first: will they want it, can they use it, can we build it, does it pay.",
+            "Build only what passes."
+          ],
+          ["Map opportunities", "Pick the riskiest assumption", "Design a cheap test"],
+          "Design a test for one product idea."
+        )
+      ],
+      assignment: "Submit a two-page product strategy, a customer interview guide, and a test plan for one idea.",
+      rubric: ["Strategy says who, what, why and what not", "Interviews ask about past behaviour", "Riskiest assumption tested first", "Tests are cheap"],
+      quiz: [
+        Q("Good interview questions ask about", ["Past behaviour", "Future opinions only", "The price of the product only"]),
+        Q("Test first", ["The riskiest assumption", "The easiest one", "Nothing"]),
+        Q("A product strategy should say", ["What you will not do", "Only what you will do", "Nothing about customers"]),
+        Q("A cheap way to test demand is", ["A fake door or prototype", "Building the full feature", "Guessing"])
+      ]
+    },
+    {
+      id: "role-cpo-roadmap",
+      phase: "success",
+      title: "Fractional CPO: outcome roadmap and prioritisation",
+      covers: ["roadmap", "delivery"],
+      outcome: "Build an outcome-based roadmap, prioritise with evidence and work well with engineering and design.",
+      lessons: [
+        L(
+          "The outcome roadmap",
+          11,
+          [
+            "Organise by now, next and later, with outcomes for each, not exact dates for every feature.",
+            "Each item says the problem, who it is for and how success is measured.",
+            "Share it widely and update it monthly."
+          ],
+          ["Set now, next, later", "Write outcomes", "Share it"],
+          "Write an outcome roadmap for two quarters."
+        ),
+        L(
+          "Prioritising and saying no",
+          10,
+          [
+            "Score ideas on reach, impact, confidence and effort, then use judgement.",
+            "Say no with reasons and evidence. Keep a list of ideas not chosen.",
+            "Handle big-customer requests by finding the problem behind them."
+          ],
+          ["Score ideas", "Write how you say no", "Find the problem behind a request"],
+          "Score ten ideas and write the no message for two of them."
+        ),
+        L(
+          "Working with engineering and design",
+          9,
+          [
+            "Product, design and engineering decide together how to solve problems.",
+            "Write short briefs with the problem, users, success measure and limits, not long specs.",
+            "Ship small, measure and learn."
+          ],
+          ["Write a short brief", "Plan the trio working rhythm", "Plan measurement after release"],
+          "Write a one-page product brief."
+        )
+      ],
+      assignment: "Submit an outcome roadmap, a scored idea list with two no messages, and a one-page product brief.",
+      rubric: ["Roadmap uses outcomes", "Prioritisation uses evidence and judgement", "No is said with reasons", "Briefs state problem and success measure"],
+      quiz: [
+        Q("An outcome roadmap is organised by", ["Now, next and later with outcomes", "Exact dates for every feature", "Alphabet"]),
+        Q("A big customer asks for a feature. First,", ["Find the problem behind the request", "Build it immediately", "Ignore it"]),
+        Q("A good product brief states", ["The problem, users and success measure", "Only pixel details", "Nothing"]),
+        Q("Prioritisation scores help but", ["Judgement is still needed", "Replace all thinking", "Are never useful"])
+      ]
+    },
+    {
+      id: "role-cpo-metrics",
+      phase: "success",
+      title: "Fractional CPO: metrics, adoption and retention",
+      covers: ["metrics", "growth"],
+      outcome: "Measure the product well and drive adoption and retention.",
+      lessons: [
+        L(
+          "Product metrics",
+          11,
+          [
+            "Track activation (users reaching first value), adoption, retention by cohort and time to value.",
+            "Pick one north-star metric that reflects value to customers.",
+            "Instrument the product so you can see what users do."
+          ],
+          ["Define activation", "Pick the north star", "Plan instrumentation"],
+          "Write a product metrics plan."
+        ),
+        L(
+          "Onboarding and activation",
+          10,
+          [
+            "Find the moment users first get value, and shorten the path to it.",
+            "Remove steps, add guidance and help users in their first week.",
+            "Measure activation before and after each change."
+          ],
+          ["Find the value moment", "Remove steps", "Measure change"],
+          "Redesign a sample onboarding flow."
+        ),
+        L(
+          "Retention",
+          9,
+          [
+            "Look at retention by cohort to see if it is improving.",
+            "Talk to users who left and users who stayed.",
+            "Fix the top reasons people leave before adding new features."
+          ],
+          ["Build a cohort view", "Interview leavers and stayers", "Plan fixes"],
+          "Write a retention improvement plan."
+        )
+      ],
+      assignment: "Submit a product metrics plan with a north star, an onboarding redesign, and a retention improvement plan.",
+      rubric: ["Activation clearly defined", "North star reflects customer value", "Changes measured", "Retention fixes before new features"],
+      quiz: [
+        Q("Activation means users", ["Reach first value", "Sign up only", "Open an email"]),
+        Q("Retention is best viewed", ["By cohort over time", "As one total number", "Never"]),
+        Q("Before adding new features, fix", ["The top reasons people leave", "The logo", "Nothing"]),
+        Q("A north-star metric should reflect", ["Value to customers", "Vanity numbers", "Server load"])
+      ]
+    },
+    {
+      id: "role-cpo-pricing",
+      phase: "success",
+      title: "Fractional CPO: pricing, packaging and launches",
+      covers: ["pricing", "growth"],
+      outcome: "Shape pricing and packaging and launch products well with sales and marketing.",
+      lessons: [
+        L(
+          "Packaging",
+          11,
+          [
+            "Package by customer segment and value: good, better, best plans.",
+            "Put the features that drive value for bigger customers in higher plans.",
+            "Keep it simple to understand."
+          ],
+          ["Define segments", "Design plans", "Test understanding"],
+          "Design a three-plan package for a sample product."
+        ),
+        L(
+          "Pricing decisions",
+          10,
+          [
+            "Price on value to the customer and test with real buyers.",
+            "Work with the CFO and CRO on margins, discounts and sales impact.",
+            "Give existing customers notice and fair treatment on changes."
+          ],
+          ["Estimate customer value", "Plan a price test", "Plan customer communication"],
+          "Write a pricing change plan."
+        ),
+        L(
+          "Launching well",
+          9,
+          [
+            "Plan launches with marketing, sales and support: message, training and help content.",
+            "Launch to a small group first, then wider.",
+            "Measure adoption after launch, not just the launch itself."
+          ],
+          ["Write the launch plan", "Plan staged release", "Set adoption measures"],
+          "Write a launch plan for a new feature."
+        )
+      ],
+      assignment: "Submit a three-plan package, a pricing change plan, and a launch plan with adoption measures.",
+      rubric: ["Packaging follows segments and value", "Pricing tested with CFO and CRO input", "Existing customers treated fairly", "Launch staged and measured"],
+      quiz: [
+        Q("Packaging works best when based on", ["Customer segments and value", "Random features", "Competitor colours"]),
+        Q("Pricing changes should be worked out with", ["The CFO and CRO", "Nobody", "Only engineering"]),
+        Q("Launch to", ["A small group first, then wider", "Everyone with no testing", "Nobody"]),
+        Q("Launch success is measured by", ["Adoption after launch", "Size of the party", "Press mentions only"])
+      ]
+    },
+    {
+      id: "role-cpo-team",
+      phase: "success",
+      title: "Fractional CPO: building the product team",
+      covers: ["team", "delivery"],
+      outcome: "Hire, coach and organise product managers and the product practice.",
+      lessons: [
+        L(
+          "Hiring product managers",
+          11,
+          [
+            "Write a PM scorecard: customer sense, data skills, judgement, communication and working with engineers.",
+            "Use a case exercise based on a real product problem.",
+            "Hire for the stage: early companies need generalists."
+          ],
+          ["Write the scorecard", "Design the case exercise", "Plan hiring"],
+          "Write a PM scorecard and case exercise."
+        ),
+        L(
+          "Organising product teams",
+          10,
+          [
+            "Organise teams around customer problems or parts of the journey, not features.",
+            "Each team has a PM, a designer and engineers with a clear outcome.",
+            "Give teams outcomes, not task lists."
+          ],
+          ["Design teams around problems", "Assign outcomes", "Plan the rhythm"],
+          "Draw a product team structure for a sample company."
+        ),
+        L(
+          "Coaching PMs",
+          9,
+          [
+            "Coach on discovery, prioritisation and communication.",
+            "Review product briefs and decisions together weekly.",
+            "Grow PMs toward owning outcomes on their own."
+          ],
+          ["Set weekly reviews", "Pick coaching topics", "Plan PM growth"],
+          "Write a 3-month PM coaching plan."
+        )
+      ],
+      assignment: "Submit a PM scorecard with case exercise, a product team structure with outcomes, and a PM coaching plan.",
+      rubric: ["Hiring uses a real case", "Teams built around problems", "Teams own outcomes", "Coaching builds independence"],
+      quiz: [
+        Q("Product teams work best organised around", ["Customer problems", "Random features", "Office floors"]),
+        Q("A PM interview should include", ["A case based on a real product problem", "Only trivia", "Nothing"]),
+        Q("Teams should be given", ["Outcomes, not task lists", "Only task lists", "No goals"]),
+        Q("Early companies usually need PMs who are", ["Generalists", "Narrow specialists only", "Absent"])
+      ]
+    },
+    {
+      id: "role-cpo-board",
+      phase: "significance",
+      title: "Fractional CPO: reporting and running several clients",
+      covers: ["team", "metrics"],
+      outcome: "Report product progress to the board and run 3 to 5 CPO clients well.",
+      lessons: [
+        L(
+          "Product at the board",
+          10,
+          [
+            "Show strategy, outcome progress, retention, adoption and the roadmap.",
+            "Explain what you learned from customers and what changed because of it.",
+            "Bring decisions, such as new segments or big bets."
+          ],
+          ["Build the board pages", "Add learnings", "Add decisions"],
+          "Write the product section of a board pack."
+        ),
+        L(
+          "Leaving a product practice",
+          10,
+          [
+            "Hire or grow a head of product to take over.",
+            "Document the strategy, roadmap, metrics and discovery rhythm.",
+            "Hand over with a period of support."
+          ],
+          ["Decide the successor", "Document key items", "Plan handover"],
+          "Write a product handover checklist."
+        ),
+        L(
+          "Running 3 to 5 CPO clients",
+          9,
+          [
+            "Give each client fixed days and a weekly product review.",
+            "Avoid clients whose products compete directly.",
+            "Use your agent for interview and data summaries, and check them."
+          ],
+          ["Plan your week", "Check for conflicts", "Set agent tasks"],
+          "Draw your week across four clients and write your conflicts rule."
+        )
+      ],
+      assignment: "Submit the product section of a board pack, a handover checklist, and your client calendar with a conflicts rule.",
+      rubric: ["Board pages show outcomes and learning", "A clear successor", "No competing clients without consent", "Handover plan complete"],
+      quiz: [
+        Q("Board product pages should show", ["Outcome progress and what was learned", "Only feature lists", "Code"]),
+        Q("Clients whose products compete directly should be", ["Avoided, or taken only with both clients' consent", "Welcomed secretly", "Ignored"]),
+        Q("A good handover leaves", ["A head of product and documented practice", "Nothing", "Only slides"]),
+        Q("Each CPO client should get", ["A weekly product review", "Only yearly calls", "Nothing"])
+      ]
+    },
+    {
+      id: "role-cpo-case",
+      phase: "sixxab",
+      title: "Fractional CPO: capstone engagement and final exam",
+      covers: ["strategy", "discovery", "roadmap", "delivery", "metrics", "growth", "pricing", "team"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CPO engagement from first call to the 90-day review.",
+      lessons: [
+        L(
+          "The case: FieldNote",
+          10,
+          [
+            "FieldNote (a made-up company) sells a scheduling app to cleaning companies, with 45 staff and 1,200 customers.",
+            "Monthly churn is 4%, the last three big features are used by under 10% of customers, and the roadmap is a list of requests from the biggest accounts.",
+            "There is no product manager. You have been offered a product review."
+          ],
+          ["Read the case", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Score all eight CPO areas.",
+            "Find root causes: no strategy, no discovery, request-driven roadmap, weak onboarding.",
+            "Write a 90-day plan with strategy, discovery, an outcome roadmap and a retention plan."
+          ],
+          ["Score the areas", "Name root causes", "Write the plan"],
+          "Write your scorecard and 90-day plan."
+        ),
+        L(
+          "Your results story",
+          9,
+          [
+            "Show how churn, activation and adoption improve.",
+            "Write the outcome roadmap and the first PM hire plan.",
+            "Propose and price the next engagement."
+          ],
+          ["Set targets", "Write roadmap and hire plan", "Propose and price"],
+          "Write the 90-day review outline."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, eight-area scorecard, root causes, 90-day plan, product strategy, outcome roadmap, retention plan, PM hire plan and priced proposal.",
+      rubric: ["Covers all eight CPO areas", "Starts with customer interviews and usage data", "Retention fixed before new features", "Big-account requests turned into problems", "Shows judgement on order of work"],
+      quiz: [
+        Q("Churn is 4% a month. First,", ["Talk to leavers and look at cohorts", "Build more features", "Raise prices"]),
+        Q("Three big features are used by under 10%. This suggests", ["Building without discovery", "Great success", "Nothing"]),
+        Q("The roadmap is big-account requests. Replace it with", ["An outcome roadmap based on problems", "More requests", "No roadmap"]),
+        Q("Activation is the moment users", ["First get value", "Sign up", "Pay"]),
+        Q("The 90-day review should show", ["Churn, activation and adoption against targets", "Features shipped only", "Office events"]),
+        Q("The best first offer to FieldNote is", ["A fixed-fee product review", "Building their top request", "Free design work"])
+      ]
+    }
+  ]
+};
+
+// core/courses/cso.ts
+var CSO = {
+  role: "cso",
+  title: "Fractional Chief Strategy Officer: growth options, partnerships and M&A",
+  summary: "Learn to lead strategy part-time: read markets and competitors, build growth options with business cases, run the annual planning process, set up and manage partnerships, support M&A with the right advisers, and turn strategy into action the company follows.",
+  forWho: "Former strategy officers, corporate development leaders, strategy consultants and general managers moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional Chief Strategy Officer owns, when one is hired and how success is measured.",
+    "Package and price strategy offers: strategy review, growth options sprint, fractional CSO retainer and partnership or deal support.",
+    "Run a strategy review and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days with a market view, growth options and a planning calendar.",
+    "Analyse markets, customers and competitors with evidence.",
+    "Build growth options with business cases and choose with leaders.",
+    "Run annual planning and turn strategy into goals and owners.",
+    "Find, set up and manage partnerships that make money.",
+    "Support M&A work with lawyers, accountants and bankers.",
+    "Track strategy execution and run 3 to 5 CSO clients with a clean handover."
+  ],
+  responsibilities: [
+    { id: "market", area: "Market and competitor insight", what: "Understanding markets, customers and competitors." },
+    { id: "options", area: "Growth options and business cases", what: "New markets, products and channels with clear cases." },
+    { id: "planning", area: "Annual planning", what: "The planning process, priorities and targets." },
+    { id: "execution", area: "Strategy execution", what: "Goals, owners and reviews that turn plans into results." },
+    { id: "partnerships", area: "Partnerships and alliances", what: "Partners that bring revenue, reach or capability." },
+    { id: "ma", area: "M&A and corporate development", what: "Acquisitions, investments and exits, with advisers." },
+    { id: "finance", area: "Financial models and investment cases", what: "Models that test whether options pay." },
+    { id: "leadership", area: "CEO and board partnership", what: "Advising the CEO and facilitating board strategy." }
+  ],
+  badge: BADGE("Fractional Chief Strategy Officer"),
+  modules: [
+    {
+      id: "role-cso-playbook",
+      phase: "startup",
+      title: "Fractional CSO: the role playbook",
+      covers: ["leadership", "planning"],
+      outcome: "Know what a fractional Chief Strategy Officer owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CSO owns",
+          10,
+          [
+            "A fractional CSO helps the CEO choose where to grow and makes sure the company follows through.",
+            "The CEO decides. You bring evidence, options, process and discipline.",
+            "Strategy that is not acted on is a document, not a strategy."
+          ],
+          ["Read the eight responsibility areas", "Write the split with the CEO and CFO", "List the outcomes strategy should drive"],
+          "Write a one-paragraph role description for a fractional CSO at a $20 million company."
+        ),
+        L(
+          "Why companies hire a fractional CSO",
+          10,
+          [
+            "Common triggers: choosing new markets, a partnership or acquisition on the table, and an annual plan needed.",
+            "Each trigger points to a first deliverable: a market review, a deal assessment or a planning process.",
+            "Founders are often too close to daily work to step back. You create that space."
+          ],
+          ["List the three triggers", "Match each to its first deliverable", "Note warning signs"],
+          "Write the proof story for the trigger you have handled best."
+        ),
+        L(
+          "How a CSO's success is measured",
+          9,
+          [
+            "Measure new revenue lines, partnership revenue, plan adoption and priorities delivered on time.",
+            "Agree three to five measures with a baseline in month one.",
+            "Report them quarterly against the plan."
+          ],
+          ["Pick measures", "Find baselines", "Set targets"],
+          "Fill in a KPI table for a sample company."
+        )
+      ],
+      assignment: "Submit your CSO playbook: role description with decision rights, two proof stories, and a KPI table.",
+      rubric: ["CEO decides; CSO brings evidence and process", "Strategy tied to execution", "Proof stories have measured results", "KPIs include plan adoption"],
+      quiz: [
+        Q("In strategy, the final decision belongs to", ["The CEO and board", "The fractional CSO", "A consultant's slide"]),
+        Q("A common trigger for a CSO is", ["Choosing new markets", "A broken printer", "Payroll errors"]),
+        Q("Strategy that is not acted on is", ["Only a document", "A success", "Required"]),
+        Q("A good CSO measure is", ["Priorities delivered on time", "Pages written", "Meetings held"])
+      ]
+    },
+    {
+      id: "role-cso-offers",
+      phase: "struggle",
+      title: "Fractional CSO: offers, pricing and toolkit",
+      covers: ["options", "planning"],
+      outcome: "Package your strategy work into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four CSO offers that sell",
+          11,
+          [
+            "Strategy review: a fixed-fee two-to-three-week review of position, options and gaps.",
+            "Growth options sprint: four to six weeks to build and rank options with business cases.",
+            "Fractional CSO retainer: one to two days a week running planning, execution reviews and partnerships.",
+            "Partnership or deal support: a set project to assess and set up a partnership or support an acquisition."
+          ],
+          ["Write scope for each", "Set time and length", "Decide the ladder"],
+          "Draft your offer ladder."
+        ),
+        L(
+          "Pricing strategy work",
+          10,
+          [
+            "Anchor on value: the size of the opportunity and the cost of a wrong bet.",
+            "For deal work, charge fixed or time-based fees. Fees tied to closing a securities deal can need a licence in the US, so check with a lawyer.",
+            "Check against the SIXXAB guide range and your floor."
+          ],
+          ["Estimate value", "Set deal fees as fixed or time-based", "Check range and floor"],
+          "Price your offers with value logic."
+        ),
+        L(
+          "Your CSO toolkit",
+          9,
+          [
+            "Keep templates for a market map, competitor profiles, an options matrix, a business case, a planning calendar and a partner scorecard.",
+            "Your agent can gather market research. You check sources and dates.",
+            "A ready toolkit shows value in week one."
+          ],
+          ["List templates", "Draft one with your agent", "Save it"],
+          "Build your strategy review scorecard."
+        )
+      ],
+      assignment: "Submit four CSO offers with scope, length, price and value logic, plus your strategy review scorecard.",
+      rubric: ["Offers form a ladder", "Deal fees fixed or time-based, checked with a lawyer", "Research sources checked", "Scorecard covers all eight CSO areas"],
+      quiz: [
+        Q("For acquisition support in the US, fees are safest as", ["Fixed or time-based, checked with a lawyer", "A percentage of the deal", "Shares in secret"]),
+        Q("Market research from your agent should be", ["Checked for sources and dates", "Used unread", "Ignored"]),
+        Q("A growth options sprint ends with", ["Ranked options with business cases", "A new logo", "A party"]),
+        Q("Value of strategy work includes", ["The cost of a wrong bet avoided", "Nothing", "Only slide count"])
+      ]
+    },
+    {
+      id: "role-cso-diagnostic",
+      phase: "scale",
+      title: "Fractional CSO: the strategy review",
+      covers: ["market", "options", "planning", "execution"],
+      outcome: "Win the engagement with a strategy review that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask where the company wants to be in three years, what is in the way and which options are on the table.",
+            "Ask for the current plan, financials by segment, customer data and any past strategy work.",
+            "Close with a fixed-fee strategy review and a start date."
+          ],
+          ["Prepare hypotheses", "Ask about goals, blockers and options", "Agree access and start"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Running the review",
+          12,
+          [
+            "Analyse profit by segment, customer and product. Find where the company really wins.",
+            "Interview leaders, key customers and a few partners.",
+            "Score each area 1 to 5 with evidence."
+          ],
+          ["Analyse segments", "Interview leaders and customers", "Score each area"],
+          "Analyse segment profit for a sample company and write the top findings."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Lead with where the company wins and the two or three biggest choices it faces.",
+            "Offer three paths: a focus plan, a growth options sprint, or a CSO retainer.",
+            "Make choices clear. Avoid long lists of everything possible."
+          ],
+          ["Write the key choices", "Write three options", "Propose next steps"],
+          "Write a one-page strategy review summary with three options."
+        )
+      ],
+      assignment: "Submit a strategy review pack: call recap, segment analysis, interview themes, scorecard and one-page proposal.",
+      rubric: ["Based on profit by segment", "Customers interviewed", "Choices are clear and few", "Options have cost and time"],
+      quiz: [
+        Q("A strategy review should find", ["Where the company really wins", "Every possible idea", "Only competitor news"]),
+        Q("Segment profit analysis shows", ["Which customers and products make money", "Office costs only", "Staff morale"]),
+        Q("A good strategy summary has", ["Two or three clear choices", "A list of 50 ideas", "No recommendation"]),
+        Q("Strategy reviews should include", ["Customer interviews", "Only internal views", "Only vendor input"])
+      ]
+    },
+    {
+      id: "role-cso-plan",
+      phase: "success",
+      title: "Fractional CSO: your first 90 days",
+      covers: ["planning", "leadership", "market"],
+      outcome: "Lead the first 90 days with a market view, growth options and a planning calendar.",
+      lessons: [
+        L(
+          "Days 1 to 30: understand",
+          10,
+          [
+            "Meet the CEO, leaders, key customers and partners.",
+            "Build the market and competitor view.",
+            "Agree the questions the strategy must answer."
+          ],
+          ["Meet stakeholders", "Build the market view", "Agree the questions"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: options",
+          10,
+          [
+            "Build three to five growth options with simple business cases.",
+            "Run a leadership workshop to test and rank them.",
+            "Set the planning calendar for the year."
+          ],
+          ["Build options", "Run the workshop", "Set the calendar"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: choose and renew",
+          9,
+          [
+            "Help the CEO choose and present to the board.",
+            "Turn the choices into priorities with owners.",
+            "Hold a 90-day review."
+          ],
+          ["Support the choice", "Set priorities and owners", "Run the review"],
+          "Draft days 61 to 90."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day CSO plan with a market view, ranked options, a planning calendar and priorities with owners.",
+      rubric: ["Starts by understanding", "Options tested with leaders", "Board engaged", "Choices turned into owned priorities"],
+      quiz: [
+        Q("In the first 30 days, a CSO should", ["Meet stakeholders and build a market view", "Announce a merger", "Rewrite the mission alone"]),
+        Q("Growth options are best tested in", ["A leadership workshop", "Secret", "A press release"]),
+        Q("Choices become real when they have", ["Priorities with owners", "Nice slides", "No budget"]),
+        Q("The planning calendar sets", ["When planning steps happen in the year", "Holiday dates only", "Nothing"])
+      ]
+    },
+    {
+      id: "role-cso-market",
+      phase: "success",
+      title: "Fractional CSO: markets, customers and competitors",
+      covers: ["market"],
+      outcome: "Build an evidence-based view of markets, customers and competitors.",
+      lessons: [
+        L(
+          "Sizing markets honestly",
+          11,
+          [
+            "Size markets bottom up: number of target customers times what they would spend.",
+            "Separate the whole market from the part you can actually reach and win.",
+            "Note your sources and dates. Market reports can be wrong or old."
+          ],
+          ["Define the target customer", "Size bottom up", "Record sources"],
+          "Size a market bottom up for a sample company."
+        ),
+        L(
+          "Understanding customers",
+          10,
+          [
+            "Find out why customers buy, what they compare you to and why they leave.",
+            "Group customers by needs, not just size or industry.",
+            "Find needs nobody serves well."
+          ],
+          ["Interview customers", "Group by needs", "Find unserved needs"],
+          "Write a customer needs map with three segments."
+        ),
+        L(
+          "Competitor analysis",
+          9,
+          [
+            "Profile key competitors: who they serve, price, strengths and weaknesses.",
+            "Include substitutes, such as spreadsheets or doing nothing.",
+            "Use only public and fairly gained information."
+          ],
+          ["Profile competitors", "Add substitutes", "Check information sources are fair"],
+          "Write competitor profiles for three competitors and one substitute."
+        )
+      ],
+      assignment: "Submit a bottom-up market sizing with sources, a customer needs map, and competitor profiles including a substitute.",
+      rubric: ["Sizing is bottom up with sources", "Reachable market separated", "Customers grouped by needs", "Competitor information fairly gained"],
+      quiz: [
+        Q("Bottom-up market sizing uses", ["Target customers times their spend", "A headline number from a report only", "Guesswork"]),
+        Q("Competitor information should be", ["Public and fairly gained", "Taken from stolen files", "Made up"]),
+        Q("A substitute could be", ["Spreadsheets or doing nothing", "Your own product", "A supplier"]),
+        Q("Group customers by", ["Needs", "Only company size", "Their logo"])
+      ]
+    },
+    {
+      id: "role-cso-options",
+      phase: "success",
+      title: "Fractional CSO: growth options and business cases",
+      covers: ["options", "finance"],
+      outcome: "Build growth options with business cases and help leaders choose.",
+      lessons: [
+        L(
+          "Generating options",
+          11,
+          [
+            "Look at growth paths: more of the same customers, new products, new segments, new regions, new channels, partnerships and acquisitions.",
+            "Start from where the company already wins.",
+            "Narrow to three to five realistic options."
+          ],
+          ["List growth paths", "Link to strengths", "Narrow to three to five"],
+          "Write five growth options for a sample company."
+        ),
+        L(
+          "Business cases",
+          10,
+          [
+            "Each case covers the opportunity, investment, revenue and margin over three years, risks and what must be true.",
+            "Model a base, upside and downside.",
+            "Work with the CFO so numbers match the finance view."
+          ],
+          ["Write the case structure", "Build three scenarios", "Check with the CFO"],
+          "Write a business case for one option with three scenarios."
+        ),
+        L(
+          "Choosing",
+          9,
+          [
+            "Compare options on value, fit, risk, cost and time.",
+            "Leaders choose in a structured session. Record the reasons.",
+            "Decide what you will not pursue, and say so."
+          ],
+          ["Build the comparison", "Plan the decision session", "Record what is not chosen"],
+          "Build an options comparison matrix."
+        )
+      ],
+      assignment: "Submit five growth options, a business case with three scenarios, and an options comparison matrix with recorded reasons.",
+      rubric: ["Options build on strengths", "Cases state what must be true", "Numbers checked with the CFO", "Choices and non-choices recorded"],
+      quiz: [
+        Q("Good growth options start from", ["Where the company already wins", "What competitors announce", "Random ideas"]),
+        Q("A business case should state", ["What must be true for it to work", "Only the upside", "Nothing about risk"]),
+        Q("Business case numbers should be checked with", ["The CFO", "Nobody", "A vendor"]),
+        Q("After choosing, also record", ["What you will not pursue", "Nothing", "Only the winner"])
+      ]
+    },
+    {
+      id: "role-cso-planning",
+      phase: "success",
+      title: "Fractional CSO: annual planning and execution",
+      covers: ["planning", "execution"],
+      outcome: "Run annual planning and turn strategy into goals, owners and reviews.",
+      lessons: [
+        L(
+          "The planning process",
+          11,
+          [
+            "Set a calendar: strategy review, priorities, team plans, budget and board approval.",
+            "Keep the process light. Planning should take weeks, not months.",
+            "Involve leaders so they own the plan."
+          ],
+          ["Set the calendar", "Define each step", "Plan leader involvement"],
+          "Write an annual planning calendar."
+        ),
+        L(
+          "Goals and owners",
+          10,
+          [
+            "Turn strategy into three to five company priorities with measurable goals.",
+            "Each priority has one owner and quarterly milestones.",
+            "Cascade to team goals that link clearly to company goals."
+          ],
+          ["Set priorities", "Assign owners and milestones", "Cascade to teams"],
+          "Write company priorities with owners and quarterly milestones."
+        ),
+        L(
+          "Execution reviews",
+          9,
+          [
+            "Review priorities monthly and the strategy quarterly.",
+            "Focus on what is off track and decisions needed.",
+            "Change the plan when evidence says so, and record why."
+          ],
+          ["Set review cadence", "Write the review agenda", "Set change rules"],
+          "Write a monthly execution review agenda."
+        )
+      ],
+      assignment: "Submit an annual planning calendar, company priorities with owners and milestones, and an execution review agenda.",
+      rubric: ["Planning is light and owned by leaders", "Few priorities with single owners", "Monthly and quarterly reviews", "Plan changes are recorded"],
+      quiz: [
+        Q("Company priorities should number about", ["Three to five", "30", "One hundred"]),
+        Q("Each priority should have", ["One owner and quarterly milestones", "Many owners", "No owner"]),
+        Q("Annual planning should take", ["Weeks, not months", "All year", "One hour"]),
+        Q("Execution reviews should focus on", ["What is off track and decisions needed", "Long updates", "Only good news"])
+      ]
+    },
+    {
+      id: "role-cso-partners",
+      phase: "success",
+      title: "Fractional CSO: partnerships and alliances",
+      covers: ["partnerships"],
+      outcome: "Find, set up and manage partnerships that bring revenue, reach or capability.",
+      lessons: [
+        L(
+          "Choosing partners",
+          11,
+          [
+            "Be clear what you want from a partner: customers, a channel, a product gap filled or credibility.",
+            "Score partners on fit, reach, commitment and what they gain.",
+            "A partnership must work for both sides or it will fade."
+          ],
+          ["Define the goal", "Score candidates", "Check what they gain"],
+          "Score five possible partners."
+        ),
+        L(
+          "Setting up the partnership",
+          10,
+          [
+            "Agree goals, roles, money flows, joint plans and how to exit.",
+            "Put it in a written agreement drafted by lawyers.",
+            "Start with a pilot before a big commitment."
+          ],
+          ["Write the terms outline", "Plan the pilot", "Brief the lawyers"],
+          "Write a partnership terms outline for lawyer review."
+        ),
+        L(
+          "Managing partners",
+          9,
+          [
+            "Give each key partner an owner and a joint plan.",
+            "Review results quarterly: leads, revenue, issues.",
+            "Invest in partners that perform and end those that do not."
+          ],
+          ["Assign owners", "Set quarterly reviews", "Set rules to grow or end"],
+          "Write a partner review template."
+        )
+      ],
+      assignment: "Submit a partner scorecard for five candidates, a terms outline for lawyer review, and a partner review template.",
+      rubric: ["Partnership goal is clear", "Works for both sides", "Lawyers draft the agreement", "Results reviewed and acted on"],
+      quiz: [
+        Q("A partnership lasts when", ["It works for both sides", "Only you benefit", "Nobody owns it"]),
+        Q("Partnership agreements should be drafted by", ["Lawyers", "The sales team alone", "Nobody"]),
+        Q("Before a big commitment, start with", ["A pilot", "A press release", "A five-year deal"]),
+        Q("Partners that do not perform should be", ["Ended after review", "Kept forever", "Ignored"])
+      ]
+    },
+    {
+      id: "role-cso-ma",
+      phase: "success",
+      title: "Fractional CSO: M&A and corporate development",
+      covers: ["ma", "finance"],
+      outcome: "Support acquisitions and investments with discipline and the right advisers.",
+      lessons: [
+        L(
+          "Why buy",
+          11,
+          [
+            "Buy only when it serves the strategy better than building or partnering.",
+            "Write the deal thesis: what you get, why now and how value is created.",
+            "Define what you will not buy."
+          ],
+          ["Write the thesis", "Compare build, buy and partner", "Set no-go criteria"],
+          "Write an acquisition thesis for a sample company."
+        ),
+        L(
+          "Screening and diligence",
+          10,
+          [
+            "Screen targets against the thesis, then go deeper on a few.",
+            "Due diligence covers finance, legal, tax, customers, technology and people, with lawyers and accountants doing their parts.",
+            "Look for deal-breakers early."
+          ],
+          ["Screen targets", "Plan diligence areas and advisers", "List deal-breakers"],
+          "Write a diligence checklist with adviser owners."
+        ),
+        L(
+          "Integration",
+          9,
+          [
+            "Most deal value is won or lost in integration.",
+            "Plan the first 100 days before closing: people, customers, systems and communication.",
+            "Track the value you expected and report on it."
+          ],
+          ["Plan integration areas", "Write the 100-day plan", "Set value tracking"],
+          "Write a 100-day integration plan outline."
+        )
+      ],
+      assignment: "Submit an acquisition thesis with no-go criteria, a diligence checklist with adviser owners, and a 100-day integration plan outline.",
+      rubric: ["Buy only when it serves the strategy", "Advisers own legal, tax and accounting diligence", "Deal-breakers checked early", "Integration planned before closing"],
+      quiz: [
+        Q("Most acquisition value is won or lost in", ["Integration", "The press release", "The first meeting"]),
+        Q("Legal and tax diligence is done by", ["Lawyers and accountants", "The CSO alone", "Nobody"]),
+        Q("Integration should be planned", ["Before closing", "A year after", "Never"]),
+        Q("A deal thesis explains", ["What you get, why now and how value is created", "Only the price", "Nothing"])
+      ]
+    },
+    {
+      id: "role-cso-board",
+      phase: "significance",
+      title: "Fractional CSO: the board and running several clients",
+      covers: ["leadership", "execution"],
+      outcome: "Facilitate board strategy sessions and run 3 to 5 CSO clients well.",
+      lessons: [
+        L(
+          "Board strategy sessions",
+          10,
+          [
+            "Run a yearly strategy day with the board: market, options, choices and risks.",
+            "Send a short pre-read and spend the time on discussion and decisions.",
+            "Record decisions and follow up."
+          ],
+          ["Plan the strategy day", "Write the pre-read", "Set decision records"],
+          "Write a board strategy day agenda and pre-read outline."
+        ),
+        L(
+          "Building strategy capability",
+          10,
+          [
+            "Leave a planning process the team can run, with templates and a calendar.",
+            "Train a leader to own planning and execution reviews.",
+            "Hand over with a period of support."
+          ],
+          ["Document the process", "Name the owner", "Plan handover"],
+          "Write a strategy handover checklist."
+        ),
+        L(
+          "Running 3 to 5 CSO clients",
+          9,
+          [
+            "Give each client fixed days and a monthly execution review.",
+            "Strategy and deal information is highly confidential. Avoid clients in direct competition.",
+            "Use your agent for research and drafts, and check them."
+          ],
+          ["Plan your week", "Write your conflicts and confidentiality rule", "Set agent tasks"],
+          "Draw your week across four clients and write your conflicts rule."
+        )
+      ],
+      assignment: "Submit a board strategy day agenda with pre-read, a handover checklist, and your client calendar with conflicts and confidentiality rules.",
+      rubric: ["Board time goes to decisions", "Planning can run without you", "No competing clients without consent", "Deal information protected"],
+      quiz: [
+        Q("A board strategy day should focus on", ["Discussion and decisions", "Reading slides aloud", "Lunch"]),
+        Q("Clients in direct competition should be", ["Avoided, or taken only with both clients' consent", "Welcomed", "Kept secret"]),
+        Q("A good handover leaves", ["A planning process the team can run", "Nothing", "Only a deck"]),
+        Q("Deal information is", ["Highly confidential", "Public", "For social media"])
+      ]
+    },
+    {
+      id: "role-cso-case",
+      phase: "sixxab",
+      title: "Fractional CSO: capstone engagement and final exam",
+      covers: ["market", "options", "planning", "execution", "partnerships", "ma", "finance", "leadership"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CSO engagement from first call to the board decision.",
+      lessons: [
+        L(
+          "The case: Northwind Analytics",
+          10,
+          [
+            "Northwind Analytics (a made-up company) sells reporting software to retailers, with $15 million in revenue and growth slowing to 8%.",
+            "Leaders disagree on whether to expand to Europe, add a product for restaurants, or buy a small competitor. Last year's plan was never followed up.",
+            "You have been offered a strategy review."
+          ],
+          ["Read the case", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and options",
+          12,
+          [
+            "Score all eight CSO areas.",
+            "Analyse where Northwind wins and build business cases for the three options.",
+            "Note what lawyers and accountants must check for the acquisition option."
+          ],
+          ["Score the areas", "Build the three cases", "Note adviser checks"],
+          "Write your scorecard and options comparison."
+        ),
+        L(
+          "Your board story",
+          9,
+          [
+            "Recommend a choice with reasons and what must be true.",
+            "Turn it into priorities with owners and an execution review rhythm.",
+            "Propose and price the next engagement."
+          ],
+          ["Write the recommendation", "Set priorities and reviews", "Propose and price"],
+          "Write the board strategy paper."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, eight-area scorecard, segment analysis, three business cases, comparison matrix, recommendation, priorities with owners, execution review plan and priced proposal.",
+      rubric: ["Covers all eight CSO areas", "Options built on where Northwind wins", "Acquisition checks sent to advisers", "Execution follow-up fixed", "Clear recommendation with what must be true"],
+      quiz: [
+        Q("Leaders disagree on three options. You should", ["Build evidence-based cases and run a structured choice", "Pick your favourite", "Do all three"]),
+        Q("Last year's plan was never followed up. Fix with", ["Owners and monthly execution reviews", "A longer plan", "Nothing"]),
+        Q("For the acquisition option, legal and tax checks go to", ["Lawyers and accountants", "The CSO alone", "Nobody"]),
+        Q("Growth slowing to 8% suggests first checking", ["Where Northwind wins and where it is losing", "The office layout", "The logo"]),
+        Q("The board paper should include", ["A recommendation and what must be true", "Every possible idea", "No numbers"]),
+        Q("The best first offer to Northwind is", ["A fixed-fee strategy review", "A percentage of the acquisition", "Free advice"])
+      ]
+    }
+  ]
+};
+
+// core/courses/clo.ts
+var CLO = {
+  role: "clo",
+  title: "Fractional Chief Legal Officer: contracts, risk and compliance",
+  summary: "Learn to lead the legal function part-time: build contract templates and a playbook, run a compliance calendar, review and reduce legal risk, manage outside counsel and disputes, and protect the company's data and ideas. This role is for licensed lawyers; the course covers how to run the function, not legal advice for any place.",
+  forWho: "Licensed lawyers: former general counsel, in-house counsel and law firm lawyers moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional Chief Legal Officer owns, when one is hired and how success is measured.",
+    "Package and price legal offers: legal health check, contract playbook build, fractional CLO retainer and project support.",
+    "Run a legal health check and turn it into a risk register and a proposal.",
+    "Lead the first 90 days with a contract playbook, a compliance calendar and a risk review.",
+    "Build contract templates and a playbook that speed up deals.",
+    "Run a compliance calendar so nothing is missed.",
+    "Find, rate and reduce legal risk, including disputes.",
+    "Manage outside counsel and the legal budget.",
+    "Protect data, privacy and the company's ideas with specialists where needed.",
+    "Run 3 to 5 CLO clients within your licence, insurance and conflict rules."
+  ],
+  responsibilities: [
+    { id: "contracts", area: "Contracts and templates", what: "Templates, reviews and a playbook for common deals." },
+    { id: "compliance", area: "Compliance and regulation", what: "Rules the company must follow and the calendar to meet them." },
+    { id: "risk", area: "Legal risk", what: "Finding, rating and reducing legal risk." },
+    { id: "disputes", area: "Disputes and claims", what: "Handling claims early and managing litigation." },
+    { id: "counsel", area: "Outside counsel and budget", what: "Choosing and managing law firms and legal spend." },
+    { id: "corporate", area: "Corporate governance", what: "Board records, company filings and approvals." },
+    { id: "ip", area: "Data, privacy and intellectual property", what: "Protecting data, privacy and the company's ideas." },
+    { id: "leadership", area: "Advising leaders and teams", what: "Clear, practical advice and training for the business." }
+  ],
+  badge: BADGE("Fractional Chief Legal Officer"),
+  modules: [
+    {
+      id: "role-clo-playbook",
+      phase: "startup",
+      title: "Fractional CLO: the role playbook",
+      covers: ["leadership", "risk"],
+      outcome: "Know what a fractional Chief Legal Officer owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CLO owns",
+          10,
+          [
+            "A fractional CLO runs the legal function part-time for a company that does not need a full-time general counsel.",
+            "You must be licensed where you practise. Your licence, malpractice insurance and conflict checks set what you can take on.",
+            "The business decides how much risk to take. You make the risks clear and practical."
+          ],
+          ["Read the eight responsibility areas", "Check your licence and insurance cover", "Write what you will and will not handle"],
+          "Write a one-paragraph role description, including where you are licensed and what goes to specialists."
+        ),
+        L(
+          "Why companies hire a fractional CLO",
+          10,
+          [
+            "Common triggers: contracts piling up, regulatory change, and disputes or risk.",
+            "Each trigger points to a first deliverable: a contract playbook, a compliance calendar or a risk review.",
+            "Many companies overspend on outside counsel for routine work. You bring cost and speed."
+          ],
+          ["List the three triggers", "Match each to its first deliverable", "Note warning signs"],
+          "Write the proof story for the trigger you have handled best, without client-confidential details."
+        ),
+        L(
+          "How a CLO's success is measured",
+          9,
+          [
+            "Measure contract turnaround time, open legal risks, outside counsel spend and compliance deadlines met.",
+            "Agree three to five measures with a baseline in month one.",
+            "Report them monthly in plain words."
+          ],
+          ["Pick measures", "Find baselines", "Set targets"],
+          "Fill in a KPI table for a sample company."
+        )
+      ],
+      assignment: "Submit your CLO playbook: role description with licence, insurance and specialist limits, two anonymised proof stories, and a KPI table.",
+      rubric: ["Licence and insurance limits stated", "Business owns risk decisions", "Proof stories keep client confidences", "KPIs include turnaround and spend"],
+      quiz: [
+        Q("A fractional CLO must be", ["Licensed where they practise", "Unlicensed", "A paralegal only"]),
+        Q("A common trigger for a CLO is", ["Contracts piling up", "A new logo", "A sales contest"]),
+        Q("Who decides how much legal risk to take?", ["The business, with clear advice", "The CLO alone", "Nobody"]),
+        Q("A good CLO measure is", ["Contract turnaround time", "Pages of memos", "Hours billed"])
+      ]
+    },
+    {
+      id: "role-clo-offers",
+      phase: "struggle",
+      title: "Fractional CLO: offers, pricing and toolkit",
+      covers: ["contracts", "counsel"],
+      outcome: "Package your legal work into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four CLO offers that sell",
+          11,
+          [
+            "Legal health check: a fixed-fee two-to-three-week review of contracts, compliance and risk.",
+            "Contract playbook build: four to six weeks to create templates, a playbook and approval rules.",
+            "Fractional CLO retainer: one to two days a week running the legal function.",
+            "Project support: a set project such as a financing, a key deal or a policy rollout."
+          ],
+          ["Write scope for each", "Set time and length", "Decide the ladder"],
+          "Draft your offer ladder."
+        ),
+        L(
+          "Pricing legal work",
+          10,
+          [
+            "Compare your price with what the company spends on outside counsel for the same work.",
+            "Fixed fees and retainers give clients certainty. Follow your local rules on legal fees and engagement letters.",
+            "Check against the SIXXAB guide range and your floor."
+          ],
+          ["Estimate current counsel spend", "Set fees under your local rules", "Check range and floor"],
+          "Price your offers against outside counsel spend."
+        ),
+        L(
+          "Your CLO toolkit",
+          9,
+          [
+            "Keep templates for an NDA, services agreement, contract playbook, compliance calendar, risk register and counsel scorecard.",
+            "Your agent can draft first versions and summaries. You review everything; you are responsible for the advice.",
+            "Keep client data confidential when you use AI tools."
+          ],
+          ["List templates", "Draft one with your agent and review it", "Write your AI confidentiality rule"],
+          "Build your legal health check scorecard."
+        )
+      ],
+      assignment: "Submit four CLO offers with scope, length, price and counsel-spend logic, your AI confidentiality rule, and a legal health check scorecard.",
+      rubric: ["Offers form a ladder", "Fees follow local rules", "AI drafts reviewed by the lawyer", "Client data kept confidential"],
+      quiz: [
+        Q("A strong price comparison for legal work is", ["Current outside counsel spend", "Your coffee budget", "Nothing"]),
+        Q("Drafts from your agent should be", ["Reviewed by you before use", "Sent straight to clients", "Ignored"]),
+        Q("Client data in AI tools must be", ["Kept confidential", "Shared freely", "Posted online"]),
+        Q("A contract playbook build ends with", ["Templates and approval rules", "A lawsuit", "A party"])
+      ]
+    },
+    {
+      id: "role-clo-diagnostic",
+      phase: "scale",
+      title: "Fractional CLO: the legal health check",
+      covers: ["contracts", "compliance", "risk", "corporate"],
+      outcome: "Win the engagement with a legal health check that ends in a risk register and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask what worries leaders most, how contracts are handled today and what outside counsel costs.",
+            "Run a conflict check before you accept confidential information.",
+            "Close with a fixed-fee health check, an engagement letter and a start date."
+          ],
+          ["Run the conflict check", "Ask about worries, contracts and spend", "Agree scope and engagement letter"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Running the check",
+          12,
+          [
+            "Review key contracts, company records, policies, licences and any claims.",
+            "Interview the CEO, finance, sales and HR leaders.",
+            "Score each area 1 to 5 and list risks by likelihood and impact."
+          ],
+          ["Review documents", "Interview leaders", "Score and list risks"],
+          "Build a risk register of ten risks for a sample company."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Lead with the three risks that matter most and what to do about them.",
+            "Offer three paths: fix the top risks, build the contract playbook, or a CLO retainer.",
+            "Write in plain words. Leaders must understand and act."
+          ],
+          ["Pick the top risks", "Write three options", "Propose next steps"],
+          "Write a one-page legal health check summary with three options."
+        )
+      ],
+      assignment: "Submit a legal health check pack: call recap with conflict check, document list, scorecard, risk register and one-page proposal.",
+      rubric: ["Conflict check before confidential information", "Risks rated by likelihood and impact", "Plain words", "Options have cost and time"],
+      quiz: [
+        Q("Before accepting confidential information, run", ["A conflict check", "A marketing campaign", "Nothing"]),
+        Q("Risks are best rated by", ["Likelihood and impact", "Alphabetical order", "Page count"]),
+        Q("A legal summary for leaders should be", ["In plain words with clear actions", "Full of jargon", "Hidden"]),
+        Q("A health check reviews", ["Contracts, records, policies and claims", "Only the logo", "Only payroll"])
+      ]
+    },
+    {
+      id: "role-clo-plan",
+      phase: "success",
+      title: "Fractional CLO: your first 90 days",
+      covers: ["contracts", "compliance", "risk"],
+      outcome: "Lead the first 90 days with a contract playbook, a compliance calendar and a risk review.",
+      lessons: [
+        L(
+          "Days 1 to 30: stabilise",
+          10,
+          [
+            "Set up an intake process so legal requests come to one place.",
+            "Handle urgent contracts and claims first.",
+            "Start the contract and obligation inventory."
+          ],
+          ["Set up intake", "Handle urgent items", "Start the inventory"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: build",
+          10,
+          [
+            "Release the top templates and the contract playbook.",
+            "Build the compliance calendar.",
+            "Review outside counsel use and rates."
+          ],
+          ["Release templates", "Build the calendar", "Review counsel"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: reduce risk",
+          9,
+          [
+            "Present the risk review to the CEO and board.",
+            "Train sales and HR on the playbook.",
+            "Hold a 90-day review with measures."
+          ],
+          ["Present the review", "Train teams", "Run the review"],
+          "Draft days 61 to 90."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day CLO plan with intake, templates, compliance calendar, counsel review and risk review.",
+      rubric: ["Intake set up early", "Urgent items first", "Teams trained", "Measured review"],
+      quiz: [
+        Q("An early CLO step is", ["Setting up one intake process", "Suing a competitor", "Rewriting every contract at once"]),
+        Q("The contract playbook helps", ["Teams close deals faster within agreed limits", "Slow everything down", "Nothing"]),
+        Q("The risk review goes to", ["The CEO and board", "Social media", "Nobody"]),
+        Q("In days 1 to 30, first handle", ["Urgent contracts and claims", "The holiday party", "Website colours"])
+      ]
+    },
+    {
+      id: "role-clo-contracts",
+      phase: "success",
+      title: "Fractional CLO: contracts and the playbook",
+      covers: ["contracts"],
+      outcome: "Build templates and a playbook that speed up deals while protecting the company.",
+      lessons: [
+        L(
+          "Templates that work",
+          11,
+          [
+            "Start with the contracts used most: NDAs, customer agreements, supplier agreements and services agreements.",
+            "Keep templates short and fair so the other side signs faster.",
+            "Use the governing law and terms suited to where the company operates."
+          ],
+          ["List the top contract types", "Draft or update templates", "Check governing law"],
+          "Write a template list with owners and review dates."
+        ),
+        L(
+          "The contract playbook",
+          10,
+          [
+            "For each key clause, write the standard position, acceptable fallbacks and what needs legal approval.",
+            "This lets sales and procurement handle routine changes without you.",
+            "Set approval levels by contract value and risk."
+          ],
+          ["List key clauses", "Write positions and fallbacks", "Set approval levels"],
+          "Write a playbook page for limitation of liability."
+        ),
+        L(
+          "Contract management",
+          9,
+          [
+            "Keep signed contracts in one place with key dates: renewals, notice periods and obligations.",
+            "Set reminders before renewals and deadlines.",
+            "Measure turnaround time and fix bottlenecks."
+          ],
+          ["Choose the repository", "Record key dates", "Measure turnaround"],
+          "Build a contract register with renewal reminders."
+        )
+      ],
+      assignment: "Submit a template list, a playbook page for limitation of liability with fallbacks and approval levels, and a contract register.",
+      rubric: ["Templates match the most-used contracts", "Playbook has fallbacks and approval levels", "Key dates tracked", "Turnaround measured"],
+      quiz: [
+        Q("A contract playbook gives", ["Standard positions, fallbacks and approval rules", "Only signatures", "Nothing"]),
+        Q("Shorter, fair templates usually", ["Get signed faster", "Get ignored", "Cause lawsuits"]),
+        Q("A contract register tracks", ["Renewals, notice periods and obligations", "Lunch orders", "Nothing"]),
+        Q("Approval levels are set by", ["Contract value and risk", "Who asks loudest", "Random"])
+      ]
+    },
+    {
+      id: "role-clo-compliance",
+      phase: "success",
+      title: "Fractional CLO: compliance and governance",
+      covers: ["compliance", "corporate"],
+      outcome: "Map the rules the company must follow and run a compliance calendar and good governance.",
+      lessons: [
+        L(
+          "Mapping obligations",
+          11,
+          [
+            "List the laws, licences and filings that apply, by country, state and industry.",
+            "Bring in specialists for areas outside your expertise, such as tax, employment or sector rules.",
+            "Assign an owner for each obligation."
+          ],
+          ["List obligations by place and industry", "Mark specialist areas", "Assign owners"],
+          "Write an obligations map for a sample company."
+        ),
+        L(
+          "The compliance calendar",
+          10,
+          [
+            "Put every filing, renewal and report on one calendar with owners and reminders.",
+            "Review it monthly.",
+            "Watch for regulatory change and update the map."
+          ],
+          ["Build the calendar", "Set reminders", "Set a monthly review"],
+          "Build a 12-month compliance calendar."
+        ),
+        L(
+          "Corporate governance",
+          9,
+          [
+            "Keep board minutes, resolutions, share records and company filings up to date.",
+            "Make sure big decisions get proper approval.",
+            "Run a yearly governance check."
+          ],
+          ["Check records", "Write the approvals list", "Plan the yearly check"],
+          "Write a list of decisions that need board approval."
+        )
+      ],
+      assignment: "Submit an obligations map with owners and specialist areas, a 12-month compliance calendar, and a board approvals list.",
+      rubric: ["Obligations listed by place and industry", "Specialists brought in where needed", "Calendar has owners and reminders", "Records kept current"],
+      quiz: [
+        Q("Each compliance obligation should have", ["An owner", "No owner", "Many owners"]),
+        Q("For areas outside your expertise, use", ["Specialists", "Guesswork", "Nobody"]),
+        Q("The compliance calendar should be reviewed", ["Monthly", "Never", "Every five years"]),
+        Q("Board minutes and share records should be", ["Up to date", "Lost", "Optional"])
+      ]
+    },
+    {
+      id: "role-clo-risk",
+      phase: "success",
+      title: "Fractional CLO: legal risk and disputes",
+      covers: ["risk", "disputes"],
+      outcome: "Find, rate and reduce legal risk, and handle disputes early and well.",
+      lessons: [
+        L(
+          "The risk register",
+          11,
+          [
+            "List legal risks with likelihood, impact, owner and action.",
+            "Review the top risks with leaders monthly and the board quarterly.",
+            "Close risks with evidence."
+          ],
+          ["Build the register", "Set reviews", "Close with evidence"],
+          "Write a risk register with owners and actions."
+        ),
+        L(
+          "Handling disputes early",
+          10,
+          [
+            "Most disputes cost less if handled early. Set a rule that claims come to legal at once.",
+            "Preserve documents when a dispute is likely, as the law requires.",
+            "Weigh settlement, mediation and litigation with costs and chances."
+          ],
+          ["Set the claims rule", "Write the document hold steps", "Compare options"],
+          "Write a dispute response checklist."
+        ),
+        L(
+          "Insurance and risk transfer",
+          9,
+          [
+            "Check the company's insurance covers its key risks, with a qualified broker.",
+            "Use contracts to put risk where it belongs.",
+            "Tell insurers about claims on time."
+          ],
+          ["Review insurance with the broker", "Check contract risk terms", "Set claim notice steps"],
+          "Write an insurance review checklist."
+        )
+      ],
+      assignment: "Submit a risk register, a dispute response checklist with document hold steps, and an insurance review checklist.",
+      rubric: ["Risks have owners and actions", "Claims escalated at once", "Documents preserved", "Insurance reviewed with a broker"],
+      quiz: [
+        Q("Disputes usually cost less when", ["Handled early", "Ignored", "Posted online"]),
+        Q("When a dispute is likely, documents should be", ["Preserved", "Deleted", "Shared publicly"]),
+        Q("Insurance cover is best reviewed with", ["A qualified broker", "Nobody", "The sales team"]),
+        Q("Top legal risks go to the board", ["Quarterly", "Never", "Daily"])
+      ]
+    },
+    {
+      id: "role-clo-counsel",
+      phase: "success",
+      title: "Fractional CLO: outside counsel and legal budget",
+      covers: ["counsel"],
+      outcome: "Choose and manage law firms and keep legal spend under control.",
+      lessons: [
+        L(
+          "Choosing outside counsel",
+          11,
+          [
+            "Use outside firms for specialist work, big disputes and places you are not licensed.",
+            "Choose on expertise, cost and responsiveness.",
+            "Agree fees, staffing and reporting at the start."
+          ],
+          ["List what goes outside", "Compare firms", "Agree terms"],
+          "Write a counsel selection scorecard."
+        ),
+        L(
+          "Managing matters",
+          10,
+          [
+            "Give each matter a budget, scope and regular updates.",
+            "Review bills against the budget before paying.",
+            "Ask for alternatives when costs rise."
+          ],
+          ["Set budgets", "Review bills", "Track changes"],
+          "Write a matter budget template."
+        ),
+        L(
+          "The legal budget",
+          9,
+          [
+            "Plan the yearly legal budget with finance.",
+            "Track spend by matter and firm.",
+            "Bring routine work in-house to save money."
+          ],
+          ["Build the budget", "Track spend", "Find savings"],
+          "Build a yearly legal budget with savings ideas."
+        )
+      ],
+      assignment: "Submit a counsel selection scorecard, a matter budget template and a yearly legal budget with savings ideas.",
+      rubric: ["Clear rules for what goes outside", "Matters have budgets", "Bills reviewed before paying", "Savings identified"],
+      quiz: [
+        Q("Use outside counsel for", ["Specialist work and places you are not licensed", "Every email", "Nothing"]),
+        Q("Each legal matter should have", ["A budget and scope", "No limits", "No updates"]),
+        Q("Law firm bills should be", ["Reviewed against the budget before paying", "Paid without reading", "Ignored"]),
+        Q("A common saving is", ["Bringing routine work in-house", "Sending everything out", "Skipping contracts"])
+      ]
+    },
+    {
+      id: "role-clo-data",
+      phase: "success",
+      title: "Fractional CLO: data, privacy and intellectual property",
+      covers: ["ip", "compliance"],
+      outcome: "Protect personal data and the company's ideas, with specialists where needed.",
+      lessons: [
+        L(
+          "Privacy and data protection",
+          11,
+          [
+            "Map what personal data the company holds, why and where it goes.",
+            "Privacy laws differ by place. Get specialist advice for each place the company operates.",
+            "Work with the security lead on breach response."
+          ],
+          ["Map personal data", "Note the laws by place", "Agree breach response"],
+          "Write a personal data map for a sample company."
+        ),
+        L(
+          "Intellectual property",
+          10,
+          [
+            "List the company's key ideas: brands, software, content and know-how.",
+            "Make sure staff and contractors assign their work to the company in writing.",
+            "Use specialist IP counsel for patents and trademark filings."
+          ],
+          ["List key IP", "Check assignment agreements", "Plan specialist filings"],
+          "Write an IP checklist."
+        ),
+        L(
+          "AI and new technology",
+          9,
+          [
+            "Set rules for how staff use AI tools with company and customer data.",
+            "Check the terms of AI vendors on data use and ownership.",
+            "Update the rules as laws change."
+          ],
+          ["Draft an AI use policy", "Review vendor terms", "Set a review date"],
+          "Write a one-page AI use policy."
+        )
+      ],
+      assignment: "Submit a personal data map, an IP checklist with assignment checks, and a one-page AI use policy.",
+      rubric: ["Data mapped with purpose and flows", "Specialist advice by place", "Staff and contractor IP assigned", "AI rules cover data use"],
+      quiz: [
+        Q("Privacy laws", ["Differ by place, so get specialist advice", "Are the same everywhere", "Do not exist"]),
+        Q("Work by contractors should be", ["Assigned to the company in writing", "Left unclear", "Owned by competitors"]),
+        Q("Patent filings are best handled by", ["Specialist IP counsel", "The sales team", "Nobody"]),
+        Q("An AI use policy covers", ["How staff use AI with company and customer data", "Lunch breaks", "Nothing"])
+      ]
+    },
+    {
+      id: "role-clo-board",
+      phase: "significance",
+      title: "Fractional CLO: the board and running several clients",
+      covers: ["leadership", "corporate"],
+      outcome: "Advise the board well and run 3 to 5 CLO clients within your professional rules.",
+      lessons: [
+        L(
+          "Advising the board",
+          10,
+          [
+            "Give the board a short legal and risk report each quarter.",
+            "Explain duties and approvals so directors act properly.",
+            "Keep legal advice privileged where the law allows, and mark it correctly."
+          ],
+          ["Write the quarterly report", "Explain duties", "Mark privileged advice"],
+          "Write a one-page quarterly legal report."
+        ),
+        L(
+          "Training the business",
+          10,
+          [
+            "Train sales, procurement and HR on the playbook and when to call legal.",
+            "Write short guides for common questions.",
+            "Leave a function that runs well without you."
+          ],
+          ["Plan training", "Write guides", "Plan handover"],
+          "Write a legal handover checklist."
+        ),
+        L(
+          "Running 3 to 5 CLO clients",
+          9,
+          [
+            "Run a conflict check for every new client and matter.",
+            "Keep each client's information separate and confidential.",
+            "Keep malpractice insurance that covers fractional work, and follow your bar's rules."
+          ],
+          ["Set your conflict process", "Plan your week", "Check insurance and rules"],
+          "Draw your week across four clients and write your conflict process."
+        )
+      ],
+      assignment: "Submit a quarterly legal report, a legal handover checklist, and your client calendar with conflict process and insurance check.",
+      rubric: ["Board report is short and clear", "Privilege handled correctly", "Conflict check for every client", "Insurance covers fractional work"],
+      quiz: [
+        Q("Every new client and matter needs", ["A conflict check", "A discount", "Nothing"]),
+        Q("Fractional legal work should be covered by", ["Malpractice insurance", "Nothing", "A verbal promise"]),
+        Q("Client information should be", ["Kept separate and confidential", "Shared across clients", "Public"]),
+        Q("A good handover leaves", ["A function that runs without you", "Nothing", "Only invoices"])
+      ]
+    },
+    {
+      id: "role-clo-case",
+      phase: "sixxab",
+      title: "Fractional CLO: capstone engagement and final exam",
+      covers: ["contracts", "compliance", "risk", "disputes", "counsel", "corporate", "ip", "leadership"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CLO engagement from first call to the board report.",
+      lessons: [
+        L(
+          "The case: Cobalt Logistics Software",
+          10,
+          [
+            "Cobalt Logistics Software (a made-up company) sells route-planning software, with $25 million in revenue and 120 staff in two countries.",
+            "Sales complain contracts take three weeks. Outside counsel costs $600,000 a year. A customer has threatened a claim over an outage, and a new data law is coming in.",
+            "You have been offered a legal health check."
+          ],
+          ["Read the case", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Score all eight CLO areas and build the risk register.",
+            "Plan the contract playbook, the response to the customer claim and the data law work.",
+            "Note what goes to specialists and outside counsel."
+          ],
+          ["Score the areas", "Build the plans", "Note specialist work"],
+          "Write your scorecard and risk register."
+        ),
+        L(
+          "Your board report",
+          9,
+          [
+            "Report the top risks and actions in plain words.",
+            "Show how turnaround and counsel spend will fall.",
+            "Propose and price the next engagement."
+          ],
+          ["Write the report", "Show the measures", "Propose and price"],
+          "Write the board report."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, eight-area scorecard, risk register, contract playbook outline, claim response plan, data law plan, counsel plan, board report and priced proposal.",
+      rubric: ["Covers all eight CLO areas", "Claim handled early with documents preserved", "Specialists used for the data law in each country", "Turnaround and spend targets set", "Plain-words board report"],
+      quiz: [
+        Q("Contracts take three weeks. Fix first with", ["Templates, a playbook and approval levels", "More lawyers on every deal", "Nothing"]),
+        Q("A customer threatens a claim. First step:", ["Escalate to legal, preserve documents and assess early", "Ignore it", "Post about it"]),
+        Q("The new data law in two countries needs", ["Specialist advice for each place", "One guess for both", "Nothing"]),
+        Q("$600,000 in outside counsel suggests", ["Bringing routine work in-house and budgeting matters", "Spending more", "Firing all firms at once"]),
+        Q("Before the engagement starts, run", ["A conflict check", "A sales campaign", "Nothing"]),
+        Q("The best first offer to Cobalt is", ["A fixed-fee legal health check", "A percentage of claims won", "Free advice"])
+      ]
+    }
+  ]
+};
+
+// core/courses/cco.ts
+var CCO = {
+  role: "cco",
+  title: "Fractional Chief Customer Officer: retention, success and support",
+  summary: "Learn to lead the customer function part-time: map the customer journey, build onboarding and success playbooks, cut churn, design a support model that scales, listen to customers with real data, and grow revenue from the customers you already have.",
+  forWho: "Former customer success leaders, heads of support, account management leaders and customer experience consultants moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional Chief Customer Officer owns, when one is hired and how success is measured.",
+    "Package and price customer offers: retention review, onboarding sprint, fractional CCO retainer and support redesign.",
+    "Run a retention review and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days with a journey map, an onboarding playbook and a churn plan.",
+    "Map the customer journey and fix the moments that matter.",
+    "Build onboarding and success playbooks that get customers to value fast.",
+    "Find churn early with health scores and act on it.",
+    "Design a support model that is fast, kind and affordable.",
+    "Grow revenue from existing customers with renewals and expansion.",
+    "Report customer health to the board and run 3 to 5 CCO clients."
+  ],
+  responsibilities: [
+    { id: "journey", area: "Customer journey", what: "Mapping and improving every stage customers go through." },
+    { id: "onboarding", area: "Onboarding", what: "Getting new customers to value quickly." },
+    { id: "success", area: "Customer success", what: "Playbooks, health scores and account plans." },
+    { id: "retention", area: "Retention and churn", what: "Finding risk early and keeping customers." },
+    { id: "support", area: "Support model", what: "Channels, staffing, tools and service levels." },
+    { id: "voice", area: "Voice of the customer", what: "Feedback, surveys and sharing insight with product and sales." },
+    { id: "growth", area: "Renewals and expansion", what: "Growing revenue from existing customers." },
+    { id: "leadership", area: "Team and reporting", what: "Building the team and reporting customer health." }
+  ],
+  badge: BADGE("Fractional Chief Customer Officer"),
+  modules: [
+    {
+      id: "role-cco-playbook",
+      phase: "startup",
+      title: "Fractional CCO: the role playbook",
+      covers: ["leadership", "retention"],
+      outcome: "Know what a fractional Chief Customer Officer owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional CCO owns",
+          10,
+          [
+            "A fractional CCO owns what happens after the sale: onboarding, success, support, renewals and expansion.",
+            "You work closely with sales, product and finance. Customers feel the whole company, not just one team.",
+            "Keeping a customer usually costs much less than winning a new one."
+          ],
+          ["Read the eight responsibility areas", "Write the split with sales and product", "List the outcomes customers care about"],
+          "Write a one-paragraph role description for a fractional CCO at a $10 million software company."
+        ),
+        L(
+          "Why companies hire a fractional CCO",
+          10,
+          [
+            "Common triggers: churn rising, support overwhelmed, and no onboarding process.",
+            "Each trigger points to a first deliverable: a churn plan, a support model or an onboarding playbook.",
+            "Often the founder handled key customers personally and it no longer scales."
+          ],
+          ["List the three triggers", "Match each to its first deliverable", "Note warning signs"],
+          "Write the proof story for the trigger you have handled best."
+        ),
+        L(
+          "How a CCO's success is measured",
+          9,
+          [
+            "Measure net revenue retention, churn, customer satisfaction and time to value.",
+            "Agree three to five measures with a baseline in month one.",
+            "Report them monthly by customer segment."
+          ],
+          ["Pick measures", "Find baselines", "Set targets"],
+          "Fill in a KPI table for a sample company."
+        )
+      ],
+      assignment: "Submit your CCO playbook: role description with team splits, two proof stories, and a KPI table.",
+      rubric: ["Covers the whole post-sale journey", "Works across sales, product and finance", "Proof stories have measured results", "KPIs include net revenue retention"],
+      quiz: [
+        Q("A fractional CCO owns", ["What happens after the sale", "Only marketing ads", "Only the office"]),
+        Q("A common trigger for a CCO is", ["Churn rising", "A new logo", "Tax filing"]),
+        Q("Keeping a customer usually costs", ["Much less than winning a new one", "More than winning a new one", "Nothing at all"]),
+        Q("A key CCO measure is", ["Net revenue retention", "Office size", "Emails sent"])
+      ]
+    },
+    {
+      id: "role-cco-offers",
+      phase: "struggle",
+      title: "Fractional CCO: offers, pricing and toolkit",
+      covers: ["retention", "support"],
+      outcome: "Package your customer work into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four CCO offers that sell",
+          11,
+          [
+            "Retention review: a fixed-fee two-to-three-week review of churn, health and journey.",
+            "Onboarding sprint: four to six weeks to build an onboarding playbook and measure time to value.",
+            "Fractional CCO retainer: one to two days a week leading success and support.",
+            "Support redesign: a set project to fix channels, staffing and service levels."
+          ],
+          ["Write scope for each", "Set time and length", "Decide the ladder"],
+          "Draft your offer ladder."
+        ),
+        L(
+          "Pricing customer work",
+          10,
+          [
+            "Anchor on revenue saved: one point of churn on recurring revenue is often worth far more than your fee.",
+            "Show the maths in the proposal.",
+            "Check against the SIXXAB guide range and your floor."
+          ],
+          ["Estimate revenue saved", "Show the maths", "Check range and floor"],
+          "Price your offers with revenue-saved logic."
+        ),
+        L(
+          "Your CCO toolkit",
+          9,
+          [
+            "Keep templates for a journey map, onboarding plan, health score, success plan, support model and survey.",
+            "Your agent can read support tickets and surveys for themes. You check the themes against real conversations.",
+            "A ready toolkit shows value in week one."
+          ],
+          ["List templates", "Draft one with your agent", "Save it"],
+          "Build your retention review scorecard."
+        )
+      ],
+      assignment: "Submit four CCO offers with scope, length, price and revenue-saved maths, plus your retention review scorecard.",
+      rubric: ["Offers form a ladder", "Price tied to revenue saved", "Agent themes checked against real conversations", "Scorecard covers all eight CCO areas"],
+      quiz: [
+        Q("A strong anchor for CCO pricing is", ["Revenue saved by lower churn", "Your hourly wish", "The client's office rent"]),
+        Q("Themes from your agent should be", ["Checked against real conversations", "Used unread", "Ignored"]),
+        Q("An onboarding sprint ends with", ["A playbook and time-to-value measure", "A new logo", "A party"]),
+        Q("A support redesign fixes", ["Channels, staffing and service levels", "Only the website", "Payroll"])
+      ]
+    },
+    {
+      id: "role-cco-diagnostic",
+      phase: "scale",
+      title: "Fractional CCO: the retention review",
+      covers: ["journey", "retention", "support", "voice"],
+      outcome: "Win the engagement with a retention review that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask about churn, why customers leave, how onboarding works and how support copes.",
+            "Ask for customer lists with revenue, churn history, ticket data and survey results.",
+            "Close with a fixed-fee retention review and a start date."
+          ],
+          ["Prepare hypotheses", "Ask about churn, onboarding and support", "Agree access and start"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Running the review",
+          12,
+          [
+            "Analyse churn by segment, product, age and onboarding path.",
+            "Interview customers who stayed and customers who left.",
+            "Score each area 1 to 5 with evidence."
+          ],
+          ["Analyse churn", "Interview stayers and leavers", "Score each area"],
+          "Analyse churn for a sample company and write the top reasons."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Lead with the revenue at risk and the top reasons customers leave.",
+            "Offer three paths: quick retention fixes, an onboarding sprint, or a CCO retainer.",
+            "Tie each option to revenue saved."
+          ],
+          ["Write revenue at risk", "Write three options", "Propose next steps"],
+          "Write a one-page retention review summary with three options."
+        )
+      ],
+      assignment: "Submit a retention review pack: call recap, churn analysis, interview themes, scorecard and one-page proposal.",
+      rubric: ["Churn analysed by segment", "Leavers interviewed", "Revenue at risk quantified", "Options tied to revenue saved"],
+      quiz: [
+        Q("A retention review should interview", ["Customers who stayed and who left", "Only happy customers", "Nobody"]),
+        Q("Churn is best analysed by", ["Segment, product, age and onboarding path", "Only total number", "Guesswork"]),
+        Q("A good summary leads with", ["Revenue at risk and top reasons", "Your history", "A long appendix"]),
+        Q("Ask the client for", ["Customer lists, churn history, tickets and surveys", "Nothing", "Only the logo"])
+      ]
+    },
+    {
+      id: "role-cco-plan",
+      phase: "success",
+      title: "Fractional CCO: your first 90 days",
+      covers: ["journey", "onboarding", "retention"],
+      outcome: "Lead the first 90 days with a journey map, an onboarding playbook and a churn plan.",
+      lessons: [
+        L(
+          "Days 1 to 30: listen",
+          10,
+          [
+            "Meet the team and talk to at least ten customers.",
+            "Map the customer journey and find the worst moments.",
+            "Save the at-risk accounts you can see now."
+          ],
+          ["Meet the team", "Talk to customers", "Map the journey"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: build",
+          10,
+          [
+            "Release the onboarding playbook.",
+            "Launch a simple health score.",
+            "Fix the top support pain."
+          ],
+          ["Release onboarding", "Launch the health score", "Fix support pain"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: scale and renew",
+          9,
+          [
+            "Run renewal and expansion plays for key accounts.",
+            "Share customer insight with product and sales.",
+            "Hold a 90-day review with measures."
+          ],
+          ["Run renewal plays", "Share insight", "Run the review"],
+          "Draft days 61 to 90."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day CCO plan with a journey map, onboarding playbook, health score and renewal plan.",
+      rubric: ["Starts by talking to customers", "At-risk accounts saved early", "Insight shared with product and sales", "Measured review"],
+      quiz: [
+        Q("In the first 30 days, a CCO should", ["Talk to at least ten customers", "Cut the support team", "Change prices"]),
+        Q("A simple health score helps", ["Spot churn risk early", "Design logos", "Nothing"]),
+        Q("Customer insight should go to", ["Product and sales", "Nobody", "Competitors"]),
+        Q("Accounts at risk now should be", ["Saved early", "Ignored until day 90", "Dropped"])
+      ]
+    },
+    {
+      id: "role-cco-journey",
+      phase: "success",
+      title: "Fractional CCO: the customer journey and onboarding",
+      covers: ["journey", "onboarding"],
+      outcome: "Map the journey and build onboarding that gets customers to value fast.",
+      lessons: [
+        L(
+          "Mapping the journey",
+          11,
+          [
+            "Map each stage: buying, onboarding, using, getting support, renewing and growing.",
+            "At each stage note what the customer wants, feels and finds hard.",
+            "Find the moments that matter most for staying."
+          ],
+          ["List the stages", "Note needs and pains", "Mark key moments"],
+          "Draw a journey map for a sample company."
+        ),
+        L(
+          "Onboarding to value",
+          10,
+          [
+            "Define first value: the moment a customer gets a real result.",
+            "Build steps, owners and timings to reach it fast.",
+            "Hand over cleanly from sales so customers do not repeat themselves."
+          ],
+          ["Define first value", "Build the steps", "Write the sales handover"],
+          "Write an onboarding plan with a time-to-value target."
+        ),
+        L(
+          "Measuring onboarding",
+          9,
+          [
+            "Measure time to first value and onboarding completion.",
+            "Ask new customers how onboarding went.",
+            "Link onboarding to later churn to prove its value."
+          ],
+          ["Set measures", "Add a survey", "Link to churn"],
+          "Write an onboarding dashboard spec."
+        )
+      ],
+      assignment: "Submit a journey map with key moments, an onboarding plan with a time-to-value target and sales handover, and an onboarding dashboard spec.",
+      rubric: ["Journey covers every stage", "First value clearly defined", "Clean sales handover", "Onboarding linked to churn"],
+      quiz: [
+        Q("First value is", ["The moment a customer gets a real result", "The day they sign", "The first invoice"]),
+        Q("A clean sales handover means", ["Customers do not repeat themselves", "More forms", "No handover"]),
+        Q("A journey map notes", ["Needs, feelings and pains at each stage", "Only prices", "Nothing"]),
+        Q("Onboarding value is proven by", ["Linking it to later churn", "Guessing", "Page views"])
+      ]
+    },
+    {
+      id: "role-cco-success",
+      phase: "success",
+      title: "Fractional CCO: customer success and churn",
+      covers: ["success", "retention"],
+      outcome: "Run customer success with health scores and playbooks that cut churn.",
+      lessons: [
+        L(
+          "Health scores",
+          11,
+          [
+            "Build a score from usage, support issues, payment and relationship signals.",
+            "Start simple and check it predicts churn.",
+            "Review red accounts every week."
+          ],
+          ["Choose signals", "Build the score", "Check it predicts churn"],
+          "Build a health score with four signals."
+        ),
+        L(
+          "Success playbooks",
+          10,
+          [
+            "Write plays for each situation: low usage, a new contact, a complaint, an upcoming renewal.",
+            "Each play has steps, owner and timing.",
+            "Segment customers so big accounts get personal care and small ones get scaled care."
+          ],
+          ["List situations", "Write plays", "Set segments"],
+          "Write a play for a low-usage account."
+        ),
+        L(
+          "Win-back and exit learning",
+          9,
+          [
+            "Interview every churned customer you can.",
+            "Track reasons and share them with product and sales.",
+            "Try win-back offers where they make sense."
+          ],
+          ["Set exit interviews", "Track reasons", "Plan win-back"],
+          "Write an exit interview guide."
+        )
+      ],
+      assignment: "Submit a health score with four signals, three success plays, a segment model and an exit interview guide.",
+      rubric: ["Health score checked against churn", "Plays have owners and timing", "Segments match account value", "Exit reasons shared"],
+      quiz: [
+        Q("A health score should be checked by", ["Seeing if it predicts churn", "How nice it looks", "Nobody"]),
+        Q("Big accounts usually get", ["Personal care", "No care", "Only automated emails"]),
+        Q("Churned customers should be", ["Interviewed to learn why", "Ignored", "Blamed"]),
+        Q("Red accounts should be reviewed", ["Every week", "Once a year", "Never"])
+      ]
+    },
+    {
+      id: "role-cco-support",
+      phase: "success",
+      title: "Fractional CCO: the support model",
+      covers: ["support"],
+      outcome: "Design support that is fast, kind and affordable.",
+      lessons: [
+        L(
+          "Channels and service levels",
+          11,
+          [
+            "Choose channels customers want: email, chat, phone and self-service.",
+            "Set response and resolution targets by priority.",
+            "Publish what customers can expect."
+          ],
+          ["Choose channels", "Set targets", "Publish expectations"],
+          "Write a service level table."
+        ),
+        L(
+          "Self-service and AI",
+          10,
+          [
+            "A good help centre answers common questions before a ticket.",
+            "AI can answer simple questions and route tickets. Always offer a person for complex or upset cases.",
+            "Check AI answers for accuracy and tone."
+          ],
+          ["List top questions", "Plan the help centre", "Set AI rules with human backup"],
+          "Write a help centre plan with AI rules."
+        ),
+        L(
+          "Staffing and quality",
+          9,
+          [
+            "Staff to ticket volume by hour and day.",
+            "Review a sample of tickets for quality each week.",
+            "Turn repeat issues into product fixes."
+          ],
+          ["Model staffing", "Set quality reviews", "Report repeat issues"],
+          "Build a staffing model from ticket volume."
+        )
+      ],
+      assignment: "Submit a service level table, a help centre plan with AI rules and human backup, and a staffing model.",
+      rubric: ["Targets by priority", "AI has human backup", "Quality reviewed weekly", "Repeat issues sent to product"],
+      quiz: [
+        Q("AI support should always offer", ["A person for complex or upset cases", "No way out", "Only links"]),
+        Q("Support staffing should follow", ["Ticket volume by hour and day", "Guesswork", "Office hours only"]),
+        Q("Repeat issues should become", ["Product fixes", "Ignored", "Longer scripts"]),
+        Q("Service levels should be", ["Set by priority and published", "Hidden", "The same for everything"])
+      ]
+    },
+    {
+      id: "role-cco-voice",
+      phase: "success",
+      title: "Fractional CCO: voice of the customer and growth",
+      covers: ["voice", "growth"],
+      outcome: "Listen to customers with real data and grow revenue from existing customers.",
+      lessons: [
+        L(
+          "Listening programs",
+          11,
+          [
+            "Use surveys at key moments, interviews and ticket themes.",
+            "Ask few questions and act on the answers.",
+            "Close the loop: tell customers what you changed."
+          ],
+          ["Choose moments to ask", "Write short surveys", "Plan closing the loop"],
+          "Write a listening program with three survey moments."
+        ),
+        L(
+          "Renewals",
+          10,
+          [
+            "Start renewal work 90 days before the date for key accounts.",
+            "Review value delivered with the customer before talking price.",
+            "Forecast renewals with finance."
+          ],
+          ["Set the renewal calendar", "Write the value review", "Forecast with finance"],
+          "Write a renewal playbook."
+        ),
+        L(
+          "Expansion",
+          9,
+          [
+            "Expand when the customer has real success and a new need.",
+            "Agree who owns expansion: success or sales.",
+            "Never push products customers do not need."
+          ],
+          ["Find expansion signals", "Agree ownership", "Write fair rules"],
+          "Write an expansion play with signals and ownership."
+        )
+      ],
+      assignment: "Submit a listening program, a renewal playbook and an expansion play with ownership.",
+      rubric: ["Surveys short with loop closed", "Renewals start 90 days out", "Value reviewed before price", "Expansion only on real need"],
+      quiz: [
+        Q("Closing the loop means", ["Telling customers what you changed", "Ignoring feedback", "Sending more surveys"]),
+        Q("Key account renewal work should start", ["About 90 days before the date", "The day before", "After it expires"]),
+        Q("Expansion should happen when", ["The customer has success and a new need", "Sales needs a number", "Always"]),
+        Q("Before talking renewal price, review", ["Value delivered", "Your fees", "Nothing"])
+      ]
+    },
+    {
+      id: "role-cco-team",
+      phase: "success",
+      title: "Fractional CCO: building the customer team",
+      covers: ["leadership", "success"],
+      outcome: "Build and lead a customer team with clear roles, goals and tools.",
+      lessons: [
+        L(
+          "Team design",
+          11,
+          [
+            "Define roles: onboarding, success managers, support and account managers.",
+            "Set how many accounts each person can handle by segment.",
+            "Hire for empathy and problem solving."
+          ],
+          ["Define roles", "Set account ratios", "Write hiring profiles"],
+          "Draw a customer team structure."
+        ),
+        L(
+          "Goals and coaching",
+          10,
+          [
+            "Give each role clear goals tied to retention and satisfaction.",
+            "Coach with real calls and tickets.",
+            "Celebrate saves and great service."
+          ],
+          ["Set goals", "Plan coaching", "Plan recognition"],
+          "Write goals for each role."
+        ),
+        L(
+          "Tools and data",
+          9,
+          [
+            "Choose tools that fit the size: help desk, success platform and CRM.",
+            "Keep customer data in one place everyone can see.",
+            "Avoid buying tools before the process works."
+          ],
+          ["List tools", "Plan one customer view", "Fix process first"],
+          "Write a tools plan."
+        )
+      ],
+      assignment: "Submit a customer team structure with account ratios, goals for each role, and a tools plan.",
+      rubric: ["Roles clear", "Ratios by segment", "Goals tied to retention", "Process before tools"],
+      quiz: [
+        Q("Customer team goals should tie to", ["Retention and satisfaction", "Calls made only", "Nothing"]),
+        Q("Before buying tools, make sure", ["The process works", "The tool is expensive", "Nothing"]),
+        Q("Customer data should be", ["In one place everyone can see", "Spread across spreadsheets", "Hidden"]),
+        Q("Account ratios should vary by", ["Segment", "Mood", "Nothing"])
+      ]
+    },
+    {
+      id: "role-cco-board",
+      phase: "significance",
+      title: "Fractional CCO: the board and running several clients",
+      covers: ["leadership", "growth"],
+      outcome: "Report customer health to the board and run 3 to 5 CCO clients well.",
+      lessons: [
+        L(
+          "Reporting customer health",
+          10,
+          [
+            "Give the board net revenue retention, churn, satisfaction and top risks each quarter.",
+            "Show what you are doing about the biggest risks.",
+            "Tell the truth about bad news early."
+          ],
+          ["Pick the measures", "Write the risk section", "Set the cadence"],
+          "Write a one-page quarterly customer report."
+        ),
+        L(
+          "Building a lasting function",
+          10,
+          [
+            "Leave playbooks, a health score and a trained team.",
+            "Hire or grow a customer leader to take over.",
+            "Hand over with a period of support."
+          ],
+          ["Document playbooks", "Plan the successor", "Plan handover"],
+          "Write a customer function handover checklist."
+        ),
+        L(
+          "Running 3 to 5 CCO clients",
+          9,
+          [
+            "Give each client fixed days and a weekly health review.",
+            "Keep each client's customer data separate and confidential.",
+            "Use your agent to read tickets and surveys, and check its themes."
+          ],
+          ["Plan your week", "Write your data rule", "Set agent tasks"],
+          "Draw your week across four clients."
+        )
+      ],
+      assignment: "Submit a quarterly customer report, a handover checklist, and your client calendar with a data confidentiality rule.",
+      rubric: ["Board report shows NRR, churn and risks", "Bad news shared early", "Function lasts without you", "Client data kept separate"],
+      quiz: [
+        Q("A board customer report should include", ["Net revenue retention, churn and top risks", "Only good news", "Nothing"]),
+        Q("Bad news should be shared", ["Early", "Never", "After you leave"]),
+        Q("Each client's customer data should be", ["Kept separate and confidential", "Shared between clients", "Public"]),
+        Q("A good handover leaves", ["Playbooks, a health score and a trained team", "Nothing", "Only slides"])
+      ]
+    },
+    {
+      id: "role-cco-case",
+      phase: "sixxab",
+      title: "Fractional CCO: capstone engagement and final exam",
+      covers: ["journey", "onboarding", "success", "retention", "support", "voice", "growth", "leadership"],
+      capstone: true,
+      outcome: "Show you can run a full fractional CCO engagement from first call to the board report.",
+      lessons: [
+        L(
+          "The case: Brightpath Learning",
+          10,
+          [
+            "Brightpath Learning (a made-up company) sells training software to schools and companies, with $8 million in recurring revenue.",
+            "Yearly churn has risen to 22%. Support tickets wait three days. There is no onboarding plan, and big customers say nobody checks in.",
+            "You have been offered a retention review."
+          ],
+          ["Read the case", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Score all eight CCO areas and analyse churn by segment.",
+            "Plan onboarding, a health score, support fixes and renewal plays.",
+            "Show how much revenue a five-point churn cut would save."
+          ],
+          ["Score the areas", "Build the plans", "Model revenue saved"],
+          "Write your scorecard and churn plan."
+        ),
+        L(
+          "Your board report",
+          9,
+          [
+            "Report revenue at risk and the plan to cut churn.",
+            "Set targets for churn, response time and time to value.",
+            "Propose and price the next engagement."
+          ],
+          ["Write the report", "Set targets", "Propose and price"],
+          "Write the board report."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, eight-area scorecard, churn analysis, journey map, onboarding plan, health score, support fixes, renewal plays, board report and priced proposal.",
+      rubric: ["Covers all eight CCO areas", "Churn analysed by segment", "Revenue saved modelled", "Support has human backup for AI", "Clear targets"],
+      quiz: [
+        Q("Big customers say nobody checks in. Fix with", ["Segmented success plays with named owners", "More marketing emails", "Nothing"]),
+        Q("Tickets waiting three days needs", ["Service levels, self-service and staffing to volume", "A longer apology", "Fewer channels with no plan"]),
+        Q("There is no onboarding plan. Start by", ["Defining first value and the steps to reach it", "Raising prices", "Hiring sales"]),
+        Q("Five points less churn on $8 million is worth about", ["$400,000 a year", "$4,000 a year", "Nothing"]),
+        Q("The board report should lead with", ["Revenue at risk and the plan", "Your biography", "Ticket counts only"]),
+        Q("The best first offer to Brightpath is", ["A fixed-fee retention review", "A share of all revenue", "Free advice"])
+      ]
+    }
+  ]
+};
+
+// core/courses/scm.ts
+var SCM = {
+  role: "scm",
+  title: "Fractional Supply Chain Leader: sourcing, inventory and logistics",
+  summary: "Learn to lead the supply chain part-time: review and develop suppliers, set inventory policy, plan demand and supply, cut logistics costs, manage supply risk, and use data so the right goods arrive at the right cost and time.",
+  forWho: "Former supply chain directors, procurement leaders, operations managers and logistics leaders moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional supply chain leader owns, when one is hired and how success is measured.",
+    "Package and price supply chain offers: supply chain review, inventory reset, fractional retainer and sourcing project.",
+    "Run a supply chain review and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days with a supplier review, an inventory policy and a logistics cost plan.",
+    "Source and manage suppliers on cost, quality, reliability and risk.",
+    "Set inventory policy that cuts stock-outs and excess stock.",
+    "Plan demand and supply with sales and finance.",
+    "Cut logistics and landed costs without hurting service.",
+    "Find and reduce supply risk, including ethical sourcing.",
+    "Report to the board and run 3 to 5 supply chain clients."
+  ],
+  responsibilities: [
+    { id: "sourcing", area: "Sourcing and procurement", what: "Choosing suppliers and buying well." },
+    { id: "suppliers", area: "Supplier management", what: "Performance, relationships and development." },
+    { id: "inventory", area: "Inventory", what: "Stock levels, policy and turns." },
+    { id: "planning", area: "Demand and supply planning", what: "Forecasts and plans agreed with sales and finance." },
+    { id: "logistics", area: "Logistics", what: "Freight, warehousing and delivery." },
+    { id: "risk", area: "Supply risk and resilience", what: "Backup suppliers, risk reviews and ethical sourcing." },
+    { id: "cost", area: "Cost and working capital", what: "Landed cost and cash tied up in stock." },
+    { id: "systems", area: "Systems and data", what: "Planning tools, data quality and reporting." }
+  ],
+  badge: BADGE("Fractional Supply Chain Leader"),
+  modules: [
+    {
+      id: "role-scm-playbook",
+      phase: "startup",
+      title: "Fractional supply chain: the role playbook",
+      covers: ["planning", "cost"],
+      outcome: "Know what a fractional supply chain leader owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional supply chain leader owns",
+          10,
+          [
+            "You own how goods are bought, stored and moved, from supplier to customer.",
+            "You balance three things: service to customers, cost and cash tied up in stock.",
+            "Supply chain links sales, finance and operations. Plans must be agreed across them."
+          ],
+          ["Read the eight responsibility areas", "Write the split with operations and finance", "List the trade-offs you manage"],
+          "Write a one-paragraph role description for a fractional supply chain leader at a $30 million products company."
+        ),
+        L(
+          "Why companies hire one",
+          10,
+          [
+            "Common triggers: stock-outs or excess stock, supplier risk, and logistics costs rising.",
+            "Each trigger points to a first deliverable: an inventory policy, a supplier review or a logistics cost plan.",
+            "Growing product companies often outgrow spreadsheets and gut feel."
+          ],
+          ["List the three triggers", "Match each to its first deliverable", "Note warning signs"],
+          "Write the proof story for the trigger you have handled best."
+        ),
+        L(
+          "How success is measured",
+          9,
+          [
+            "Measure fill rate, inventory turns, landed cost and supplier on-time delivery.",
+            "Agree three to five measures with a baseline in month one.",
+            "Report them monthly."
+          ],
+          ["Pick measures", "Find baselines", "Set targets"],
+          "Fill in a KPI table for a sample company."
+        )
+      ],
+      assignment: "Submit your supply chain playbook: role description with trade-offs, two proof stories, and a KPI table.",
+      rubric: ["Balances service, cost and cash", "Plans agreed across teams", "Proof stories have measured results", "KPIs include fill rate and turns"],
+      quiz: [
+        Q("A supply chain leader balances", ["Service, cost and cash tied up in stock", "Only cost", "Only speed"]),
+        Q("A common trigger for this role is", ["Stock-outs or excess stock", "A new logo", "A board election"]),
+        Q("Fill rate measures", ["How much of customer demand is met from stock", "Office space used", "Emails answered"]),
+        Q("Supply plans must be agreed with", ["Sales, finance and operations", "Nobody", "Only suppliers"])
+      ]
+    },
+    {
+      id: "role-scm-offers",
+      phase: "struggle",
+      title: "Fractional supply chain: offers, pricing and toolkit",
+      covers: ["inventory", "sourcing"],
+      outcome: "Package your supply chain work into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four supply chain offers that sell",
+          11,
+          [
+            "Supply chain review: a fixed-fee two-to-three-week review of suppliers, stock and logistics.",
+            "Inventory reset: four to six weeks to set policy, clear excess and fix stock-outs.",
+            "Fractional retainer: one to two days a week running planning and suppliers.",
+            "Sourcing project: a set project to re-source a category or add backup suppliers."
+          ],
+          ["Write scope for each", "Set time and length", "Decide the ladder"],
+          "Draft your offer ladder."
+        ),
+        L(
+          "Pricing supply chain work",
+          10,
+          [
+            "Anchor on savings and cash: lower landed cost, less stock and fewer lost sales.",
+            "Show the maths in the proposal. Do not tie your fee to supplier kickbacks of any kind.",
+            "Check against the SIXXAB guide range and your floor."
+          ],
+          ["Estimate savings and cash freed", "Show the maths", "Check range and floor"],
+          "Price your offers with savings and cash logic."
+        ),
+        L(
+          "Your supply chain toolkit",
+          9,
+          [
+            "Keep templates for a supplier scorecard, inventory policy, ABC analysis, demand plan, logistics cost model and risk map.",
+            "Your agent can clean data and spot patterns. You check the numbers against the system.",
+            "A ready toolkit shows value in week one."
+          ],
+          ["List templates", "Draft one with your agent", "Save it"],
+          "Build your supply chain review scorecard."
+        )
+      ],
+      assignment: "Submit four supply chain offers with scope, length, price and savings logic, plus your review scorecard.",
+      rubric: ["Offers form a ladder", "Value tied to savings and cash", "No supplier kickbacks", "Scorecard covers all eight areas"],
+      quiz: [
+        Q("A strong anchor for supply chain pricing is", ["Savings and cash freed", "Your hourly wish", "Supplier kickbacks"]),
+        Q("Taking payments from suppliers you recommend is", ["Not acceptable", "Fine if hidden", "Required"]),
+        Q("An inventory reset ends with", ["A policy, cleared excess and fewer stock-outs", "A new logo", "More stock everywhere"]),
+        Q("Numbers from your agent should be", ["Checked against the system", "Used unread", "Ignored"])
+      ]
+    },
+    {
+      id: "role-scm-diagnostic",
+      phase: "scale",
+      title: "Fractional supply chain: the supply chain review",
+      covers: ["suppliers", "inventory", "logistics", "risk"],
+      outcome: "Win the engagement with a supply chain review that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask about stock-outs, excess stock, supplier problems and freight costs.",
+            "Ask for stock and sales by item, supplier lists, purchase history and freight bills.",
+            "Close with a fixed-fee review and a start date."
+          ],
+          ["Prepare hypotheses", "Ask about stock, suppliers and freight", "Agree data access and start"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Running the review",
+          12,
+          [
+            "Run an ABC analysis: which items drive most sales and which tie up cash.",
+            "Score suppliers on on-time delivery, quality and cost.",
+            "Walk the warehouse and the order process."
+          ],
+          ["Run ABC analysis", "Score suppliers", "Walk the process"],
+          "Run an ABC analysis for a sample company and write the top findings."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Lead with lost sales, excess stock value and freight savings.",
+            "Offer three paths: quick fixes, an inventory reset, or a fractional retainer.",
+            "Tie each option to savings and cash."
+          ],
+          ["Write the money at stake", "Write three options", "Propose next steps"],
+          "Write a one-page supply chain review summary with three options."
+        )
+      ],
+      assignment: "Submit a supply chain review pack: call recap, ABC analysis, supplier scores, process notes, scorecard and one-page proposal.",
+      rubric: ["ABC analysis done", "Suppliers scored on evidence", "Process walked in person or by video", "Options tied to savings and cash"],
+      quiz: [
+        Q("An ABC analysis shows", ["Which items drive sales and which tie up cash", "Staff names", "Office layout"]),
+        Q("Suppliers are best scored on", ["On-time delivery, quality and cost", "Friendliness only", "Logo design"]),
+        Q("A good review summary leads with", ["Lost sales, excess stock and freight savings", "Your biography", "A long appendix"]),
+        Q("Ask the client for", ["Stock, sales, supplier and freight data", "Nothing", "Only the logo"])
+      ]
+    },
+    {
+      id: "role-scm-plan",
+      phase: "success",
+      title: "Fractional supply chain: your first 90 days",
+      covers: ["inventory", "suppliers", "logistics"],
+      outcome: "Lead the first 90 days with a supplier review, an inventory policy and a logistics cost plan.",
+      lessons: [
+        L(
+          "Days 1 to 30: stabilise",
+          10,
+          [
+            "Fix the worst stock-outs on top items.",
+            "Meet key suppliers and the warehouse team.",
+            "Clean the item and supplier data."
+          ],
+          ["Fix urgent stock-outs", "Meet suppliers and team", "Clean data"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: set policy",
+          10,
+          [
+            "Set the inventory policy by item class.",
+            "Start a monthly demand and supply meeting.",
+            "Review freight contracts and routes."
+          ],
+          ["Set inventory policy", "Start the planning meeting", "Review freight"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: improve",
+          9,
+          [
+            "Clear excess stock with sales and finance.",
+            "Add backup suppliers for critical items.",
+            "Hold a 90-day review with measures."
+          ],
+          ["Clear excess", "Add backups", "Run the review"],
+          "Draft days 61 to 90."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day supply chain plan with urgent fixes, inventory policy, planning meeting, freight review and backup suppliers.",
+      rubric: ["Urgent stock-outs fixed first", "Data cleaned early", "Monthly planning started", "Measured review"],
+      quiz: [
+        Q("In the first 30 days, fix", ["The worst stock-outs on top items", "Website colours", "The holiday party"]),
+        Q("A monthly demand and supply meeting", ["Aligns sales, finance and operations", "Wastes time", "Replaces suppliers"]),
+        Q("Critical items should have", ["Backup suppliers", "One supplier only", "No supplier"]),
+        Q("Excess stock is cleared with", ["Sales and finance", "Nobody", "Only the warehouse"])
+      ]
+    },
+    {
+      id: "role-scm-sourcing",
+      phase: "success",
+      title: "Fractional supply chain: sourcing and suppliers",
+      covers: ["sourcing", "suppliers"],
+      outcome: "Source well and manage suppliers on cost, quality, reliability and risk.",
+      lessons: [
+        L(
+          "Sourcing strategy",
+          11,
+          [
+            "Group spend into categories and pick a strategy for each.",
+            "Compare suppliers on total cost, not just unit price: freight, duties, quality and payment terms.",
+            "Run fair competitive bids for big categories."
+          ],
+          ["Group spend", "Compare total cost", "Plan a bid"],
+          "Write a sourcing strategy for one category."
+        ),
+        L(
+          "Supplier performance",
+          10,
+          [
+            "Score suppliers monthly on on-time delivery, quality and responsiveness.",
+            "Hold quarterly reviews with key suppliers.",
+            "Work on fixes together before switching."
+          ],
+          ["Build the scorecard", "Plan reviews", "Write the improvement process"],
+          "Write a supplier scorecard and review agenda."
+        ),
+        L(
+          "Contracts and negotiation",
+          9,
+          [
+            "Agree prices, lead times, quality standards and penalties in writing, with legal review.",
+            "Negotiate on value: volume, terms and partnership, not just pressure.",
+            "Keep negotiations honest and documented."
+          ],
+          ["List key terms", "Plan the negotiation", "Send for legal review"],
+          "Write a supplier terms outline for legal review."
+        )
+      ],
+      assignment: "Submit a category sourcing strategy, a supplier scorecard with review agenda, and a supplier terms outline for legal review.",
+      rubric: ["Total cost compared", "Fair bids", "Suppliers reviewed regularly", "Terms reviewed by legal"],
+      quiz: [
+        Q("Compare suppliers on", ["Total cost, including freight, duties and quality", "Unit price only", "Logo"]),
+        Q("Before switching a supplier, try", ["Fixing problems together", "Cutting them off without notice", "Nothing"]),
+        Q("Supplier contracts should be", ["Reviewed by legal", "Verbal only", "Skipped"]),
+        Q("Key suppliers should be reviewed", ["Quarterly", "Never", "Every five years"])
+      ]
+    },
+    {
+      id: "role-scm-inventory",
+      phase: "success",
+      title: "Fractional supply chain: inventory policy",
+      covers: ["inventory", "cost"],
+      outcome: "Set inventory policy that cuts stock-outs and excess while freeing cash.",
+      lessons: [
+        L(
+          "Inventory policy by class",
+          11,
+          [
+            "Set service targets by item class: high for top sellers, lower for slow movers.",
+            "Set safety stock from demand swings and lead times.",
+            "Set reorder points and order quantities."
+          ],
+          ["Set service targets", "Calculate safety stock", "Set reorder points"],
+          "Write an inventory policy for three item classes."
+        ),
+        L(
+          "Excess and obsolete stock",
+          10,
+          [
+            "Find stock with no sales for months or more than a year of cover.",
+            "Agree actions with sales and finance: promote, return, sell or write off.",
+            "Stop buying what does not sell."
+          ],
+          ["Find excess", "Agree actions", "Fix buying rules"],
+          "Write an excess stock action plan."
+        ),
+        L(
+          "Working capital",
+          9,
+          [
+            "Stock is cash on a shelf. Show how much cash the policy frees.",
+            "Balance supplier terms, stock levels and customer terms with finance.",
+            "Track inventory turns monthly."
+          ],
+          ["Calculate cash freed", "Review terms with finance", "Track turns"],
+          "Calculate the cash freed by a new policy."
+        )
+      ],
+      assignment: "Submit an inventory policy for three classes, an excess stock action plan, and a working capital calculation.",
+      rubric: ["Service targets vary by class", "Safety stock calculated", "Excess actions agreed with finance", "Cash freed shown"],
+      quiz: [
+        Q("Service targets should be", ["Higher for top sellers, lower for slow movers", "The same for all", "Zero"]),
+        Q("Safety stock depends on", ["Demand swings and lead times", "Office size", "Nothing"]),
+        Q("Excess stock actions are agreed with", ["Sales and finance", "Nobody", "Competitors"]),
+        Q("Stock is best thought of as", ["Cash on a shelf", "Free", "Unimportant"])
+      ]
+    },
+    {
+      id: "role-scm-planning",
+      phase: "success",
+      title: "Fractional supply chain: demand and supply planning",
+      covers: ["planning", "systems"],
+      outcome: "Plan demand and supply with sales and finance using clean data and simple tools.",
+      lessons: [
+        L(
+          "Forecasting demand",
+          11,
+          [
+            "Start with history, then add sales and marketing input.",
+            "Measure forecast accuracy and bias.",
+            "Forecast at the level you buy, not just in total."
+          ],
+          ["Build a baseline", "Add sales input", "Measure accuracy"],
+          "Build a simple forecast and accuracy measure."
+        ),
+        L(
+          "The monthly planning meeting",
+          10,
+          [
+            "Each month, agree one plan across sales, operations and finance.",
+            "Review demand, supply, stock and gaps, then decide.",
+            "Record decisions and owners."
+          ],
+          ["Set the agenda", "Invite the right people", "Record decisions"],
+          "Write a monthly planning meeting agenda."
+        ),
+        L(
+          "Systems and data",
+          9,
+          [
+            "Clean item, supplier and lead-time data first.",
+            "Choose tools that fit the size. Spreadsheets can work early on.",
+            "Build a simple dashboard of key measures."
+          ],
+          ["Clean data", "Choose tools", "Build the dashboard"],
+          "Write a supply chain dashboard spec."
+        )
+      ],
+      assignment: "Submit a forecast with accuracy measure, a monthly planning meeting agenda, and a dashboard spec.",
+      rubric: ["Forecast accuracy measured", "One agreed plan", "Decisions recorded", "Data cleaned before tools"],
+      quiz: [
+        Q("A good forecast is checked by", ["Measuring accuracy and bias", "Hoping", "Nobody"]),
+        Q("The monthly planning meeting produces", ["One agreed plan with decisions", "Only slides", "Nothing"]),
+        Q("Before buying planning tools,", ["Clean the data", "Buy the biggest tool", "Skip data"]),
+        Q("Forecast at", ["The level you buy", "Only total company level", "Random levels"])
+      ]
+    },
+    {
+      id: "role-scm-logistics",
+      phase: "success",
+      title: "Fractional supply chain: logistics and risk",
+      covers: ["logistics", "risk"],
+      outcome: "Cut logistics costs and reduce supply risk, including ethical sourcing.",
+      lessons: [
+        L(
+          "Logistics costs",
+          11,
+          [
+            "Break down landed cost: freight, duties, warehousing and last-mile delivery.",
+            "Review carriers, routes, modes and packing.",
+            "Bid freight regularly and check bills for errors."
+          ],
+          ["Break down landed cost", "Review carriers and routes", "Audit bills"],
+          "Build a landed cost model for one product."
+        ),
+        L(
+          "Supply risk",
+          10,
+          [
+            "Map critical items with single suppliers or long lead times.",
+            "Add backup suppliers, safety stock or alternative routes.",
+            "Review risks quarterly."
+          ],
+          ["Map critical items", "Plan mitigations", "Set reviews"],
+          "Write a supply risk map with mitigations."
+        ),
+        L(
+          "Ethical and compliant sourcing",
+          9,
+          [
+            "Check suppliers for labour, safety and environmental standards.",
+            "Follow trade, customs and sanctions rules, with specialists where needed.",
+            "Act on problems you find, do not hide them."
+          ],
+          ["Set supplier standards", "Check trade rules with specialists", "Write the response process"],
+          "Write a supplier code of conduct outline."
+        )
+      ],
+      assignment: "Submit a landed cost model, a supply risk map with mitigations, and a supplier code of conduct outline.",
+      rubric: ["Landed cost broken down", "Critical items mapped", "Trade and sanctions rules checked with specialists", "Problems acted on"],
+      quiz: [
+        Q("Landed cost includes", ["Freight, duties, warehousing and delivery", "Only unit price", "Only marketing"]),
+        Q("Single-supplier critical items need", ["Backups or safety stock", "Nothing", "Higher prices"]),
+        Q("Trade and sanctions rules should be checked", ["With specialists where needed", "Never", "By guessing"]),
+        Q("If you find a supplier labour problem,", ["Act on it, do not hide it", "Ignore it", "Keep it secret"])
+      ]
+    },
+    {
+      id: "role-scm-team",
+      phase: "success",
+      title: "Fractional supply chain: team and operations",
+      covers: ["systems", "suppliers"],
+      outcome: "Build a supply chain team and processes that run day to day.",
+      lessons: [
+        L(
+          "Team design",
+          11,
+          [
+            "Define roles: buyer, planner, logistics coordinator and warehouse lead.",
+            "Size the team to the number of items, suppliers and orders.",
+            "Train people on the policy and tools."
+          ],
+          ["Define roles", "Size the team", "Plan training"],
+          "Draw a supply chain team structure."
+        ),
+        L(
+          "Daily and weekly routines",
+          10,
+          [
+            "Set daily checks: late orders, stock-outs and urgent issues.",
+            "Set weekly supplier follow-ups and stock reviews.",
+            "Use simple standard work so tasks are done the same way."
+          ],
+          ["Set daily checks", "Set weekly routines", "Write standard work"],
+          "Write daily and weekly routines."
+        ),
+        L(
+          "Continuous improvement",
+          9,
+          [
+            "Track problems and their causes.",
+            "Fix root causes, not just symptoms.",
+            "Share wins with the team."
+          ],
+          ["Track problems", "Find root causes", "Share wins"],
+          "Write a problem log template."
+        )
+      ],
+      assignment: "Submit a team structure, daily and weekly routines, and a problem log template.",
+      rubric: ["Roles clear", "Team sized to workload", "Routines written", "Root causes fixed"],
+      quiz: [
+        Q("Daily supply chain checks cover", ["Late orders, stock-outs and urgent issues", "Social media", "Nothing"]),
+        Q("Standard work means", ["Tasks done the same way each time", "No process", "Guesswork"]),
+        Q("Improvement should fix", ["Root causes", "Only symptoms", "Nothing"]),
+        Q("Team size should match", ["Items, suppliers and orders", "Office size", "Nothing"])
+      ]
+    },
+    {
+      id: "role-scm-board",
+      phase: "significance",
+      title: "Fractional supply chain: the board and running several clients",
+      covers: ["cost", "risk"],
+      outcome: "Report to the board and run 3 to 5 supply chain clients well.",
+      lessons: [
+        L(
+          "Reporting to leaders and the board",
+          10,
+          [
+            "Report fill rate, turns, landed cost, cash in stock and top risks each quarter.",
+            "Show the savings and cash freed against the plan.",
+            "Raise big risks early."
+          ],
+          ["Pick the measures", "Write the risk section", "Set the cadence"],
+          "Write a one-page quarterly supply chain report."
+        ),
+        L(
+          "Building a lasting function",
+          10,
+          [
+            "Leave policies, routines, a dashboard and a trained team.",
+            "Hire or grow a supply chain manager to take over.",
+            "Hand over with a period of support."
+          ],
+          ["Document policies", "Plan the successor", "Plan handover"],
+          "Write a supply chain handover checklist."
+        ),
+        L(
+          "Running 3 to 5 clients",
+          9,
+          [
+            "Give each client fixed days and a weekly stock review.",
+            "Keep each client's supplier prices confidential. Never share them with other clients.",
+            "Disclose any ties to suppliers or vendors you recommend."
+          ],
+          ["Plan your week", "Write your confidentiality rule", "Write your disclosure rule"],
+          "Draw your week across four clients."
+        )
+      ],
+      assignment: "Submit a quarterly supply chain report, a handover checklist, and your client calendar with confidentiality and disclosure rules.",
+      rubric: ["Report shows savings and cash freed", "Risks raised early", "Supplier prices kept confidential", "Ties to vendors disclosed"],
+      quiz: [
+        Q("One client's supplier prices should be", ["Kept confidential", "Shared with other clients", "Published"]),
+        Q("Ties to suppliers you recommend should be", ["Disclosed", "Hidden", "Ignored"]),
+        Q("A board report should show", ["Savings and cash freed against plan", "Only good news", "Nothing"]),
+        Q("A good handover leaves", ["Policies, routines and a trained team", "Nothing", "Only invoices"])
+      ]
+    },
+    {
+      id: "role-scm-case",
+      phase: "sixxab",
+      title: "Fractional supply chain: capstone engagement and final exam",
+      covers: ["sourcing", "suppliers", "inventory", "planning", "logistics", "risk", "cost", "systems"],
+      capstone: true,
+      outcome: "Show you can run a full fractional supply chain engagement from first call to the board report.",
+      lessons: [
+        L(
+          "The case: Oakline Home Goods",
+          10,
+          [
+            "Oakline Home Goods (a made-up company) sells kitchen products online and to stores, with $35 million in revenue and 1,200 items.",
+            "Top sellers keep running out while $4 million of slow stock sits in the warehouse. One overseas supplier makes 60% of products. Freight costs rose 30% this year.",
+            "You have been offered a supply chain review."
+          ],
+          ["Read the case", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Score all eight areas and run an ABC analysis.",
+            "Plan the inventory policy, excess clearance, backup suppliers and freight savings.",
+            "Show the cash freed and savings."
+          ],
+          ["Score the areas", "Build the plans", "Model cash and savings"],
+          "Write your scorecard and plan."
+        ),
+        L(
+          "Your board report",
+          9,
+          [
+            "Report lost sales, excess stock and supply risk.",
+            "Set targets for fill rate, turns and landed cost.",
+            "Propose and price the next engagement."
+          ],
+          ["Write the report", "Set targets", "Propose and price"],
+          "Write the board report."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, eight-area scorecard, ABC analysis, inventory policy, excess plan, supplier risk plan, freight plan, board report and priced proposal.",
+      rubric: ["Covers all eight areas", "Inventory policy by class", "Single-supplier risk reduced", "Cash freed and savings shown", "Clear targets"],
+      quiz: [
+        Q("Top sellers run out while slow stock piles up. Fix with", ["An inventory policy by item class", "More stock of everything", "Nothing"]),
+        Q("One supplier makes 60% of products. Reduce risk with", ["Backup suppliers and safety stock for critical items", "Ignoring it", "Ordering less"]),
+        Q("$4 million of slow stock should be", ["Cleared with sales and finance, and buying rules fixed", "Kept forever", "Hidden"]),
+        Q("Freight up 30% suggests", ["Reviewing carriers, routes, modes and bills", "Raising all prices first", "Nothing"]),
+        Q("The board report should show", ["Cash freed, savings and risks", "Only ticket counts", "Your biography"]),
+        Q("The best first offer to Oakline is", ["A fixed-fee supply chain review", "A cut of supplier payments", "Free advice"])
+      ]
+    }
+  ]
+};
+
+// core/courses/esg.ts
+var ESG = {
+  role: "esg",
+  title: "Fractional ESG and Sustainability Leader: baseline, roadmap and reporting",
+  summary: "Learn to lead ESG part-time: measure an emissions and ESG baseline, find what matters most, build a reduction roadmap, prepare reporting that meets the rules in each place, answer customers and investors with evidence, and make claims that stand up to checks.",
+  forWho: "Former sustainability managers, ESG leads, environmental consultants and operations leaders moving into fractional work.",
+  outcomes: [
+    "Explain what a fractional ESG leader owns, when one is hired and how success is measured.",
+    "Package and price ESG offers: ESG baseline, roadmap sprint, fractional retainer and reporting project.",
+    "Run an ESG readiness review and turn it into a scorecard and a proposal.",
+    "Lead the first 90 days with a baseline, a materiality review and a roadmap.",
+    "Measure an emissions and ESG baseline with good data.",
+    "Find the ESG issues that matter most to the business and its stakeholders.",
+    "Build a reduction roadmap with targets, owners and costs.",
+    "Prepare ESG reports that meet the rules in each place.",
+    "Answer customers and investors and make claims backed by evidence.",
+    "Report to the board and run 3 to 5 ESG clients."
+  ],
+  responsibilities: [
+    { id: "baseline", area: "Emissions and ESG baseline", what: "Measuring where the company stands today." },
+    { id: "materiality", area: "Materiality", what: "Finding the ESG issues that matter most." },
+    { id: "roadmap", area: "Reduction roadmap and targets", what: "Plans, targets and owners to improve." },
+    { id: "reporting", area: "Reporting and compliance", what: "Reports that meet the rules in each place." },
+    { id: "stakeholders", area: "Customer and investor requests", what: "Answering questionnaires and data requests." },
+    { id: "supply", area: "Supply chain and social impact", what: "Supplier emissions, labour and community impact." },
+    { id: "claims", area: "Claims and communication", what: "Honest, evidence-backed ESG claims." },
+    { id: "governance", area: "Governance and data", what: "Board oversight, policies and data quality." }
+  ],
+  badge: BADGE("Fractional ESG and Sustainability Leader"),
+  modules: [
+    {
+      id: "role-esg-playbook",
+      phase: "startup",
+      title: "Fractional ESG: the role playbook",
+      covers: ["governance", "baseline"],
+      outcome: "Know what a fractional ESG leader owns, why companies hire one and how success is measured.",
+      lessons: [
+        L(
+          "What a fractional ESG leader owns",
+          10,
+          [
+            "A fractional ESG leader helps a company measure, improve and report on its environmental, social and governance impact.",
+            "Good ESG work also saves money: lower energy use, less waste and easier sales to big customers.",
+            "Every claim must be backed by evidence. Overstated claims damage trust and can break the law."
+          ],
+          ["Read the eight responsibility areas", "List where ESG saves money", "Write your evidence rule"],
+          "Write a one-paragraph role description for a fractional ESG leader at a $40 million manufacturer."
+        ),
+        L(
+          "Why companies hire a fractional ESG leader",
+          10,
+          [
+            "Common triggers: customers or investors asking for ESG data, reporting rules coming in, and energy costs.",
+            "Each trigger points to a first deliverable: a baseline, a reporting pack or a reduction roadmap.",
+            "Many companies get questionnaires they cannot answer and risk losing deals."
+          ],
+          ["List the three triggers", "Match each to its first deliverable", "Note warning signs"],
+          "Write the proof story for the trigger you have handled best."
+        ),
+        L(
+          "How ESG success is measured",
+          9,
+          [
+            "Measure the emissions baseline, targets on track, reporting deadlines met and customer requests answered.",
+            "Agree three to five measures with a baseline in month one.",
+            "Report them quarterly."
+          ],
+          ["Pick measures", "Find baselines", "Set targets"],
+          "Fill in a KPI table for a sample company."
+        )
+      ],
+      assignment: "Submit your ESG playbook: role description with your evidence rule, two proof stories, and a KPI table.",
+      rubric: ["Shows business value of ESG", "Evidence rule stated", "Proof stories have measured results", "KPIs include reporting deadlines"],
+      quiz: [
+        Q("ESG claims must be", ["Backed by evidence", "As bold as possible", "Made without data"]),
+        Q("A common trigger for an ESG leader is", ["Customers asking for ESG data", "A new logo", "A sales contest"]),
+        Q("Good ESG work can also", ["Save money through lower energy and waste", "Only cost money", "Nothing"]),
+        Q("A key ESG measure is", ["Reporting deadlines met", "Slides made", "Meetings held"])
+      ]
+    },
+    {
+      id: "role-esg-offers",
+      phase: "struggle",
+      title: "Fractional ESG: offers, pricing and toolkit",
+      covers: ["baseline", "reporting"],
+      outcome: "Package your ESG work into clear offers with prices and a ready toolkit.",
+      lessons: [
+        L(
+          "Four ESG offers that sell",
+          11,
+          [
+            "ESG baseline: a fixed-fee four-to-six-week emissions and ESG baseline.",
+            "Roadmap sprint: four weeks to set targets and a reduction plan.",
+            "Fractional ESG retainer: one to two days a week running ESG and reporting.",
+            "Reporting project: a set project to prepare a report or answer a big questionnaire."
+          ],
+          ["Write scope for each", "Set time and length", "Decide the ladder"],
+          "Draft your offer ladder."
+        ),
+        L(
+          "Pricing ESG work",
+          10,
+          [
+            "Anchor on deals kept, energy saved and fines avoided.",
+            "Say clearly what you do and what a qualified assurance provider must check.",
+            "Check against the SIXXAB guide range and your floor."
+          ],
+          ["Estimate value", "Separate your work from assurance", "Check range and floor"],
+          "Price your offers with value logic."
+        ),
+        L(
+          "Your ESG toolkit",
+          9,
+          [
+            "Keep templates for a data request list, emissions calculator, materiality survey, roadmap, report outline and claims checklist.",
+            "Your agent can gather data and draft answers. You check every number and source.",
+            "A ready toolkit shows value in week one."
+          ],
+          ["List templates", "Draft one with your agent", "Save it"],
+          "Build your ESG readiness scorecard."
+        )
+      ],
+      assignment: "Submit four ESG offers with scope, length, price and value logic, plus your ESG readiness scorecard.",
+      rubric: ["Offers form a ladder", "Assurance kept separate and independent", "Agent numbers checked", "Scorecard covers all eight areas"],
+      quiz: [
+        Q("Formal assurance of an ESG report is done by", ["A qualified independent provider", "The ESG leader who wrote it", "Nobody"]),
+        Q("Numbers drafted by your agent should be", ["Checked with their sources", "Used unread", "Ignored"]),
+        Q("A strong value anchor for ESG work is", ["Deals kept and energy saved", "Your hourly wish", "Nothing"]),
+        Q("A roadmap sprint ends with", ["Targets and a reduction plan", "A party", "A new logo"])
+      ]
+    },
+    {
+      id: "role-esg-diagnostic",
+      phase: "scale",
+      title: "Fractional ESG: the ESG readiness review",
+      covers: ["baseline", "reporting", "stakeholders", "governance"],
+      outcome: "Win the engagement with a readiness review that ends in a scorecard and a proposal.",
+      lessons: [
+        L(
+          "Discovery: the first call",
+          10,
+          [
+            "Ask who is asking for ESG data, which rules apply and what data exists.",
+            "Ask for energy bills, fuel use, travel, waste data and recent questionnaires.",
+            "Close with a fixed-fee readiness review or baseline and a start date."
+          ],
+          ["Prepare hypotheses", "Ask about requests, rules and data", "Agree access and start"],
+          "Role-play a discovery call with the AI coach and write the recap email."
+        ),
+        L(
+          "Running the review",
+          12,
+          [
+            "Check which reporting rules apply in each place the company operates, with specialists where needed.",
+            "Find data gaps and quality issues.",
+            "Score each area 1 to 5 with evidence."
+          ],
+          ["Check rules by place", "Find data gaps", "Score each area"],
+          "Write a reporting rules map for a sample company in two countries."
+        ),
+        L(
+          "From findings to a proposal",
+          9,
+          [
+            "Lead with deadlines, deals at risk and quick savings.",
+            "Offer three paths: a baseline, a roadmap sprint, or an ESG retainer.",
+            "Be clear what is needed by law and what is optional."
+          ],
+          ["Write deadlines and risks", "Write three options", "Propose next steps"],
+          "Write a one-page readiness summary with three options."
+        )
+      ],
+      assignment: "Submit a readiness pack: call recap, reporting rules map, data gap list, scorecard and one-page proposal.",
+      rubric: ["Rules checked by place", "Data gaps listed", "Required vs optional made clear", "Options have cost and time"],
+      quiz: [
+        Q("ESG reporting rules", ["Vary by place, so check each one", "Are the same everywhere", "Do not exist"]),
+        Q("A readiness summary should separate", ["What is required by law and what is optional", "Nothing", "Only colours"]),
+        Q("Data for an emissions baseline includes", ["Energy bills, fuel and travel", "Only the logo", "Staff birthdays"]),
+        Q("A good summary leads with", ["Deadlines, deals at risk and quick savings", "Your biography", "A long appendix"])
+      ]
+    },
+    {
+      id: "role-esg-plan",
+      phase: "success",
+      title: "Fractional ESG: your first 90 days",
+      covers: ["baseline", "materiality", "roadmap"],
+      outcome: "Lead the first 90 days with a baseline, a materiality review and a roadmap.",
+      lessons: [
+        L(
+          "Days 1 to 30: measure",
+          10,
+          [
+            "Collect energy, fuel, travel and waste data.",
+            "Answer any urgent customer requests honestly, noting what is estimated.",
+            "Set up data owners in each team."
+          ],
+          ["Collect data", "Handle urgent requests", "Name data owners"],
+          "Draft days 1 to 30."
+        ),
+        L(
+          "Days 31 to 60: understand",
+          10,
+          [
+            "Finish the baseline.",
+            "Run the materiality review with leaders, staff, customers and investors.",
+            "Find quick savings in energy and waste."
+          ],
+          ["Finish the baseline", "Run materiality", "Find quick savings"],
+          "Draft days 31 to 60."
+        ),
+        L(
+          "Days 61 to 90: plan",
+          9,
+          [
+            "Draft targets and a reduction roadmap.",
+            "Present to the CEO and board for approval.",
+            "Hold a 90-day review with measures."
+          ],
+          ["Draft targets", "Present for approval", "Run the review"],
+          "Draft days 61 to 90."
+        )
+      ],
+      assignment: "Submit a 30/60/90-day ESG plan with data collection, baseline, materiality, quick savings and a roadmap for approval.",
+      rubric: ["Data owners named", "Estimates marked honestly", "Stakeholders consulted", "Board approves targets"],
+      quiz: [
+        Q("When answering a request before the baseline is done,", ["Mark estimates honestly", "Make up numbers", "Refuse to answer"]),
+        Q("Each team should have", ["A data owner", "No role", "Many owners"]),
+        Q("ESG targets are approved by", ["The CEO and board", "The ESG leader alone", "A supplier"]),
+        Q("A materiality review consults", ["Leaders, staff, customers and investors", "Nobody", "Only competitors"])
+      ]
+    },
+    {
+      id: "role-esg-baseline",
+      phase: "success",
+      title: "Fractional ESG: the emissions and ESG baseline",
+      covers: ["baseline", "governance"],
+      outcome: "Measure an emissions and ESG baseline with good data and clear methods.",
+      lessons: [
+        L(
+          "Emissions scopes",
+          11,
+          [
+            "Scope 1 is direct emissions, such as fuel burned on site and in company vehicles.",
+            "Scope 2 is purchased energy, such as electricity. Scope 3 is everything else in the value chain, such as suppliers and product use.",
+            "Use a recognised method, such as the Greenhouse Gas Protocol, and note your choices."
+          ],
+          ["List sources by scope", "Choose the method", "Record choices"],
+          "List emissions sources by scope for a sample company."
+        ),
+        L(
+          "Collecting good data",
+          10,
+          [
+            "Use real data from bills and systems first, then estimates where needed.",
+            "Mark estimates and how they were made.",
+            "Keep a record of sources so others can check."
+          ],
+          ["Request data", "Mark estimates", "Keep the evidence file"],
+          "Write a data request list with owners."
+        ),
+        L(
+          "Beyond carbon",
+          9,
+          [
+            "Measure other key ESG data: water, waste, health and safety, diversity and governance.",
+            "Measure only what matters to this business.",
+            "Keep people data private and grouped so no one can be identified."
+          ],
+          ["List other metrics", "Pick what matters", "Set privacy rules"],
+          "Write an ESG metrics list with privacy rules."
+        )
+      ],
+      assignment: "Submit an emissions source list by scope with method, a data request list with an evidence file plan, and an ESG metrics list with privacy rules.",
+      rubric: ["Recognised method used", "Estimates marked", "Evidence kept for checking", "People data kept private"],
+      quiz: [
+        Q("Scope 2 emissions come from", ["Purchased energy such as electricity", "Supplier products", "Company trucks"]),
+        Q("Estimates in a baseline should be", ["Marked with how they were made", "Hidden", "Treated as exact"]),
+        Q("A common method for emissions is", ["The Greenhouse Gas Protocol", "Guessing", "A coin toss"]),
+        Q("Diversity data should be", ["Private and grouped so no one is identified", "Published by name", "Ignored"])
+      ]
+    },
+    {
+      id: "role-esg-materiality",
+      phase: "success",
+      title: "Fractional ESG: materiality and the roadmap",
+      covers: ["materiality", "roadmap"],
+      outcome: "Find what matters most and build a reduction roadmap with targets, owners and costs.",
+      lessons: [
+        L(
+          "Materiality",
+          11,
+          [
+            "Find ESG issues that matter to stakeholders and to the business.",
+            "Use surveys, interviews and industry guidance.",
+            "Rank issues and agree the top ones with leaders."
+          ],
+          ["List issues", "Gather views", "Rank and agree"],
+          "Build a materiality matrix for a sample company."
+        ),
+        L(
+          "Setting targets",
+          10,
+          [
+            "Set targets that are measurable, time-bound and realistic.",
+            "Use recognised approaches for climate targets, such as science-based methods, where they fit.",
+            "Only announce targets you have a plan to meet."
+          ],
+          ["Choose target types", "Check feasibility", "Write the targets"],
+          "Write three ESG targets with dates."
+        ),
+        L(
+          "The reduction roadmap",
+          9,
+          [
+            "List actions: energy efficiency, renewable power, fleet, waste and supplier work.",
+            "Give each action a cost, saving, owner and timing.",
+            "Start with actions that save money."
+          ],
+          ["List actions", "Add cost and saving", "Order by value"],
+          "Build a reduction roadmap with costs and savings."
+        )
+      ],
+      assignment: "Submit a materiality matrix, three targets with dates, and a reduction roadmap with costs, savings and owners.",
+      rubric: ["Materiality based on real stakeholder views", "Targets measurable and realistic", "Every action has an owner", "Money-saving actions first"],
+      quiz: [
+        Q("Targets should only be announced when", ["There is a plan to meet them", "They sound impressive", "Competitors announce theirs"]),
+        Q("A reduction roadmap should start with", ["Actions that save money", "The most expensive actions", "Nothing"]),
+        Q("Materiality finds", ["Issues that matter to stakeholders and the business", "The cheapest supplier", "Office colours"]),
+        Q("Each roadmap action needs", ["A cost, saving, owner and timing", "Nothing", "Only a slogan"])
+      ]
+    },
+    {
+      id: "role-esg-reporting",
+      phase: "success",
+      title: "Fractional ESG: reporting and compliance",
+      covers: ["reporting", "governance"],
+      outcome: "Prepare ESG reports that meet the rules in each place and stand up to checks.",
+      lessons: [
+        L(
+          "Reporting rules and frameworks",
+          11,
+          [
+            "Reporting rules differ by country, size and industry, and they change. Check current rules for each place, with specialists.",
+            "Voluntary frameworks help structure reports. Pick ones customers and investors use.",
+            "Build a reporting calendar with deadlines."
+          ],
+          ["Map rules by place", "Choose frameworks", "Build the calendar"],
+          "Write a reporting calendar for a sample company."
+        ),
+        L(
+          "Writing the report",
+          10,
+          [
+            "Report what you measured, how, and what you are doing about it.",
+            "Include bad news and gaps honestly.",
+            "Have legal and finance review before release."
+          ],
+          ["Outline the report", "Include gaps", "Plan reviews"],
+          "Write a report outline."
+        ),
+        L(
+          "Assurance",
+          9,
+          [
+            "Some rules need an independent check of the report.",
+            "Prepare evidence files so checks go smoothly.",
+            "Keep the person who prepared the data separate from the checker."
+          ],
+          ["Check assurance needs", "Prepare evidence", "Keep roles separate"],
+          "Write an assurance readiness checklist."
+        )
+      ],
+      assignment: "Submit a reporting calendar with rules by place, a report outline including gaps, and an assurance readiness checklist.",
+      rubric: ["Current rules checked by place with specialists", "Gaps reported honestly", "Legal and finance review", "Assurance independent"],
+      quiz: [
+        Q("ESG reporting rules", ["Differ by place and change over time", "Never change", "Are optional everywhere"]),
+        Q("An ESG report should include", ["Gaps and bad news honestly", "Only good news", "Nothing measured"]),
+        Q("Before release, an ESG report should be reviewed by", ["Legal and finance", "Nobody", "Marketing only"]),
+        Q("Independent assurance means", ["The checker is separate from who prepared the data", "You check your own work", "No checks"])
+      ]
+    },
+    {
+      id: "role-esg-stakeholders",
+      phase: "success",
+      title: "Fractional ESG: customers, investors and claims",
+      covers: ["stakeholders", "claims"],
+      outcome: "Answer customer and investor requests and make claims backed by evidence.",
+      lessons: [
+        L(
+          "Answering questionnaires",
+          11,
+          [
+            "Build an answer library from approved data and policies.",
+            'Answer honestly. Say "not yet measured" rather than guess.',
+            "Track requests and deadlines."
+          ],
+          ["Build the library", "Set the honesty rule", "Track requests"],
+          "Write an answer library outline."
+        ),
+        L(
+          "Investor and lender requests",
+          10,
+          [
+            "Investors and lenders may ask for ESG data in their due diligence and reporting.",
+            "Give consistent numbers across every request.",
+            "Work with the CFO so ESG and finance data match."
+          ],
+          ["List requests", "Keep numbers consistent", "Align with the CFO"],
+          "Write an investor ESG data pack outline."
+        ),
+        L(
+          "Honest claims",
+          9,
+          [
+            "Every public claim needs evidence you can show.",
+            'Avoid vague words like "green" or "eco-friendly" without proof. Be careful with "carbon neutral" and offsets.',
+            "Have legal review public claims; rules on green claims are tightening in many places."
+          ],
+          ["List current claims", "Check evidence for each", "Send for legal review"],
+          "Review five sample claims and fix or remove the weak ones."
+        )
+      ],
+      assignment: "Submit an answer library outline, an investor data pack outline, and a claims review of five claims with fixes.",
+      rubric: ["Answers honest with gaps marked", "Numbers consistent", "Every claim has evidence", "Claims reviewed by legal"],
+      quiz: [
+        Q("If data is not measured yet, say", ['"Not yet measured"', "Make up a number", "Ignore the question"]),
+        Q('A claim like "eco-friendly" needs', ["Evidence you can show", "Nothing", "A nice picture"]),
+        Q("ESG numbers given to investors should be", ["Consistent across every request", "Different each time", "Secret"]),
+        Q("Public ESG claims should be reviewed by", ["Legal", "Nobody", "Only marketing"])
+      ]
+    },
+    {
+      id: "role-esg-supply",
+      phase: "success",
+      title: "Fractional ESG: supply chain and social impact",
+      covers: ["supply", "stakeholders"],
+      outcome: "Work with suppliers on emissions and standards, and manage social impact.",
+      lessons: [
+        L(
+          "Supplier emissions",
+          11,
+          [
+            "Supplier emissions are often the biggest part of the footprint.",
+            "Start with the largest suppliers by spend.",
+            "Ask for data and work on reductions together."
+          ],
+          ["Rank suppliers by spend", "Request data", "Plan joint reductions"],
+          "Write a supplier engagement plan."
+        ),
+        L(
+          "Labour and human rights",
+          10,
+          [
+            "Check suppliers for labour, safety and human rights standards.",
+            "Follow due diligence laws where they apply, with specialists.",
+            "Act on problems and record what you did."
+          ],
+          ["Set standards", "Check laws with specialists", "Write the response process"],
+          "Write a supplier standards checklist."
+        ),
+        L(
+          "Community and people",
+          9,
+          [
+            "Look at staff health and safety, fair pay and community impact.",
+            "Work with HR on people measures.",
+            "Report progress honestly."
+          ],
+          ["List social measures", "Agree with HR", "Plan reporting"],
+          "Write a social impact measures list."
+        )
+      ],
+      assignment: "Submit a supplier engagement plan, a supplier standards checklist, and a social impact measures list.",
+      rubric: ["Largest suppliers first", "Due diligence laws checked with specialists", "Problems acted on and recorded", "People measures agreed with HR"],
+      quiz: [
+        Q("Supplier emissions are often", ["The biggest part of the footprint", "Tiny", "Not counted ever"]),
+        Q("Start supplier work with", ["The largest suppliers by spend", "The smallest", "None"]),
+        Q("Human rights problems found in suppliers should be", ["Acted on and recorded", "Hidden", "Ignored"]),
+        Q("People measures are agreed with", ["HR", "Nobody", "Competitors"])
+      ]
+    },
+    {
+      id: "role-esg-board",
+      phase: "significance",
+      title: "Fractional ESG: the board and running several clients",
+      covers: ["governance", "claims"],
+      outcome: "Set up board oversight of ESG and run 3 to 5 ESG clients well.",
+      lessons: [
+        L(
+          "Board oversight",
+          10,
+          [
+            "Agree who on the board oversees ESG and how often they review it.",
+            "Give a short quarterly report on targets, risks and deadlines.",
+            "Link ESG risks to the company's main risk register."
+          ],
+          ["Agree oversight", "Write the report", "Link to the risk register"],
+          "Write a one-page quarterly ESG report."
+        ),
+        L(
+          "Building a lasting function",
+          10,
+          [
+            "Leave data owners, a calendar, an answer library and a trained team.",
+            "Hire or grow an ESG manager to take over.",
+            "Hand over with a period of support."
+          ],
+          ["Document the process", "Plan the successor", "Plan handover"],
+          "Write an ESG handover checklist."
+        ),
+        L(
+          "Running 3 to 5 ESG clients",
+          9,
+          [
+            "Give each client fixed days and a calendar of deadlines.",
+            "Keep each client's data confidential.",
+            "Disclose any ties to offset sellers, software vendors or assurance firms you recommend."
+          ],
+          ["Plan your week", "Write your confidentiality rule", "Write your disclosure rule"],
+          "Draw your week across four clients."
+        )
+      ],
+      assignment: "Submit a quarterly ESG report, a handover checklist, and your client calendar with confidentiality and disclosure rules.",
+      rubric: ["Board oversight clear", "ESG linked to main risks", "Function lasts without you", "Vendor ties disclosed"],
+      quiz: [
+        Q("ESG risks should be linked to", ["The company's main risk register", "Nothing", "Only marketing"]),
+        Q("Ties to offset sellers you recommend should be", ["Disclosed", "Hidden", "Ignored"]),
+        Q("Each client's ESG data should be", ["Confidential", "Shared with other clients", "Public"]),
+        Q("A good handover leaves", ["Data owners, a calendar and a trained team", "Nothing", "Only slides"])
+      ]
+    },
+    {
+      id: "role-esg-case",
+      phase: "sixxab",
+      title: "Fractional ESG: capstone engagement and final exam",
+      covers: ["baseline", "materiality", "roadmap", "reporting", "stakeholders", "supply", "claims", "governance"],
+      capstone: true,
+      outcome: "Show you can run a full fractional ESG engagement from first call to the board report.",
+      lessons: [
+        L(
+          "The case: Riverstone Packaging",
+          10,
+          [
+            "Riverstone Packaging (a made-up company) makes packaging in two countries, with $45 million in revenue and two factories.",
+            'Its largest customer wants emissions data and targets within six months or it will review the contract. Energy costs rose 25%. The website calls products "100% sustainable" with no evidence.',
+            "You have been offered an ESG readiness review."
+          ],
+          ["Read the case", "List what to learn first", "Write first-call questions"],
+          "Write ten questions for your first week."
+        ),
+        L(
+          "Your diagnosis and plan",
+          12,
+          [
+            "Score all eight areas and plan the baseline.",
+            "Build targets and a roadmap that starts with energy savings.",
+            "Fix the website claim and map reporting rules in both countries with specialists."
+          ],
+          ["Score the areas", "Build the roadmap", "Fix claims and map rules"],
+          "Write your scorecard and roadmap."
+        ),
+        L(
+          "Your board report",
+          9,
+          [
+            "Report the customer deadline, energy savings and claim risk.",
+            "Set targets and owners.",
+            "Propose and price the next engagement."
+          ],
+          ["Write the report", "Set targets", "Propose and price"],
+          "Write the board report."
+        )
+      ],
+      assignment: "Submit the capstone pack: questions, eight-area scorecard, baseline plan, materiality view, targets, roadmap with savings, claims fix, reporting rules map, board report and priced proposal.",
+      rubric: ["Covers all eight areas", "Customer deadline met with honest data", "Unsupported claim removed or fixed", "Rules checked in both countries", "Roadmap starts with savings"],
+      quiz: [
+        Q('The website says "100% sustainable" with no evidence. You should', ["Remove or fix it and have legal review claims", "Keep it", "Make it bigger"]),
+        Q("The customer wants data in six months. Start with", ["Scope 1 and 2 baseline and a plan for scope 3", "A press release", "Nothing"]),
+        Q("Energy up 25% suggests the roadmap starts with", ["Energy efficiency actions that save money", "Buying offsets only", "Nothing"]),
+        Q("Reporting rules in two countries should be", ["Checked for each place with specialists", "Assumed the same", "Ignored"]),
+        Q("If some scope 3 data is not ready, the customer answer should", ["Say what is estimated or not yet measured", "Make up numbers", "Skip the question"]),
+        Q("The best first offer to Riverstone is", ["A fixed-fee ESG readiness review", "A share of offset sales", "Free advice"])
+      ]
+    }
+  ]
+};
+
+// core/role-courses.ts
+var ROLE_COURSES = [CTO, CMO, CEO, COO, CFO, CIO, CRO, CDO, CAIO, CHRO, CISO, CPO, CSO, CLO, CCO, SCM, ESG];
+var courseFor = (role) => ROLE_COURSES.find((c) => c.role === role) ?? null;
+function courseOverview(c) {
+  const phases = [];
+  for (const m of c.modules) {
+    const p = phases.find((x) => x.phase === m.phase);
+    if (p) p.modules.push(m.id);
+    else phases.push({ phase: m.phase, modules: [m.id] });
+  }
+  return {
+    role: c.role,
+    title: c.title,
+    summary: c.summary,
+    forWho: c.forWho,
+    outcomes: c.outcomes,
+    badge: c.badge,
+    modules: c.modules.length,
+    lessons: c.modules.reduce((n, m) => n + m.lessons.length, 0),
+    minutes: c.modules.reduce((n, m) => n + m.lessons.reduce((k, l) => k + l.minutes, 0), 0),
+    responsibilities: c.responsibilities.map((r) => ({ ...r, modules: c.modules.filter((m) => m.covers.includes(r.id)).map((m) => m.id) })),
+    phases
+  };
+}
+
 // core/academy.ts
 var TRACKS = ["soft", "hard", "tech", "ai", "role"];
 var TRACK_LABEL2 = { soft: "Soft skills", hard: "Hard skills", tech: "Tech skills", ai: "AI skills", role: "Role track" };
@@ -15975,7 +25989,14 @@ var CORE_MODULES = [
     q("Client contact stays with", ["You", "The agents", "SIXXAB marketing"], 0)
   ])
 ];
-var ROLE_MODULES = FRACTIONAL_ROLES.flatMap((r) => [
+function courseModule(r, c) {
+  const m = mod(c.phase, "role", c.id, c.title, c.outcome, c.lessons.map((l) => [l.title, l.minutes, l.steps, l.exercise]), c.assignment, c.quiz, r.id);
+  m.lessons.forEach((l, i) => {
+    l.ideas = c.lessons[i].ideas;
+  });
+  return { ...m, responsibilities: c.covers, rubric: c.rubric, capstone: Boolean(c.capstone) };
+}
+var shortTrack = (r) => [
   mod("role", "role", `role-${r.id}-playbook`, `${r.title}: the role playbook`, `Know what clients expect from a ${r.title} and where you add most value.`, [
     [`What a ${r.title} owns`, 10, [`Focus: ${r.focus}`, "Who you work with in the client", "What a good month looks like"], `Write the one-paragraph job description for a ${r.title} at an SME.`],
     ["When clients call", 9, r.triggers.map((t) => `Trigger: ${t}`), "Pick the trigger you have solved best and write the proof story."],
@@ -16000,12 +26021,16 @@ var ROLE_MODULES = FRACTIONAL_ROLES.flatMap((r) => [
     q("A diagnosis looks for", ["Root causes", "Symptoms only", "Blame"], 0),
     q("A recommendation includes", ["Options and your pick", "Only one idea", "No reasons"], 0)
   ], r.id)
-]);
+];
+var ROLE_MODULES = FRACTIONAL_ROLES.flatMap((r) => {
+  const c = courseFor(r.id);
+  return c ? c.modules.map((x) => courseModule(r, x)) : shortTrack(r);
+});
 var ALL_MODULES = [...CORE_MODULES, ...ROLE_MODULES];
 var moduleById = (id) => ALL_MODULES.find((m) => m.id === id) ?? null;
 var lessonModule = new Map(ALL_MODULES.flatMap((m) => m.lessons.map((l) => [l.id, m])));
 function videoOutline(l) {
-  return [`Hook: why "${l.title}" matters to your clients`, ...l.steps.map((s, i) => `Step ${i + 1}: ${s}`), "Worked example from a real engagement (anonymised)", `Your exercise: ${l.exercise}`];
+  return [`Hook: why "${l.title}" matters to your clients`, ...(l.ideas ?? []).map((s) => `Teach: ${s}`), ...l.steps.map((s, i) => `Step ${i + 1}: ${s}`), "Worked example from a real engagement (anonymised)", `Your exercise: ${l.exercise}`];
 }
 var blank = () => ({ lessonsDone: [], quizScore: null, quizPassed: false, assignment: "none", assignmentText: "", note: "", submittedAt: null });
 function computeAcademy(events) {
@@ -16055,7 +26080,13 @@ async function loadAcademy(store2, orgId) {
 }
 var moduleDone = (m, p) => Boolean(p && p.quizPassed && p.assignment === "approved" && m.lessons.every((l) => p.lessonsDone.includes(l.id)));
 function unlocked(m, mine) {
-  if (m.track === "role") return CORE_MODULES.filter((x) => x.phase === "startup" || x.phase === "struggle").every((x) => mine[x.id]?.quizPassed);
+  if (m.track === "role") {
+    if (!CORE_MODULES.filter((x) => x.phase === "startup" || x.phase === "struggle").every((x) => mine[x.id]?.quizPassed)) return false;
+    if (!m.role || !courseFor(m.role)) return true;
+    const own = ROLE_MODULES.filter((x) => x.role === m.role);
+    const i2 = own.findIndex((x) => x.id === m.id);
+    return i2 <= 0 || Boolean(mine[own[i2 - 1].id]?.quizPassed);
+  }
   const i = CORE_MODULES.findIndex((x) => x.id === m.id);
   return i <= 0 || Boolean(mine[CORE_MODULES[i - 1].id]?.quizPassed);
 }
@@ -16170,7 +26201,7 @@ function adminAcademy(academy, members) {
     totals: { modules: ALL_MODULES.length, coreModules: CORE_MODULES.length, lessons: lessons.length, withVideo: lessons.filter((l) => l.video).length }
   };
 }
-var ACADEMY_VOCAB = { tracks: TRACKS.map((id) => ({ id, label: TRACK_LABEL2[id] })), quizPass: QUIZ_PASS };
+var ACADEMY_VOCAB = { tracks: TRACKS.map((id) => ({ id, label: TRACK_LABEL2[id] })), quizPass: QUIZ_PASS, courses: ROLE_COURSES.map(courseOverview) };
 
 // core/practice-ai.ts
 var AI_USAGE_EVENT = "network.practice_ai";
@@ -16217,8 +26248,9 @@ ${RULES2}`;
 }
 function coachSystem(practice, memberId, m, coachName) {
   const lessonText = m ? `Module: ${m.title} (${m.track} skills). Outcome: ${m.outcome}
-${m.lessons.map((l) => `Lesson "${l.title}": ${l.steps.join("; ")}. Exercise: ${l.exercise}`).join("\n")}
-Assignment: ${m.assignment}` : "No module is open; help with the practice plan and what to learn next.";
+${m.lessons.map((l) => `Lesson "${l.title}": ${l.ideas?.length ? `Key ideas: ${l.ideas.join(" ")} ` : ""}Steps: ${l.steps.join("; ")}. Exercise: ${l.exercise}`).join("\n")}
+Assignment: ${m.assignment}${m.rubric?.length ? `
+The Head of Coaching checks: ${m.rubric.join("; ")}` : ""}` : "No module is open; help with the practice plan and what to learn next.";
   return `You are the AI coach in the SIXXAB Fractional CxO Academy. You help a senior leader become a fractional executive with 3 to 5 clients. The Head of Coaching is ${coachName}; only they approve assignments and certify, so you never grade, approve or promise certification or income.
 You can explain the lesson, give examples, quiz the member with one question at a time, role-play a client call when asked (stay in character until they say stop), and review a draft before they submit it with three specific improvements.
 Keep answers under 200 words unless they ask for a role-play or a review.
