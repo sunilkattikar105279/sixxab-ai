@@ -1,5 +1,29 @@
 [
  {
+  "id": "brief-1209am",
+  "type": "us",
+  "date": "2026-12-09",
+  "title": "US Brief: Microsoft +4% as the Fed decides",
+  "url": "https://www.instagram.com/reel/Dguuh5vsmls/",
+  "account": "sixxab_money",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "us"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/959628750240092056/9893e09e-1f71-486e-80d8-0ff67c880d4d.first.jpg",
+  "story": "daily-brief/am-1209/story.json",
+  "stage": "Breakdown",
+  "links": {
+   "ig_sixxab": "https://www.instagram.com/reel/Dguuh5vsmls/",
+   "ig_sunil": "https://www.instagram.com/reel/DguuoUfuuSD/",
+   "linkedin": "urn:li:ugcPost:7536427845963763712",
+   "youtube": "https://youtube.com/shorts/5NWfBE5GI-g",
+   "x": "queued: vidIQ paused X publishing (postId 2571149c-998e-4847-be59-24c6e29614f5)",
+   "facebook": "skipped: Page identity check pending"
+  }
+ },
+ {
   "id": "brief-1208pm",
   "type": "india",
   "date": "2026-12-08",
