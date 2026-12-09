@@ -74,3 +74,16 @@ test('the AI coach sees the key ideas and what the Head of Coaching checks', asy
   assert.match(text, /Key ideas: Pick channels/);
   assert.match(text, /The Head of Coaching checks: Channels are chosen/);
 });
+
+test('admins who are not members get a read-only Academy preview with every module open', async () => {
+  const { computeAcademy, memberAcademy, previewAcademy } = await import('../core/academy.js');
+  const state = computeAcademy([]);
+  const member = memberAcademy(state, 'admin-1');
+  const preview = previewAcademy(state, 'admin-1');
+  assert.equal(member.preview, undefined, 'members get no preview flag');
+  assert.ok(member.modules.some((m) => !m.unlocked), 'a new member starts with locked modules');
+  assert.equal(preview.preview, true);
+  assert.equal(preview.modules.length, member.modules.length);
+  assert.ok(preview.modules.every((m) => m.unlocked), 'every module is open to read in the preview');
+  assert.equal(preview.modules.filter((m) => m.track === 'role').length, ROLE_COURSES.length * 11, 'all 17 courses are in the preview');
+});

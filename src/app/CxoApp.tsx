@@ -76,7 +76,7 @@ function Signed({ session }: { session: Session }) {
   // Active members get the growth-engine tabs; anyone else keeps their Credits and payouts under Money.
   const engine: Tab[] = data.work && data.league ? ['work', 'scores', 'school', 'money'] : ['money'];
   const practiceTabs: Tab[] = member && member.status !== 'declined' ? ['practice', 'academy'] : [];
-  const tabs: Tab[] = [...(member ? (['offers', 'leads', ...practiceTabs, ...engine, 'profile', 'business'] as Tab[]) : []), ...(data.admin ? (['admin'] as Tab[]) : [])];
+  const tabs: Tab[] = [...(member ? (['offers', 'leads', ...practiceTabs, ...engine, 'profile', 'business'] as Tab[]) : []), ...(data.admin ? ((member ? ['admin'] : ['academy', 'admin']) as Tab[]) : [])];
   const leadsWaiting = data.leads?.offered.length ?? 0;
   const workWaiting = (data.work?.assessments.filter((a) => !a.assessment).length ?? 0) + (data.work?.milestones.filter((m) => m.work === 'pending' || m.work === 'rework').length ?? 0);
   const plansWaiting = data.league?.plans.filter((p) => p.status === 'draft').length ?? 0;
@@ -95,6 +95,7 @@ function Signed({ session }: { session: Session }) {
       )}
       <main className="app-main stack">
         {show === 'admin' && data.admin ? <CxoAdmin vocab={data.vocab} dealId={q.get('deal')} leadDealId={q.get('lead')} />
+          : show === 'academy' && data.admin && !member ? <AcademyTab />
           : !data.open ? <section className="panel glass-card"><h2>The network opens soon</h2><p className="muted">The CxO Network isn't taking applications yet. Please check back shortly.</p></section>
           : !member ? <Apply vocab={data.vocab} reload={reload} first />
           : (

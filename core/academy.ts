@@ -416,6 +416,14 @@ export interface MemberAcademy {
   phases: { id: string; n: number; label: string; goal: string; gate: Certification | null; done: number; total: number }[];
   modules: (Omit<Module, 'quiz'> & { quiz: { q: string; options: string[] }[]; unlocked: boolean; done: boolean; progress: ModuleProgress; videos: Record<string, string>; outlines: Record<string, string[]> })[];
   roleTracks: { role: string; done: number; total: number }[];
+  /** Set for an admin who is not a member: every module open to read, no progress kept. */
+  preview?: boolean;
+}
+
+/** The Head of Coaching's read-only view: the member Academy with every module open, so the whole course can be read. */
+export function previewAcademy(academy: AcademyState, userId: string): MemberAcademy {
+  const a = memberAcademy(academy, userId);
+  return { ...a, preview: true, modules: a.modules.map((m) => ({ ...m, unlocked: true })) };
 }
 
 export function memberAcademy(academy: AcademyState, memberId: string): MemberAcademy {

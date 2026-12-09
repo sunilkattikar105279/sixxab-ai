@@ -305,6 +305,7 @@ function Academy({ data, a, reload }: { data: PracticePayload; a: MemberAcademy;
         <p className="small">{a.done} of {a.total} core modules done.</p>
         <Bar value={a.done} max={a.total} label="Core modules done" />
         {a.readyFor && <p className="notice">You've finished the modules for {v.levels[a.readyFor]}. {head} reviews your work and decides the certification.</p>}
+        {a.preview && <p className="notice">Head of Coaching preview: every module is open so you can read each course in full. Lessons, quizzes and assignments are tracked for members only.</p>}
         <p className="fine">Each module: three short lessons (video or written steps), a quiz to pass ({Math.round(v.academy.quizPass * 100)}%), and an assignment {head} reviews. The next module opens when you pass the quiz.</p>
       </section>
 
@@ -324,7 +325,7 @@ function Academy({ data, a, reload }: { data: PracticePayload; a: MemberAcademy;
         <p className="small muted">{a.phases.find((p) => p.id === view)?.goal}{a.phases.find((p) => p.id === view)?.gate ? ` · ends with ${v.levels[a.phases.find((p) => p.id === view)!.gate as string]}` : ''}</p>
       )}
 
-      {mods.map((m) => <ModuleCard key={m.id} m={m} v={v} head={head} open={open === m.id} toggle={() => setOpen(open === m.id ? null : m.id)} reload={reload} coachOff={coachOff} />)}
+      {mods.map((m) => <ModuleCard key={m.id} m={m} v={v} head={head} open={open === m.id} toggle={() => setOpen(open === m.id ? null : m.id)} reload={reload} coachOff={coachOff} preview={!!a.preview} />)}
     </>
   );
 }
@@ -357,7 +358,7 @@ function CourseMap({ v, a, role, mods, head }: { v: PracticeVocab; a: MemberAcad
   );
 }
 
-function ModuleCard({ m, v, head, open, toggle, reload, coachOff }: { m: AModule; v: PracticeVocab; head: string; open: boolean; toggle: () => void; reload: () => void; coachOff: string | null }) {
+function ModuleCard({ m, v, head, open, toggle, reload, coachOff, preview = false }: { m: AModule; v: PracticeVocab; head: string; open: boolean; toggle: () => void; reload: () => void; coachOff: string | null; preview?: boolean }) {
   const { busy, msg, post } = usePost('/api/practice', reload);
   const [answers, setAnswers] = useState<number[]>(m.quiz.map(() => -1));
   const [result, setResult] = useState<{ score: number; passed: boolean; correct: boolean[] } | null>(null);
@@ -366,7 +367,7 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff }: { m: AModule
   const allLessons = m.lessons.every((l) => m.progress.lessonsDone.includes(l.id));
   const topVideo = m.lessons[0] ? m.videos[m.lessons[0].id] : undefined;
   const track = v.academy.tracks.find((t) => t.id === m.track)?.label ?? m.track;
-  const status = m.done ? 'Done' : !m.unlocked ? 'Locked' : m.progress.quizPassed ? (m.progress.assignment === 'submitted' ? 'Waiting for review' : m.progress.assignment === 'returned' ? 'Assignment returned' : 'Assignment next') : `${m.progress.lessonsDone.length}/3 lessons`;
+  const status = preview ? 'Preview' : m.done ? 'Done' : !m.unlocked ? 'Locked' : m.progress.quizPassed ? (m.progress.assignment === 'submitted' ? 'Waiting for review' : m.progress.assignment === 'returned' ? 'Assignment returned' : 'Assignment next') : `${m.progress.lessonsDone.length}/3 lessons`;
   async function quiz() {
     setQuizErr(null);
     try {
@@ -383,7 +384,7 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff }: { m: AModule
       </div>
       <p className="small muted">{m.outcome}</p>
       {!m.unlocked ? <p className="small muted">{m.track === 'role' ? 'Opens after the phase 1 and 2 quizzes.' : 'Opens when you pass the quiz of the module before it.'}</p> : (
-        <div className="row-end"><button type="button" className="btn-mini" onClick={toggle}>{open ? 'Close' : m.progress.lessonsDone.length ? 'Continue' : 'Start'}</button></div>
+        <div className="row-end"><button type="button" className="btn-mini" onClick={toggle}>{open ? 'Close' : preview ? 'Read' : m.progress.lessonsDone.length ? 'Continue' : 'Start'}</button></div>
       )}
       {open && m.unlocked && (
         <div className="stack">
@@ -405,14 +406,15 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff }: { m: AModule
                 {l.ideas?.length ? <><p className="small" style={{ margin: 0 }}><strong>Key ideas</strong></p><ul className="small">{l.ideas.map((s, j) => <li key={j}>{s}</li>)}</ul><p className="small" style={{ margin: 0 }}><strong>Steps</strong></p></> : null}
                 <ol className="small">{l.steps.map((s, j) => <li key={j}>{s}</li>)}</ol>
                 <p className="small"><strong>Exercise:</strong> {l.exercise}</p>
-                {!done && <div className="row-end"><button type="button" className="btn-mini" disabled={!!busy} onClick={() => void post(`l-${l.id}`, { action: 'lesson_done', lessonId: l.id })}>{busy === `l-${l.id}` ? 'Saving…' : 'Mark lesson done'}</button></div>}
+                {!done && !preview && <div className="row-end"><button type="button" className="btn-mini" disabled={!!busy} onClick={() => void post(`l-${l.id}`, { action: 'lesson_done', lessonId: l.id })}>{busy === `l-${l.id}` ? 'Saving…' : 'Mark lesson done'}</button></div>}
               </div>
             );
           })}
 
           <div className="stack" style={{ gap: 6, borderTop: '1px solid rgba(127,127,127,.2)', paddingTop: 10 }}>
             <strong>Quiz{m.progress.quizScore !== null ? ` · best so far ${Math.round(m.progress.quizScore * 100)}%` : ''}</strong>
-            {!allLessons ? <p className="small muted">Finish the three lessons to take the quiz.</p> : (
+            {preview ? <ol className="small">{m.quiz.map((q, qi) => <li key={qi}>{q.q}<ul>{q.options.map((o, oi) => <li key={oi}>{o}</li>)}</ul></li>)}</ol>
+              : !allLessons ? <p className="small muted">Finish the three lessons to take the quiz.</p> : (
               <>
                 {m.quiz.map((q, qi) => (
                   <fieldset key={qi} className="small" style={{ border: 0, padding: 0 }}>
@@ -436,7 +438,7 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff }: { m: AModule
             <p className="small">{m.assignment}</p>
             {m.rubric?.length ? <details className="small"><summary>What {head} checks</summary><ul>{m.rubric.map((r, j) => <li key={j}>{r}</li>)}</ul></details> : null}
             {m.progress.assignment === 'returned' && m.progress.note && <p className="small">{head} asked: {m.progress.note}</p>}
-            {m.progress.assignment === 'approved' ? <p className="small">Approved{m.progress.note ? `: ${m.progress.note}` : ''}.</p> : (
+            {preview ? null : m.progress.assignment === 'approved' ? <p className="small">Approved{m.progress.note ? `: ${m.progress.note}` : ''}.</p> : (
               <>
                 <textarea aria-label="Your assignment" rows={6} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write your answer here. Leave out client names and anything confidential." />
                 <div className="row-end"><button type="button" className="btn-mini" disabled={!!busy || !m.progress.quizPassed} onClick={() => void post(`a-${m.id}`, { action: 'assignment', moduleId: m.id, text })}>{busy === `a-${m.id}` ? 'Sending…' : m.progress.assignment === 'submitted' ? 'Update for review' : `Send to ${head}`}</button></div>
@@ -445,12 +447,12 @@ function ModuleCard({ m, v, head, open, toggle, reload, coachOff }: { m: AModule
             )}
           </div>
 
-          <div className="stack" style={{ gap: 6, borderTop: '1px solid rgba(127,127,127,.2)', paddingTop: 10 }}>
+          {!preview && <div className="stack" style={{ gap: 6, borderTop: '1px solid rgba(127,127,127,.2)', paddingTop: 10 }}>
             <strong>AI coach</strong>
             <p className="fine">The coach explains, quizzes you and helps you practise. It doesn't grade or certify: {head} does.</p>
             <Chat disabled={coachOff} placeholder="Quiz me on this module, or role-play a discovery call"
               send={async (turns) => (await api<{ answer: string }>('/api/practice', { method: 'POST', body: JSON.stringify({ action: 'coach_chat', moduleId: m.id, turns }) })).answer} />
-          </div>
+          </div>}
         </div>
       )}
     </section>

@@ -22,7 +22,7 @@ import {
   saveDraft, savePracticeProfile, saveSettings, setBadge, setNeedStatus, type PracticeState,
 } from '../../core/practice.js';
 import {
-  ACADEMY_VOCAB, adminAcademy, completeLesson, loadAcademy, memberAcademy, reviewAssignment, setVideo, submitAssignment, takeQuiz,
+  ACADEMY_VOCAB, adminAcademy, completeLesson, loadAcademy, memberAcademy, previewAcademy, reviewAssignment, setVideo, submitAssignment, takeQuiz,
 } from '../../core/academy.js';
 import { DRAFT_KINDS, agentChat, agentDraft, coachChat, usedToday } from '../../core/practice-ai.js';
 import { AnthropicClient, modelsFromEnv } from '../../core/model.js';
@@ -46,7 +46,7 @@ async function memberPayload(store: SupabaseStore, home: string | null, userId: 
     open: true, admin, vocab, aiReady: aiReady(),
     member: m ? { id: m.id, name: m.name, status: m.status, certification: m.certification } : null,
     practice: m ? memberPractice(practice, net, userId) : null,
-    academy: m && m.status !== 'declined' ? memberAcademy(academy, userId) : null,
+    academy: m && m.status !== 'declined' ? memberAcademy(academy, userId) : admin ? previewAcademy(academy, userId) : null,
     aiUsedToday: m ? await usedToday(store, home, userId) : 0, aiDailyCap: practice.settings.aiDailyCap,
   };
 }

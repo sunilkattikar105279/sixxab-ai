@@ -7444,10 +7444,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-09T21:49:48.766Z",
+  "builtAt": "2026-12-09T22:00:48.316Z",
   "files": 203,
-  "lines": 38963,
-  "tests": 340,
+  "lines": 38974,
+  "tests": 341,
   "e2e": 14,
   "rlsTables": 9,
   "cspHeader": true,
@@ -26095,6 +26095,10 @@ var READY_AFTER = [
   { level: "practitioner", phases: ["startup", "struggle", "scale", "success"] },
   { level: "lead", phases: ["startup", "struggle", "scale", "success", "significance", "sixxab"] }
 ];
+function previewAcademy(academy, userId) {
+  const a = memberAcademy(academy, userId);
+  return { ...a, preview: true, modules: a.modules.map((m) => ({ ...m, unlocked: true })) };
+}
 function memberAcademy(academy, memberId) {
   const mine = academy.progress[memberId] ?? {};
   const phases = PRACTICE_PHASES.map((ph) => {
@@ -26329,7 +26333,7 @@ async function memberPayload2(store2, home, userId, admin) {
     aiReady: aiReady(),
     member: m ? { id: m.id, name: m.name, status: m.status, certification: m.certification } : null,
     practice: m ? memberPractice(practice, net, userId) : null,
-    academy: m && m.status !== "declined" ? memberAcademy(academy, userId) : null,
+    academy: m && m.status !== "declined" ? memberAcademy(academy, userId) : admin ? previewAcademy(academy, userId) : null,
     aiUsedToday: m ? await usedToday(store2, home, userId) : 0,
     aiDailyCap: practice.settings.aiDailyCap
   };
