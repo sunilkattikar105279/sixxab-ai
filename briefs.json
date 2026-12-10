@@ -1,5 +1,31 @@
 [
  {
+  "id": "brief-1209pm",
+  "type": "india",
+  "date": "2026-12-09",
+  "title": "India · Asia · Europe Brief: Fed hikes to 4.25%, Nifty gains 4 in a row",
+  "url": "https://www.instagram.com/reel/Dgv1v6Zh6U9/",
+  "account": "sixxab_money",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "india",
+   "asia",
+   "europe"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/959784113979526418/0f07f720-f509-48b4-8e6d-0b36935f6507.first.jpg",
+  "story": "daily-brief/pm-1209/story.json",
+  "stage": "Trend emergence",
+  "links": {
+   "ig_sixxab": "https://www.instagram.com/reel/Dgv1v6Zh6U9/",
+   "ig_sunil": "https://www.instagram.com/reel/Dgv17xARCDB/",
+   "linkedin": "urn:li:ugcPost:7536584490241097729",
+   "youtube": "https://youtube.com/shorts/TjVQLesviLo",
+   "x": "https://x.com/i/status/2130819002918174747",
+   "facebook": "skipped: Page identity check pending"
+  }
+ },
+ {
   "id": "brief-1209am",
   "type": "us",
   "date": "2026-12-09",
@@ -19,7 +45,7 @@
    "ig_sunil": "https://www.instagram.com/reel/DguuoUfuuSD/",
    "linkedin": "urn:li:ugcPost:7536427845963763712",
    "youtube": "https://youtube.com/shorts/5NWfBE5GI-g",
-   "x": "queued: vidIQ paused X publishing (postId 2571149c-998e-4847-be59-24c6e29614f5)",
+   "x": "https://x.com/i/status/2130669520737939635",
    "facebook": "skipped: Page identity check pending"
   }
  },
