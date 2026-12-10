@@ -1,5 +1,29 @@
 [
  {
+  "id": "brief-1210am",
+  "type": "us",
+  "date": "2026-12-10",
+  "title": "US Brief: Fed hikes to 4.25%, Broadcom beats",
+  "url": "https://www.instagram.com/reel/DgxTWwOo7mR/",
+  "account": "sixxab_money",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "us"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/959990645191101886/65d18e46-2aa5-4b0c-b660-7dbcc03fa44c.first.jpg",
+  "story": "daily-brief/am-1210/story.json",
+  "stage": "Breakdown",
+  "links": {
+   "ig_sixxab": "https://www.instagram.com/reel/DgxTWwOo7mR/",
+   "ig_sunil": "https://www.instagram.com/reel/DgxTh-lq665/",
+   "linkedin": "urn:li:ugcPost:7536790532300316673",
+   "youtube": "https://youtube.com/shorts/N5xTonjs6iU",
+   "x": "https://x.com/i/status/2131024928510001384",
+   "facebook": "skipped: Page identity check pending"
+  }
+ },
+ {
   "id": "brief-1209pm",
   "type": "india",
   "date": "2026-12-09",
