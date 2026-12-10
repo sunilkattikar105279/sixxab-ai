@@ -7565,9 +7565,9 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-10T21:34:03.292Z",
+  "builtAt": "2026-12-10T22:07:24.838Z",
   "files": 206,
-  "lines": 39766,
+  "lines": 39800,
   "tests": 345,
   "e2e": 14,
   "rlsTables": 9,
@@ -15940,7 +15940,41 @@ var DEFAULT_VIDEOS = {
   "role-ceo-board-l3": "https://media.everygen.ai/canvas-renderer/2bd9c2b01284b366945ccc6f63745d81b28596473ce2162c8ac9ebd4ea71540c/bd574cfd-dba4-4f9c-9a2b-cce1ec890206/bb71d335e89d9ca53f9aa94e79c140be8e3a9a74993f0eda02e67ed87dee20e0.mp4",
   "role-ceo-case-l1": "https://media.everygen.ai/canvas-renderer/c29770fb589c60fcc34523b5a8c69f1a467f812369e797811c6566d5531022fc/08e7e8fb-d022-40cf-b7e4-4d94821c6fd8/ce3b84cbcf1728792c5d4262368e13c158233769ea82a689e50177a71b23dec8.mp4",
   "role-ceo-case-l2": "https://media.everygen.ai/canvas-renderer/815bbb3b8d50a26ec706479128a55a158a7ebaab77b2777ae0eee1510fb1a375/fecbbd0c-7778-4330-83e0-9e3ff1a5974f/69f0d370fe0a277dfb48ad9455c3e072f6377320372cf918788c56a4debad0e6.mp4",
-  "role-ceo-case-l3": "https://media.everygen.ai/canvas-renderer/2b4fe8186a5b44ce8f77f88a0861bd90c2ec9247ed5aa91803b46ec8dd7551d7/8c5f59a4-85fb-42c9-b9b4-bffc147732c8/088c4581979bdeab07c4e8db445e1d6c39f29eeba1dd87435c90e1ce68fcfae4.mp4"
+  "role-ceo-case-l3": "https://media.everygen.ai/canvas-renderer/2b4fe8186a5b44ce8f77f88a0861bd90c2ec9247ed5aa91803b46ec8dd7551d7/8c5f59a4-85fb-42c9-b9b4-bffc147732c8/088c4581979bdeab07c4e8db445e1d6c39f29eeba1dd87435c90e1ce68fcfae4.mp4",
+  // Fractional COO course: one lesson video each, same AI clone throughout
+  "role-coo-playbook-l1": "https://media.everygen.ai/canvas-renderer/4e9354e775008049d6faac11182eea9eb5cbc7d51f210ee17404c2265654cc12/815c4c0b-1b3c-4bef-872b-fada6e1cf80e/09deffcc9b8d01cb820102b2f5349206fbb32227f2d45ead7bd491ba69268ae6.mp4",
+  "role-coo-playbook-l2": "https://media.everygen.ai/canvas-renderer/55a7a63e53cf71362ef1598208e0d426416a026649442759cdc444ec9dc830d6/8646a3ea-ca58-4efc-83ea-c8a7dca2a411/560173b0c1301676d57d85f059e531e1c44dfb02ac57a2fd7c0540cd1b3333f3.mp4",
+  "role-coo-playbook-l3": "https://media.everygen.ai/canvas-renderer/d5cd5a490121513f62cd88677ffa7cf08aecda0d07d8dbe4f7b8626c486e203d/b23b69d7-ce78-406e-981d-4b8e9f01fe09/a0491ca62729cdb7e922d1920f81049ded6031b53d870335c79fd0466aceef37.mp4",
+  "role-coo-offers-l1": "https://media.everygen.ai/canvas-renderer/a2fcc3a5787be65c3f6109260dac950bcf714d034b8a0b75a791e108d4eef4f6/da808d1d-b431-452a-a4b5-533909077cee/25bda98838b1d3686328a182af3225723ff5cf2f488266b7b7e0c1f21029eb85.mp4",
+  "role-coo-offers-l2": "https://media.everygen.ai/canvas-renderer/4e687b22ea9170dc6fe58a5e3cade3a0f108db8903f9b45a22a4469cc64c0362/73405895-0ebe-4534-9a02-2f6e3bda0f42/27c2ead1232f1640c9cec9f3f2c5159116a45d9811bcbf5aec22854c05776759.mp4",
+  "role-coo-offers-l3": "https://media.everygen.ai/canvas-renderer/a74ac8a16d6c44c571ce336b7a41766b4ed7cc9224ca7d1a7c85c13c9651e475/be9392b1-8133-41b0-afbf-d03e0515d4da/e701a357503967aa2843c031b41d51611b6f9e8888f822586ff3099a8b2d4bea.mp4",
+  "role-coo-diagnostic-l1": "https://media.everygen.ai/canvas-renderer/21cc73f6aa193414dfa0f7122256b7833b19cfa56b2acc5d8f8744f4a4ea14f7/644e26c1-6763-4b99-9070-f1fb731ca932/d4a6bbc4fde186b9d14ebadd204741c04196eb4e302257a500d14a6e221bc98e.mp4",
+  "role-coo-diagnostic-l2": "https://media.everygen.ai/canvas-renderer/cec32a0ed095cc5d51df0413f6520dcaff049a9032646fe7194388f54e4e4aa8/0042d8de-307e-4f33-bff6-514e8af05902/feb76fd8fe74dd11d69bd8e7ba220a5ffbd51eb4b191aa96ac5d1850f1ee4947.mp4",
+  "role-coo-diagnostic-l3": "https://media.everygen.ai/canvas-renderer/2d5fee3757df47d78096f66adc0bbf472a88ec0c84be49d1ad82404a8b8aeb4f/e04c60eb-180f-4c2f-9e7e-6b19394befbc/5aa7963f1f014ae00669a04730834ed3ee53cd550d6e62d1e2c627aa3d2cefbf.mp4",
+  "role-coo-plan-l1": "https://media.everygen.ai/canvas-renderer/645c3753289e38bfbfe16bda9e06940dbb4beb0e57dd524dc8caffbfdfbf41c5/d89a2968-96ce-4f39-afca-30e8d5879ef2/cd58c83a11fa02cd35447964f10e5a4c86a1c781a73e103000a086eb228ff9cd.mp4",
+  "role-coo-plan-l2": "https://media.everygen.ai/canvas-renderer/4205b614735f4339b40fbd536874799626dd8d838facb416c1a31f81f25d7e24/d0ca4409-f393-4596-850f-0c6cd096d32c/bc4143fa0434fc8729fa58c2967685baa3b9b5ed68aeae84ec97a2adc5445eba.mp4",
+  "role-coo-plan-l3": "https://media.everygen.ai/canvas-renderer/9c7b8c53d389533d223864665cfcbedb6ae8972c4dbaf97135ecdde28e9b31bd/a40b853e-9f9f-453f-95de-3b9bdc6fa460/93d2f146cf91fd5e533738e623f34f9a151afb31d43241969160a4fd5b0f7ea6.mp4",
+  "role-coo-process-l1": "https://media.everygen.ai/canvas-renderer/89ec68ee75f1df0007ab9a579dd3f4eb661b107e0167c3ec33e9e01cf543debf/3e44f70c-5c31-40ec-81fc-bb10bbef589d/26fbd781acf8edbab3f45afd685cabf7dca14f416553279b5f1dcce84fbe2651.mp4",
+  "role-coo-process-l2": "https://media.everygen.ai/canvas-renderer/0b6c9f8710d9adab7106008b98712ff3f1bb7fdbe6ea755b2b3b4bbade5d0d54/a67cf151-adad-4fdd-9778-fbae3486ddb7/55796eb681af120db31df8f281b407224a7b8848527ff5aa38b73cfd601a9477.mp4",
+  "role-coo-process-l3": "https://media.everygen.ai/canvas-renderer/16316a1e2288148e0cc45b67d4b867cf8e06bb1e644dd0644c89e028cca5c0ac/7cdfb5ac-dd13-41ba-8e93-e73888fd35be/1a392affcab3dfc5cfdbd5b357c9e3ccecd3a622d5611c88b9e6b51cdfff0089.mp4",
+  "role-coo-capacity-l1": "https://media.everygen.ai/canvas-renderer/4d1111d485f29e7c2fea6b9ebdbdd4929af43b6661f1996ec2ca9c64b9c3d345/ceb2c100-2c4d-4074-b187-0b41a424e415/821a0661b79c6603610c16001699dc6a62ae305a3c79f9f5c7ec3ccfe318c50a.mp4",
+  "role-coo-capacity-l2": "https://media.everygen.ai/canvas-renderer/8b95927283a8b207d1177c0fe5d2089f65a73a6a07c896fe5af8221bfd402089/40345c18-cd13-4ca3-a20b-8cccafb57a4b/dd19c64a7bacd2e1bd37eac356bb773d0b4235f4d0bfa93c991252c590263086.mp4",
+  "role-coo-capacity-l3": "https://media.everygen.ai/canvas-renderer/9e81af2fefc7199e720a1d02667ea95a6e65f0a8c001ea7b641fb092d9a7422c/a25709f9-61e4-4591-b1ac-e60f9c27cf4e/0ab362c068ae6e176d599f42222bde73e9e5ee37f7fc76367964b9a45fafad03.mp4",
+  "role-coo-quality-l1": "https://media.everygen.ai/canvas-renderer/a85621175e94f67908a9f348c45aebd0d8fa38174bfb3e5b68535d42b4c2225d/c19d15aa-9600-433c-9d9b-628abe19bfa5/04c0da8108b47ab8e5de1ffabbcb1a3c3579f41ab47604b505caac19f0583f43.mp4",
+  "role-coo-quality-l2": "https://media.everygen.ai/canvas-renderer/debcb809d5e69621825e2a93b3335b377fbfe836ef5ed061a217fd439f1bfc86/29d4eb86-060b-4c6c-959f-9f19ff65e36d/1352d24d47ce1babe8be8ebec2ad00b44ccb30c7d63c657df152af71ee36f0ba.mp4",
+  "role-coo-quality-l3": "https://media.everygen.ai/canvas-renderer/1828d26aea9f7ecb92166908256e167697fd5fdb06111a7edd46d28e600f7e08/70b4bc34-79ff-40f6-bf8c-4ff2b21bfe39/aa1246a12f30b0bff1cdadad731ba77027c0e7e266de8d8bc95b82d6ad1cdb21.mp4",
+  "role-coo-cost-l1": "https://media.everygen.ai/canvas-renderer/8b24e79189578b4d2de0b4ddcd76b91437245038864cdfcd1256c6597c9ee39d/a928e887-1af1-48c0-b4d0-1da504c8e1fa/9975e0ea3140327878407556d08649a748e24f30a145c41bba5551d1f36f6365.mp4",
+  "role-coo-cost-l2": "https://media.everygen.ai/canvas-renderer/77a05ca14df7d71284b152cfbdf387becf60977d3657f2938ebda0e146dd6939/ba02aa04-c7bd-46fa-b2fa-e94d00e7eb2d/6d177292b0dc059e956ed680187009be8fd98684f545f7e9afce09cfd0794382.mp4",
+  "role-coo-cost-l3": "https://media.everygen.ai/canvas-renderer/4204fa33ce6eb4b1094e5638208cc28ae86347d5d4b4609aba99bb6e93b860cb/a7ea50a4-8051-4f16-af9e-886e2cda60cd/0d012beeb12228463b7a3a425e252810eaf58434fb2550d7b59d619116015b7a.mp4",
+  "role-coo-systems-l1": "https://media.everygen.ai/canvas-renderer/aac26b2e687c42eab6f5427795bbbf66d7e1dfd86d3d351b52cbb19464cf30d8/a98abb69-cb54-4dfd-8b5f-14a4671d9f8b/d7cb04b015be9e7ce26b3089ec1a0b4f3e6ba6f20adc9ca3224af97c9e25b31f.mp4",
+  "role-coo-systems-l2": "https://media.everygen.ai/canvas-renderer/7b77dffd85c8e6e8bd35c214345eab9818b313ed84603e215050db4c136b2452/ae0f10e6-d39a-4532-bbd5-5677c448ac5e/09cb80bf1743b88acafe3006870030cdbda0e4875ab23fa4534a8dfdb967c270.mp4",
+  "role-coo-systems-l3": "https://media.everygen.ai/canvas-renderer/c3ec91bf9b393125294ca6af5430d7a90afcf9d3be8e84e0ef530da69105189c/05859e33-eb7e-4c09-bb80-988705d92afa/ec3134446187bed4688f743ec06f9f1d834acf4f0f7f22e72991d7b4856399f4.mp4",
+  "role-coo-board-l1": "https://media.everygen.ai/canvas-renderer/ddc111acecc6cff8074557dcbfbfee0ff539d8b0febd93ba06195df8cea52a26/af44b490-b878-4d48-a3bd-45ccad26b781/e4fad84c4863954edcae393cb4603ca663578d65971effed95a44fbe1aef8b06.mp4",
+  "role-coo-board-l2": "https://media.everygen.ai/canvas-renderer/6a1d30840cf685a69ef1f1f779ce2cb0d1d2b2ed88de0aede68deba95413b35a/1fd71735-c750-43bb-84aa-ef4cce46dfb0/6dfb6845545779991af876873f3d92ba28d745d48779ad44f3d4faf126084290.mp4",
+  "role-coo-board-l3": "https://media.everygen.ai/canvas-renderer/08c6041ccb8aa225abef093d8b31af57f53c774869cd624a472d75f72cdb6c04/b5e74b6a-6119-4f88-91ef-81f065ed2d41/3457fb6f0fdb87c2206b9875bcdd601633c847886877aaa9cbe4c92fea5a0894.mp4",
+  "role-coo-case-l1": "https://media.everygen.ai/canvas-renderer/9eee5f1afa6175cf6e1b66c414eea0758bcc4c245d80bf2db1239b1dff7f0081/1dca493d-b281-4887-9f1d-a3ea620fa361/88517301ea44f9bfe7243f01f2dd04cea8fdab374c76f165323865d39d2e5deb.mp4",
+  "role-coo-case-l2": "https://media.everygen.ai/canvas-renderer/3b8dc790f7da09607091ae683186785df9bb3d0e4cbb8f9d43af99793037fd8a/f4c21e0e-9fbe-4899-9351-b71be3d5e970/ab3087e745f10792b582f26d1af48db22970c2d9a9186acd34e2447c65534750.mp4",
+  "role-coo-case-l3": "https://media.everygen.ai/canvas-renderer/58674475d97187f0715dd52129d2a59ad5259822ef776ec4399e808ffe9e0866/fa0fe06c-fccc-43c6-801f-87ea0bd31f15/b8b93cf6338728b8419c12f4213453b7a19554da4fc60c07385d427dadaead32.mp4"
 };
 
 // core/course-kit.ts
