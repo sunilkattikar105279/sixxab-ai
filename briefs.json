@@ -1,5 +1,29 @@
 [
  {
+  "id": "brief-1211am",
+  "type": "us",
+  "date": "2026-12-11",
+  "title": "US Brief: S&P 500 falls 2.9% on CPI and AI fears",
+  "url": "https://www.instagram.com/reel/Dgz3MvPNkP9/",
+  "account": "sixxab_money",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "us"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/960353185393165533/d5e1ea3b-5a90-43e4-833c-92d9c78e2f74.first.jpg",
+  "story": "daily-brief/am-1211/story.json",
+  "stage": "Breakdown",
+  "links": {
+   "ig_sixxab": "https://www.instagram.com/reel/Dgz3MvPNkP9/",
+   "ig_sunil": "https://www.instagram.com/reel/Dgz3UJphbPt/",
+   "linkedin": "urn:li:ugcPost:7537150576535695362",
+   "youtube": "https://youtube.com/shorts/5xxrCuRZU-U",
+   "x": "https://x.com/i/status/2131384933117513886",
+   "facebook": "skipped: Page identity check pending"
+  }
+ },
+ {
   "id": "brief-1210pm",
   "type": "india",
   "date": "2026-12-10",
