@@ -1,5 +1,31 @@
 [
  {
+  "id": "brief-1210pm",
+  "type": "india",
+  "date": "2026-12-10",
+  "title": "India · Asia · Europe Brief: Nifty streak ends, Wall Street tumbles",
+  "url": "https://www.instagram.com/reel/DgyaXXXhqog/",
+  "account": "sixxab_money",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "india",
+   "asia",
+   "europe"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/960146072432297197/db6dd4c6-b178-4290-a949-90cbe0340672.first.jpg",
+  "story": "daily-brief/pm-1210/story.json",
+  "stage": "Trend emergence",
+  "links": {
+   "ig_sixxab": "https://www.instagram.com/reel/DgyaXXXhqog/",
+   "ig_sunil": "https://www.instagram.com/reel/DgyaetDhW04/",
+   "linkedin": "urn:li:ugcPost:7536946312382984192",
+   "youtube": "skipped: YouTube daily upload quota exceeded (429)",
+   "x": "https://x.com/i/status/2131180968383840466",
+   "facebook": "skipped: Page identity check pending"
+  }
+ },
+ {
   "id": "brief-1210am",
   "type": "us",
   "date": "2026-12-10",
