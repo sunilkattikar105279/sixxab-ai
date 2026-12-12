@@ -1,5 +1,31 @@
 [
  {
+  "id": "brief-1211pm",
+  "type": "india",
+  "date": "2026-12-11",
+  "title": "India · Asia · Europe Brief: Nifty bounces as the world sells off",
+  "url": "https://www.instagram.com/reel/Dg0_B2lCqzk/",
+  "account": "sixxab_money",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "india",
+   "asia",
+   "europe"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/960507465845181399/263b9e08-0a34-45fa-9245-ced2a97cb1bf.first.jpg",
+  "story": "daily-brief/pm-1211/story.json",
+  "stage": "Trend emergence",
+  "links": {
+   "ig_sixxab": "https://www.instagram.com/reel/Dg0_B2lCqzk/",
+   "ig_sunil": "https://www.instagram.com/reel/Dg0_IpryJxF/",
+   "linkedin": "urn:li:ugcPost:7537308427308503042",
+   "youtube": "https://youtube.com/shorts/iS2d3_LACVk",
+   "x": "https://x.com/i/status/2131542879227031778",
+   "facebook": "skipped: Page identity check pending"
+  }
+ },
+ {
   "id": "brief-1211am",
   "type": "us",
   "date": "2026-12-11",
