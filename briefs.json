@@ -1,5 +1,29 @@
 [
  {
+  "id": "weekend-1213",
+  "type": "weekend",
+  "date": "2026-12-13",
+  "title": "Weekend Brief: S&P −3.2%, Nifty +0.9%, three central banks next",
+  "url": "https://www.instagram.com/reel/Dg5JezkPqjH/",
+  "account": "sixxab_money",
+  "topics": [
+   "weekend-brief",
+   "markets",
+   "us",
+   "india"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/961058364488829287/8cb67ff5-ffff-439d-b8cb-c7bd6b9a6fac.first.jpg",
+  "story": "weekend-brief/wk-1213/story.json",
+  "stage": "Breakdown",
+  "links": {
+   "instagram": "https://www.instagram.com/reel/Dg5JezkPqjH/",
+   "instagram_personal": "https://www.instagram.com/reel/Dg5Jl0GN3a2/",
+   "youtube": "https://youtube.com/shorts/Cw2uFV9kDBg",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7537894541459214336/",
+   "x": "https://x.com/i/status/2132132649187553344"
+  }
+ },
+ {
   "id": "brief-1211pm",
   "type": "india",
   "date": "2026-12-11",
