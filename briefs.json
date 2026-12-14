@@ -1,5 +1,28 @@
 [
  {
+  "id": "brief-1214am",
+  "type": "us",
+  "date": "2026-12-14",
+  "title": "US Brief: S&P lost 3.2% last week, a big week ahead",
+  "url": "https://www.instagram.com/reel/Dg7lgc6isfj/",
+  "account": "sixxab_money",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "us"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/961443685424580938/14c2edad-c4e5-43e4-873c-065776de9752.first.jpg",
+  "story": "daily-brief/am-1214/story.json",
+  "stage": "Breakdown",
+  "links": {
+   "instagram": "https://www.instagram.com/reel/Dg7lgc6isfj/",
+   "instagram_personal": "https://www.instagram.com/reel/Dg7ltRTKOlK/",
+   "youtube": "https://youtube.com/shorts/aX1SA1R8jLA",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538237740828631040/",
+   "x": "https://x.com/i/status/2132472118759637020"
+  }
+ },
+ {
   "id": "weekend-1213",
   "type": "weekend",
   "date": "2026-12-13",
