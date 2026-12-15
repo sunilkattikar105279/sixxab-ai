@@ -1,5 +1,30 @@
 [
  {
+  "id": "brief-1214pm",
+  "type": "india",
+  "date": "2026-12-14",
+  "title": "India · Asia · Europe Brief: Nifty holds steady as Wall Street slips",
+  "url": "https://www.instagram.com/reel/Dg8thdXBYZG/",
+  "account": "sixxab_money",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "india",
+   "asia",
+   "europe"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/961597504335383613/bdc42459-3e71-49fa-a07a-35ffd94ddb69.first.jpg",
+  "story": "daily-brief/pm-1214/story.json",
+  "stage": "Trend emergence",
+  "links": {
+   "instagram": "https://www.instagram.com/reel/Dg8thdXBYZG/",
+   "instagram_personal": "https://www.instagram.com/reel/Dg8tox4BxH5/",
+   "youtube": "https://youtube.com/shorts/C9UDpBH8598",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538395906459615232/",
+   "x": "https://x.com/i/status/2132630276782039138"
+  }
+ },
+ {
   "id": "brief-1214am",
   "type": "us",
   "date": "2026-12-14",
