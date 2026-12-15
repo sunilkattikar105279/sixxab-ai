@@ -1,5 +1,29 @@
 [
  {
+  "id": "brief-1215am",
+  "type": "us",
+  "date": "2026-12-15",
+  "title": "US Brief: S&P slips below 7,000, Oracle beats",
+  "url": "https://www.instagram.com/reel/Dg-KRbYBV0O/",
+  "account": "sixxab_money",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "us",
+   "earnings"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/961803608389990924/ed3ff32e-9209-4871-a2e7-62483e48bb2e.first.jpg",
+  "story": "daily-brief/am-1215/story.json",
+  "stage": "Breakdown",
+  "links": {
+   "instagram": "https://www.instagram.com/reel/Dg-KRbYBV0O/",
+   "instagram_personal": "https://www.instagram.com/reel/Dg-KYkWhxoI/",
+   "youtube": "https://youtube.com/shorts/1-agqbk3NO8",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538599865627561984/",
+   "x": "https://x.com/i/status/2132834232737071461"
+  }
+ },
+ {
   "id": "brief-1214pm",
   "type": "india",
   "date": "2026-12-14",
