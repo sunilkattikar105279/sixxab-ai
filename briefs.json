@@ -1,5 +1,29 @@
 [
  {
+  "id": "brief-1216am",
+  "type": "us",
+  "date": "2026-12-16",
+  "title": "US Brief: hot core PPI sinks the S&P 500 1.3%",
+  "url": "https://www.instagram.com/reel/DhAvCmgh-hP/",
+  "account": "sixxab_money",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "us",
+   "inflation"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/962166670921976347/c455a339-7e6c-477b-8280-2c267013d9d9.first.jpg",
+  "story": "daily-brief/am-1216/story.json",
+  "stage": "Breakdown",
+  "links": {
+   "instagram": "https://www.instagram.com/reel/DhAvCmgh-hP/",
+   "instagram_personal": "https://www.instagram.com/reel/DhAvLl3Btfa/",
+   "youtube": "https://youtube.com/shorts/ULE4vjpB0Gg",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538962334267027456/",
+   "x": "https://x.com/i/status/2133196703603851433"
+  }
+ },
+ {
   "id": "brief-1215pm",
   "type": "india",
   "date": "2026-12-15",
