@@ -1,5 +1,31 @@
 [
  {
+  "id": "brief-1215pm",
+  "type": "india",
+  "date": "2026-12-15",
+  "title": "India · Asia · Europe Brief: inflation at 6.17% holds the Nifty back",
+  "url": "https://www.instagram.com/reel/Dg_SIZRhQdp/",
+  "account": "sixxab_money",
+  "topics": [
+   "daily-brief",
+   "markets",
+   "india",
+   "asia",
+   "europe",
+   "inflation"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/sora-videos/961960285534422819/b12909ad-42ec-432c-98e1-5fdb1a86ec50.first.jpg",
+  "story": "daily-brief/pm-1215/story.json",
+  "stage": "Trend emergence",
+  "links": {
+   "instagram": "https://www.instagram.com/reel/Dg_SIZRhQdp/",
+   "instagram_personal": "https://www.instagram.com/reel/Dg_SOOevYbS/",
+   "youtube": "https://youtube.com/shorts/-iUd7ELUSrg",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7538757840321273856/",
+   "x": "https://x.com/i/status/2132992205912502309"
+  }
+ },
+ {
   "id": "brief-1215am",
   "type": "us",
   "date": "2026-12-15",
