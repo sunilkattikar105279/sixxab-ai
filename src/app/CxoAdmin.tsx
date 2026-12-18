@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLoad } from './useLoad';
 import { PracticeAdmin } from './CxoPractice';
+import { SignalsAdmin } from './CxoSignals';
 import { money, usePost } from './AgentRun';
 import { Spinner } from './ui';
 import { nice, openResume, type Vocab } from './cxoShared';
@@ -15,7 +16,7 @@ import type { EngineDesk } from '../../core/engine';
 import { DeliveryAdmin, EngineNumbers, LeagueAdmin, ProposalsAdmin, SchoolAdmin, ScoresAdmin, engineWaiting, type AdminLeague } from './CxoEngine';
 
 interface AdminPayload { network: NetworkState; draft: RequestInput | null; desk: AdminDesk; inrPerUsd: number; vocab: Vocab; engine?: EngineDesk; league?: AdminLeague; alerts?: { applicationEmail: boolean } }
-type Sub = 'overview' | 'leads' | 'practice' | 'proposals' | 'delivery' | 'members' | 'requests' | 'scores' | 'school' | 'league' | 'partners' | 'payouts' | 'credits' | 'gates' | 'share';
+type Sub = 'overview' | 'leads' | 'practice' | 'signals' | 'proposals' | 'delivery' | 'members' | 'requests' | 'scores' | 'school' | 'league' | 'partners' | 'payouts' | 'credits' | 'gates' | 'share';
 
 export function CxoAdmin({ vocab, dealId, leadDealId = null }: { vocab: Vocab; dealId: string | null; leadDealId?: string | null }) {
   const path = `/api/network?view=admin${dealId ? `&deal=${encodeURIComponent(dealId)}` : ''}${leadDealId ? `&lead=${encodeURIComponent(leadDealId)}` : ''}`;
@@ -33,7 +34,7 @@ export function CxoAdmin({ vocab, dealId, leadDealId = null }: { vocab: Vocab; d
   const wait = eng ? engineWaiting(eng.engine, eng.league) : [];
   const waitFor = (s: Sub) => { const n = wait.filter((w) => w[2] === s).reduce((t, w) => t + w[1], 0); return n ? ` (${n})` : ''; };
   const SUBS: [Sub, string][] = [
-    ['overview', 'Overview'], ['leads', `Consulting leads${toAssign ? ` (${toAssign})` : ''}`], ['practice', 'Practice & coaching'],
+    ['overview', 'Overview'], ['leads', `Consulting leads${toAssign ? ` (${toAssign})` : ''}`], ['practice', 'Practice & coaching'], ['signals', 'Signals & matches'],
     ...(eng ? [['proposals', `Proposals${waitFor('proposals')}`], ['delivery', `Delivery${waitFor('delivery')}`]] as [Sub, string][] : []),
     ['members', `Members (${net.members.length})`], ['requests', `Requests (${net.requests.length})`],
     ...(eng ? [['scores', `Scores${waitFor('scores')}`], ['school', `School${waitFor('school')}`], ['league', `League${waitFor('league')}`]] as [Sub, string][] : []),
@@ -54,6 +55,7 @@ export function CxoAdmin({ vocab, dealId, leadDealId = null }: { vocab: Vocab; d
       {sub === 'league' && eng && <LeagueAdmin {...eng} />}
       {sub === 'leads' && data.desk && <LeadDeskAdmin desk={data.desk} net={net} vocab={vocab} busy={busy} post={post} name={name} focusDealId={leadDealId} />}
       {sub === 'practice' && <PracticeAdmin industries={vocab.industries} />}
+      {sub === 'signals' && <SignalsAdmin />}
       {sub === 'members' && <Members {...ctx} />}
       {sub === 'requests' && <Requests {...ctx} draft={data.draft} />}
       {sub === 'payouts' && <Payouts {...ctx} />}
