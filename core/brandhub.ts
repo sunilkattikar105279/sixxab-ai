@@ -77,6 +77,9 @@ export interface BrandShop {
   whatsapp: string;
   /** UPI ID customers pay to (name@bank) and the name it shows. */
   upiId: string; upiName: string;
+  /** Optional payment page of the founder's own (Razorpay, Stripe, PayPal, Instamojo or Cashfree) for card and
+   * netbanking. Money goes straight to the founder's account; SIXXAB never handles it. */
+  payLink: string;
   status: 'draft' | 'live'; updatedAt: string; publishedAt: string | null;
   /** Published by a SIXXAB admin for testing: shown with Pro limits whatever the plan. Set only by the server. */
   admin?: boolean;
@@ -99,6 +102,20 @@ export function slugify(v: unknown): string {
   return String(v ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
 }
 export const isValidSlug = (s: string) => SLUG_RE.test(s) && !s.includes('--') && !RESERVED.has(s);
+/** Hosts of payment pages a founder can link for card and netbanking. Anything else is refused, so a store can't send
+ * shoppers to a look-alike page. */
+export const PAY_LINK_HOSTS = ['rzp.io', 'razorpay.me', 'pages.razorpay.com', 'buy.stripe.com', 'paypal.me', 'www.paypal.me', 'imjo.in', 'www.instamojo.com', 'payments.cashfree.com'];
+/** The founder's payment link if it is an https page on a known payment provider, else ''. */
+export function payLinkOf(v: unknown): string {
+  const raw = String(v ?? '').trim().slice(0, 300);
+  if (!raw) return '';
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'https:' || u.username || u.password || u.port || !PAY_LINK_HOSTS.includes(u.hostname.toLowerCase())) return '';
+    return u.toString();
+  } catch { return ''; }
+}
+
 export const UPI_RE = /^[a-z0-9][a-z0-9._-]{1,255}@[a-z][a-z0-9]{1,63}$/i;
 
 /** Checks what the store form sent. Returns the clean store or a plain reason. Status and dates are kept from before. */
@@ -113,6 +130,8 @@ export function checkShop(input: Record<string, unknown>, productLimit: number):
   if (whatsapp && (whatsapp.length < 10 || whatsapp.length > 15)) return { ok: false, error: 'Enter the WhatsApp number with its country code, like 91 98765 43210.' };
   const upiId = line(input.upiId, 120).toLowerCase();
   if (upiId && !UPI_RE.test(upiId)) return { ok: false, error: 'That UPI ID doesn\'t look right. It looks like yourname@bank.' };
+  const payLink = payLinkOf(input.payLink);
+  if (String(input.payLink ?? '').trim() && !payLink) return { ok: false, error: 'Use a payment page link from Razorpay, Stripe, PayPal, Instamojo or Cashfree, starting with https://.' };
   const raw = Array.isArray(input.products) ? input.products : [];
   if (raw.length > productLimit) return { ok: false, error: `Your plan takes up to ${productLimit} products. Remove some, or upgrade for more.` };
   const products: StoreProduct[] = [];
@@ -129,7 +148,7 @@ export function checkShop(input: Record<string, unknown>, productLimit: number):
     ids.add(id);
     products.push({ id, name: pname, price, mrp: mrp > price ? mrp : 0, description: clean(p.description, 400), imageUrl: httpsUrl(p.imageUrl), inStock: p.inStock !== false });
   }
-  return { ok: true, shop: { name, slug, tagline: line(input.tagline, 120), about: clean(input.about, 800), city: line(input.city, 60), whatsapp, upiId, upiName: line(input.upiName, 60) || name, products } };
+  return { ok: true, shop: { name, slug, tagline: line(input.tagline, 120), about: clean(input.about, 800), city: line(input.city, 60), whatsapp, upiId, upiName: line(input.upiName, 60) || name, payLink, products } };
 }
 
 /** Why a store can't go live yet, if anything is missing. */
@@ -150,7 +169,7 @@ export async function loadShop(store: Store, orgId: string): Promise<BrandShop |
       const pm = await store.latestMemoryWithPrefix(orgId, `${PRODUCTS_PREFIX}${version} ${i}\n`);
       if (pm) products.push(...(JSON.parse(pm.text.slice(pm.text.indexOf('\n') + 1)) as StoreProduct[]));
     }
-    return { ...meta, products };
+    return { ...meta, payLink: payLinkOf(meta.payLink), products };
   } catch { return null; }
 }
 
@@ -212,7 +231,7 @@ export async function setShopStatus(store: Store, orgId: string, status: 'draft'
 
 /** What a visitor sees: a live store whose owner's plan still allows publishing. No order history, no owner details
  * beyond what the founder chose to show (WhatsApp number and UPI ID). */
-export interface PublicShop { name: string; slug: string; tagline: string; about: string; city: string; whatsapp: string; upiId: string; upiName: string; badge: boolean; products: StoreProduct[] }
+export interface PublicShop { name: string; slug: string; tagline: string; about: string; city: string; whatsapp: string; upiId: string; upiName: string; payLink: string; badge: boolean; products: StoreProduct[] }
 export async function publicShop(store: Store, slug: string): Promise<{ orgId: string; shop: PublicShop } | null> {
   const orgId = await findShopOrg(store, slug);
   if (!orgId) return null;
@@ -222,7 +241,7 @@ export async function publicShop(store: Store, slug: string): Promise<{ orgId: s
   const limits = TIER_LIMITS[tier];
   if (!limits.publish) return null;
   const { name, tagline, about, city, whatsapp, upiId, upiName } = shop;
-  return { orgId, shop: { name, slug: shop.slug, tagline, about, city, whatsapp, upiId, upiName, badge: limits.badge, products: shop.products.slice(0, limits.products) } };
+  return { orgId, shop: { name, slug: shop.slug, tagline, about, city, whatsapp, upiId, upiName, payLink: payLinkOf(shop.payLink), badge: limits.badge, products: shop.products.slice(0, limits.products) } };
 }
 
 // ---- Orders ----

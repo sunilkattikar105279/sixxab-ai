@@ -204,6 +204,60 @@ await check('dashboard: /brands/app sends a signed-out visitor to sign in with n
   await ctx.close();
 });
 
+await check('dashboard: a signed-in founder sees the summary, public supplier listings and the store payment fields', async () => {
+  const session = JSON.stringify({ accessToken: 'at', refreshToken: 'rt', expiresAt: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'asha@example.com' } });
+  const { ctx, page, errors } = await open(null, { storage: { 'sixxab.session': session } });
+  const limits = { chatsPerDay: 15, products: 10, publish: false, badge: true, csv: false };
+  const hub = {
+    home: { tier: 'free', planName: 'Free', features: [], limits, chat: { usedToday: 1, limit: 15, left: 14, resetsAt: new Date(Date.now() + 3600_000).toISOString(), started: 1, startedLast7: 1 },
+      store: { status: 'draft', name: 'Kannauj Attar', slug: 'kannauj-attar', products: 1 }, orders30: { count: 0, total: 0 }, suppliers: 0 },
+    shop: null, suppliers: [], orders: [], categories: [{ name: 'Perfume', group: 'Beauty and personal care', madeIn: 'Kannauj, Mumbai', margin: '60 to 75%', firstOrder: '200 to 500 bottles' }],
+    brandStart: { category: 'Perfume' }, businessName: 'Kannauj Attar', admin: false,
+  };
+  const posts = [];
+  await page.route(`${BASE}/api/**`, async (r) => {
+    const url = new URL(r.request().url());
+    if (url.pathname === '/api/brandhub' && r.request().method() === 'POST') {
+      const body = JSON.parse(r.request().postData() || '{}');
+      posts.push(body);
+      if (body.action === 'saveSuppliers') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...hub, suppliers: body.suppliers }) });
+      if (body.action === 'saveStore') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...hub, shop: { ...body.store, status: 'draft', updatedAt: new Date().toISOString(), publishedAt: null } }) });
+    }
+    if (url.pathname === '/api/brandhub') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(hub) });
+    return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+  await page.goto(BASE + '/brands/app', { waitUntil: 'load' });
+  await page.getByText(/Kannauj Attar/).first().waitFor();
+  await page.getByText('1 / 15').waitFor();
+  await page.getByText(/public supplier listings by category/).waitFor();
+  assert.equal(await page.getByText(/verified/i).count(), 0, 'nothing on the home page says verified');
+  await page.getByRole('button', { name: 'Suppliers', exact: true }).click();
+  await page.locator('[data-supplier-disclaimer]').waitFor();
+  assert.match(await page.locator('[data-supplier-disclaimer]').innerText(), /has not checked, visited or sampled/);
+  const first = page.locator('[data-listing]').first();
+  await first.waitFor();
+  assert.ok(await page.locator('[data-listing]').count() > 0, 'perfume listings show');
+  const href = await first.getByRole('link').first().getAttribute('href');
+  assert.match(href, /^https:\/\//);
+  assert.match(await first.getByRole('link').first().getAttribute('rel'), /noopener/);
+  const name = (await first.locator('h3').innerText()).trim();
+  await first.getByRole('button', { name: 'Add to my list' }).click();
+  await first.getByRole('button', { name: 'On my list' }).waitFor();
+  await page.getByRole('button', { name: 'Save my makers' }).click();
+  await page.getByText('Your maker list is saved.').waitFor();
+  const saved = posts.find((p) => p.action === 'saveSuppliers');
+  assert.equal(saved.suppliers[0].name, name);
+  assert.equal(saved.suppliers[0].link, href);
+  assert.equal(saved.suppliers[0].status, 'shortlisted');
+  assert.equal(await page.getByText(/verified/i).count(), 0, 'nothing on the suppliers page says verified');
+  await page.screenshot({ path: `${SHOTS}/dashboard-suppliers.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Store', exact: true }).click();
+  await page.getByLabel('Card and netbanking link (optional)').fill('https://rzp.io/l/kannauj');
+  await page.getByText(/money goes straight to your account/).waitFor();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 await check('public store: an unknown store shows that it is not open yet', async () => {
   const { ctx, page, errors } = await open(null);
   await page.route(`${BASE}/api/brandstore**`, (r) => r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'This store is not open yet.' }) }));
@@ -222,7 +276,7 @@ await check('public store: products, cart and a WhatsApp order with a UPI pay li
   await page.route(`${BASE}/api/brandstore**`, async (r) => {
     if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ shop }) });
     orders.push(JSON.parse(r.request().postData() || '{}'));
-    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ order: { number: 1001, total: 900 }, whatsapp: '919800000000', message: 'Order 1001', upi: 'upi://pay?pa=test@upi&am=900' }) });
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ order: { number: 1001, total: 900 }, whatsapp: '919800000000', message: 'Order 1001', upi: 'upi://pay?pa=test@upi&am=900', payLink: 'https://rzp.io/l/test-attar' }) });
   });
   await page.goto(BASE + '/brands/s/test-attar', { waitUntil: 'load' });
   await page.getByText('Rose attar 10 ml').first().waitFor();
@@ -240,6 +294,7 @@ await check('public store: products, cart and a WhatsApp order with a UPI pay li
   assert.equal(orders[0].slug, 'test-attar');
   assert.equal(await page.getByRole('link', { name: 'Send on WhatsApp' }).getAttribute('href'), 'https://wa.me/919800000000?text=Order%201001');
   assert.equal(await page.getByRole('link', { name: /by UPI/ }).getAttribute('href'), 'upi://pay?pa=test@upi&am=900');
+  assert.equal(await page.getByRole('link', { name: 'Pay by card or netbanking' }).getAttribute('href'), 'https://rzp.io/l/test-attar');
   await page.screenshot({ path: `${SHOTS}/store.png`, fullPage: true });
   assert.deepEqual(errors, []);
   await ctx.close();

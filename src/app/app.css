@@ -620,3 +620,13 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 .ba-orders p { margin: 4px 0 0; }
 .bp-toggle { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
 @media (max-width: 720px) { .ba-chat { grid-template-columns: 1fr; } .ba-orders li { grid-template-columns: 1fr; } }
+.ba-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.ba-listings { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 12px 0; }
+.ba-listing { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 6px; }
+.ba-listing h3 { margin: 0; font-size: 15px; }
+.ba-listing p { margin: 0; overflow-wrap: anywhere; }
+.ba-listing-head { display: flex; flex-direction: column; gap: 2px; }
+.ba-listing-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: auto; padding-top: 6px; }
+.ba-listing-foot button { margin-left: auto; }
+.ba-shared { margin: 8px 0 14px; }
+.ba-shared summary { cursor: pointer; font-weight: 600; }

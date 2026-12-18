@@ -9,6 +9,13 @@ import type { BrandCategory, BrandHome, BrandOrder, BrandShop, BrandSupplier, St
 import { Mark, Spinner } from './ui';
 import { money } from './AgentRun';
 import { BrandPlans } from './BrandPlans';
+import {
+  KIND_LABEL, SHARED_SERVICE_IDS, SOURCE_LABEL, SUPPLIER_CATEGORIES, SUPPLIER_DIRECTORY_LABEL, SUPPLIER_DISCLAIMER, SUPPLIER_KINDS, SUPPLIER_LISTINGS,
+  findSupplierCategory, isTraderOnly, sharedServiceSuppliers, suppliersFor, type SupplierKind, type SupplierListing,
+} from '../../core/suppliers';
+
+const SUPPLIER_LISTINGS_COUNT = SUPPLIER_LISTINGS.length;
+const PRODUCT_SUPPLIER_CATEGORIES = SUPPLIER_CATEGORIES.filter((c) => !(SHARED_SERVICE_IDS as readonly string[]).includes(c.id));
 
 interface Hub { home: BrandHome; shop: BrandShop | null; suppliers: BrandSupplier[]; orders: BrandOrder[]; categories: BrandCategory[]; brandStart: Record<string, string> | null; businessName: string; admin: boolean }
 type Tab = 'home' | 'chat' | 'suppliers' | 'workspace' | 'store' | 'orders' | 'plan';
@@ -154,7 +161,7 @@ function Home({ hub, who, go }: { hub: Hub; who: string; go: (t: Tab) => void })
       <section className="ba-steps" aria-label="How it works">
         <Step n={1} title="Ask anything" text="Costs, materials, pricing and compliance, answered for your category by your Brand Co-founder." onClick={() => go('chat')} />
         <Step n={2} title="Plan the launch" text="Your budget becomes a first batch, a six-stage plan and the brand agents who do the work." onClick={() => go('workspace')} />
-        <Step n={3} title="Find suppliers" text="The Supplier Scout builds a maker shortlist for your category, and you track every maker here." onClick={() => go('suppliers')} />
+        <Step n={3} title="Find suppliers" text={`Browse ${SUPPLIER_LISTINGS_COUNT} public supplier listings by category, check them yourself, and track every maker here.`} onClick={() => go('suppliers')} />
         <Step n={4} title="Sell online" text="A store with your catalog that takes orders on WhatsApp with a UPI pay link." onClick={() => go('store')} />
       </section>
       <section className="panel glass-card" aria-label="Categories">
@@ -276,20 +283,32 @@ const STATUSES: BrandSupplier['status'][] = ['shortlisted', 'contacted', 'sampli
 const blankSupplier = (): BrandSupplier => ({ id: crypto.randomUUID().slice(0, 8), name: '', city: '', makes: '', link: '', status: 'shortlisted', notes: '' });
 
 function Suppliers({ hub, onSaved }: { hub: Hub; onSaved: (h: Hub) => void }) {
-  const startCat = hub.categories.find((c) => c.name.toLowerCase() === (hub.brandStart?.category ?? '').toLowerCase())?.name ?? hub.categories[0]?.name ?? '';
-  const [cat, setCat] = useState(startCat);
+  const startCat = findSupplierCategory(hub.brandStart?.category)?.id ?? findSupplierCategory(hub.categories[0]?.name)?.id ?? PRODUCT_SUPPLIER_CATEGORIES[0].id;
+  const [catId, setCatId] = useState(startCat);
+  const [kind, setKind] = useState<SupplierKind | ''>('');
+  const [search, setSearch] = useState('');
   const [list, setList] = useState<BrandSupplier[]>(hub.suppliers);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [scout, setScout] = useState<{ status: string; output: string; queued: number } | null>(null);
-  const c = hub.categories.find((x) => x.name === cat);
+  const sc = SUPPLIER_CATEGORIES.find((x) => x.id === catId) ?? PRODUCT_SUPPLIER_CATEGORIES[0];
+  const c = hub.categories.find((x) => findSupplierCategory(x.name)?.id === sc.id);
+  const listings = useMemo(() => suppliersFor(sc.id, { kind: kind || undefined, search: search.trim() || undefined }), [sc.id, kind, search]);
+  const shared = useMemo(() => sharedServiceSuppliers(), []);
   const dirty = JSON.stringify(list) !== JSON.stringify(hub.suppliers);
+  const onList = (l: SupplierListing) => list.some((s) => s.link === l.url || s.name.toLowerCase() === l.name.toLowerCase());
+  function addListing(l: SupplierListing) {
+    if (onList(l) || list.length >= 100) return;
+    const notes = [l.listedMinOrder ? `Listed minimum: ${l.listedMinOrder}` : '', l.note ?? ''].filter(Boolean).join('. ').slice(0, 400);
+    setList((x) => [...x, { ...blankSupplier(), name: l.name.slice(0, 80), city: [l.city, l.state].filter(Boolean).join(', ').slice(0, 60), makes: l.makes.slice(0, 120), link: l.url.slice(0, 500), notes }]);
+    setNote(`${l.name} is added to your makers below. Save your list to keep it.`);
+  }
 
   async function runScout() {
-    if (!c) return;
     setBusy('scout'); setMsg(null); setScout(null);
-    const goal = `Build a shortlist of 5 to 8 makers or contract manufacturers in India for a ${c.name.toLowerCase()} brand. Start with the known clusters (${c.madeIn}). For each maker give the name, city, what they make, typical minimum order and a public website or listing if you find one, and cite where you found it. Mark anything you could not confirm. Do not contact anyone.`;
+    const where = c ? ` Start with the known clusters (${c.madeIn}).` : '';
+    const goal = `Build a shortlist of 5 to 8 makers or contract manufacturers in India for a ${sc.name.toLowerCase()} brand.${where} For each maker give the name, city, what they make, typical minimum order and a public website or listing if you find one, and cite where you found it. Mark anything you could not confirm. Do not contact anyone.`;
     try {
       const r = await api<{ status: string; output: string | null; queued: number }>('/api/agents', { method: 'POST', body: JSON.stringify({ agentId: 'supplier-scout', goal }) });
       setScout({ status: r.status, output: r.output ?? '', queued: r.queued });
@@ -308,11 +327,22 @@ function Suppliers({ hub, onSaved }: { hub: Hub; onSaved: (h: Hub) => void }) {
       <section className="panel glass-card" aria-label="Find makers">
         <p className="eyebrow">Suppliers</p>
         <h2>Find makers for your category</h2>
-        <label className="field">Category
-          <select value={cat} onChange={(e) => { setCat(e.target.value); setScout(null); }}>
-            {hub.categories.map((x) => <option key={x.name} value={x.name}>{x.name}</option>)}
-          </select>
-        </label>
+        <div className="ba-filters">
+          <label className="field">Category
+            <select value={sc.id} onChange={(e) => { setCatId(e.target.value); setScout(null); }}>
+              {PRODUCT_SUPPLIER_CATEGORIES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+          <label className="field">Kind
+            <select value={kind} onChange={(e) => setKind(e.target.value as SupplierKind | '')}>
+              <option value="">All kinds</option>
+              {SUPPLIER_KINDS.filter((k) => !['packaging', 'labels', 'testing-lab'].includes(k)).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+            </select>
+          </label>
+          <label className="field">Search
+            <input value={search} maxLength={60} placeholder="City, state or product" onChange={(e) => setSearch(e.target.value)} />
+          </label>
+        </div>
         {c && (
           <dl className="ba-facts">
             <div><dt>Made in</dt><dd>{c.madeIn}</dd></div>
@@ -320,8 +350,20 @@ function Suppliers({ hub, onSaved }: { hub: Hub; onSaved: (h: Hub) => void }) {
             <div><dt>First order</dt><dd>{c.firstOrder} (rough)</dd></div>
           </dl>
         )}
-        <button type="button" className="btn-primary" disabled={!!busy} onClick={runScout}>{busy === 'scout' ? <Spinner label="The Supplier Scout is searching…" /> : 'Build a maker shortlist'}</button>
-        <p className="muted small">The Supplier Scout searches the web and cites its sources. It contacts nobody: any message to a maker waits for your approval in the workspace. A verified maker directory is coming soon.</p>
+        <p className="eyebrow">{SUPPLIER_DIRECTORY_LABEL} · {listings.length} for {sc.name.toLowerCase()}</p>
+        <p className="notice small" data-supplier-disclaimer>{SUPPLIER_DISCLAIMER}</p>
+        {listings.length === 0 && <p className="muted">No public listings match yet. Try another kind or search, or ask the Supplier Scout below.</p>}
+        <div className="ba-listings">
+          {listings.map((l) => <Listing key={l.id} l={l} added={onList(l)} onAdd={() => addListing(l)} />)}
+        </div>
+        <details className="ba-shared">
+          <summary>Packaging, labels and testing labs for every brand ({shared.length})</summary>
+          <div className="ba-listings">
+            {shared.map((l) => <Listing key={l.id} l={l} added={onList(l)} onAdd={() => addListing(l)} />)}
+          </div>
+        </details>
+        <button type="button" className="btn-ghost" disabled={!!busy} onClick={runScout}>{busy === 'scout' ? <Spinner label="The Supplier Scout is searching…" /> : 'Ask the Supplier Scout for more'}</button>
+        <p className="muted small">The Supplier Scout searches the web and cites its sources. It contacts nobody: any message to a maker waits for your approval in the workspace.</p>
         {scout && (
           <div className="ba-output">
             <p className="eyebrow">Supplier Scout · {scout.status}</p>
@@ -357,6 +399,26 @@ function Suppliers({ hub, onSaved }: { hub: Hub; onSaved: (h: Hub) => void }) {
         {msg && <p className="error" role="alert">{msg}</p>}
       </section>
     </div>
+  );
+}
+
+function Listing({ l, added, onAdd }: { l: SupplierListing; added: boolean; onAdd: () => void }) {
+  const where = [l.city, l.state].filter(Boolean).join(', ') || 'Location not stated';
+  return (
+    <article className="ba-listing" data-listing={l.id}>
+      <div className="ba-listing-head">
+        <h3>{l.name}</h3>
+        <span className="muted small">{where}</span>
+      </div>
+      <p className="small">{l.makes}</p>
+      <p className="muted small">{l.kinds.map((k) => KIND_LABEL[k]).join(' · ')}{isTraderOnly(l) ? ' · sells, does not make' : ''}{l.listedMinOrder ? ` · Listed minimum: ${l.listedMinOrder}` : ''}</p>
+      {l.note && <p className="muted small">Check: {l.note}</p>}
+      <div className="ba-listing-foot">
+        <a href={l.url} target="_blank" rel="noopener noreferrer nofollow">{SOURCE_LABEL[l.source]}</a>
+        <span className="muted small">Read {l.checkedOn}</span>
+        <button type="button" className="btn-mini" disabled={added} onClick={onAdd}>{added ? 'On my list' : 'Add to my list'}</button>
+      </div>
+    </article>
   );
 }
 
@@ -424,7 +486,7 @@ function Workspace({ hub, go }: { hub: Hub; go: (t: Tab) => void }) {
 
 type Draft = Omit<BrandShop, 'status' | 'updatedAt' | 'publishedAt' | 'admin' | 'products'> & { products: (Omit<StoreProduct, 'price' | 'mrp'> & { price: string; mrp: string })[] };
 const toDraft = (s: BrandShop | null, fallbackName: string): Draft => ({
-  name: s?.name ?? fallbackName, slug: s?.slug ?? '', tagline: s?.tagline ?? '', about: s?.about ?? '', city: s?.city ?? '', whatsapp: s?.whatsapp ?? '', upiId: s?.upiId ?? '', upiName: s?.upiName ?? '',
+  name: s?.name ?? fallbackName, slug: s?.slug ?? '', tagline: s?.tagline ?? '', about: s?.about ?? '', city: s?.city ?? '', whatsapp: s?.whatsapp ?? '', upiId: s?.upiId ?? '', upiName: s?.upiName ?? '', payLink: s?.payLink ?? '',
   products: (s?.products ?? []).map((p) => ({ ...p, price: String(p.price), mrp: p.mrp ? String(p.mrp) : '' })),
 });
 const blankProduct = (): Draft['products'][number] => ({ id: crypto.randomUUID().slice(0, 8), name: '', price: '', mrp: '', description: '', imageUrl: '', inStock: true });
@@ -489,6 +551,8 @@ function StoreBuilder({ hub, onSaved, go }: { hub: Hub; onSaved: (h: Hub) => voi
           <label className="field">WhatsApp number for orders<input value={d.whatsapp} inputMode="tel" placeholder="91 98765 43210" maxLength={20} onChange={(e) => set({ whatsapp: e.target.value })} /></label>
           <label className="field">UPI ID for payments<input value={d.upiId} placeholder="yourname@bank" maxLength={120} onChange={(e) => set({ upiId: e.target.value })} /></label>
           <label className="field">Name on UPI<input value={d.upiName} maxLength={60} onChange={(e) => set({ upiName: e.target.value })} /></label>
+          <label className="field">Card and netbanking link (optional)<input value={d.payLink} placeholder="https://rzp.io/… or https://buy.stripe.com/…" maxLength={300} onChange={(e) => set({ payLink: e.target.value })} /></label>
+          <p className="muted small">A payment page from your own Razorpay, Stripe, PayPal, Instamojo or Cashfree account. Shoppers see it after ordering; the money goes straight to your account, and SIXXAB never handles it.</p>
         </div>
         <p className="muted small">Your WhatsApp number and UPI ID show on your published store so customers can order and pay you.</p>
       </section>

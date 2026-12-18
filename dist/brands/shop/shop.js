@@ -89,6 +89,12 @@
     ])]);
   }
 
+  // Only payment pages on these hosts are shown, the same list the server accepts (core/brandhub.ts PAY_LINK_HOSTS).
+  var PAY_HOSTS = ['rzp.io', 'razorpay.me', 'pages.razorpay.com', 'buy.stripe.com', 'paypal.me', 'www.paypal.me', 'imjo.in', 'www.instamojo.com', 'payments.cashfree.com'];
+  function payLink(v) {
+    try { var u = new URL(String(v || '')); return u.protocol === 'https:' && !u.username && !u.password && !u.port && PAY_HOSTS.indexOf(u.hostname.toLowerCase()) >= 0 ? u.toString() : ''; } catch (e) { return ''; }
+  }
+
   function done(b) {
     cart = {};
     var wa = 'https://wa.me/' + encodeURIComponent(b.whatsapp) + '?text=' + encodeURIComponent(b.message);
@@ -99,6 +105,8 @@
       el('a', { class: 'sh-btn', href: wa, target: '_blank', rel: 'noopener', text: 'Send on WhatsApp' }),
       b.upi ? el('a', { class: 'sh-btn alt', href: b.upi, text: 'Pay ' + rupees(b.order.total) + ' by UPI' }) : null,
       b.upi ? el('p', { text: 'The UPI link opens your UPI app on this phone. Pay once the store confirms your order.' }) : null,
+      payLink(b.payLink) ? el('a', { class: 'sh-btn alt', href: payLink(b.payLink), target: '_blank', rel: 'noopener noreferrer', text: 'Pay by card or netbanking' }) : null,
+      payLink(b.payLink) ? el('p', { text: 'This opens ' + shop.name + '\u2019s own payment page. Enter ' + rupees(b.order.total) + ' and order ' + b.order.number + ' there.' }) : null,
     ]);
     root.insertBefore(box, root.children[1] || null);
     box.scrollIntoView({ behavior: 'smooth' });

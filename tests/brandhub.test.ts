@@ -6,7 +6,7 @@ import { MemoryStore } from '../core/store.js';
 import { recordBrandPayment, BRAND_TIER_FEATURES } from '../core/brandplans.js';
 import {
   brandHome, brandTier, chatUsage, checkOrder, checkShop, checkSuppliers, istDayStart, loadOrders, loadShop, loadSuppliers, OrderLimiter, orderMessage,
-  ordersCsv, publicShop, recordChat, recordOrder, saveShopForm, saveSuppliers, setOrderStatus, setShopStatus, slugify, TIER_LIMITS, upiLink, type PublicShop,
+  ordersCsv, payLinkOf, publicShop, recordChat, recordOrder, saveShopForm, saveSuppliers, setOrderStatus, setShopStatus, slugify, TIER_LIMITS, upiLink, type PublicShop,
 } from '../core/brandhub.js';
 import { checkMemberChat, memberSystem } from '../core/brandchat.js';
 
@@ -102,6 +102,24 @@ test('publishing: Free is told to upgrade, Store needs a product and a WhatsApp 
   assert.equal(off.status, 'draft');
 });
 
+test('a card and netbanking link must be the founder\'s own page on a known payment provider, and reaches the public store', async () => {
+  assert.equal(payLinkOf('https://rzp.io/l/kannauj'), 'https://rzp.io/l/kannauj');
+  assert.equal(payLinkOf(' https://buy.stripe.com/test_123 '), 'https://buy.stripe.com/test_123');
+  assert.equal(payLinkOf('https://paypal.me/kannauj'), 'https://paypal.me/kannauj');
+  for (const bad of ['http://rzp.io/l/x', 'https://rzp.io.evil.example/l/x', 'https://evil.example/?u=https://rzp.io', 'https://user:pw@rzp.io/x', 'https://rzp.io:8443/x', 'javascript:alert(1)', 'upi://pay?pa=x@y']) {
+    assert.equal(payLinkOf(bad), '', bad);
+  }
+  assert.equal(checkShop(form(), 50).ok && (checkShop(form(), 50) as { ok: true; shop: { payLink: string } }).shop.payLink, '', 'optional');
+  const refused = checkShop(form({ payLink: 'https://my-pay.example.com/kannauj' }), 50);
+  assert.ok(!refused.ok && /Razorpay, Stripe, PayPal/.test(refused.error));
+  const store = new MemoryStore();
+  await pay(store, ORG, 'brand-store', 100);
+  await saveShopForm(store, ORG, form({ payLink: 'https://rzp.io/l/kannauj' }), 'store', 'founder');
+  await setShopStatus(store, ORG, 'live', 'store', 'founder');
+  assert.equal((await loadShop(store, ORG))?.payLink, 'https://rzp.io/l/kannauj');
+  assert.equal((await publicShop(store, 'kannauj-attar'))?.shop.payLink, 'https://rzp.io/l/kannauj');
+});
+
 test('a Pro store has no badge; a store whose plan lapsed to Free goes off the public link; an admin store stays up', async () => {
   const store = new MemoryStore();
   await pay(store, 'org-pro', 'brand-pro', 499);
@@ -119,7 +137,7 @@ test('a Pro store has no badge; a store whose plan lapsed to Free goes off the p
 });
 
 function liveShop(): PublicShop {
-  return { name: 'Kannauj Attar Co', slug: 'kannauj-attar', tagline: '', about: '', city: '', whatsapp: '919876543210', upiId: 'kannauj@okbank', upiName: 'Kannauj Attar', badge: true,
+  return { name: 'Kannauj Attar Co', slug: 'kannauj-attar', tagline: '', about: '', city: '', whatsapp: '919876543210', upiId: 'kannauj@okbank', upiName: 'Kannauj Attar', payLink: '', badge: true,
     products: [{ id: 'aaaa1', name: 'Rose', price: 450, mrp: 0, description: '', imageUrl: '', inStock: true }, { id: 'bbbb2', name: 'Oud', price: 900, mrp: 0, description: '', imageUrl: '', inStock: false }] };
 }
 

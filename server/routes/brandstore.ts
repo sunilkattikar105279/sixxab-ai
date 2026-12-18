@@ -1,7 +1,7 @@
 // A founder's published SIXXAB Brands store, for anyone (no sign-in).
 // GET  /api/brandstore?slug=… → the live store and its catalog (404 when there's no live store at that link)
 // POST /api/brandstore { slug, items: [{ id, qty }], customer, area?, note? }
-//   → 200 { order: { number, total, items }, whatsapp, message, upi } the order is saved for the founder, and the page then
+//   → 200 { order: { number, total, items }, whatsapp, message, upi, payLink } the order is saved for the founder, and the page then
 //     opens WhatsApp on the customer's own phone with the order message. Prices come from the catalog, never the visitor.
 // Only a first name and an area are kept; the customer's phone number reaches the founder in their own WhatsApp message.
 import { checkOrder, OrderLimiter, orderMessage, publicShop, recordOrder, upiLink } from '../../core/brandhub.js';
@@ -27,5 +27,5 @@ export const POST = handle(async (request) => {
   const checked = checkOrder(found.shop, b);
   if (!checked.ok) throw new HttpError(400, checked.error);
   const order = await recordOrder(s, found.orgId, checked.order);
-  return json({ order: { number: order.number, total: order.total, items: order.items }, whatsapp: found.shop.whatsapp, message: orderMessage(found.shop, order), upi: upiLink(found.shop, order) });
+  return json({ order: { number: order.number, total: order.total, items: order.items }, whatsapp: found.shop.whatsapp, message: orderMessage(found.shop, order), upi: upiLink(found.shop, order), payLink: found.shop.payLink || null });
 });
