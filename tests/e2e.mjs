@@ -15,6 +15,19 @@ const check = async (name, fn) => {
     results.push(['PASS', name]);
   } catch (e) {
     results.push(['FAIL', name, e.message.split('\n')[0]]);
+    // On a failure, print the whole error and what each open page showed, and keep a screenshot, so CI logs say why.
+    console.log(`--- ${name}\n${e.message.split('\n').slice(0, 25).join('\n')}`);
+    const slug = name.replace(/[^a-z0-9]+/gi, '-').slice(0, 40);
+    let n = 0;
+    for (const ctx of browser.contexts()) {
+      for (const page of ctx.pages()) {
+        n += 1;
+        const text = await page.locator('body').innerText({ timeout: 2000 }).catch(() => '');
+        console.log(`page ${n}: ${page.url()}\n${text.slice(0, 1500)}`);
+        await page.screenshot({ path: `${SHOTS}/FAIL-${slug}-${n}.png`, fullPage: true }).catch(() => {});
+      }
+      await ctx.close().catch(() => {});
+    }
   }
 };
 
