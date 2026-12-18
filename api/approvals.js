@@ -3864,6 +3864,77 @@ ${body}${brandBlock}${isHealthcare(p) ? `
 ${HEALTHCARE_RULE}` : ""}`;
 }
 
+// core/brandplans.ts
+var BRAND_TIER_FEATURES = {
+  free: { name: "Free", includes: [
+    "Brand Co-founder chat, 15 questions a day",
+    "Maker shortlist from the Supplier Scout and your own supplier list",
+    "Workspace with the six-stage tracker and 18 brand agents",
+    "Store builder: draft and preview up to 10 products"
+  ] },
+  store: { name: "Store", includes: [
+    "Everything in Free",
+    "Publish your store at brands.sixxab.ai/s/your-brand",
+    "Up to 50 products in your catalog",
+    "WhatsApp orders with a UPI pay link",
+    "Orders list with status tracking",
+    "Brand Co-founder chat, 50 questions a day"
+  ] },
+  pro: { name: "Pro", includes: [
+    "Everything in Store",
+    "Up to 200 products in your catalog",
+    "Brand Co-founder chat, 200 questions a day",
+    "Your store without the SIXXAB Brands badge",
+    "Download your orders as a spreadsheet (CSV)"
+  ] }
+};
+var BRAND_PLANS = [
+  { id: "brand-store", name: "Store", tier: "store", period: "monthly", priceInr: 100, perMonthInr: 100, priceUsd: 0, stage: "Startup", checkout: true, includes: BRAND_TIER_FEATURES.store.includes },
+  { id: "brand-store-yearly", name: "Store", tier: "store", period: "yearly", priceInr: 960, perMonthInr: 80, priceUsd: 0, stage: "Startup", checkout: true, includes: BRAND_TIER_FEATURES.store.includes },
+  { id: "brand-pro", name: "Pro", tier: "pro", period: "monthly", priceInr: 499, perMonthInr: 499, priceUsd: 0, stage: "Struggle to Scale", checkout: true, includes: BRAND_TIER_FEATURES.pro.includes },
+  { id: "brand-pro-yearly", name: "Pro", tier: "pro", period: "yearly", priceInr: 4788, perMonthInr: 399, priceUsd: 0, stage: "Struggle to Scale", checkout: true, includes: BRAND_TIER_FEATURES.pro.includes }
+];
+
+// core/brandhub.ts
+var TIER_LIMITS = {
+  free: { chatsPerDay: 15, products: 10, publish: false, badge: true, csv: false },
+  store: { chatsPerDay: 50, products: 50, publish: true, badge: true, csv: false },
+  pro: { chatsPerDay: 200, products: 200, publish: true, badge: false, csv: true }
+};
+var C = (name, group, madeIn, margin, firstOrder) => ({ name, group, madeIn, margin, firstOrder });
+var BRAND_CATEGORIES = [
+  C("Farm honey", "Agri and rural", "Satara, Uttarakhand, Kashmir", "40 to 55%", "100 to 500 kg"),
+  C("Jaggery", "Agri and rural", "Kolhapur, Sangli, Muzaffarnagar", "30 to 45%", "500 to 1,000 kg"),
+  C("Millets", "Agri and rural", "Karnataka, Maharashtra, Rajasthan", "35 to 50%", "200 to 500 kg"),
+  C("Cold-pressed oils", "Agri and rural", "Tamil Nadu, Gujarat, Rajasthan", "40 to 55%", "200 to 500 litres"),
+  C("A2 ghee", "Agri and rural", "Gujarat, Rajasthan, Punjab", "30 to 45%", "50 to 200 kg"),
+  C("Pickles and papad", "Agri and rural", "Maharashtra, Gujarat, Andhra Pradesh", "40 to 55%", "100 to 500 kg"),
+  C("Snacks", "Food", "Indore, Rajkot, Pune", "35 to 50%", "300 to 500 kg"),
+  C("Coffee", "Food", "Chikmagalur, Coorg", "45 to 60%", "50 to 100 kg"),
+  C("Tea", "Food", "Assam, Darjeeling, Nilgiris", "50 to 65%", "50 to 100 kg"),
+  C("Spices", "Food", "Kerala, Guntur, Unjha", "40 to 55%", "100 to 500 kg"),
+  C("Ayurveda", "Food", "Kerala, Haridwar", "55 to 70%", "500 units"),
+  C("Perfume", "Beauty", "Kannauj, Mumbai", "60 to 75%", "100 to 500 bottles"),
+  C("Skincare", "Beauty", "Baddi, Mumbai, Ahmedabad", "60 to 75%", "500 to 2,000 units"),
+  C("Haircare", "Beauty", "Baddi, Delhi NCR", "55 to 70%", "500 to 2,000 units"),
+  C("Men\u2019s grooming", "Beauty", "Mumbai, Baddi", "55 to 70%", "500 units"),
+  C("Personal care", "Beauty", "Baddi, Ahmedabad, Mumbai", "50 to 65%", "500 to 2,000 units"),
+  C("Candles", "Home", "Delhi NCR, Pune", "55 to 70%", "100 to 300 pieces"),
+  C("Home fragrance", "Home", "Kannauj, Bengaluru", "55 to 70%", "200 to 500 units"),
+  C("Home care", "Home", "Ahmedabad, Delhi NCR, Hyderabad", "40 to 55%", "500 to 2,000 units"),
+  C("Footwear", "Fashion", "Agra, Chennai, Kanpur", "45 to 60%", "300 to 1,000 pairs"),
+  C("Apparel", "Fashion", "Tiruppur, Ludhiana, Jaipur", "50 to 65%", "100 to 500 pieces"),
+  C("Ethnic wear", "Fashion", "Surat, Jaipur, Varanasi", "50 to 65%", "50 to 300 pieces"),
+  C("Jewellery", "Fashion", "Jaipur, Mumbai, Surat", "55 to 75%", "50 to 200 pieces"),
+  C("Bags", "Fashion", "Kolkata, Kanpur, Dharavi", "50 to 65%", "100 to 300 pieces")
+];
+var SHOP_PREFIX = "Brand shop settings\n";
+var PRODUCTS_PREFIX = "Brand shop products ";
+var SHOP_LINK_PREFIX = "Brand shop link: ";
+var SUPPLIERS_PREFIX = "Brand suppliers\n";
+var BRAND_HUB_PREFIXES = [SHOP_PREFIX, PRODUCTS_PREFIX, SHOP_LINK_PREFIX, SUPPLIERS_PREFIX];
+var MAX_PRODUCTS = Math.max(...Object.values(TIER_LIMITS).map((l) => l.products));
+
 // core/journey-steps.ts
 var has = (k) => (c) => Boolean(c.profile?.[k]);
 var anyChannel = (c) => ["whatsapp", "googleProfile", "instagram", "facebook", "linkedin"].some((k) => c.profile?.[k]);
@@ -4345,9 +4416,9 @@ async function systemPrompt(store2, agent, task, journeyOpts = {}) {
     profileForPrompt(store2, task.orgId),
     journeyForPrompt(store2, task.orgId, journeyOpts),
     feedbackForPrompt(store2, task.orgId, agent.id),
-    store2.recall(task.orgId, task.goal, 5)
+    store2.recall(task.orgId, task.goal, 10)
   ]);
-  const relevant = memories.filter((m) => !m.text.startsWith(PROFILE_PREFIX) && !m.text.startsWith("Company profile") && !m.text.startsWith(BRAND_START_PREFIX));
+  const relevant = memories.filter((m) => !m.text.startsWith(PROFILE_PREFIX) && !m.text.startsWith("Company profile") && !m.text.startsWith(BRAND_START_PREFIX) && !BRAND_HUB_PREFIXES.some((p) => m.text.startsWith(p))).slice(0, 5);
   const memo = relevant.length ? `
 
 Relevant business memory:
@@ -4665,12 +4736,13 @@ var SupabaseStore = class {
     const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : "";
     return (await this.req(`audit_log?org_id=eq.${orgId}${since}&order=at.desc&limit=500`)).map((r) => fromRow(r));
   }
-  async listAuditByActions(orgId, actions) {
+  async listAuditByActions(orgId, actions, sinceIso) {
     const list2 = actions.map((a) => `"${a.replace(/[^a-z_.]/gi, "")}"`).join(",");
+    const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : "";
     const PAGE = 1e3;
     const rows = [];
     for (let offset = 0; offset < 20 * PAGE; offset += PAGE) {
-      const page = await this.req(`audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list2)})&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`);
+      const page = await this.req(`audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list2)})${since}&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`);
       rows.push(...page);
       if (page.length < PAGE) break;
     }
@@ -4696,6 +4768,10 @@ var SupabaseStore = class {
     const like = encodeURIComponent(`${prefix}*`);
     const rows = await this.req(`memories?org_id=eq.${orgId}&text=like.${like}&order=at.desc&limit=1`);
     return rows[0] ? fromRow(rows[0]) : null;
+  }
+  async orgWithMemoryText(text7) {
+    const rows = await this.req(`memories?text=eq.${encodeURIComponent(text7)}&select=org_id&order=at.desc&limit=1`);
+    return rows[0] ? String(rows[0].org_id) : null;
   }
   async saveBriefing(b) {
     await this.req("briefings?on_conflict=org_id,date", {

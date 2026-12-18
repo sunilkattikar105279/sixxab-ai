@@ -1,0 +1,36 @@
+/* A founder's public SIXXAB Brands store: light, quick on a phone, the founder's catalog first. */
+[hidden]{display:none!important}
+:root{color-scheme:light;--bg:#F7F6F2;--card:#fff;--ink:#0B1B33;--mute:#56627A;--line:#E2E3DD;--em:#0E7A60;--emd:#0A5F4A;--gold:#946F12}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 18px 140px}
+.sh-wait{color:var(--mute);text-align:center;margin-top:20vh}
+.sh-head h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 6px}
+.sh-tag{color:var(--mute);margin:0 0 4px;font-size:18px}
+.sh-city{color:var(--mute);font-size:14px;margin:0}
+.sh-about{margin:16px 0 0;white-space:pre-wrap}
+.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin:26px 0 0;padding:0;list-style:none}
+.sh-item{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.sh-item img,.sh-noimg{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#ECF1F7}
+.sh-item h2{font-size:17px;margin:4px 0 0}
+.sh-item p{margin:0;color:var(--mute);font-size:14px}
+.sh-price{font-weight:700}.sh-price s{color:var(--mute);font-weight:400;margin-left:6px;font-size:14px}
+.sh-qty{display:flex;align-items:center;gap:8px;margin-top:auto}
+.sh-qty button,.sh-btn{min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:600;cursor:pointer}
+.sh-qty span{min-width:22px;text-align:center;font-weight:600}
+.sh-add{flex:1;background:var(--em)!important;color:#fff;border-color:var(--em)!important}
+.sh-out{color:var(--gold);font-weight:600;font-size:14px}
+.sh-cart{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -10px 30px -20px rgba(10,29,58,.4);padding:12px 18px}
+.sh-cart-in{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.sh-sum{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600}
+.sh-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.sh-form input{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;font:inherit}
+.sh-btn.go{background:var(--em);color:#fff;border-color:var(--em);padding:0 18px}
+.sh-btn.go:hover{background:var(--emd)}
+.sh-err{color:#B3261E;margin:0;font-size:14px}
+.sh-done{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:22px}
+.sh-done h2{margin:0 0 8px}
+.sh-done a.sh-btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#fff;background:var(--em);border-color:var(--em);padding:0 18px;margin:8px 8px 0 0}
+.sh-done a.sh-btn.alt{background:#fff;color:var(--ink);border-color:var(--line)}
+.sh-foot{text-align:center;padding:18px 0 120px;font-size:13px}
+.sh-foot a{color:var(--mute);text-decoration:none;display:inline-flex;gap:6px;align-items:center}

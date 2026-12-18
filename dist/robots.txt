@@ -15,11 +15,15 @@ Disallow: /cxo/p/
 Disallow: /p/
 Disallow: /app
 Disallow: /marketing
+Disallow: /brands/app
+Disallow: /brands/shop
 
 User-agent: *
 Allow: /
 Disallow: /app
 Disallow: /marketing
+Disallow: /brands/app
+Disallow: /brands/shop
 Disallow: /cxo
 Disallow: /p/
 Disallow: /apply

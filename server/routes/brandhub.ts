@@ -63,8 +63,8 @@ export const POST = handle(async (request) => {
     }
     if (b.action === 'saveStore') {
       const tier = await brandTier(store, orgId, admin);
-      const shop = await saveShopForm(store, orgId, (b.store && typeof b.store === 'object' ? b.store : {}) as Record<string, unknown>, tier, label);
-      return json({ shop, ...(await view(store, orgId, admin)) });
+      await saveShopForm(store, orgId, (b.store && typeof b.store === 'object' ? b.store : {}) as Record<string, unknown>, tier, label);
+      return json(await view(store, orgId, admin));
     }
     if (b.action === 'publish' || b.action === 'unpublish') {
       const tier = await brandTier(store, orgId, admin);
