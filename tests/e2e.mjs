@@ -702,17 +702,21 @@ await check('CxO Network: welcome page signed out, apply, accept an offer, and t
   const desk = await ctx.newPage();
   await desk.goto(BASE + '/cxo');
   await desk.getByRole('heading', { name: 'What waits for you' }).waitFor();
-  await desk.getByText('1 proposed teams to approve').waitFor();
-  await desk.getByText('1 payout batches to approve').waitFor();
+  const net = admin.network;
+  await desk.getByText(`${net.matches.filter((m) => m.status === 'proposed').length} proposed teams to approve`).waitFor();
+  await desk.getByText(`${net.payouts.filter((p) => p.status === 'prepared').length} payout batches to approve`).waitFor();
   await desk.screenshot({ path: `${SHOTS}/cxo-admin.png`, fullPage: true });
-  await desk.getByRole('button', { name: 'Requests (3)' }).click();
+  await desk.getByRole('button', { name: `Requests (${net.requests.length})` }).click();
   const proposed = admin.network.matches.find((m) => m.status === 'proposed');
   const approved = desk.waitForRequest((r) => r.url().endsWith('/api/network') && r.method() === 'POST');
   await desk.getByRole('button', { name: 'Approve team' }).click();
   await approved;
   await desk.getByRole('button', { name: 'Payouts' }).click();
   const paidOut = desk.waitForRequest((r) => r.url().endsWith('/api/network') && r.method() === 'POST');
-  await desk.getByRole('button', { name: 'Approve batch' }).click();
+  // Approve the first prepared batch, found by its engagement's title (the fixture holds more than one).
+  const batch = admin.network.payouts[0];
+  const batchTitle = net.requests.find((r) => r.id === batch.requestId).title;
+  await desk.locator('.sequence > li').filter({ has: desk.locator('strong', { hasText: new RegExp(`^${batchTitle}$`) }) }).getByRole('button', { name: 'Approve batch' }).click();
   await paidOut;
   await desk.getByRole('button', { name: 'Approval gates' }).click();
   const payoutRow = desk.locator('tr', { hasText: 'Approve a payout batch' });
