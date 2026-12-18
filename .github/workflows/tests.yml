@@ -37,12 +37,16 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
-      - name: Browser tests (site and brands pages)
+      - name: Start the local preview
         run: |
           node scripts/dev-server.mjs 4173 > /tmp/dev-server.log 2>&1 &
           for i in $(seq 1 30); do curl -fs http://localhost:4173/ > /dev/null && break; sleep 1; done
-          node tests/e2e.mjs http://localhost:4173 shots
-          node tests/brands-e2e.mjs http://localhost:4173 shots/brands
+      - name: Browser tests (brands pages)
+        id: brands_e2e
+        run: node tests/brands-e2e.mjs http://localhost:4173 shots/brands
+      - name: Browser tests (rest of the site)
+        if: success() || steps.brands_e2e.outcome == 'failure'
+        run: node tests/e2e.mjs http://localhost:4173 shots
       - name: Keep screenshots
         if: always()
         uses: actions/upload-artifact@v4
