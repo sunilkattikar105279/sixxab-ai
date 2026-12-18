@@ -322,7 +322,8 @@ test('the Meta feedback loop sends only qualified conversions, hashed, once, and
   assert.equal(ev.event_id, `${pending[0].contactId}:Lead`, 'a stable id lets Meta drop repeats');
   assert.match(String((user.em as string[])[0]), /^[0-9a-f]{64}$/, 'email hashed');
   assert.ok(!JSON.stringify(ev).includes('priya@example.com'), 'no plain email');
-  assert.ok(!JSON.stringify(ev).includes('555'), 'no plain phone');
+  // Look for the number itself: hashes, ids and timestamps can contain "555" by chance.
+  assert.ok(!/3125550100|312 555 0100|555 0100/.test(JSON.stringify(ev)), 'no plain phone');
   assert.equal(user.fbc, 'fb.1.1764633600000.IwAR0abcdefghijkl');
   assert.equal(user.client_ip_address, '203.0.113.9');
 
