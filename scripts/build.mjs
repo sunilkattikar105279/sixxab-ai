@@ -27,7 +27,7 @@ const common = { bundle: true, minify: true, sourcemap: false, target: ['es2020'
 // 1. Client bundles
 await esbuild.build({
   ...common,
-  entryPoints: { landing: 'src/entries/landing.tsx', login: 'src/entries/login.tsx', app: 'src/entries/app.tsx', marketing: 'src/entries/marketing.tsx', cxo: 'src/entries/cxo.tsx', fundraising: 'src/entries/fundraising.ts' },
+  entryPoints: { landing: 'src/entries/landing.tsx', login: 'src/entries/login.tsx', app: 'src/entries/app.tsx', marketing: 'src/entries/marketing.tsx', brandsapp: 'src/entries/brandsapp.tsx', cxo: 'src/entries/cxo.tsx', fundraising: 'src/entries/fundraising.ts' },
   outdir: path.join(dist, 'assets'),
   format: 'esm',
   splitting: true,
@@ -106,6 +106,9 @@ fs.writeFileSync(path.join(dist, 'index.html'), page({ body: landingHtml, script
 fs.writeFileSync(path.join(dist, 'login.html'), page({ title: 'Sign in | SIXXAB AI', pathName: '/login', body: '', script: asset('src/entries/login.tsx'), css: acName }));
 fs.mkdirSync(path.join(dist, 'app'), { recursive: true });
 fs.writeFileSync(path.join(dist, 'app', 'index.html'), page({ title: 'Workspace | SIXXAB AI', pathName: '/app', body: '', script: asset('src/entries/app.tsx'), css: acName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
+// The SIXXAB Brands founder dashboard (sixxab.ai/brands/app): same sign-in as /app, not indexed.
+fs.mkdirSync(path.join(dist, 'brands', 'app'), { recursive: true });
+fs.writeFileSync(path.join(dist, 'brands', 'app', 'index.html'), page({ title: 'Dashboard | SIXXAB Brands', desc: 'Your brand dashboard: co-founder chat, makers, store, catalog and orders.', pathName: '/brands/app', body: '', script: asset('src/entries/brandsapp.tsx'), css: acName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 // The marketing app: the AI marketing agency on its own, installable as its own phone app (own manifest and start page).
 fs.mkdirSync(path.join(dist, 'marketing'), { recursive: true });
 fs.writeFileSync(path.join(dist, 'marketing', 'index.html'), page({ title: 'Marketing | SIXXAB AI', desc: 'Your AI marketing agency: ads, posts, leads and results in one place.', pathName: '/marketing', body: '', script: asset('src/entries/marketing.tsx'), css: acName, manifest: '/marketing.webmanifest', appName: 'Marketing' }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
@@ -208,7 +211,7 @@ self.addEventListener('fetch', (e) => {
 `);
 // Search engines stay out of the CxO Network until launch; link-preview bots may read its pages so shared links unfurl.
 const PREVIEW_BOTS = ['LinkedInBot', 'Twitterbot', 'facebookexternalhit', 'Facebot', 'WhatsApp', 'Slackbot-LinksExpanding', 'TelegramBot', 'Discordbot'];
-fs.writeFileSync(path.join(dist, 'robots.txt'), `${PREVIEW_BOTS.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /cxo\nAllow: /apply\nAllow: /partners\nAllow: /og/\nAllow: /media/\nDisallow: /cxo/p/\nDisallow: /p/\nDisallow: /app\nDisallow: /marketing\n\nUser-agent: *\nAllow: /\nDisallow: /app\nDisallow: /marketing\nDisallow: /cxo\nDisallow: /p/\nDisallow: /apply\nDisallow: /partners\nSitemap: ${SITE}/sitemap.xml\n`);
+fs.writeFileSync(path.join(dist, 'robots.txt'), `${PREVIEW_BOTS.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /cxo\nAllow: /apply\nAllow: /partners\nAllow: /og/\nAllow: /media/\nDisallow: /cxo/p/\nDisallow: /p/\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\n\nUser-agent: *\nAllow: /\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\nDisallow: /cxo\nDisallow: /p/\nDisallow: /apply\nDisallow: /partners\nSitemap: ${SITE}/sitemap.xml\n`);
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/investors', '/login', '/privacy', '/terms'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
 
 // 5b. Build info for the admin Governance tab: code size, tests, security config (no secrets).

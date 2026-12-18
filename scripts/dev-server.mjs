@@ -27,6 +27,8 @@ function resolveStatic(p) {
   if (clean.startsWith('/app')) candidates.push('/app/index.html');
   if (clean.startsWith('/marketing')) candidates.push('/marketing/index.html');
   if (clean.startsWith('/cxo')) candidates.push('/cxo/index.html');
+  if (clean.startsWith('/brands/app')) candidates.push('/brands/app/index.html');
+  if (/^\/brands\/s\/[a-z0-9-]{3,40}\/?$/.test(clean)) candidates.push('/brands/shop/index.html');
   for (const c of candidates) {
     const f = path.join(dist, c);
     if (f.startsWith(dist) && fs.existsSync(f) && fs.statSync(f).isFile()) return f;

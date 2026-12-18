@@ -180,15 +180,18 @@ const JOURNEY_HEADS = ['start', 'scale', 'run'] as const;
 /** Where to go after sign-in. Only the three journey heads, the marketing app and the CxO Network are honoured, so
  * ?next can never redirect off-site. */
 export function afterSignInPath(search: string): string {
-  const next = new URLSearchParams(search).get('next');
+  const q = new URLSearchParams(search);
+  const next = q.get('next');
+  // Brand founders (sign-ups from the brands pages, or next=brands) land on the SIXXAB Brands dashboard.
+  if (next === 'brands' || q.get('from') === 'brands') return '/brands/app';
   if (next === 'marketing') return '/marketing';
   if (next === 'cxo') return '/cxo';
   return next && (JOURNEY_HEADS as readonly string[]).includes(next) ? `/app?journey=${next}` : '/app';
 }
 
 /** Where an emailed sign-in link lands. Links always land on /app (the redirect address sign-in allows); the
- * workspace then forwards ?go=marketing to the marketing app. */
+ * workspace then forwards ?go=marketing, ?go=cxo and ?go=brands to their apps. */
 export function magicLinkPath(search: string): string {
   const path = afterSignInPath(search);
-  return path === '/marketing' ? '/app?go=marketing' : path === '/cxo' ? '/app?go=cxo' : path;
+  return path === '/marketing' ? '/app?go=marketing' : path === '/cxo' ? '/app?go=cxo' : path === '/brands/app' ? '/app?go=brands' : path;
 }

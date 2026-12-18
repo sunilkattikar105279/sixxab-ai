@@ -9,7 +9,7 @@ const PAGE_KEY = 'sixxab.brandPage';
 /** The two brands pages in the page test: the light startup page and the full page. */
 export const BRAND_PAGES = ['start', 'full'] as const;
 export type BrandPage = (typeof BRAND_PAGES)[number];
-const PLAN_IDS = ['brand-start', 'brand-grow', 'brand-scale'];
+const PLAN_IDS = ['brand-store', 'brand-store-yearly', 'brand-pro', 'brand-pro-yearly'];
 
 export type BrandStartDraft = Record<string, string>;
 
@@ -24,7 +24,7 @@ export function brandStartFromSearch(search: string): BrandStartDraft | null {
   return Object.keys(out).length ? out : null;
 }
 
-/** The paid plan picked on the brands page (?plan=brand-start|brand-grow|brand-scale), if any. */
+/** The paid plan picked on the brands page (?plan=brand-store|brand-pro, optionally -yearly), if any. */
 export function brandPlanFromSearch(search: string): string | null {
   const q = new URLSearchParams(search);
   const plan = q.get('plan') ?? '';

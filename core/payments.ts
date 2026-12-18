@@ -53,8 +53,16 @@ const checkoutPlan = (planId: unknown): Payable => {
   if (!plan.checkout) throw new Error(`${plan.name} is set up with you on a call, not at checkout`);
   return plan;
 };
+/** Card and PayPal checkout charge in US dollars; a plan with no dollar price yet can only be paid in rupees. */
+const usdPlan = (planId: unknown): Payable => {
+  const plan = checkoutPlan(planId);
+  if (!(plan.priceUsd > 0)) throw new Error(`${planName(plan)} is paid in rupees for now: use UPI, card or netbanking on Razorpay`);
+  return plan;
+};
+/** Brand plans can be billed yearly; everything else is monthly. */
+const yearly = (p: Payable) => isBrand(p) && p.period === 'yearly';
 
-const planName = (p: Payable) => `SIXXAB ${isBrand(p) ? 'Brands' : 'Marketing'} ${p.name}`;
+const planName = (p: Payable) => `SIXXAB ${isBrand(p) ? 'Brands' : 'Marketing'} ${p.name}${yearly(p) ? ' (yearly)' : ''}`;
 
 type PaymentIn = { provider: Provider; ref: string; subscriptionId: string; amount: number; currency: string; mode: 'test' | 'live'; kind: 'first' | 'renewal'; payer: string };
 /** Records a payment against the right catalog: brand plans as 'brands.payment', marketing plans as 'marketing.payment'. */
@@ -62,9 +70,9 @@ async function recordFor(store: Store, orgId: string, plan: Payable, p: PaymentI
   if (isBrand(plan)) await recordBrandPayment(store, orgId, { ...p, planId: plan.id }, by);
   else await recordPayment(store, orgId, { ...p, planId: plan.id }, by);
 }
-/** Records a cancellation against the plan's catalog; an unknown or missing plan counts as marketing, as before. */
+/** Records a cancellation against the plan's catalog (retired brand plans count as brands); an unknown or missing plan counts as marketing, as before. */
 async function cancelFor(store: Store, orgId: string, planId: unknown, provider: Provider, subscriptionId: string, by: string): Promise<void> {
-  if (getBrandPlan(planId)) await recordBrandCancellation(store, orgId, provider, subscriptionId, by);
+  if (getBrandPlan(planId) || (typeof planId === 'string' && planId.startsWith('brand-'))) await recordBrandCancellation(store, orgId, provider, subscriptionId, by);
   else await recordCancellation(store, orgId, provider, subscriptionId, by);
 }
 const PAID_EVENTS = ['marketing.payment', 'brands.payment'];
@@ -89,13 +97,13 @@ async function stripeCall<T>(key: string, path: string, init: { method?: string;
 export async function createStripeCheckout(env: PayEnv, o: { planId: CheckoutPlanId; orgId: string; email?: string; successUrl: string; cancelUrl: string }, fetchImpl: typeof fetch = fetch): Promise<{ id: string; url: string }> {
   const setup = paymentSetup(env).stripe;
   if (!setup.connected) throw new Error(setup.note);
-  const plan = checkoutPlan(o.planId);
+  const plan = usdPlan(o.planId);
   const form: Record<string, string> = {
     mode: 'subscription',
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': 'usd',
     'line_items[0][price_data][unit_amount]': String(plan.priceUsd * 100),
-    'line_items[0][price_data][recurring][interval]': 'month',
+    'line_items[0][price_data][recurring][interval]': yearly(plan) ? 'year' : 'month',
     'line_items[0][price_data][product_data][name]': planName(plan),
     client_reference_id: o.orgId,
     'metadata[orgId]': o.orgId,
@@ -237,7 +245,7 @@ export async function ensurePaypalPlan(env: PayEnv, token: string, plan: Payable
     requestId: `sixxab-plan-${plan.id}-${plan.priceUsd}`,
     json: {
       product_id: productId, name, status: 'ACTIVE', description: `${plan.name} plan, billed monthly`,
-      billing_cycles: [{ frequency: { interval_unit: 'MONTH', interval_count: 1 }, tenure_type: 'REGULAR', sequence: 1, total_cycles: 0, pricing_scheme: { fixed_price: { value: String(plan.priceUsd), currency_code: 'USD' } } }],
+      billing_cycles: [{ frequency: { interval_unit: yearly(plan) ? 'YEAR' : 'MONTH', interval_count: 1 }, tenure_type: 'REGULAR', sequence: 1, total_cycles: 0, pricing_scheme: { fixed_price: { value: String(plan.priceUsd), currency_code: 'USD' } } }],
       payment_preferences: { auto_bill_outstanding: true, setup_fee_failure_action: 'CANCEL', payment_failure_threshold: 2 },
     },
   }, fetchImpl);
@@ -249,7 +257,7 @@ export async function ensurePaypalPlan(env: PayEnv, token: string, plan: Payable
 export async function createPaypalSubscription(env: PayEnv, o: { planId: CheckoutPlanId; orgId: string; returnUrl: string; cancelUrl: string }, fetchImpl: typeof fetch = fetch): Promise<{ id: string; url: string }> {
   const setup = paymentSetup(env).paypal;
   if (!setup.connected) throw new Error(setup.note);
-  const plan = checkoutPlan(o.planId);
+  const plan = usdPlan(o.planId);
   const token = await paypalToken(env, fetchImpl);
   const paypalPlanId = await ensurePaypalPlan(env, token, plan, fetchImpl);
   const sub = await paypalCall<{ id?: string; links?: { rel: string; href: string }[] }>(env, token, '/v1/billing/subscriptions', {
@@ -348,6 +356,8 @@ export async function handlePaypalEvent(store: Store, env: PayEnv, event: Paypal
 const RAZORPAY = 'https://api.razorpay.com/v1';
 /** Razorpay needs an end for a subscription: 120 monthly payments (10 years), cancellable any time. */
 export const RAZORPAY_TOTAL_COUNT = 120;
+/** Yearly plans renew for up to 10 years, the same reach as 120 monthly charges. */
+export const RAZORPAY_YEARLY_COUNT = 10;
 const RZP_PAGE = /^https:\/\/(rzp\.io|([a-z0-9-]+\.)?razorpay\.com)\//;
 
 async function razorpayCall<T>(env: PayEnv, path: string, init: { method?: string; json?: unknown }, fetchImpl: typeof fetch): Promise<T> {
@@ -376,10 +386,11 @@ export async function ensureRazorpayPlan(env: PayEnv, plan: Payable, fetchImpl: 
   const amount = Math.round(plan.priceInr * 100);
   if (!(amount > 0)) throw new Error(`${plan.name} has no INR price yet`);
   const list = await razorpayCall<{ items?: RzpPlan[] }>(env, '/plans?count=100', {}, fetchImpl);
-  const found = (list.items ?? []).find((p) => p.period === 'monthly' && p.interval === 1 && p.item?.amount === amount && p.item?.currency === 'INR' && rzpNotes(p.notes).sixxab_plan === plan.id);
+  const period = yearly(plan) ? 'yearly' : 'monthly';
+  const found = (list.items ?? []).find((p) => p.period === period && p.interval === 1 && p.item?.amount === amount && p.item?.currency === 'INR' && rzpNotes(p.notes).sixxab_plan === plan.id);
   if (found) return found.id;
   const created = await razorpayCall<{ id?: string }>(env, '/plans', {
-    json: { period: 'monthly', interval: 1, item: { name: planName(plan), amount, currency: 'INR', description: `${plan.name} plan, billed monthly` }, notes: { sixxab_plan: plan.id } },
+    json: { period, interval: 1, item: { name: planName(plan), amount, currency: 'INR', description: `${plan.name} plan, billed ${period}` }, notes: { sixxab_plan: plan.id } },
   }, fetchImpl);
   if (!created.id || !/^plan_\w+$/.test(created.id)) throw new Error('Razorpay did not create the plan');
   return created.id;
@@ -392,7 +403,7 @@ export async function createRazorpaySubscription(env: PayEnv, o: { planId: Check
   const plan = checkoutPlan(o.planId);
   const rzpPlan = await ensureRazorpayPlan(env, plan, fetchImpl);
   const sub = await razorpayCall<RzpSubscription>(env, '/subscriptions', {
-    json: { plan_id: rzpPlan, total_count: RAZORPAY_TOTAL_COUNT, quantity: 1, customer_notify: 1, notes: { orgId: o.orgId, plan: plan.id } },
+    json: { plan_id: rzpPlan, total_count: yearly(plan) ? RAZORPAY_YEARLY_COUNT : RAZORPAY_TOTAL_COUNT, quantity: 1, customer_notify: 1, notes: { orgId: o.orgId, plan: plan.id } },
   }, fetchImpl);
   const url = sub.short_url ?? '';
   if (!/^sub_\w+$/.test(sub.id ?? '') || !RZP_PAGE.test(url)) throw new Error('Razorpay did not return a payment page');

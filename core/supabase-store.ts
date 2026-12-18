@@ -97,13 +97,14 @@ export class SupabaseStore implements Store {
     const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : '';
     return (await this.req(`audit_log?org_id=eq.${orgId}${since}&order=at.desc&limit=500`)).map((r) => fromRow<AuditEvent>(r));
   }
-  async listAuditByActions(orgId: string, actions: string[]) {
+  async listAuditByActions(orgId: string, actions: string[], sinceIso?: string) {
     const list = actions.map((a) => `"${a.replace(/[^a-z_.]/gi, '')}"`).join(',');
+    const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : '';
     // The API returns at most 1,000 rows per request, so read page by page: oldest first, newest never dropped.
     const PAGE = 1000;
     const rows: Row[] = [];
     for (let offset = 0; offset < 20 * PAGE; offset += PAGE) {
-      const page = await this.req(`audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list)})&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`);
+      const page = await this.req(`audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list)})${since}&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`);
       rows.push(...page);
       if (page.length < PAGE) break;
     }
@@ -129,6 +130,10 @@ export class SupabaseStore implements Store {
     const like = encodeURIComponent(`${prefix}*`);
     const rows = await this.req(`memories?org_id=eq.${orgId}&text=like.${like}&order=at.desc&limit=1`);
     return rows[0] ? fromRow<Memory>(rows[0]) : null;
+  }
+  async orgWithMemoryText(text: string) {
+    const rows = await this.req(`memories?text=eq.${encodeURIComponent(text)}&select=org_id&order=at.desc&limit=1`);
+    return rows[0] ? String(rows[0].org_id) : null;
   }
   async saveBriefing(b: Briefing) {
     await this.req('briefings?on_conflict=org_id,date', {

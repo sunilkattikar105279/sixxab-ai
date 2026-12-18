@@ -513,6 +513,9 @@ test('after sign-in, ?next=start|scale|run opens that part of the workspace; any
   const { magicLinkPath } = await import('../src/lib/auth.js');
   assert.equal(magicLinkPath('?next=marketing'), '/app?go=marketing', 'emailed links land on the allowed /app address');
   assert.equal(magicLinkPath('?next=start'), '/app?journey=start');
+  assert.equal(afterSignInPath('?next=start&from=brands'), '/brands/app', 'brand founders land on their Brands dashboard');
+  assert.equal(afterSignInPath('?next=brands'), '/brands/app');
+  assert.equal(magicLinkPath('?next=start&from=brands'), '/app?go=brands');
 });
 
 // ---------- business onboarding profile ----------

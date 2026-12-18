@@ -9,13 +9,14 @@ import { BRAND_PLANS, getBrandPlan, loadBrandBilling } from '../core/brandplans.
 import {
   brandMilestones, brandProgressCounts, brandSignupCounts, cleanBrandStart, loadBrandStart, recordBrandMilestone, recordBrandSignup, saveBrandStart,
 } from '../core/brandstart.js';
-import { createRazorpaySubscription, createStripeCheckout, handleRazorpayEvent, handleStripeEvent } from '../core/payments.js';
+import { createPaypalSubscription, createRazorpaySubscription, createStripeCheckout, handleRazorpayEvent, handleStripeEvent } from '../core/payments.js';
 import { loadPlan } from '../core/billing.js';
 import { checkGuestChat, GuestLimiter, GUEST_TURNS } from '../core/brandchat.js';
 import { brandPageFromSearch, brandPlanFromSearch, brandStartFromSearch } from '../src/lib/brandstart.js';
 import { PERSONAS, persona, isDummyEmail, type BrandPersona } from './support/brand-personas.js';
 
 const STRIPE_TEST = { STRIPE_SECRET_KEY: 'sk_test_abc', STRIPE_WEBHOOK_SECRET: 'whsec_test' };
+const PAYPAL_TEST = { PAYPAL_CLIENT_ID: 'pp_client', PAYPAL_CLIENT_SECRET: 'pp_secret', PAYPAL_ENV: 'sandbox' };
 const RZP_TEST = { RAZORPAY_KEY_ID: 'rzp_test_abc', RAZORPAY_KEY_SECRET: 'rsecret', RAZORPAY_WEBHOOK_SECRET: 'rwhsec' };
 const org = (p: BrandPersona) => `org-${p.id}`;
 const ORGS = PERSONAS.filter((p) => !p.anonymous).map(org);
@@ -107,7 +108,7 @@ test('P1 free honey founder: onboarding answers travel through sign-up and fill 
   assert.equal(await loadPlan(store, org(p)), null);
 });
 
-test('P2 jaggery founder on Start: Razorpay test checkout is ₹499 in rupees, the webhook makes the plan active', async () => {
+test('P2 jaggery founder on Store: Razorpay test checkout is ₹100 in rupees, the webhook makes the plan active', async () => {
   const store = new MemoryStore();
   const p = persona('p2');
   await signUp(store, p);
@@ -116,19 +117,19 @@ test('P2 jaggery founder on Start: Razorpay test checkout is ₹499 in rupees, t
     'POST https://api.razorpay.com/v1/plans': () => ({ json: { id: 'plan_P2' } }),
     'POST https://api.razorpay.com/v1/subscriptions': () => ({ json: { id: 'sub_p2', short_url: 'https://rzp.io/i/p2' } }),
   });
-  const s = await createRazorpaySubscription(RZP_TEST, { planId: 'brand-start', orgId: org(p) }, f);
+  const s = await createRazorpaySubscription(RZP_TEST, { planId: 'brand-store', orgId: org(p) }, f);
   assert.equal(s.id, 'sub_p2');
-  assert.equal(JSON.parse(calls[1].body).item.amount, 49900);
+  assert.equal(JSON.parse(calls[1].body).item.amount, 10000);
   assert.equal(JSON.parse(calls[2].body).notes.orgId, org(p), 'the subscription is tied to this business');
   assert.equal(await firstPayment(store, p, 'sub_p2'), 'recorded');
   assert.equal(await firstPayment(store, p, 'sub_p2'), 'recorded', 'a repeated webhook is safe');
   const b = await loadBrandBilling(store, org(p));
   assert.equal(b.payments.length, 1, 'counted once');
-  assert.deepEqual([b.subscription?.planName, b.subscription?.amount, b.subscription?.currency, b.subscription?.status, b.subscription?.mode], ['Start', 499, 'INR', 'active', 'test']);
+  assert.deepEqual([b.subscription?.planName, b.subscription?.amount, b.subscription?.currency, b.subscription?.status, b.subscription?.mode], ['Store', 100, 'INR', 'active', 'test']);
   assert.equal(await loadPlan(store, org(p)), null, 'a test payment never sets a paid plan');
 });
 
-test('P3 personal care founder on Grow: milestones are marked once each and kept in order', async () => {
+test('P3 personal care founder on Pro: milestones are marked once each and kept in order', async () => {
   const store = new MemoryStore();
   const p = persona('p3');
   await signUp(store, p);
@@ -136,10 +137,10 @@ test('P3 personal care founder on Grow: milestones are marked once each and kept
   for (const m of [...p.milestones!].reverse()) assert.equal(await recordBrandMilestone(store, org(p), m, p.email), true);
   assert.equal(await recordBrandMilestone(store, org(p), 'first-sale', p.email), false);
   assert.deepEqual(await brandMilestones(store, org(p)), p.milestones);
-  assert.equal((await loadBrandBilling(store, org(p))).subscription?.amount, 1999);
+  assert.equal((await loadBrandBilling(store, org(p))).subscription?.amount, 499);
 });
 
-test('P4 home care brand on Scale: ₹7,999 and all four milestones, ONDC and quick commerce included', async () => {
+test('P4 home care brand on Pro billed yearly: ₹4,788 once a year and all four milestones, ONDC and quick commerce included', async () => {
   const store = new MemoryStore();
   const p = persona('p4');
   await signUp(store, p);
@@ -147,31 +148,29 @@ test('P4 home care brand on Scale: ₹7,999 and all four milestones, ONDC and qu
   for (const m of p.milestones!) await recordBrandMilestone(store, org(p), m, p.email);
   assert.deepEqual(await brandMilestones(store, org(p)), ['first-sale', 'repeat-orders', 'ondc', 'quick-commerce']);
   const b = await loadBrandBilling(store, org(p));
-  assert.deepEqual([b.subscription?.planName, b.subscription?.amount], ['Scale', 7999]);
+  assert.deepEqual([b.subscription?.planName, b.subscription?.tier, b.subscription?.period, b.subscription?.amount], ['Pro', 'pro', 'yearly', 4788]);
 });
 
-test('P5 US perfume founder on Start: Stripe test checkout in dollars at $9', async () => {
+test('P5 US perfume founder: card and PayPal checkout wait for dollar prices, and nothing is sent to Stripe or PayPal', async () => {
   const store = new MemoryStore();
   const p = persona('p5');
   await signUp(store, p);
   const { f, calls } = fakeFetch({ 'POST https://api.stripe.com/v1/checkout/sessions': () => ({ json: { id: 'cs_test_p5', url: 'https://checkout.stripe.com/c/pay/cs_test_p5' } }) });
-  await createStripeCheckout(STRIPE_TEST, { planId: 'brand-start', orgId: org(p), successUrl: 'https://sixxab.ai/app', cancelUrl: 'https://sixxab.ai/app' }, f);
-  const form = new URLSearchParams(calls[0].body);
-  assert.equal(form.get('line_items[0][price_data][unit_amount]'), '900');
-  assert.equal(form.get('line_items[0][price_data][currency]'), 'usd');
-  assert.equal(form.get('metadata[orgId]'), org(p));
-  assert.equal(await firstPayment(store, p, 'sub_p5'), 'recorded');
-  const b = await loadBrandBilling(store, org(p));
-  assert.deepEqual([b.subscription?.amount, b.subscription?.currency, b.subscription?.provider], [9, 'USD', 'stripe']);
+  for (const planId of ['brand-store', 'brand-pro-yearly'] as const) {
+    await assert.rejects(createStripeCheckout(STRIPE_TEST, { planId, orgId: org(p), successUrl: 'https://sixxab.ai/app', cancelUrl: 'https://sixxab.ai/app' }, f), /paid in rupees for now/);
+    await assert.rejects(createPaypalSubscription(PAYPAL_TEST, { planId, orgId: org(p), returnUrl: 'https://sixxab.ai/app', cancelUrl: 'https://sixxab.ai/app' }, f), /paid in rupees for now/);
+  }
+  assert.equal(calls.length, 0);
+  assert.equal((await loadBrandBilling(store, org(p))).subscription, null);
 });
 
-test('P6 founder who cancels: the cancel webhook shows the plan as cancelled', async () => {
+test('P6 founder who cancels: the cancel webhook shows the yearly plan as cancelled', async () => {
   const store = new MemoryStore();
   const p = persona('p6');
   await signUp(store, p);
   await firstPayment(store, p, 'sub_p6');
-  const r = await handleStripeEvent(store, { id: 'e6', type: 'customer.subscription.deleted', data: { object: { id: 'sub_p6', metadata: { orgId: org(p), plan: 'brand-start' } } } }, ORGS);
-  assert.equal(r, 'recorded cancellation');
+  const sub = { id: 'sub_p6', paid_count: 1, notes: { orgId: org(p), plan: 'brand-store-yearly' } };
+  assert.equal(await handleRazorpayEvent(store, RZP_TEST, { event: 'subscription.cancelled', payload: { subscription: { entity: sub } } }, ORGS), 'recorded cancellation');
   assert.equal((await loadBrandBilling(store, org(p))).subscription?.status, 'cancelled');
 });
 
@@ -180,7 +179,7 @@ test('P7 failed renewal: the failure notice is ignored without recording a payme
   const p = persona('p7');
   await signUp(store, p);
   await firstPayment(store, p, 'sub_p7');
-  const sub = { id: 'sub_p7', paid_count: 1, notes: { orgId: org(p), plan: 'brand-grow' } };
+  const sub = { id: 'sub_p7', paid_count: 1, notes: { orgId: org(p), plan: 'brand-pro' } };
   for (const event of ['subscription.pending', 'subscription.halted']) {
     assert.match(await handleRazorpayEvent(store, RZP_TEST, { event, payload: { subscription: { entity: sub } } }, ORGS), /^ignored/);
   }
@@ -229,9 +228,9 @@ test('P9 second business: sees none of P3\'s answers, payments or milestones, an
   assert.equal((await store.recall(org(p9), 'Ayurvedic hair oil face packs')).filter((m) => /hair oil/i.test(m.text)).length, 0);
   assert.equal((await loadBrandBilling(store, org(p9))).subscription, null);
   assert.deepEqual(await brandMilestones(store, org(p9)), []);
-  const stolen = { id: 'evt_x', type: 'checkout.session.completed', livemode: false, data: { object: { id: 'cs_test_x', status: 'complete', payment_status: 'paid', client_reference_id: org(p9), metadata: { orgId: org(p3), plan: 'brand-grow' }, subscription: 'sub_x', amount_total: 2900, currency: 'usd' } } };
+  const stolen = { id: 'evt_x', type: 'checkout.session.completed', livemode: false, data: { object: { id: 'cs_test_x', status: 'complete', payment_status: 'paid', client_reference_id: org(p9), metadata: { orgId: org(p3), plan: 'brand-pro' }, subscription: 'sub_x', amount_total: 2900, currency: 'usd' } } };
   await assert.rejects(handleStripeEvent(store, stolen, ORGS), /another workspace/);
-  assert.equal(await handleStripeEvent(store, { ...stolen, data: { object: { ...stolen.data.object, client_reference_id: 'org-unknown', metadata: { orgId: 'org-unknown', plan: 'brand-grow' } } } }, ORGS), 'ignored: unknown workspace');
+  assert.equal(await handleStripeEvent(store, { ...stolen, data: { object: { ...stolen.data.object, client_reference_id: 'org-unknown', metadata: { orgId: 'org-unknown', plan: 'brand-pro' } } } }, ORGS), 'ignored: unknown workspace');
   assert.equal((await loadBrandBilling(store, org(p3))).payments.length, 1, "P3's billing is untouched");
 });
 
@@ -244,9 +243,9 @@ test('P10 admin: sign-ups per page and brand progress add up across all dummy bu
   assert.deepEqual(await brandProgressCounts(store, ORGS), { brands: 8, 'first-sale': 3, 'repeat-orders': 2, ondc: 1, 'quick-commerce': 1 });
   const paying = [];
   for (const p of founders) if ((await loadBrandBilling(store, org(p))).subscription?.status === 'active') paying.push(p.id);
-  assert.deepEqual(paying, ['p2', 'p3', 'p4', 'p5', 'p6', 'p7'], 'six test subscriptions before any cancel');
-  const prices = Object.fromEntries(BRAND_PLANS.map((p) => [p.id, [p.priceInr, p.priceUsd]]));
-  assert.deepEqual(prices, { 'brand-start': [499, 9], 'brand-grow': [1999, 29], 'brand-scale': [7999, 99] }, 'the final prices are unchanged');
+  assert.deepEqual(paying, ['p2', 'p3', 'p4', 'p6', 'p7'], 'five test subscriptions before any cancel');
+  const prices = Object.fromEntries(BRAND_PLANS.map((p) => [p.id, [p.priceInr, p.perMonthInr]]));
+  assert.deepEqual(prices, { 'brand-store': [100, 100], 'brand-store-yearly': [960, 80], 'brand-pro': [499, 499], 'brand-pro-yearly': [4788, 399] }, 'the owner\'s prices from Dec 18');
 });
 
 test('API guards: the brands routes answer plainly without set-up, sign-in or a valid question', async () => {
@@ -257,7 +256,7 @@ test('API guards: the brands routes answer plainly without set-up, sign-in or a 
     const chat = await import('../server/routes/brandchat.js');
     let r = await plans.GET(new Request('http://localhost/api/brandplans'));
     assert.equal(r.status, 503, 'no sign-in set up');
-    r = await plans.POST(new Request('http://localhost/api/brandplans', { method: 'POST', body: JSON.stringify({ action: 'checkout', planId: 'brand-start', provider: 'razorpay' }) }));
+    r = await plans.POST(new Request('http://localhost/api/brandplans', { method: 'POST', body: JSON.stringify({ action: 'checkout', planId: 'brand-store', provider: 'razorpay' }) }));
     assert.equal(r.status, 503, 'checkout needs a signed-in founder');
     const post = (body: unknown, headers: Record<string, string> = {}) => chat.POST(new Request('http://localhost/api/brandchat', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) }));
     r = await post({ messages: [{ role: 'user', text: 'hi' }] });

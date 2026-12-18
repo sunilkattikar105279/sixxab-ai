@@ -18,7 +18,7 @@ export interface Store {
   audit(e: AuditEvent): Promise<void>;
   listAudit(orgId: string, sinceIso?: string): Promise<AuditEvent[]>;
   /** Events of these kinds, oldest first (journey progress, revenue, milestones). */
-  listAuditByActions(orgId: string, actions: string[]): Promise<AuditEvent[]>;
+  listAuditByActions(orgId: string, actions: string[], sinceIso?: string): Promise<AuditEvent[]>;
 
   addFeedback(f: Feedback): Promise<void>;
   listFeedback(orgId: string, taskType?: string): Promise<Feedback[]>;
@@ -26,6 +26,8 @@ export interface Store {
   remember(m: Memory): Promise<void>;
   recall(orgId: string, query: string, limit?: number): Promise<Memory[]>;
   latestMemoryWithPrefix(orgId: string, prefix: string): Promise<Memory | null>;
+  /** The org whose memory with exactly this text is newest, across all businesses (a store link claim). */
+  orgWithMemoryText(text: string): Promise<string | null>;
 
   saveBriefing(b: Briefing): Promise<void>;
 }
@@ -100,8 +102,8 @@ export class MemoryStore implements Store {
   async listAudit(orgId: string, sinceIso?: string) {
     return this.auditLog.filter((e) => e.orgId === orgId && (!sinceIso || e.at >= sinceIso));
   }
-  async listAuditByActions(orgId: string, actions: string[]) {
-    return this.auditLog.filter((e) => e.orgId === orgId && actions.includes(e.action)).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  async listAuditByActions(orgId: string, actions: string[], sinceIso?: string) {
+    return this.auditLog.filter((e) => e.orgId === orgId && actions.includes(e.action) && (!sinceIso || e.at >= sinceIso)).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   }
   async addFeedback(f: Feedback) {
     this.feedback.push({ ...f });
@@ -123,8 +125,15 @@ export class MemoryStore implements Store {
       .map((x) => x.m);
   }
   async latestMemoryWithPrefix(orgId: string, prefix: string) {
-    const hits = this.memories.filter((m) => m.orgId === orgId && m.text.startsWith(prefix)).sort((a, b) => (a.at < b.at ? 1 : -1));
-    return hits[0] ? { ...hits[0] } : null;
+    // Newest first; on a tie the one saved last wins.
+    let best: Memory | null = null;
+    for (const m of this.memories) if (m.orgId === orgId && m.text.startsWith(prefix) && (!best || m.at >= best.at)) best = m;
+    return best ? { ...best } : null;
+  }
+  async orgWithMemoryText(text: string) {
+    let best: Memory | null = null;
+    for (const m of this.memories) if (m.text === text && (!best || m.at >= best.at)) best = m;
+    return best?.orgId ?? null;
   }
   async saveBriefing(b: Briefing) {
     this.briefings.push({ ...b });

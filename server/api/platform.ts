@@ -25,11 +25,13 @@ import * as calls from '../routes/calls.js';
 import * as brandchat from '../routes/brandchat.js';
 import * as practice from '../routes/practice.js';
 import * as brandplans from '../routes/brandplans.js';
+import * as brandhub from '../routes/brandhub.js';
+import * as brandstore from '../routes/brandstore.js';
 import * as signals from '../routes/signals.js';
 import { json } from '../context.js';
 
 type Handler = (request: Request) => Promise<Response>;
-const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, practice, signals };
+const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, brandhub, brandstore, practice, signals };
 
 function dispatch(method: 'GET' | 'POST'): Handler {
   return async (request) => {

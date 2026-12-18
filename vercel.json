@@ -7,12 +7,15 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/api/:route(me|admin|governance|billing|raise|crm|support|accounts|marketing|payments|inbound|network|appointments|calls|brandchat|brandplans|practice|signals)", "destination": "/api/platform?route=:route" },
+    { "source": "/api/:route(me|admin|governance|billing|raise|crm|support|accounts|marketing|payments|inbound|network|appointments|calls|brandchat|brandplans|brandhub|brandstore|practice|signals)", "destination": "/api/platform?route=:route" },
     { "source": "/l/:form([A-Za-z0-9_-]+)", "destination": "/api/platform?route=leads&form=:form" },
     { "source": "/q/:f([A-Za-z0-9_-]+)", "destination": "/api/platform?route=funnel&f=:f" },
     { "source": "/appointments/book", "destination": "/api/platform?route=funnel&home=1" },
     { "source": "/app/:path*", "destination": "/app/index.html" },
     { "source": "/marketing/:path*", "destination": "/marketing/index.html" },
+    { "source": "/brands/app/:path*", "destination": "/brands/app/index.html" },
+    { "source": "/brands/s/:slug([a-z0-9-]{3,40})", "destination": "/brands/shop/index.html" },
+    { "source": "/s/:slug([a-z0-9-]{3,40})", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "/brands/shop/index.html" },
     { "source": "/apply", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo/apply" },
     { "source": "/partners", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo/partners" },
     { "source": "/p/:token([0-9a-f]{32})", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo" },
@@ -20,7 +23,9 @@
   ],
   "redirects": [
     { "source": "/", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo", "permanent": false },
-    { "source": "/", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "/brands", "permanent": false }
+    { "source": "/", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "/brands", "permanent": false },
+    { "source": "/brands/app/:path*", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "https://sixxab.ai/brands/app/:path*", "permanent": false },
+    { "source": "/app", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "https://sixxab.ai/brands/app", "permanent": false }
   ],
   "functions": {
     "api/agents.js": { "maxDuration": 300 },

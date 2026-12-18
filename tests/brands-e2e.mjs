@@ -2,7 +2,8 @@
 // Usage: node scripts/dev-server.mjs 4173 & node tests/brands-e2e.mjs [baseUrl] [screenshotDir]
 // Every request that leaves the preview is blocked and /api/brandchat is mocked, so nothing reaches a real service.
 // Covers: render without errors, the 50/50 page split, the three languages, onboarding through the sign-up link,
-// plan links and prices, the guest chat's three free answers and its fallback, share links, phone layout,
+// plan links and prices, the dashboard's sign-in redirect, the public store page,
+// the guest chat's three free answers and its fallback, share links, phone layout,
 // basic accessibility and screenshots at desktop, laptop and phone widths.
 import { chromium, devices } from 'playwright';
 import assert from 'node:assert/strict';
@@ -147,41 +148,100 @@ await check('hero idea box carries the founder\'s words into onboarding and the 
 });
 
 // ---------- plans and prices ----------
-await check('full page plans: final prices in rupees and dollars, plan links carry the plan, yearly is display only', async () => {
+await check('full page plans: Free, Store ₹100 and Pro ₹499; dollars are coming soon; yearly links carry the yearly plan', async () => {
   const { ctx, page } = await open('/brands?v=full');
   const plans = page.locator('#plans');
   await page.locator('[data-cur="inr"]').first().click();
   let text = await plans.innerText();
-  for (const p of ['₹499', '₹1,999', '₹7,999']) assert.ok(text.includes(p), `shows ${p}`);
-  await page.locator('[data-cur="usd"]').first().click();
-  text = await plans.innerText();
-  for (const p of [/\$9\b/, /\$29\b/, /\$99\b/]) assert.match(text, p);
-  const ids = await plans.locator('[data-plan]').evaluateAll((as) => as.map((a) => a.dataset.plan));
-  assert.deepEqual(ids, ['brand-start', 'brand-grow', 'brand-scale']);
+  for (const p of ['₹100', '₹499']) assert.ok(text.includes(p), `shows ${p}`);
+  for (const p of ['₹1,999', '₹7,999']) assert.ok(!text.includes(p), `no longer shows ${p}`);
+  let ids = await plans.locator('[data-plan]').evaluateAll((as) => as.map((a) => a.dataset.plan));
+  assert.deepEqual(ids, ['brand-store', 'brand-pro']);
   for (const id of ids) {
-    const href = await plans.locator(`[data-plan="${id}"]`).getAttribute('href');
-    const q = signupParams(href);
+    const q = signupParams(await plans.locator(`[data-plan="${id}"]`).getAttribute('href'));
     assert.equal(q.plan, id);
     assert.equal(q.v, 'full');
     assert.equal(q.from, 'brands');
   }
   await page.locator('[data-bill="y"]').first().click();
-  assert.match(await plans.innerText(), /Checkout is monthly for now; yearly billing opens soon\./, 'yearly says checkout is monthly');
+  text = await plans.innerText();
+  for (const p of ['₹80', '₹399', '₹960 billed once a year', '₹4,788 billed once a year']) assert.ok(text.includes(p), `yearly shows ${p}`);
+  ids = await plans.locator('[data-plan]').evaluateAll((as) => as.map((a) => a.dataset.plan));
+  assert.deepEqual(ids, ['brand-store-yearly', 'brand-pro-yearly']);
+  assert.equal(signupParams(await plans.locator('[data-plan="brand-pro-yearly"]').getAttribute('href')).plan, 'brand-pro-yearly');
+  await page.locator('[data-cur="usd"]').first().click();
+  text = await plans.innerText();
+  assert.match(text, /Coming soon\s*in US dollars/);
+  assert.match(text, /Pay in rupees by UPI, card or netbanking for now\./);
   await plans.screenshot({ path: `${SHOTS}/plans-usd-yearly.png` });
   await ctx.close();
 });
 
-await check('startup page plans: Free, Start and Grow; paid links carry the plan and the startup page', async () => {
+await check('startup page plans: Free, Store and Pro; paid links carry the plan and the startup page', async () => {
   const { ctx, page } = await open('/brands/start?v=start');
   const box = page.locator('#plansLite');
   await box.locator('.plan').nth(2).waitFor();
   assert.equal(await box.locator('.plan').count(), 3);
+  const text = await box.innerText();
+  for (const p of ['₹100', '₹499']) assert.ok(text.includes(p), `shows ${p}`);
   const ids = await box.locator('[data-plan]').evaluateAll((as) => as.map((a) => a.dataset.plan));
-  assert.deepEqual(ids, ['brand-start', 'brand-grow']);
-  const q = signupParams(await box.locator('[data-plan="brand-grow"]').getAttribute('href'));
-  assert.deepEqual([q.plan, q.v], ['brand-grow', 'start']);
+  assert.deepEqual(ids, ['brand-store', 'brand-pro']);
+  const q = signupParams(await box.locator('[data-plan="brand-pro"]').getAttribute('href'));
+  assert.deepEqual([q.plan, q.v], ['brand-pro', 'start']);
   await box.locator('[data-open="start"]').click();
   await page.locator('#modal [data-k="cat"]').first().waitFor();
+  await ctx.close();
+});
+
+// ---------- dashboard and public store ----------
+await check('dashboard: /brands/app sends a signed-out visitor to sign in with next=brands', async () => {
+  const { ctx, page, errors } = await open(null);
+  await page.route(`${BASE}/api/**`, (r) => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'not set up' }) }));
+  await page.goto(BASE + '/brands/app', { waitUntil: 'load' });
+  await page.waitForURL((u) => u.pathname.startsWith('/login'), { timeout: 10000 });
+  assert.equal(new URL(page.url()).searchParams.get('next'), 'brands');
+  assert.deepEqual(errors.filter((e) => !/503|not set up/i.test(e)), []);
+  await ctx.close();
+});
+
+await check('public store: an unknown store shows that it is not open yet', async () => {
+  const { ctx, page, errors } = await open(null);
+  await page.route(`${BASE}/api/brandstore**`, (r) => r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'This store is not open yet.' }) }));
+  await page.goto(BASE + '/brands/s/no-such-store', { waitUntil: 'load' });
+  await page.getByText('This store is not open yet.').first().waitFor();
+  assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+await check('public store: products, cart and a WhatsApp order with a UPI pay link', async () => {
+  const { ctx, page, errors } = await open(null);
+  const shop = { name: 'Test Attar', slug: 'test-attar', tagline: 'Small batch attars', city: 'Pune', about: '', badge: true,
+    products: [{ id: 'p1', name: 'Rose attar 10 ml', price: 450, mrp: 500, imageUrl: '', description: 'Rose', inStock: true }] };
+  const orders = [];
+  await page.route(`${BASE}/api/brandstore**`, async (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ shop }) });
+    orders.push(JSON.parse(r.request().postData() || '{}'));
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ order: { number: 1001, total: 900 }, whatsapp: '919800000000', message: 'Order 1001', upi: 'upi://pay?pa=test@upi&am=900' }) });
+  });
+  await page.goto(BASE + '/brands/s/test-attar', { waitUntil: 'load' });
+  await page.getByText('Rose attar 10 ml').first().waitFor();
+  assert.ok(await page.locator('#sh-badge').isVisible(), 'shows the badge');
+  await page.locator('.sh-add').click();
+  await page.getByRole('button', { name: 'One more Rose attar 10 ml' }).click();
+  await page.locator('.sh-sum').getByText('₹900').waitFor();
+  await page.getByRole('button', { name: 'Order on WhatsApp' }).click();
+  await page.getByText('Please add your first name.').waitFor();
+  assert.equal(orders.length, 0, 'no order without a name');
+  await page.getByLabel('Your first name').fill('Asha');
+  await page.getByRole('button', { name: 'Order on WhatsApp' }).click();
+  await page.getByText('Order 1001 is ready').waitFor();
+  assert.deepEqual(orders[0].items, [{ id: 'p1', qty: 2 }]);
+  assert.equal(orders[0].slug, 'test-attar');
+  assert.equal(await page.getByRole('link', { name: 'Send on WhatsApp' }).getAttribute('href'), 'https://wa.me/919800000000?text=Order%201001');
+  assert.equal(await page.getByRole('link', { name: /by UPI/ }).getAttribute('href'), 'upi://pay?pa=test@upi&am=900');
+  await page.screenshot({ path: `${SHOTS}/store.png`, fullPage: true });
+  assert.deepEqual(errors, []);
   await ctx.close();
 });
 
