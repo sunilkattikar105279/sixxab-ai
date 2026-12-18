@@ -95,6 +95,13 @@ await check('landing works on a phone, menu opens', async () => {
 
 // ---------- login + app with mocked services ----------
 const MOCK = 'https://mock-project.supabase.co';
+// A plan card by its own heading: "Everything in Growth" on the Agency card also contains the word Growth.
+// The CRM and Marketing tabs fold their panels; open one the way an owner would, by its title, unless it is open.
+const openFold = async (page, id) => {
+  const fold = page.locator(`#${id}`);
+  if (!(await fold.evaluate((el) => el.open))) await fold.locator(':scope > summary').click();
+};
+const planCard = (page, name, extra = '') => page.locator(`.mk-plan${extra}`).filter({ has: page.getByRole('heading', { name, exact: true }) });
 async function mockServices(ctx, state) {
   await ctx.route(/cloudfront\.net|fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await ctx.route('**/api/config', (r) => r.fulfill({ json: { supabaseUrl: MOCK, supabaseAnonKey: 'anon', bookingUrl: 'https://calendar.app.google/test', contactEmail: 'x@y.z' } }));
@@ -453,15 +460,21 @@ await check('business tabs: add a CRM contact, open a support ticket, record inc
   const page = await ctx.newPage();
   await page.goto(BASE + '/app');
   await page.getByRole('button', { name: 'CRM', exact: true }).click();
+  await openFold(page, 'pipeline');
   await page.getByText('No open deal with an email has gone quiet for a week.').waitFor();
   await page.getByText('Find people in Apollo').waitFor();
+  await openFold(page, 'apollo');
   await page.getByRole('button', { name: 'Search Apollo' }).waitFor();
-  await page.getByLabel('Name').fill('Asha Rao');
-  await page.getByLabel('Email').fill('asha@example.com');
-  await page.getByLabel('Deal value').fill('5000');
-  await page.getByRole('button', { name: 'Add contact' }).click();
+  await openFold(page, 'contacts');
+  const contacts = page.locator('#contacts');
+  await contacts.locator('summary', { hasText: 'Add a contact' }).click();
+  await contacts.getByLabel('Name', { exact: true }).fill('Asha Rao');
+  await contacts.getByLabel('Email', { exact: true }).fill('asha@example.com');
+  await contacts.getByLabel('Deal value').fill('5000');
+  await contacts.getByRole('button', { name: 'Add contact' }).click();
   await page.getByText('$5,000 in play').waitFor();
   assert.equal(posts.crm[0].contact.name, 'Asha Rao');
+  await page.locator('#pipeline summary', { hasText: 'Weekly pipeline review' }).click();
   await page.getByText('Run the weekly review').waitFor();
   await page.getByRole('button', { name: 'Sell' }).click();
   await page.getByText('0% · Early').waitFor();
@@ -516,14 +529,14 @@ await check('marketing tab: save the assessment, open card checkout, record the 
   await page.getByRole('button', { name: 'Marketing', exact: true }).click();
   await page.getByText('Cost per lead to stay under').waitFor();
   await page.getByText('$41', { exact: true }).waitFor();
-  await page.getByText('Assessment', { exact: true }).first().click().catch(() => {});
-  await page.getByLabel('Industry').fill('Family dentist');
+  await openFold(page, 'mk-assess');
+  await page.locator('#mk-assess').getByLabel('Industry').fill('Family dentist');
   await page.getByRole('button', { name: 'Save assessment' }).click();
   await page.getByText('Assessment saved.').waitFor();
   assert.equal(posts[0].action, 'save');
   assert.equal(posts[0].answers.industry, 'Family dentist');
   await page.screenshot({ path: `${SHOTS}/app-marketing.png`, fullPage: true });
-  const growth = page.locator('.mk-plan', { hasText: 'Growth' });
+  const growth = planCard(page, 'Growth');
   await growth.getByRole('button', { name: 'Card, Apple Pay or Google Pay' }).click();
   await page.getByText('Stripe test checkout').waitFor();
   assert.deepEqual({ action: posts[1].action, planId: posts[1].planId, provider: posts[1].provider }, { action: 'checkout', planId: 'growth', provider: 'stripe' });
@@ -595,7 +608,7 @@ await check('marketing app: /marketing is the agency on its own; an Indian busin
   assert.equal(await page.locator('link[rel="manifest"]').getAttribute('href'), '/marketing.webmanifest', 'installs as its own app');
   assert.equal(await page.getByRole('link', { name: 'Workspace' }).getAttribute('href'), '/app');
   assert.equal(await page.getByRole('button', { name: 'Marketing', exact: true }).count(), 0, 'no workspace tabs');
-  const growth = page.locator('.mk-plan', { hasText: 'Growth' });
+  const growth = planCard(page, 'Growth');
   await growth.getByText('₹9,999').waitFor();
   assert.equal(await growth.getByRole('button', { name: 'Card, Apple Pay or Google Pay' }).count(), 0, 'rupees first');
   await page.screenshot({ path: `${SHOTS}/marketing-app.png`, fullPage: true });
@@ -608,10 +621,10 @@ await check('marketing app: /marketing is the agency on its own; an Indian busin
   await page.getByRole('button', { name: 'Check my payment' }).click();
   await page.getByText('Payment received. Your marketing plan is active and onboarding has started.').waitFor();
   assert.deepEqual(posts[1], { action: 'confirm', provider: 'razorpay', ref: 'sub_TEST1234' });
-  await page.locator('.mk-plan.on', { hasText: 'Growth' }).waitFor();
+  await planCard(page, 'Growth', '.on').waitFor();
   // Dollars stay one tap away.
   await page.getByRole('button', { name: 'Pay in US dollars instead' }).click();
-  await page.locator('.mk-plan', { hasText: 'Starter' }).getByText('$79').waitFor();
+  await planCard(page, 'Starter').getByText('$79').waitFor();
   const trend = page.locator('.mk-trend li');
   assert.equal(await trend.count(), 8, 'eight weeks of leads');
   await ctx.close();
@@ -668,7 +681,7 @@ await check('CxO Network: welcome page signed out, apply, accept an offer, and t
   await page.screenshot({ path: `${SHOTS}/cxo-offer.png`, fullPage: true });
   await offer.getByRole('button', { name: 'Accept' }).click();
   await offer.getByText('Accepted').waitFor();
-  assert.deepEqual(posts[1], { action: 'reply_offer', offerId: payload.me.offers[0].id, accept: true });
+  assert.deepEqual(posts[1], { action: 'reply_offer', offerId: payload.me.offers.find((o) => o.title === 'AI front desk rollout').id, accept: true });
   await page.getByRole('button', { name: 'Credits' }).click();
   await page.getByRole('heading', { name: '50 Credits' }).waitFor();
   await page.getByText('no cash value').waitFor();
