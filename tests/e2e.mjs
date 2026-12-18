@@ -682,11 +682,11 @@ await check('CxO Network: welcome page signed out, apply, accept an offer, and t
   await offer.getByRole('button', { name: 'Accept' }).click();
   await offer.getByText('Accepted').waitFor();
   assert.deepEqual(posts[1], { action: 'reply_offer', offerId: payload.me.offers.find((o) => o.title === 'AI front desk rollout').id, accept: true });
-  await page.getByRole('button', { name: 'Credits' }).click();
-  await page.getByRole('heading', { name: '50 Credits' }).waitFor();
+  // Credits and Earnings now sit together under Money.
+  await page.getByRole('button', { name: 'Money', exact: true }).click();
+  await page.getByRole('heading', { name: `${payload.league.money.credits} Credits` }).waitFor();
   await page.getByText('no cash value').waitFor();
-  await page.getByRole('button', { name: 'Earnings' }).click();
-  await page.getByRole('cell', { name: 'Patient intake automation' }).waitFor();
+  await page.getByRole('cell', { name: 'Patient intake automation', exact: true }).waitFor();
   await page.close();
 
   // An admin: the console shows what waits, and each approval is a person's click.
