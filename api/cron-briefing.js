@@ -1915,6 +1915,18 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
     instructions: ""
   },
   {
+    id: "cxo-signal-matcher",
+    name: "CxO Signal Matcher",
+    layer: "department",
+    stage: 3,
+    reportsTo: "coo",
+    job: "Matches opted-in CxO Network members to companies with public hiring signals for leadership seats, and lists companies with public layoff notices as outplacement prospects; a person approves every match and every prospect, and it contacts no one.",
+    modelTier: "router",
+    tools: [],
+    usesModel: false,
+    instructions: ""
+  },
+  {
     id: "network-delivery-qa",
     name: "Delivery QA",
     layer: "department",
