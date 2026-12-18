@@ -9,7 +9,11 @@
     "build": "node scripts/build.mjs",
     "test": "node --import tsx --test tests/*.test.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "n8n:workflow": "node scripts/build-n8n-workflow.mjs"
+    "n8n:workflow": "node scripts/build-n8n-workflow.mjs",
+    "test:brands": "node --import tsx --test tests/brandjourneys.test.ts tests/brandplans.test.ts tests/brandchat.test.ts tests/brandstart.test.ts tests/brands.test.ts tests/brandsi18n.test.ts",
+    "e2e": "node tests/e2e.mjs",
+    "e2e:brands": "node tests/brands-e2e.mjs",
+    "seed:staging": "node --import tsx scripts/seed-staging.ts"
   },
   "devDependencies": {
     "@types/node": "*",

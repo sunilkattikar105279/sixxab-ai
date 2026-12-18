@@ -1,0 +1,78 @@
+# Runs the whole test suite on every change and every night. Read-only: it builds and tests, deploys nothing.
+# The nightly run also seeds the dummy users into staging, but only once the STAGING_* secrets exist.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '30 20 * * *' # 02:00 in India, 14:30 in Dallas (CST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          npm install --no-audit --no-fund
+          npm i --no-save sharp
+          npx playwright install --with-deps chromium
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit, API and persona journey tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Browser tests (site and brands pages)
+        run: |
+          node scripts/dev-server.mjs 4173 > /tmp/dev-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://localhost:4173/ > /dev/null && break; sleep 1; done
+          node tests/e2e.mjs http://localhost:4173 shots
+          node tests/brands-e2e.mjs http://localhost:4173 shots/brands
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots
+          retention-days: 14
+
+  staging-seed:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SEED_TARGET: staging
+      STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+      STAGING_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
+      STAGING_SEED_PASSWORD: ${{ secrets.STAGING_SEED_PASSWORD }}
+      STAGING_PROJECT_REF: ${{ secrets.STAGING_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Seed dummy users into staging
+        if: env.STAGING_SUPABASE_URL != '' && env.STAGING_PROJECT_REF != ''
+        run: node --import tsx scripts/seed-staging.ts --project-ref="$STAGING_PROJECT_REF"
+      - name: Staging not set up yet
+        if: env.STAGING_SUPABASE_URL == '' || env.STAGING_PROJECT_REF == ''
+        run: |
+          echo "No staging secrets yet, so only the dry run is shown."
+          node --import tsx scripts/seed-staging.ts --dry-run

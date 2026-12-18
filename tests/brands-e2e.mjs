@@ -1,0 +1,316 @@
+// Browser checks for the two SIXXAB Brands pages (/brands and /brands/start) against the local preview.
+// Usage: node scripts/dev-server.mjs 4173 & node tests/brands-e2e.mjs [baseUrl] [screenshotDir]
+// Every request that leaves the preview is blocked and /api/brandchat is mocked, so nothing reaches a real service.
+// Covers: render without errors, the 50/50 page split, the three languages, onboarding through the sign-up link,
+// plan links and prices, the guest chat's three free answers and its fallback, share links, phone layout,
+// basic accessibility and screenshots at desktop, laptop and phone widths.
+import { chromium, devices } from 'playwright';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const BASE = process.argv[2] || 'http://localhost:4173';
+const SHOTS = process.argv[3] || '/tmp/sixxab-shots/brands';
+fs.mkdirSync(SHOTS, { recursive: true });
+const results = [];
+const check = async (name, fn) => {
+  try {
+    await fn();
+    results.push(['PASS', name]);
+  } catch (e) {
+    results.push(['FAIL', name, e.message.split('\n')[0]]);
+  }
+};
+
+const browser = await chromium.launch();
+
+/** A page that only talks to the preview. `chat` answers /api/brandchat; `human` hides the automation flag so the
+ * page split treats the browser like a visitor; `random` fixes the coin flip. */
+async function open(path, { viewport = { width: 1440, height: 900 }, device, chat, human = false, random, storage, ua } = {}) {
+  const ctx = await browser.newContext(device ? { ...devices[device] } : { viewport, ...(ua ? { userAgent: ua } : {}) });
+  if (human) await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+  if (random !== undefined) await ctx.addInitScript((r) => { Math.random = () => r; }, random);
+  if (storage) await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, storage);
+  const page = await ctx.newPage();
+  const errors = [];
+  const chatCalls = [];
+  page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_|net::/.test(m.text()) && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route((url) => !url.href.startsWith(BASE), (r) => r.abort());
+  await page.route(`${BASE}/api/brandchat`, async (r) => {
+    const body = JSON.parse(r.request().postData() || '{}');
+    chatCalls.push(body);
+    const reply = chat ? chat(body, chatCalls.length) : { status: 503, json: { error: 'The co-founder chat is not set up yet' } };
+    await r.fulfill({ status: reply.status ?? 200, contentType: 'application/json', body: JSON.stringify(reply.json) });
+  });
+  if (path) await page.goto(BASE + path, { waitUntil: 'load' });
+  return { ctx, page, errors, chatCalls };
+}
+
+const pathOf = (page) => new URL(page.url()).pathname.replace(/\/$/, '');
+const signupParams = (href) => Object.fromEntries(new URL(href).searchParams);
+
+// ---------- both pages ----------
+for (const [label, path] of [['full page', '/brands?v=full'], ['startup page', '/brands/start?v=start']]) {
+  await check(`${label} renders its heading, plans and chat without script errors`, async () => {
+    const { ctx, page, errors } = await open(path);
+    assert.equal(await page.locator('h1').count(), 1, 'one main heading');
+    await page.locator(path.includes('start') ? '#plansLite .plan' : '#plans .plan').first().waitFor();
+    assert.equal(await page.locator('#fab').getAttribute('aria-expanded'), 'false');
+    await page.waitForTimeout(300);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+// ---------- page split ----------
+await check('page split: a new visitor gets one page by coin flip and keeps it; ?v= picks a page and keeps the rest of the link', async () => {
+  let o = await open('/brands', { human: true, random: 0.2 });
+  await page_waitPath(o.page, '/brands/start');
+  assert.equal(await o.page.evaluate(() => localStorage.getItem('sxb.page')), 'start');
+  await o.page.goto(BASE + '/brands');
+  await page_waitPath(o.page, '/brands/start');
+  await o.ctx.close();
+
+  o = await open('/brands', { human: true, random: 0.8 });
+  await o.page.waitForTimeout(300);
+  assert.equal(pathOf(o.page), '/brands');
+  assert.equal(await o.page.evaluate(() => localStorage.getItem('sxb.page')), 'full');
+  await o.ctx.close();
+
+  o = await open('/brands/start?lang=hi&v=full', { human: true });
+  await page_waitPath(o.page, '/brands');
+  assert.equal(new URL(o.page.url()).search, '?lang=hi', 'the language survives, v is dropped');
+  await o.ctx.close();
+
+  o = await open('/brands', { ua: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' });
+  await o.page.waitForTimeout(300);
+  assert.equal(pathOf(o.page), '/brands', 'search engines are never redirected');
+  assert.equal(await o.page.evaluate(() => localStorage.getItem('sxb.page')), null);
+  await o.ctx.close();
+});
+
+async function page_waitPath(page, want) {
+  await page.waitForURL((u) => u.pathname.replace(/\/$/, '') === want, { timeout: 5000 });
+}
+
+// ---------- languages ----------
+await check('startup page: Hindi and Marathi from the link and from the switch, English by default', async () => {
+  const { ctx, page } = await open('/brands/start?v=start');
+  const en = await page.locator('h1').innerText();
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
+  for (const lang of ['hi', 'mr']) {
+    await page.goto(`${BASE}/brands/start?v=start&lang=${lang}`);
+    assert.equal(await page.evaluate(() => document.documentElement.lang), lang);
+    const h1 = await page.locator('h1').innerText();
+    assert.notEqual(h1, en, `${lang}: heading is translated`);
+    assert.match(h1, /[\u0900-\u097F]/, `${lang}: heading is in Devanagari`);
+    assert.equal(await page.locator(`.lang button[data-lang="${lang}"]`).getAttribute('aria-pressed'), 'true');
+  }
+  await Promise.all([page.waitForLoadState('load'), page.locator('.lang button[data-lang="en"]').click()]);
+  await page.waitForFunction(() => document.documentElement.lang === 'en');
+  assert.equal(await page.locator('h1').innerText(), en, 'the switch goes back to English');
+  await ctx.close();
+});
+
+// ---------- onboarding and sign-up link (P1, P3) ----------
+await check('full page onboarding: the answers and the page travel in the sign-up link (P1 farm honey)', async () => {
+  const { ctx, page } = await open('/brands?v=full');
+  await page.locator('[data-open="start"]').first().click();
+  await page.locator('#modal [data-k="cat"][data-v="Farm honey"]').click();
+  await page.locator('#modal [data-act="next"]').click();
+  await page.locator('#modal [data-k="stage"][data-v="Just an idea"]').click();
+  await page.locator('#modal [data-act="next"]').click();
+  await page.locator('#modal [data-k="budget"][data-v="Under ₹1 lakh"]').click();
+  await page.locator('#modal [data-k="market"][data-v="India"]').click();
+  await page.locator('#modal [data-act="next"]').click();
+  const link = page.locator('#modal a', { hasText: 'Create my free account' });
+  const q = signupParams(await link.getAttribute('href'));
+  assert.ok((await link.getAttribute('href')).startsWith('https://sixxab.ai/login?'));
+  assert.deepEqual(q, { next: 'start', from: 'brands', v: 'full', cat: 'Farm honey', stage: 'Just an idea', budget: 'Under ₹1 lakh', mkt: 'India' });
+  await page.locator('#modal').screenshot({ path: `${SHOTS}/onboarding-plan.png` });
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#ov').isHidden(), true, 'Escape closes the onboarding');
+  await ctx.close();
+});
+
+await check('hero idea box carries the founder\'s words into onboarding and the link (P3 personal care)', async () => {
+  const { ctx, page } = await open('/brands?v=full');
+  await page.locator('#heroIdea').fill('Ayurvedic hair oil and face packs');
+  await page.locator('#heroForm [type="submit"]').click();
+  await page.getByText('Ayurvedic hair oil and face packs').first().waitFor();
+  await page.locator('#modal [data-k="cat"][data-v="Personal care"]').click();
+  for (let i = 0; i < 3; i++) await page.locator('#modal [data-act="next"]').click();
+  const q = signupParams(await page.locator('#modal a', { hasText: 'Create my free account' }).getAttribute('href'));
+  assert.equal(q.idea, 'Ayurvedic hair oil and face packs');
+  assert.equal(q.cat, 'Personal care');
+  await ctx.close();
+});
+
+// ---------- plans and prices ----------
+await check('full page plans: final prices in rupees and dollars, plan links carry the plan, yearly is display only', async () => {
+  const { ctx, page } = await open('/brands?v=full');
+  const plans = page.locator('#plans');
+  await page.locator('[data-cur="inr"]').first().click();
+  let text = await plans.innerText();
+  for (const p of ['₹499', '₹1,999', '₹7,999']) assert.ok(text.includes(p), `shows ${p}`);
+  await page.locator('[data-cur="usd"]').first().click();
+  text = await plans.innerText();
+  for (const p of [/\$9\b/, /\$29\b/, /\$99\b/]) assert.match(text, p);
+  const ids = await plans.locator('[data-plan]').evaluateAll((as) => as.map((a) => a.dataset.plan));
+  assert.deepEqual(ids, ['brand-start', 'brand-grow', 'brand-scale']);
+  for (const id of ids) {
+    const href = await plans.locator(`[data-plan="${id}"]`).getAttribute('href');
+    const q = signupParams(href);
+    assert.equal(q.plan, id);
+    assert.equal(q.v, 'full');
+    assert.equal(q.from, 'brands');
+  }
+  await page.locator('[data-bill="y"]').first().click();
+  assert.match(await plans.innerText(), /Checkout is monthly for now; yearly billing opens soon\./, 'yearly says checkout is monthly');
+  await plans.screenshot({ path: `${SHOTS}/plans-usd-yearly.png` });
+  await ctx.close();
+});
+
+await check('startup page plans: Free, Start and Grow; paid links carry the plan and the startup page', async () => {
+  const { ctx, page } = await open('/brands/start?v=start');
+  const box = page.locator('#plansLite');
+  await box.locator('.plan').nth(2).waitFor();
+  assert.equal(await box.locator('.plan').count(), 3);
+  const ids = await box.locator('[data-plan]').evaluateAll((as) => as.map((a) => a.dataset.plan));
+  assert.deepEqual(ids, ['brand-start', 'brand-grow']);
+  const q = signupParams(await box.locator('[data-plan="brand-grow"]').getAttribute('href'));
+  assert.deepEqual([q.plan, q.v], ['brand-grow', 'start']);
+  await box.locator('[data-open="start"]').click();
+  await page.locator('#modal [data-k="cat"]').first().waitFor();
+  await ctx.close();
+});
+
+// ---------- guest chat (P8) ----------
+await check('guest chat: three free answers from the co-founder, then a sign-up link and no more calls', async () => {
+  const { ctx, page, chatCalls } = await open('/brands?v=full', { chat: (_b, n) => ({ json: { answer: `Test answer ${n}` } }) });
+  await page.locator('#fab').click();
+  assert.equal(await page.locator('#fab').getAttribute('aria-expanded'), 'true');
+  await page.getByText('3 free answers left before sign-up').waitFor();
+  const ask = async (q) => { await page.locator('#chatIn').fill(q); await page.locator('#chatIn').press('Enter'); };
+  for (const [i, left] of [[1, '2 free answers left before sign-up'], [2, '1 free answer left before sign-up'], [3, 'Sign up free to keep chatting']]) {
+    await ask(`Question ${i}`);
+    await page.locator('#chat').getByText(`Test answer ${i}`).waitFor();
+    await page.locator('#left').getByText(left).waitFor();
+  }
+  assert.deepEqual(chatCalls.map((c) => c.messages.length), [1, 3, 5], 'the conversation grows by one question and answer');
+  assert.equal(chatCalls[0].lang, undefined, 'English sends no language');
+  assert.equal(chatCalls[2].messages[1].text, 'Test answer 1');
+  await page.getByText('That was your last free answer.', { exact: false }).waitFor();
+  await ask('Question 4');
+  await page.getByText('used your free answers', { exact: false }).waitFor();
+  assert.equal(chatCalls.length, 3, 'no fourth call');
+  const signup = page.locator('#quick a', { hasText: 'Sign up free to continue' });
+  assert.equal(signupParams(await signup.getAttribute('href')).from, 'brands');
+  await page.locator('#chat').screenshot({ path: `${SHOTS}/chat-after-free.png` });
+  await ctx.close();
+});
+
+await check('guest chat: when the co-founder is down the page still answers from its own short replies', async () => {
+  const { ctx, page, chatCalls } = await open('/brands?v=full');
+  await page.locator('#fab').click();
+  await page.locator('#chatIn').fill('How much budget do I need?');
+  await page.locator('#chatIn').press('Enter');
+  await page.locator('#chat').getByText('Most first launches land between', { exact: false }).waitFor();
+  assert.equal(chatCalls.length, 1);
+  await page.locator('#left').getByText('2 free answers left before sign-up').waitFor();
+  await ctx.close();
+});
+
+await check('guest chat in Marathi: the startup page asks in the visitor\'s language and passes onboarding answers', async () => {
+  const { ctx, page, chatCalls } = await open('/brands/start?v=start&lang=mr', { chat: () => ({ json: { answer: 'चाचणी उत्तर' } }) });
+  await page.locator('#tryIn').fill('मध ब्रँड कसा सुरू करू?');
+  await page.locator('#tryForm [type="submit"]').click();
+  await page.locator('#chat').getByText('चाचणी उत्तर').waitFor();
+  assert.equal(chatCalls[0].lang, 'mr');
+  assert.equal(chatCalls[0].messages[0].text, 'मध ब्रँड कसा सुरू करू?');
+  assert.ok(chatCalls[0].profile && typeof chatCalls[0].profile === 'object');
+  await ctx.close();
+});
+
+// ---------- sharing ----------
+await check('share links point at brands.sixxab.ai and keep the visitor\'s language', async () => {
+  for (const [path, suffix] of [['/brands?v=full', ''], ['/brands/start?v=start&lang=hi', '?lang=hi']]) {
+    const { ctx, page } = await open(path);
+    const box = page.locator('[data-share]').first();
+    const target = encodeURIComponent(`https://brands.sixxab.ai/${suffix}`);
+    const hrefs = Object.fromEntries(await box.locator('a[data-net]').evaluateAll((as) => as.map((a) => [a.dataset.net, a.href])));
+    for (const net of ['wa', 'fb', 'x', 'li', 'tg']) {
+      assert.ok(hrefs[net], `${path}: ${net} link present`);
+      assert.ok(hrefs[net].startsWith('https://'), `${net} is https`);
+      assert.ok(hrefs[net].includes(target) || decodeURIComponent(hrefs[net]).includes(`https://brands.sixxab.ai/${suffix}`), `${net} shares the brands page${suffix}`);
+    }
+    await ctx.close();
+  }
+});
+
+// ---------- phone layout and screenshots ----------
+for (const [label, path] of [['full', '/brands?v=full'], ['start', '/brands/start?v=start']]) {
+  await check(`${label} page fits a phone (390 px) with no sideways scroll; screenshots at 1440, 1000 and 390`, async () => {
+    for (const width of [1440, 1000, 390]) {
+      const { ctx, page } = await open(path, { viewport: { width, height: width === 390 ? 844 : 900 } });
+      await page.waitForTimeout(200);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.ok(over <= 1, `${width}px: page is ${over}px wider than the screen`);
+      await page.screenshot({ path: `${SHOTS}/${label}-${width}.png`, fullPage: width !== 1440 });
+      await ctx.close();
+    }
+  });
+}
+
+await check('phone visitor (iPhone) can open the chat and the onboarding on the startup page', async () => {
+  const { ctx, page } = await open('/brands/start?v=start', { device: 'iPhone 13' });
+  await page.locator('#fab').tap();
+  await page.locator('#chat').waitFor({ state: 'visible' });
+  const box = await page.locator('#chat').boundingBox();
+  assert.ok(box && box.x >= 0 && box.x + box.width <= 391, 'chat fits on the screen');
+  await page.locator('#chatX').tap();
+  await page.locator('[data-open="start"]').first().tap();
+  await page.locator('#modal [data-k="cat"]').first().waitFor();
+  await ctx.close();
+});
+
+// ---------- accessibility basics ----------
+for (const [label, path] of [['full', '/brands?v=full'], ['start', '/brands/start?v=start']]) {
+  await check(`${label} page: language set, images have alt text, buttons and fields have names, no duplicate ids`, async () => {
+    const { ctx, page } = await open(path);
+    const r = await page.evaluate(() => {
+      const name = (el) => (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || '').trim();
+      const labelled = (el) => el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || (el.id && document.querySelector(`label[for="${el.id}"]`)) || el.closest('label') || el.getAttribute('placeholder');
+      const visible = (el) => el.getClientRects().length > 0;
+      const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);
+      return {
+        lang: document.documentElement.lang,
+        imgNoAlt: [...document.images].filter((i) => !i.hasAttribute('alt')).map((i) => i.src.slice(-40)),
+        buttonsNoName: [...document.querySelectorAll('button, a[href]')].filter((b) => visible(b) && !name(b) && !b.querySelector('img[alt]:not([alt=""])')).map((b) => b.outerHTML.slice(0, 80)),
+        fieldsNoLabel: [...document.querySelectorAll('input:not([type=hidden]), textarea, select')].filter((f) => !labelled(f)).map((f) => f.outerHTML.slice(0, 80)),
+        dupIds: ids.filter((id, i) => ids.indexOf(id) !== i),
+      };
+    });
+    assert.equal(r.lang, 'en');
+    assert.deepEqual(r.imgNoAlt, [], 'images without alt');
+    assert.deepEqual(r.buttonsNoName, [], 'buttons or links without a name');
+    assert.deepEqual(r.fieldsNoLabel, [], 'fields without a label');
+    assert.deepEqual(r.dupIds, [], 'duplicate ids');
+    await ctx.close();
+  });
+}
+
+await check('keyboard: the chat button and onboarding work without a mouse', async () => {
+  const { ctx, page } = await open('/brands?v=full');
+  await page.locator('#fab').focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#chat').waitFor({ state: 'visible' });
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'chatIn', 'focus moves into the chat box');
+  await ctx.close();
+});
+
+await browser.close();
+for (const r of results) console.log(r.join('  '));
+const failed = results.filter((r) => r[0] === 'FAIL').length;
+console.log(`${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);

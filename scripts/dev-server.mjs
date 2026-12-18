@@ -15,6 +15,10 @@ const _writeHead = http.ServerResponse.prototype.writeHead;
 http.ServerResponse.prototype.writeHead = function (status, headers) {
   return _writeHead.call(this, status, { ...globalHeaders, ...(headers || {}) });
 };
+// The routes that share the platform function, read from the same rewrite production uses, so new routes
+// (brandchat, brandplans, ...) work locally without a second list to keep in step.
+const platformRewrite = (vercel.rewrites ?? []).find((r) => r.destination?.startsWith('/api/platform'));
+const PLATFORM_ROUTES = (platformRewrite?.source.match(/:route\(([^)]+)\)/)?.[1] ?? '').split('|').filter(Boolean);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.xml': 'application/xml', '.txt': 'text/plain', '.svg': 'image/svg+xml' };
 
 function resolveStatic(p) {
@@ -35,7 +39,7 @@ http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/')) {
     let name = url.pathname.slice(5).replace(/\/$/, '');
     // Mirror vercel.json: the account and admin endpoints share one function.
-    if (['me', 'admin', 'governance', 'billing', 'raise', 'crm', 'support', 'accounts', 'marketing', 'payments', 'inbound', 'network', 'calls'].includes(name)) { url.searchParams.set('route', name); name = 'platform'; }
+    if (PLATFORM_ROUTES.includes(name)) { url.searchParams.set('route', name); name = 'platform'; }
     const file = path.join(root, 'api', `${name}.js`);
     if (!/^[a-z-]+$/.test(name) || !fs.existsSync(file)) { res.writeHead(404).end('{"error":"not found"}'); return; }
     const mod = await import(pathToFileURL(file).href);
