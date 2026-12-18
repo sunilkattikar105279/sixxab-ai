@@ -544,6 +544,9 @@ await check('marketing tab: save the assessment, open card checkout, record the 
   await page.getByText('Payment received. Your marketing plan is active and onboarding has started.').waitFor();
   assert.deepEqual(posts[2], { action: 'confirm', provider: 'stripe', ref: 'cs_test_1' });
   assert.equal(new URL(page.url()).search, '', 'the checkout reference is cleared from the address bar');
+  // The Plans fold closes once a plan is active, depending on which load lands first, so open it before looking.
+  await page.locator('#mk-plans').getByText(/Growth active/).waitFor();
+  await openFold(page, 'mk-plans');
   await page.getByText('Active since').waitFor();
   const ad = page.locator('.mk-creative', { hasText: 'Smiles for the whole family' });
   await ad.getByText('ready for your yes').waitFor();
