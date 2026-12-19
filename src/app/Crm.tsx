@@ -358,7 +358,7 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
         </details>
       </Fold>
 
-      <Fold id="board" title="Deals by stage" eyebrow="Pipeline board" hint={line === ALL_LINES ? `${t.open} open deal${t.open === 1 ? '' : 's'}` : `${line} · ${lineOpen} open deal${lineOpen === 1 ? '' : 's'}`}>
+      <Fold id="board" title="Deals by stage" eyebrow="Pipeline board" hint={crm.view.line === ALL_LINES ? `${t.open.toLocaleString()} open deal${t.open === 1 ? '' : 's'}` : `${crm.view.line} · ${lineOpen} open deal${lineOpen === 1 ? '' : 's'}`}>
         <div className="row-end">{linePick}</div>
         <p className="muted small">Tap a card to open the customer's full record. "Research this business" on a card runs the Business Research agent on public pages and saves the report on the deal.</p>
         <Board columns={crm.board} busy={!!busy} move={(c, stage) => post(c.id, { action: 'stage', contactId: c.id, stage })} open={openCustomer} reload={reload} />
@@ -366,7 +366,7 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
         {!moreCards && crm.board.some((b) => b.count > b.cards.length) && <p className="muted small">Each column shows its first {cards}. Use the Contacts list below to page through the rest or search for a business.</p>}
       </Fold>
 
-      <Fold id="contacts" title="Contacts" hint={line === ALL_LINES ? `${crm.total.toLocaleString()} in the CRM` : `${counts.all.toLocaleString()} in ${line}`}>
+      <Fold id="contacts" title="Contacts" hint={crm.view.line === ALL_LINES ? `${crm.total.toLocaleString()} in the CRM` : `${counts.all.toLocaleString()} in ${crm.view.line}`}>
         <div className="row-end">
           {linePick}
           <select aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value)}>

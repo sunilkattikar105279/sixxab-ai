@@ -571,14 +571,17 @@ await check('CRM board: the business-line filter shows one SIXXAB line at a time
   assert.equal(await board.getByRole('button', { name: 'Open Smile Dental' }).count(), 0);
   await pick.selectOption('SIXXAB AI');
   await board.getByRole('button', { name: 'Open Smile Dental' }).waitFor();
+  await board.getByRole('button', { name: 'Open Oak Wealth' }).waitFor({ state: 'detached' });
   assert.equal(await board.locator('.board-card').count(), 1);
   await pick.selectOption('Other');
   await board.getByRole('button', { name: 'Open Old Roofing Co' }).waitFor();
+  await board.getByRole('button', { name: 'Open Smile Dental' }).waitFor({ state: 'detached' });
   assert.equal(await board.locator('.board-card').count(), 1);
   // The Contacts list follows the same pick.
   await openFold(page, 'contacts');
   await page.locator('#contacts').getByText('1 in Other').waitFor();
   await page.locator('#contacts').getByLabel('Business line').selectOption('all');
+  await board.getByRole('button', { name: 'Open Smile Dental' }).waitFor();
   assert.equal(await board.locator('.board-card').count(), 5);
   const options = await pick.locator('option').allTextContents();
   assert.deepEqual(options, ['All lines (5)', 'SIXXAB AI (1)', 'SIXXAB Money (2)', 'SIXXAB Brands (0)', 'SIXXAB School (0)', 'SIXXAB CxO (1)', 'Other (1)']);
