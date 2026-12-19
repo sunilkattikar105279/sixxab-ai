@@ -9044,10 +9044,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-19T11:34:24.327Z",
-  "files": 225,
-  "lines": 44456,
-  "tests": 422,
+  "builtAt": "2026-12-19T11:55:34.305Z",
+  "files": 227,
+  "lines": 44732,
+  "tests": 428,
   "e2e": 17,
   "rlsTables": 11,
   "cspHeader": true,
@@ -15915,6 +15915,145 @@ __export(appointments_exports, {
   GET: () => GET13,
   POST: () => POST13
 });
+
+// core/oneclick.ts
+var PLATFORM_LABEL = { meta: "Meta (Instagram and Facebook)", google: "Google search", linkedin: "LinkedIn", youtube: "YouTube" };
+var LINE_PRESETS = [
+  {
+    line: "SIXXAB AI",
+    short: "sixxab.ai",
+    offer: "An AI executive team for founders and small businesses: agents that run marketing, sales, finance and support while you approve each step",
+    price: "Free strategy call; plans from $79 a month",
+    audience: "Founders and small-business owners doing every job themselves who want AI agents to take work off their plate",
+    area: "United States and India",
+    goal: "calls",
+    painPoints: "Doing ten jobs alone, no time for marketing or follow-up, agencies cost too much",
+    voice: "Plain and confident, founder to founder. Use the One founder, ten jobs poster frame: navy top band with the gold SIXXAB AI logo and a gold two-line headline, FREE STRATEGY CALL band at the bottom",
+    avoid: "No income promises, no made-up results, no red arrows",
+    presenter: "A small-business founder in their 40s at a desk in a small office",
+    split: { meta: 55, google: 30, linkedin: 15 },
+    maxCostPerLeadUsd: 45,
+    dailyUsd: 30
+  },
+  {
+    line: "SIXXAB CxO",
+    short: "CxO Network",
+    offer: "Join the SIXXAB CxO Network as a founding member: fractional CxO and consulting work matched to your skills, with training and certification",
+    price: "Free to join for founding members",
+    audience: "Experienced executives and senior leaders who want fractional CxO or consulting work",
+    area: "United States and India",
+    goal: "leads",
+    painPoints: "Finding steady fractional work, standing out, getting matched to the right clients",
+    voice: "Professional and direct, peer to peer",
+    avoid: "No income guarantees, no job promises",
+    presenter: "A senior executive in their 50s in a bright home office",
+    split: { linkedin: 60, meta: 25, google: 15 },
+    maxCostPerLeadUsd: 30,
+    dailyUsd: 20
+  },
+  {
+    line: "SIXXAB Money",
+    short: "Money",
+    offer: "A free personal money coach for the US and India: plain-English market briefs, a 90-day plan for your goal and a 6-stage money journey",
+    price: "Free; 100 founding spots",
+    audience: "Working adults and families in the US and India who want a plan for saving, debt and investing",
+    area: "United States and India",
+    goal: "leads",
+    painPoints: "No budget, card debt, no emergency fund, investing that feels like guessing",
+    voice: "Calm, plain words a 15-year-old can follow",
+    avoid: "No buy or sell calls, no promised returns; education only, not investment advice",
+    presenter: "A parent in their 30s at a kitchen table with a phone",
+    split: { meta: 60, google: 25, youtube: 15 },
+    maxCostPerLeadUsd: 8,
+    dailyUsd: 15
+  },
+  {
+    line: "SIXXAB School",
+    short: "School",
+    offer: "SIXXAB School: grow through six life and money stages with an assessment and a personal growth plan",
+    price: "Free to start",
+    audience: "Students, young professionals and parents who want a clear plan for skills, money and career",
+    area: "India and the United States",
+    goal: "leads",
+    painPoints: "No clear plan after school, skills that do not match jobs, no one to guide the next step",
+    voice: "Warm and encouraging, like a good teacher",
+    avoid: "No job or income guarantees",
+    presenter: "A young professional in their 20s on a college campus",
+    split: { meta: 65, youtube: 20, google: 15 },
+    maxCostPerLeadUsd: 6,
+    dailyUsd: 10
+  },
+  {
+    line: "SIXXAB Brands",
+    short: "Brands",
+    offer: "Start your own food, personal care or home brand with an AI brand co-founder, checked Indian makers and your own store",
+    price: "Free to start; Store plan \u20B9100 a month",
+    audience: "People in India who want to launch a ghee, snack, skincare or home product brand",
+    area: "India",
+    goal: "leads",
+    painPoints: "Not knowing what it costs, finding a trusted maker, getting the first customers",
+    voice: "Friendly and practical, in simple words",
+    avoid: "No earnings promises, no made-up reviews",
+    presenter: "A home-business founder in their 30s with product jars on a table",
+    split: { meta: 70, google: 30 },
+    maxCostPerLeadUsd: 5,
+    dailyUsd: 10
+  }
+];
+var INR_PER_USD = 80;
+function presetFor(line5) {
+  const p = LINE_PRESETS.find((x) => x.line === line5);
+  if (!p) throw new Error(`Pick a business line: ${LINE_PRESETS.map((x) => x.short).join(", ")}`);
+  return p;
+}
+function budgetLimits(currency) {
+  return currency === "INR" ? { min: 400, max: 8e4, step: 400 } : { min: 5, max: 1e3, step: 5 };
+}
+function clampBudget(v, currency) {
+  const { min, max } = budgetLimits(currency);
+  if (!Number.isFinite(v)) return min;
+  return Math.max(min, Math.min(max, Math.round(v * 100) / 100));
+}
+function budgetSplit(daily, split) {
+  const rows = Object.entries(split).filter(([, pct2]) => pct2 > 0).sort((a, b) => b[1] - a[1]);
+  const total = rows.reduce((s, [, p]) => s + p, 0);
+  if (total !== 100) throw new Error("The platform split must add up to 100%");
+  const cents2 = Math.round(daily * 100);
+  const out = rows.map(([platform, pct2]) => ({ platform, label: PLATFORM_LABEL[platform], pct: pct2, daily: Math.floor(cents2 * pct2 / 100) / 100 }));
+  const left = cents2 - out.reduce((s, r) => s + Math.round(r.daily * 100), 0);
+  if (out.length) out[0].daily = Math.round(out[0].daily * 100 + left) / 100;
+  return out;
+}
+function maxCostPerLead(p, currency) {
+  return currency === "INR" ? p.maxCostPerLeadUsd * INR_PER_USD : p.maxCostPerLeadUsd;
+}
+function oneClickBrief(line5, dailyBudget, goal, currency) {
+  const p = presetFor(line5);
+  return {
+    offer: p.offer,
+    price: p.price,
+    audience: p.audience,
+    area: p.area,
+    goal: goal ?? p.goal,
+    dailyBudget: clampBudget(dailyBudget, currency),
+    currency,
+    channels: ["instagram", "facebook"],
+    painPoints: p.painPoints,
+    voice: p.voice,
+    avoid: p.avoid,
+    proof: "",
+    presenter: p.presenter,
+    images: 3,
+    ugc: 1
+  };
+}
+function oneClickSummary(line5, dailyBudget, currency) {
+  const p = presetFor(line5);
+  const split = budgetSplit(dailyBudget, p.split).map((r) => `${r.label} ${r.pct}%`).join(", ");
+  return `One-click ads for ${p.short}: ${dailyBudget} ${currency} a day planned across ${split}; pause above ${maxCostPerLead(p, currency)} ${currency} a lead`;
+}
+
+// server/routes/appointments.ts
 var KINDS = ["confirm", "day-before", "final", "rebook"];
 async function adsView(store2, orgId, label5, currency, state, crm, profile) {
   const profileName = profile?.name?.trim() || "";
@@ -16017,6 +16156,23 @@ var POST13 = handle(async (request) => {
         let brief = await loadBrief(store2, orgId, marketing.answers, currency);
         if (b.action === "brief_save" || b.brief) brief = await saveBrief(store2, orgId, b.brief ?? {}, brief, label5);
         if (b.action === "brief_approve") await approveBrief(store2, orgId, brief, label5);
+        return done();
+      }
+      case "oneclick": {
+        const profile = await loadBusinessProfile(store2, orgId);
+        const marketing = await loadMarketing(store2, orgId, profile);
+        const currency = profile?.currency === "INR" ? "INR" : "USD";
+        const goal = AD_GOALS.some(([g]) => g === b.goal) ? b.goal : void 0;
+        let input;
+        try {
+          input = oneClickBrief(String(b.line ?? ""), Number(b.dailyBudget), goal, currency);
+        } catch (e) {
+          throw new HttpError(400, e instanceof Error ? e.message : "Pick a business line");
+        }
+        const current = await loadBrief(store2, orgId, marketing.answers, currency);
+        const saved = await saveBrief(store2, orgId, input, current, label5);
+        await approveBrief(store2, orgId, saved, label5);
+        await store2.audit({ id: newId(), orgId, at: nowIso(), actor: label5, action: "oneclick.planned", taskId: null, detail: { line: b.line, dailyBudget: saved.dailyBudget, currency, summary: oneClickSummary(String(b.line), saved.dailyBudget, currency) } });
         return done();
       }
       case "decide_ad":
