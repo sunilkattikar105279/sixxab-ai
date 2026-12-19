@@ -446,7 +446,7 @@ function PodArt() {
   return (
     <svg viewBox="0 0 600 430" role="img" aria-label="A hybrid team around SIXXAB's AI agents">
       <defs>
-        <radialGradient id="cxl-core" cx="50%" cy="45%" r="55%"><stop offset="0" stopColor="#F3D27A" /><stop offset=".55" stopColor="#C8962F" /><stop offset="1" stopColor="#7a5a17" /></radialGradient>
+        <radialGradient id="cxl-core" cx="50%" cy="45%" r="55%"><stop offset="0" stopColor="#C9A227" /><stop offset=".55" stopColor="#7A5A17" /><stop offset="1" stopColor="#7a5a17" /></radialGradient>
         <radialGradient id="cxl-halo" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#E7C766" stopOpacity=".28" /><stop offset="1" stopColor="#E7C766" stopOpacity="0" /></radialGradient>
         <radialGradient id="cxl-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#E7C766" stopOpacity=".35" /><stop offset="1" stopColor="#071426" stopOpacity="0" /></radialGradient>
       </defs>

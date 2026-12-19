@@ -7,8 +7,8 @@
   "scope": "/marketing",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#071426",
-  "theme_color": "#071426",
+  "background_color": "#FAF7F0",
+  "theme_color": "#FAF7F0",
   "icons": [
     {
       "src": "/icons/icon-192.png",

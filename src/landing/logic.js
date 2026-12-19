@@ -7,7 +7,7 @@ export class Component extends DCLogic {
     this.state = { menuOpen: false };
   }
   renderVals() {
-    const gold = '#E7C766', mid = '#E7C766', blue = '#C9A227';
+    const gold = '#8A6A0F', mid = '#8A6A0F', blue = '#8A6A0F';
     return {
       bookHref: (this.props.bookingUrl || '').trim() || 'https://calendar.app.google/NoUzn3rFzoXdmwSh9',
       menuOpen: this.state.menuOpen,
@@ -36,11 +36,11 @@ export class Component extends DCLogic {
         { n: '03', href: '/login?next=run', cta: 'Run my business', name: 'Run the business', stages: 'Established · $100K to $10M a month', promise: 'All 18 executive agents on one plan, running the business while you lead.', color: blue, border: 'rgba(201,162,39,.35)', bg: 'linear-gradient(180deg, rgba(201,162,39,.08), rgba(201,162,39,.015))' }
       ],
       plans: [
-        { who: 'Startups & small businesses', name: 'Founder', price: '$5,000', href: '/login?next=start', cta: 'Start my business', color: gold, border: 'rgba(231,199,102,.3)', bg: 'rgba(255,255,255,.03)', btn: 'rgba(201,162,39,.6)', btnBg: 'transparent', btnInk: '#F3EBD8',
+        { who: 'Startups & small businesses', name: 'Founder', price: '$5,000', href: '/login?next=start', cta: 'Start my business', color: gold, border: 'rgba(231,199,102,.3)', bg: 'rgba(20,33,61,0.03)', btn: 'rgba(201,162,39,.6)', btnBg: 'transparent', btnInk: '#14213D',
           features: ['Founder agents: niche, strategy and roadmap', 'Built-in AI marketing agency', 'Daily briefing and approvals'] },
         { who: 'Medium businesses', name: 'Growth', price: '$20,000', href: '#begin', cta: 'Plan my growth', color: mid, border: 'rgba(231,199,102,.45)', bg: 'linear-gradient(180deg, rgba(231,199,102,.08), rgba(231,199,102,.02))', btn: '#C9A227', btnBg: 'linear-gradient(180deg, #E7C766, #C9A227)', btnInk: '#1a1405',
           features: ['Everything in Founder', 'All 18 executive and department agents', 'Your existing systems connected'] },
-        { who: 'Large businesses', name: 'Enterprise', price: '$50,000', href: '#begin', cta: 'Talk to us', color: blue, border: 'rgba(201,162,39,.4)', bg: 'rgba(255,255,255,.03)', btn: 'rgba(201,162,39,.6)', btnBg: 'transparent', btnInk: '#F3EBD8',
+        { who: 'Large businesses', name: 'Enterprise', price: '$50,000', href: '#begin', cta: 'Talk to us', color: blue, border: 'rgba(201,162,39,.4)', bg: 'rgba(20,33,61,0.03)', btn: 'rgba(201,162,39,.6)', btnBg: 'transparent', btnInk: '#14213D',
           features: ['AI governance and value map', 'Agents for each business unit', 'Single sign-on, audit trail, data residency'] }
       ]
     };

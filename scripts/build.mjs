@@ -65,7 +65,7 @@ const head = ({ title = TITLE, desc = DESC, pathName = '/', css, manifest = '/ma
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${site}${pathName}">
-<meta name="theme-color" content="#071426">
+<meta name="theme-color" content="#FAF7F0">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SIXXAB AI">
 <meta property="og:title" content="${esc(title)}">
@@ -83,10 +83,10 @@ const head = ({ title = TITLE, desc = DESC, pathName = '/', css, manifest = '/ma
 <link rel="manifest" href="${manifest}">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="${appName}">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500..800;1,500..700&family=Manrope:wght@300..800&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500..800&family=Inter:wght@400..700&family=Sora:wght@600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Manrope:wght@300..800&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${css}">`;
 
 const page = ({ body, script, ...h }) => `<!doctype html>
@@ -174,7 +174,7 @@ await sharp(Buffer.from(og)).png().toFile(path.join(dist, 'og.png'));
 
 fs.writeFileSync(path.join(dist, 'manifest.webmanifest'), JSON.stringify({
   name: 'SIXXAB AI', short_name: 'SIXXAB', description: DESC, start_url: '/app', scope: '/', display: 'standalone', orientation: 'portrait',
-  background_color: '#071426', theme_color: '#071426',
+  background_color: '#FAF7F0', theme_color: '#FAF7F0',
   icons: [
     { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
     { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -184,7 +184,7 @@ fs.writeFileSync(path.join(dist, 'manifest.webmanifest'), JSON.stringify({
 
 fs.writeFileSync(path.join(dist, 'marketing.webmanifest'), JSON.stringify({
   id: '/marketing', name: 'SIXXAB Marketing', short_name: 'Marketing', description: 'Your AI marketing agency: ads, posts, leads and results in one place.',
-  start_url: '/marketing', scope: '/marketing', display: 'standalone', orientation: 'portrait', background_color: '#071426', theme_color: '#071426',
+  start_url: '/marketing', scope: '/marketing', display: 'standalone', orientation: 'portrait', background_color: '#FAF7F0', theme_color: '#FAF7F0',
   icons: [
     { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
     { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

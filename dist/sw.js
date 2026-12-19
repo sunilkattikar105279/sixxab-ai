@@ -1,6 +1,6 @@
 // SIXXAB AI service worker: offline shell, never caches API calls.
-const CACHE = 'sixxab-oyx35e';
-const PRECACHE = ["/","/login","/app","/marketing","/cxo","/assets/landing-1da8333.css","/assets/app-t7nzpk.css","/assets/landing-MOJ7VSW2.js","/assets/login-SZ56PH2K.js","/assets/app-KC7AVD6E.js","/assets/marketing-S5Q4P3M7.js","/assets/chunk-TZJCSS5H.js","/assets/brandsapp-OCQ2KELD.js","/assets/chunk-FO3P67N6.js","/assets/chunk-4HLFK7BR.js","/assets/cxo-CR4KP2IX.js","/assets/chunk-BYXBJQAS.js","/assets/chunk-C6CEM5MY.js","/assets/chunk-O4YOQJNO.js","/assets/chunk-VI55BFLT.js","/assets/chunk-5YCWC6FI.js","/assets/fundraising-C7UMDRT6.js"];
+const CACHE = 'sixxab-1ibec6u';
+const PRECACHE = ["/","/login","/app","/marketing","/cxo","/assets/landing-17bzyqd.css","/assets/app-1paav4b.css","/assets/landing-QOQ73KH2.js","/assets/login-6CF55TYC.js","/assets/app-QPY4SXLU.js","/assets/marketing-WXE3TUAP.js","/assets/chunk-RHFEA3VL.js","/assets/brandsapp-DTTQHW65.js","/assets/chunk-OC7HX6UN.js","/assets/chunk-4HLFK7BR.js","/assets/cxo-OSQBQE4T.js","/assets/chunk-BYXBJQAS.js","/assets/chunk-C6CEM5MY.js","/assets/chunk-5DRXP4TG.js","/assets/chunk-JSALP37K.js","/assets/chunk-5YCWC6FI.js","/assets/fundraising-C7UMDRT6.js"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

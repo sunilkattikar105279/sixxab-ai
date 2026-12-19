@@ -17,7 +17,7 @@
 <link rel="icon" type="image/svg+xml" href="/brands/mark.svg">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700&family=Mukta:wght@400;500;600;700;800&family=Noto+Serif+Devanagari:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400..700&family=Manrope:wght@400;500;600;700;800&family=Montserrat:wght@600;700&family=Mukta:wght@400;500;600;700;800&family=Noto+Serif+Devanagari:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/brands/kit.css">
 <style>
 /* SIXXAB Brands, startup page: light and simple, for founders at the idea stage.
@@ -25,11 +25,11 @@
    two gold rules, Playfair Display headlines, Manrope text. Colours: SIXXAB navy and gold on a cool pearl, with emerald
    for progress through the six SIXXAB stages, which set this page apart: a roadmap past the first order. */
 [hidden]{display:none!important}
-:root{color-scheme:light;--bg:#F7F6F2;--bg2:#ECF1F7;--card:#fff;--ink:#0B1B33;--navy:#0A1D3A;--navy2:#132B52;--mute:#56627A;--line:#E2E3DD;--gold:#C9A227;--gold2:#E7C766;--goldd:#946F12;--em:#0E7A60;--emb:#E2F3EC}
+:root{color-scheme:light;--bg:#FAF6F0;--bg2:#F1EBE1;--card:#fff;--ink:#1C1917;--paper:#FAF6F0;--paper2:#F1EBE1;--navy:#1C1917;--navy2:#F1EBE1;--mute:#57534E;--line:#E7E1D6;--gold:#C9A227;--gold2:#047857;--goldd:#946F12;--em:#0E7A60;--emb:#E2F3EC}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:'Playfair Display',Georgia,serif;letter-spacing:-.02em;line-height:1.08;margin:0;color:var(--navy)}
+h1,h2,h3{font-family:'Bricolage Grotesque',Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0;color:var(--navy)}
 p{margin:0}a{color:inherit}
 .band{padding-block:clamp(48px,7vw,104px);padding-inline:max(5vw,16px)}
 .wrap{max-width:1180px;margin:0 auto}
@@ -46,7 +46,7 @@ header .wrap{display:flex;align-items:center;gap:24px}
 nav{display:flex;gap:26px;margin-left:auto;font-size:15px}
 nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:700 15px Manrope,sans-serif;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;min-height:46px;white-space:nowrap;text-decoration:none}
-.gold{background:var(--navy);color:#fff}.gold:hover{background:var(--navy2)}
+.gold{background:var(--paper);color:#14213D}.gold:hover{background:var(--paper2)}
 .ghost{background:transparent;color:var(--ink);border:1px solid #CBD2DC}.ghost:hover{border-color:var(--ink)}
 .signin{color:var(--mute);text-decoration:none;font-weight:600;font-size:15px}
 .btn:focus-visible,.chip:focus-visible,.cat:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -54,7 +54,7 @@ nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
 .hero{background:radial-gradient(60% 70% at 92% 0%,#E3EBF6 0,transparent 62%),radial-gradient(40% 50% at 70% 100%,#F4ECD6 0,transparent 70%),var(--bg);padding-top:clamp(36px,6vw,80px)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
 .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px 6px 6px;font-size:13px;font-weight:700;color:var(--mute)}
-.pill b{background:var(--navy);color:var(--gold2);border-radius:999px;padding:3px 10px;font-size:12px;letter-spacing:.04em}
+.pill b{background:var(--paper);color:var(--gold2);border-radius:999px;padding:3px 10px;font-size:12px;letter-spacing:.04em}
 .hero h1{font-size:clamp(42px,5.8vw,74px);margin-top:20px}
 .hero h1 em{font-style:italic;color:var(--goldd);background:linear-gradient(transparent 68%,#F5E7B8 68%,#F5E7B8 92%,transparent 92%);padding:0 .06em}
 .lede{font-size:19px;color:var(--mute);max-width:31em;margin-top:22px}
@@ -66,38 +66,38 @@ nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
 .trust{display:flex;gap:22px;flex-wrap:wrap;margin-top:22px;color:var(--mute);font-size:14px}
 .trust span{display:inline-flex;align-items:center;gap:7px}
 .trust svg{width:16px;height:16px;color:var(--em)}
-.av{width:30px;height:30px;border-radius:50%;background:var(--navy);display:grid;place-items:center;flex:none}
+.av{width:30px;height:30px;border-radius:50%;background:var(--paper);display:grid;place-items:center;flex:none}
 .trk-wrap{position:relative;padding:18px 0 28px}
-.trk{position:relative;z-index:1;background:linear-gradient(160deg,#0F2547,#081630);color:#E8EDF5;border-radius:28px;padding:22px;box-shadow:0 34px 70px rgba(10,29,58,.28);border:1px solid #213B66}
+.trk{position:relative;z-index:1;background:linear-gradient(160deg,#0F2547,#081630);color:#E8EDF5;border-radius:28px;padding:22px;box-shadow:0 34px 70px rgba(10,29,58,.28);border:1px solid #F1EBDD}
 .trk .who{display:flex;align-items:center;gap:10px}
-.trk .who b{display:block;font-size:15px;color:#fff}.trk .who small{font-size:12px;color:#93A3BD}
-.trk .who .av{width:36px;height:36px;background:#132B52}
+.trk .who b{display:block;font-size:15px;color:#14213D}.trk .who small{font-size:12px;color:#4B5563}
+.trk .who .av{width:36px;height:36px;background:#FFFFFF}
 .trk .badge{margin-left:auto;background:rgba(231,199,102,.14);color:var(--gold2);border:1px solid rgba(231,199,102,.35);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;white-space:nowrap}
 .ladder{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:20px}
 .ladder i{height:8px;border-radius:4px;background:#22395F;display:block}
 .ladder i.on{background:linear-gradient(90deg,var(--gold2),var(--gold))}
 .ladder span{font-size:10.5px;color:#7F90AB;margin-top:6px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ladder div:first-child span{color:var(--gold2);font-weight:700}
-.trk h4{margin:18px 0 8px;font:700 12px Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#93A3BD;display:flex;justify-content:space-between}
+.trk h4{margin:18px 0 8px;font:700 12px Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#4B5563;display:flex;justify-content:space-between}
 .trk h4 em{font-style:normal;color:var(--gold2);letter-spacing:0;text-transform:none;font-size:13px}
 .trk ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .trk li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;background:#12284B;border-radius:12px;padding:9px 12px;font-size:14px}
 .trk li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;border:1.5px solid #34507E;color:#7F90AB}
-.trk li.done i{background:#1BA27F;border-color:#1BA27F;color:#fff}
+.trk li.done i{background:#1BA27F;border-color:#1BA27F;color:#14213D}
 .trk li.done{color:#AEBBD0}
 .trk li.now{background:#183462;border:1px solid rgba(231,199,102,.45)}
 .trk li.now i{border-color:var(--gold2);color:var(--gold2)}
-.trk li small{font-size:12px;color:#93A3BD;white-space:nowrap}
+.trk li small{font-size:12px;color:#4B5563;white-space:nowrap}
 .trk li.now small{color:var(--gold2);font-weight:700}
-.trk .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;border-top:1px solid #213B66;padding-top:14px}
-.trk .nums b{display:block;font:700 19px 'Playfair Display',serif;color:#fff}
-.trk .nums span{font-size:12px;color:#93A3BD}
+.trk .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;border-top:1px solid #F1EBDD;padding-top:14px}
+.trk .nums b{display:block;font:700 19px 'Bricolage Grotesque',serif;color:#14213D}
+.trk .nums span{font-size:12px;color:#4B5563}
 .trk .fine{font-size:11px;color:#6F80A0;margin-top:10px}
 .hlooks{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-self:center;position:relative;z-index:1;width:100%}
-.hlooks figure{position:relative;margin:0;border-radius:20px;overflow:hidden;background:var(--navy);aspect-ratio:4/5;box-shadow:0 18px 36px -18px rgba(10,29,58,.5)}
+.hlooks figure{position:relative;margin:0;border-radius:20px;overflow:hidden;background:var(--paper);aspect-ratio:4/5;box-shadow:0 18px 36px -18px rgba(10,29,58,.5)}
 .hlooks img{display:block;width:100%;height:100%;object-fit:cover}
-.hlooks figcaption{position:absolute;left:0;right:0;bottom:0;padding:34px 14px 12px;background:linear-gradient(transparent,rgba(10,29,58,.85));display:flex;flex-direction:column;gap:2px}
-.hlooks figcaption b{font:700 17px 'Playfair Display',Georgia,serif;color:#fff}
+.hlooks figcaption{position:absolute;left:0;right:0;bottom:0;padding:34px 14px 12px;background:linear-gradient(transparent,rgba(250,247,240,0.85));display:flex;flex-direction:column;gap:2px}
+.hlooks figcaption b{font:700 17px 'Bricolage Grotesque',Georgia,serif;color:#14213D}
 .hlooks figcaption span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2)}
 .hlooks small{grid-column:1/-1;font-size:11px;color:var(--mute)}
 @media(min-width:1241px){.hero .wrap{max-width:1320px;grid-template-columns:minmax(0,1fr) 380px 320px;gap:36px}.hero h1{font-size:clamp(40px,3.9vw,56px)}.trk-wrap{zoom:.84}}
@@ -110,18 +110,18 @@ nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
 .gate b{display:block;color:var(--navy);font-size:13px}.gate span{color:var(--mute);font-size:12px}
 .kicker{display:block;font:700 12px Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--goldd);margin-bottom:14px}
 /* the six SIXXAB stages */
-.model{background:var(--navy);color:#E8EDF5}
-.model h2{color:#fff}.model h2 em{color:var(--gold2)}
-.model .sub{color:#A9B6CB}
+.model{background:var(--paper);color:#E8EDF5}
+.model h2{color:#14213D}.model h2 em{color:var(--gold2)}
+.model .sub{color:#4B5563}
 .model .kicker{color:var(--gold2)}
 .six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:40px;list-style:none;padding:0;counter-reset:st}
-.six li{position:relative;background:#11264A;border:1px solid #213B66;border-radius:20px;padding:18px 16px 16px}
-.six li::before{counter-increment:st;content:counter(st);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1.5px solid #3A5684;font:700 15px 'Playfair Display',serif;color:#A9B6CB}
-.six li.here{background:linear-gradient(170deg,#1B3A6C,#132B52);border-color:rgba(231,199,102,.55)}
+.six li{position:relative;background:#11264A;border:1px solid #F1EBDD;border-radius:20px;padding:18px 16px 16px}
+.six li::before{counter-increment:st;content:counter(st);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1.5px solid #3A5684;font:700 15px 'Bricolage Grotesque',serif;color:#4B5563}
+.six li.here{background:linear-gradient(170deg,#1B3A6C,#FFFFFF);border-color:rgba(231,199,102,.55)}
 .six li.here::before{background:linear-gradient(180deg,var(--gold2),var(--gold));border-color:transparent;color:#1a1405}
-.six h3{font-size:20px;color:#fff;margin-top:12px}
+.six h3{font-size:20px;color:#14213D;margin-top:12px}
 .six .g{display:block;font-size:12px;font-weight:700;color:var(--gold2);margin-top:4px}
-.six p{font-size:13px;color:#A9B6CB;margin-top:8px;line-height:1.45}
+.six p{font-size:13px;color:#4B5563;margin-top:8px;line-height:1.45}
 .six em{position:absolute;top:16px;right:14px;font-style:normal;font-size:11px;font-weight:800;color:#1a1405;background:var(--gold2);border-radius:999px;padding:3px 8px}
 .six li:not(:last-child)::after{content:'';position:absolute;top:34px;right:-12px;width:12px;height:2px;background:#3A5684}
 .model .note{color:#8394B0}
@@ -150,7 +150,7 @@ h2 em{font-style:italic;color:var(--goldd)}
 .qs{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .chip{font:600 14px Manrope,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px;text-align:left}
 .chip:hover{border-color:var(--gold)}
-.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chip.on{background:var(--paper);color:#14213D;border-color:var(--navy)}
 .askrow{display:flex;gap:8px;margin-top:16px;border:1px solid #CBD2DC;border-radius:14px;padding:5px}
 .askrow input{flex:1;border:0;outline:none;font:16px Manrope,sans-serif;padding:0 14px;background:transparent;color:var(--ink)}
 .askcard .fine{font-size:12px;color:#97A0AE;margin-top:10px}
@@ -182,13 +182,13 @@ h2 em{font-style:italic;color:var(--goldd)}
 /* plans */
 .toggle{display:inline-flex;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px;gap:4px}
 .toggle button{font:700 14px Manrope,sans-serif;border:0;border-radius:999px;padding:8px 16px;background:transparent;color:var(--mute);cursor:pointer;min-height:40px}
-.toggle button.on{background:var(--navy);color:#fff}
+.toggle button.on{background:var(--paper);color:#14213D}
 .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px}
 .plan{background:#fff;border:1px solid var(--line);border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:14px;position:relative}
 .plan.hot{border:2px solid var(--gold);box-shadow:0 20px 50px rgba(201,162,39,.16)}
 .plan .tag{position:absolute;top:-13px;left:24px;background:var(--gold);color:#1a1405;font-size:12px;font-weight:800;border-radius:999px;padding:4px 12px}
 .plan h3{font-size:26px}
-.price{font:700 40px 'Playfair Display',serif;color:var(--navy);white-space:nowrap}
+.price{font:700 40px 'Bricolage Grotesque',serif;color:var(--navy);white-space:nowrap}
 .price small{font:600 15px Manrope,sans-serif;color:var(--mute)}
 .plan ul{margin:0;padding-left:18px;color:var(--mute);font-size:15px;display:grid;gap:6px;flex:1}
 /* faq + cta */
@@ -198,8 +198,8 @@ summary::after{content:'+';font-size:24px;line-height:1;color:var(--goldd)}
 details[open] summary::after{content:'–'}
 details p{color:var(--mute);margin-top:10px}
 .faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px}
-.cta{background:var(--navy);color:#fff;border-radius:32px;padding:clamp(36px,6vw,72px);display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap;position:relative;overflow:hidden}
-.cta h2{color:#fff}.cta h2 em{color:var(--gold2)}
+.cta{background:var(--paper);color:#14213D;border-radius:32px;padding:clamp(36px,6vw,72px);display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap;position:relative;overflow:hidden}
+.cta h2{color:#14213D}.cta h2 em{color:var(--gold2)}
 .cta .btn{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1405}
 .cta::after{content:'';position:absolute;right:-80px;top:-80px;width:280px;height:280px;border-radius:50%;border:40px solid rgba(231,199,102,.08)}
 footer{padding:48px max(5vw,16px);color:var(--mute);font-size:14px}
@@ -210,22 +210,22 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:18px
 /* language switch, and Devanagari for Hindi and Marathi (Mukta for text, Noto Serif Devanagari for headlines) */
 .lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;background:#fff;flex:none}
 .lang button{font:600 13px Manrope,Mukta,sans-serif;border:0;background:transparent;color:var(--mute);border-radius:999px;padding:4px 10px;cursor:pointer;min-height:32px}
-.lang button[aria-pressed=true]{background:var(--navy);color:var(--gold2)}
+.lang button[aria-pressed=true]{background:var(--paper);color:var(--gold2)}
 .lang button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 html:is(:lang(hi),:lang(mr)) body{font-family:Manrope,Mukta,system-ui,sans-serif}
-html:is(:lang(hi),:lang(mr)) :is(h1,h2,h3,.price,.trk .nums b){font-family:'Playfair Display','Noto Serif Devanagari',Georgia,serif;line-height:1.28;letter-spacing:0}
+html:is(:lang(hi),:lang(mr)) :is(h1,h2,h3,.price,.trk .nums b){font-family:'Bricolage Grotesque','Noto Serif Devanagari',Georgia,serif;line-height:1.28;letter-spacing:0}
 html:is(:lang(hi),:lang(mr)) :is(.kicker,.trk h4,.pill b){letter-spacing:0}
 html:is(:lang(hi),:lang(mr)) em{font-style:normal}
 html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-family:Manrope,Mukta,sans-serif}
 /* chat widget */
 .fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:40;box-shadow:0 12px 30px rgba(11,27,51,.25)}
 .chatbox{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:41;width:min(380px,calc(100vw - 32px));height:min(560px,calc(100svh - 120px));background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:24px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(11,27,51,.22)}
-.ptop{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--navy);color:#fff}
-.ptop b{font-size:14px;display:block}.ptop small{font-size:12px;color:#9fb0c8}
-.ptop .x{margin-left:auto;background:none;border:0;color:#fff;font-size:22px;cursor:pointer;width:44px;height:44px}
+.ptop{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--paper);color:#14213D}
+.ptop b{font-size:14px;display:block}.ptop small{font-size:12px;color:#4B5563}
+.ptop .x{margin-left:auto;background:none;border:0;color:#14213D;font-size:22px;cursor:pointer;width:44px;height:44px}
 .msgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px;background:var(--bg)}
 .m{max-width:86%;padding:9px 12px;border-radius:14px;line-height:1.45}
-.m.u{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}
+.m.u{align-self:flex-end;background:var(--paper);color:#14213D;border-bottom-right-radius:4px}
 .m.b{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
 .m.typing .dots{display:inline-flex;gap:4px}.m.typing .dots i{width:6px;height:6px;border-radius:50%;background:#9aa3b2;animation:blink 1s infinite}.m.typing .dots i:nth-child(2){animation-delay:.2s}.m.typing .dots i:nth-child(3){animation-delay:.4s}@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
 .quick{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;background:var(--bg)}
@@ -234,7 +234,7 @@ html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-fami
 .compose input{flex:1;font:16px Manrope,sans-serif;border:1px solid #CBD2DC;border-radius:999px;padding:10px 14px;color:var(--ink);background:#fff}
 .left{font-size:12px;color:var(--mute);text-align:center;padding:4px;background:var(--bg)}
 /* onboarding */
-.ov{position:fixed;inset:0;z-index:60;background:rgba(7,20,38,.55);display:grid;place-items:center;padding:16px}
+.ov{position:fixed;inset:0;z-index:60;background:rgba(250,247,240,0.55);display:grid;place-items:center;padding:16px}
 .modal{background:#fff;color:var(--ink);border-radius:26px;width:min(560px,100%);max-height:calc(100svh - 32px);overflow-y:auto;padding:28px}
 .modal h3{font-size:28px;margin-top:6px}
 .modal small{color:var(--mute)}
@@ -297,7 +297,7 @@ html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-fami
       <defs><linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9B95A"/><stop offset="1" stop-color="#A86B1C"/></linearGradient></defs>
       <rect width="150" height="180" fill="#E6ECF4"/><rect y="138" width="150" height="42" fill="#D3DCE8"/>
       <rect x="62" y="38" width="26" height="20" rx="4" fill="#0A1D3A"/><rect x="66" y="30" width="18" height="10" rx="3" fill="#C9A227"/>
-      <rect x="40" y="56" width="70" height="88" rx="14" fill="url(#amber)"/><rect x="52" y="84" width="46" height="32" rx="3" fill="#0A1D3A" opacity=".9"/><text x="75" y="104" text-anchor="middle" font-family="Playfair Display,serif" font-size="10" fill="#E7C766">KANNAUJ</text>
+      <rect x="40" y="56" width="70" height="88" rx="14" fill="url(#amber)"/><rect x="52" y="84" width="46" height="32" rx="3" fill="#0A1D3A" opacity=".9"/><text x="75" y="104" text-anchor="middle" font-family="Bricolage Grotesque,serif" font-size="10" fill="#E7C766">KANNAUJ</text>
     </svg></div>
     <div class="trk">
       <div class="who"><div class="av"><svg width="20" height="17"><use href="#sxmark"/></svg></div><div><b>Your brand: a perfume</b><small>Brand Co-founder plan</small></div><span class="badge">Stage 1 · Startup</span></div>
@@ -323,7 +323,7 @@ html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-fami
   <p class="kit-sub">Answer 3 quick questions and get all four, free.</p>
   <ul class="kit-grid">
     <li><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="34" y="10" width="84" height="92" rx="10" fill="#fff" stroke="#D9DEE6"/><rect x="46" y="22" width="40" height="7" rx="3.5" fill="#0A1D3A"/><g fill="#E3E8EF"><rect x="46" y="40" width="40" height="6" rx="3"/><rect x="46" y="54" width="32" height="6" rx="3"/><rect x="46" y="68" width="36" height="6" rx="3"/></g><g fill="#C9A227"><rect x="94" y="40" width="14" height="6" rx="3"/><rect x="94" y="54" width="14" height="6" rx="3"/><rect x="94" y="68" width="14" height="6" rx="3"/></g><rect x="46" y="84" width="62" height="8" rx="4" fill="#0E7A60"/><circle cx="122" cy="78" r="19" fill="#E7C766"/><text x="122" y="86" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="22" fill="#0A1D3A">₹</text></svg><b>Cost check</b><span>Your budget, split line by line</span><i>Free</i></li>
-    <li><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="20" y="16" width="84" height="56" rx="14" fill="#0A1D3A"/><path d="M40 70 l-6 18 22-18z" fill="#0A1D3A"/><text x="62" y="55" text-anchor="middle" font-family="Playfair Display,Georgia,serif" font-weight="700" font-size="30" fill="#E7C766">Aa</text><rect x="90" y="46" width="52" height="16" rx="8" fill="#fff" stroke="#D9DEE6"/><rect x="98" y="50" width="30" height="8" rx="4" fill="#C9A227"/><rect x="82" y="68" width="58" height="16" rx="8" fill="#fff" stroke="#D9DEE6"/><rect x="90" y="72" width="38" height="8" rx="4" fill="#0E7A60"/><path d="M132 18 l3 7 7 3 -7 3 -3 7 -3-7 -7-3 7-3z" fill="#C9A227"/></svg><b>Brand name ideas</b><span>Names and a story from your co-founder</span><i>Free</i></li>
+    <li><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="20" y="16" width="84" height="56" rx="14" fill="#0A1D3A"/><path d="M40 70 l-6 18 22-18z" fill="#0A1D3A"/><text x="62" y="55" text-anchor="middle" font-family="Bricolage Grotesque,Georgia,serif" font-weight="700" font-size="30" fill="#E7C766">Aa</text><rect x="90" y="46" width="52" height="16" rx="8" fill="#fff" stroke="#D9DEE6"/><rect x="98" y="50" width="30" height="8" rx="4" fill="#C9A227"/><rect x="82" y="68" width="58" height="16" rx="8" fill="#fff" stroke="#D9DEE6"/><rect x="90" y="72" width="38" height="8" rx="4" fill="#0E7A60"/><path d="M132 18 l3 7 7 3 -7 3 -3 7 -3-7 -7-3 7-3z" fill="#C9A227"/></svg><b>Brand name ideas</b><span>Names and a story from your co-founder</span><i>Free</i></li>
     <li><svg viewBox="0 0 160 110" aria-hidden="true"><path d="M18 94 V58 l22 12 V58 l22 12 V58 l22 12 V38 h14 v56z" fill="#0A1D3A"/><rect x="88" y="24" width="10" height="16" fill="#0A1D3A"/><g fill="#E7C766"><rect x="28" y="76" width="10" height="8" rx="2"/><rect x="50" y="76" width="10" height="8" rx="2"/><rect x="72" y="76" width="10" height="8" rx="2"/></g><path d="M124 26 c-12 0-19 9-19 18 0 13 19 31 19 31 s19-18 19-31 c0-9-7-18-19-18z" fill="#0E7A60"/><circle cx="124" cy="44" r="7" fill="#fff"/><rect x="12" y="94" width="136" height="5" rx="2.5" fill="#C9A227"/></svg><b>Maker directory</b><span>Indian makers by city and order size</span><i>Free</i></li>
     <li><svg viewBox="0 0 160 110" aria-hidden="true"><rect x="16" y="12" width="128" height="88" rx="10" fill="#fff" stroke="#D9DEE6"/><path d="M16 22 a10 10 0 0 1 10-10 h108 a10 10 0 0 1 10 10 v6 H16z" fill="#0A1D3A"/><g fill="#E7C766"><circle cx="27" cy="20" r="2.5"/><circle cx="35" cy="20" r="2.5"/><circle cx="43" cy="20" r="2.5"/></g><rect x="28" y="38" width="44" height="50" rx="8" fill="#F4ECD6"/><rect x="42" y="50" width="16" height="28" rx="4" fill="#C9A227"/><rect x="45" y="44" width="10" height="7" rx="2" fill="#0A1D3A"/><rect x="82" y="40" width="48" height="7" rx="3.5" fill="#0A1D3A"/><rect x="82" y="54" width="36" height="6" rx="3" fill="#E3E8EF"/><rect x="82" y="72" width="46" height="15" rx="7.5" fill="#0E7A60"/><text x="105" y="82.5" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="8" fill="#fff">BUY · UPI</text></svg><b>Website preview</b><span>See your store before you pay</span><i>Free</i></li>
   </ul>
@@ -335,7 +335,7 @@ html:is(:lang(hi),:lang(mr)) :is(.btn,.chip,.opt,input,.toggle button){font-fami
   <span class="kicker">How it works</span>
   <h2>Three steps. <em>No guesswork.</em></h2>
   <ol>
-    <li><svg viewBox="0 0 160 110" aria-hidden="true"><circle cx="80" cy="55" r="48" fill="#F4ECD6"/><path d="M80 22 c-15 0-25 11-25 24 0 9 5 15 9 19 3 3 4 6 4 9 h24 c0-3 1-6 4-9 4-4 9-10 9-19 0-13-10-24-25-24z" fill="#E7C766"/><rect x="68" y="78" width="24" height="7" rx="3" fill="#0A1D3A"/><rect x="71" y="88" width="18" height="6" rx="3" fill="#0A1D3A"/><path d="M73 58 l7-12 7 12" stroke="#0A1D3A" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g stroke="#C9A227" stroke-width="3" stroke-linecap="round"><path d="M40 30 l-8-5"/><path d="M120 30 l8-5"/><path d="M36 52 h-9"/><path d="M124 52 h9"/></g></svg><b>Tell us your idea</b><span>What you want to make and your budget</span></li>
+    <li><svg viewBox="0 0 160 110" aria-hidden="true"><circle cx="80" cy="55" r="48" fill="#F4ECD6"/><path d="M80 22 c-15 0-25 11-25 24 0 9 5 15 9 19 3 3 4 6 4 9 h24 c0-3 1-6 4-9 4-4 9-10 9-19 0-13-10-24-25-24z" fill="#E7C766"/><rect x="68" y="78" width="24" height="7" rx="3" fill="#FFFFFF"/><rect x="71" y="88" width="18" height="6" rx="3" fill="#0A1D3A"/><path d="M73 58 l7-12 7 12" stroke="#0A1D3A" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g stroke="#C9A227" stroke-width="3" stroke-linecap="round"><path d="M40 30 l-8-5"/><path d="M120 30 l8-5"/><path d="M36 52 h-9"/><path d="M124 52 h9"/></g></svg><b>Tell us your idea</b><span>What you want to make and your budget</span></li>
     <li><svg viewBox="0 0 160 110" aria-hidden="true"><circle cx="80" cy="55" r="48" fill="#E3EBF6"/><rect x="52" y="18" width="56" height="78" rx="8" fill="#fff" stroke="#C9D3E2" stroke-width="2"/><rect x="66" y="12" width="28" height="12" rx="4" fill="#0A1D3A"/><g fill="#0E7A60"><circle cx="64" cy="40" r="5"/><circle cx="64" cy="58" r="5"/><circle cx="64" cy="76" r="5"/></g><g stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"><path d="M61.5 40 l2 2 3.5-4"/><path d="M61.5 58 l2 2 3.5-4"/><path d="M61.5 76 l2 2 3.5-4"/></g><g fill="#0A1D3A"><rect x="74" y="37" width="24" height="6" rx="3"/><rect x="74" y="55" width="20" height="6" rx="3"/><rect x="74" y="73" width="22" height="6" rx="3"/></g></svg><b>Get your free plan</b><span>Costs, makers and your launch steps</span></li>
     <li><svg viewBox="0 0 160 110" aria-hidden="true"><circle cx="80" cy="55" r="48" fill="#E2F3EC"/><rect x="40" y="46" width="64" height="46" rx="4" fill="#0A1D3A"/><path d="M36 34 h72 l6 14 H30z" fill="#C9A227"/><g fill="#E7C766"><rect x="48" y="56" width="20" height="16" rx="2"/></g><rect x="76" y="62" width="18" height="30" rx="2" fill="#F4ECD6"/><rect x="104" y="40" width="30" height="52" rx="6" fill="#fff" stroke="#0A1D3A" stroke-width="2.5"/><rect x="109" y="50" width="20" height="10" rx="5" fill="#0E7A60"/><rect x="109" y="64" width="16" height="8" rx="4" fill="#E3E8EF"/><circle cx="119" cy="84" r="3" fill="#0A1D3A"/></svg><b>Launch and sell</b><span>Your own store with UPI and WhatsApp orders</span></li>
   </ol>
