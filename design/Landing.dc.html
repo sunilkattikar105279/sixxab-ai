@@ -11,6 +11,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500..800&amp;family=Inter:wght@400..700&amp;family=Sora:wght@600;700&amp;family=Bricolage+Grotesque:opsz,wght@12..96,600..800&amp;family=Manrope:wght@300..800&amp;family=Montserrat:wght@600;700&amp;display=swap" rel="stylesheet">
 <style>
+/* SIXXAB businesses in the hero */
+.verts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; max-width: 620px; }
+.verts a { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; min-height: 44px; border-radius: 14px; border: 1px solid rgba(201,162,39,.35); background: #FFFFFF; color: #14213D; text-decoration: none; }
+.verts a:hover { border-color: #C9A227; }
+.verts a:focus-visible { outline: 3px solid #C9A227; outline-offset: 2px; }
+.verts b { font-size: 14px; font-weight: 700; }
+.verts span { font-size: 12.5px; color: #4B5563; line-height: 1.35; }
+
 body{margin:0;background:#FAF7F0;color:#14213D;font-family:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
 a{color:#14213D;text-decoration:none}a:hover{color:#8A6A0F}
 a:focus-visible,button:focus-visible{outline:2px solid #E7C766;outline-offset:3px;border-radius:6px}
@@ -91,10 +99,8 @@ h1,h2,h3,.h1,.h2{font-family:'Plus Jakarta Sans',Georgia,serif!important;font-va
 <div style="position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 clamp(22px, 8vw, 120px)">
 <div class="split" style="width: 100%; max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: clamp(24px, 4vw, 56px); align-items: center">
 <div style="display: flex; flex-direction: column; gap: 22px">
-<p style="margin: 0; font-size: 14px; letter-spacing: 3px; text-transform: uppercase; color: #8A6A0F; font-variation-settings: 'wght' 534">SIXXAB AI · AI agents for business and revenue growth</p>
 <h1 class="h1" style="margin: 0; font-size: clamp(32px, 3.9vw, 56px); line-height: 1.12; font-weight: 400; font-variation-settings: 'wght' 424; letter-spacing: -.01em">Grow your revenue with AI agents.<span style="display: block; color: #8A6A0F">You approve every move.</span></h1>
-<p style="margin: 0; max-width: 54ch; font-size: clamp(17px, 1.45vw, 21px); line-height: 1.55; color: #14213D">SIXXAB AI gives founders and business owners a team of AI agents that plan and run marketing, sales, operations and finance every day.</p>
-<p style="margin: 0; max-width: 54ch; font-size: clamp(15px, 1.2vw, 17px); line-height: 1.6; color: #4B5563">Nothing reaches a customer or spends money without your approval.</p>
+<ul class="verts" aria-label="SIXXAB businesses"><li><a href="#team"><b>AI agents</b><span>Marketing, sales, ops, finance</span></a></li><li><a href="https://cxo.sixxab.com/"><b>CxO Network</b><span>Fractional leaders on demand</span></a></li><li><a href="https://money.sixxab.com/"><b>SIXXAB Money</b><span>Your free money coach</span></a></li><li><a href="https://school.sixxab.com/"><b>SIXXAB School</b><span>Grow through six life stages</span></a></li><li><a href="https://brands.sixxab.ai/brands"><b>SIXXAB Brands</b><span>Launch your brand from India</span></a></li></ul>
 <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px">
 <a href="/login?next=start" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 22px; box-sizing: border-box; border-radius: 999px; font-size: 15px; font-variation-settings: 'wght' 540; border: 1.6px solid #C9A227; background: linear-gradient(180deg, #E7C766, #C9A227); color: #1a1405">Start your business</a>
 <a href="#begin" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 22px; box-sizing: border-box; border-radius: 999px; font-size: 15px; font-variation-settings: 'wght' 540; border: 1.6px solid rgba(20,33,61,.3); background: transparent; color: #14213D">Book a strategy call</a>
