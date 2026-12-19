@@ -1,0 +1,58 @@
+/* Light look for sunilkattikar.com, library.sixxab.com and school.sixxab.com (Dec 2026).
+   Each page keeps its own CSS; this file turns its dark palette light. The <html> element carries
+   class="skl" and one theme: t-founder (sunilkattikar.com), t-library, t-school or t-crash. */
+html.skl{color-scheme:light}
+html.skl.t-founder{--ink:#FBF8F1;--navy:#F2ECDF;--panel:#FFFFFF;--panel2:#F4EEE3;--line:rgba(11,31,58,.14);--gold:#8A6A12;--gold2:#7A5A0F;--parch:#0B1F3A;--muted:#4B5563;--crimson:#8E2B3A;--good:#047857;--warn:#B45309;--bad:#B42318;--btnbg:linear-gradient(180deg,#F3D27A,#C9A227);--btntx:#0B1F3A;--chiptx:#FFFFFF;--soft:rgba(11,31,58,.06)}
+html.skl.t-crash{--bg:#FBF8F1;--bg2:#F4EEE3;--card:#FFFFFF;--line:rgba(11,31,58,.14);--gold:#8A6A12;--gold2:#7A5A0F;--ink:#0B1F3A;--muted:#4B5563;--wine:#8E2B3A;--btnbg:linear-gradient(180deg,#F3D27A,#C9A227);--btntx:#0B1F3A;--chiptx:#FFFFFF;--soft:rgba(11,31,58,.06)}
+html.skl.t-library{--ink:#F8F1E7;--spine:#FFFFFF;--navy:#F3E9DC;--panel:#FFFFFF;--panel2:#FBF5EC;--cr:#8E2B3A;--cr2:#5E1424;--gold:#8A6A12;--gold2:#8E2B3A;--parch:#2A1018;--muted:#6B4E4A;--line:rgba(94,20,36,.16);--good:#047857;--bad:#B42318;--btnbg:#8E2B3A;--btntx:#FFFFFF;--chiptx:#FFFFFF;--soft:rgba(94,20,36,.06)}
+html.skl.t-school{--ink:#F4FAF6;--navy:#E8F3EE;--panel:#FFFFFF;--panel2:#EEF6F1;--line:rgba(30,107,82,.2);--gold:#1E6B52;--gold2:#1E6B52;--parch:#0F2A22;--muted:#4B5F57;--good:#047857;--warn:#B45309;--bad:#B42318;--btnbg:#1E6B52;--btntx:#FFFFFF;--chiptx:#FFFFFF;--soft:rgba(30,107,82,.07)}
+
+/* page backgrounds and the sticky header */
+html.skl,html.skl body{background:var(--ink)!important}
+html.skl.t-crash,html.skl.t-crash body{background:var(--bg)!important;color:var(--ink)}
+html.skl header{background:color-mix(in srgb,var(--ink) 92%,transparent)!important}
+html.skl.t-crash header{background:color-mix(in srgb,var(--bg) 92%,transparent)!important}
+
+/* buttons, chips and anything filled with the accent */
+html.skl .btn-gold{background:var(--btnbg)!important;color:var(--btntx)!important;box-shadow:0 8px 22px rgba(11,31,58,.12)!important}
+html.skl .btn-ghost{color:var(--parch)!important;border-color:var(--line)!important;background:transparent!important}
+html.skl.t-crash .btn-ghost{color:var(--ink)!important}
+html.skl .btn-wine{background:var(--wine)!important;color:#fff!important}
+html.skl .chip[aria-pressed="true"],html.skl .scale button[aria-pressed="true"],html.skl .tabs button[aria-selected="true"],html.skl .cur button[aria-pressed="true"],html.skl .steps button[aria-current="step"],html.skl .tier.best .chip{color:var(--chiptx)!important}
+html.skl .plan.best::before{color:var(--chiptx)!important}
+html.skl .tagx,html.skl .toc .tag{color:#fff!important}
+html.skl .flow .you{background:var(--btnbg)!important;color:var(--btntx)!important}html.skl .flow .you b{color:var(--btntx)!important}
+
+/* dark panels and hero cards become light */
+html.skl .herocard,html.skl .panel,html.skl .band,html.skl .donate,html.skl .school,html.skl .formcard{background:linear-gradient(135deg,var(--panel),var(--navy))!important;border-color:var(--line)!important}
+html.skl.t-crash .herocard{background:linear-gradient(120deg,#FFFFFF,#F4EEE3)!important}
+html.skl .plan.best,html.skl .pc.best,html.skl .kit.best,html.skl .tier.best{background:linear-gradient(180deg,var(--panel2),var(--panel))!important}
+html.skl .proof,html.skl .donate .opt,html.skl .band .opt,html.skl .boxed,html.skl .pill,html.skl .modal .box{background:var(--panel)!important}
+html.skl.t-crash .proof,html.skl.t-crash .boxed,html.skl.t-crash .pill,html.skl.t-crash .modal .box{background:var(--card)!important}
+html.skl .compare .row>div:last-child{background:var(--bg2)!important}
+
+/* light text that was written for dark backgrounds */
+html.skl .lead{color:var(--parch)!important}
+html.skl.t-crash .lead,html.skl.t-crash .callout strong{color:var(--ink)!important}
+html.skl .pc p,html.skl .pc ul,html.skl .role p,html.skl .fa .obj,html.skl .tier .for{color:var(--muted)!important}
+html.skl .credbox li b{color:var(--parch)!important}
+html.skl .card .path{color:var(--gold)!important}
+html.skl .announce,html.skl .offer{color:#fff}
+html.skl .portrait .cap{color:#fff!important}
+html.skl .chainx div{color:#fff}
+
+/* lines and tracks that were white on dark */
+html.skl .q,html.skl .action,html.skl .book,html.skl .toc li,html.skl .agentrow,html.skl .tier li,html.skl .credbox li,html.skl .tbl th,html.skl .tbl td{border-color:var(--line)!important}
+html.skl .progress,html.skl .days i{background:var(--soft)!important}
+html.skl .days i.on{background:var(--gold)!important}
+html.skl .dots button{background:rgba(11,31,58,.18)!important}html.skl .dots button.on{background:var(--gold)!important}
+html.skl .rung,html.skl .kpi,html.skl .ix,html.skl .badge,html.skl .credbox,html.skl .shelf,html.skl .st,html.skl .type,html.skl .lesson,html.skl .stg{background:var(--panel)!important}
+
+/* the hero offers row, same pattern as sixxab.ai */
+html.skl .offers{list-style:none;margin:1.1rem 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:560px}
+html.skl .offers li{margin:0}
+html.skl .offers a,html.skl .offers li>span{display:flex;flex-direction:column;gap:2px;height:100%;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;text-decoration:none;color:var(--parch)}
+html.skl .offers a:hover{border-color:var(--gold)}
+html.skl .offers b{font-size:.98rem;font-family:var(--body)}
+html.skl .offers small{font-size:.82rem;color:var(--muted)}
+@media (max-width:520px){html.skl .offers{grid-template-columns:1fr}}

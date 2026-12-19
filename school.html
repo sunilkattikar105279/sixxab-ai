@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en" class="skl t-school">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIXXAB School | The School of Real Life. Grow in every part of life.</title>
+<meta name="description" content="SIXXAB School: map yourself across 12 life areas, find your SIXXAB stage, get a 90-day growth plan, track health, wealth, career, happiness and legacy indexes, and celebrate every milestone.">
+<link rel="icon" href="/brand/sx-icon.svg" type="image/svg+xml">
+<meta property="og:title" content="SIXXAB School | The School of Real Life. Grow in every part of life.">
+<meta property="og:description" content="Take the 36-question assessment, find your SIXXAB stage and get a growth plan built around humanity.">
+<meta property="og:image" content="https://sunilkattikar.com/og.jpg">
+<meta property="og:url" content="https://school.sixxab.com/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://school.sixxab.com/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#071426;--navy:#0B1F3A;--panel:#0f2747;--panel2:#13305a;--line:rgba(201,162,39,.24);--gold:#C9A227;--gold2:#E7C766;--parch:#F3EBD8;--muted:#9fb0c8;--good:#4fbf8b;--warn:#e6a23c;--bad:#e06c75;--display:"Playfair Display",Georgia,serif;--body:"Manrope",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--parch);font-family:var(--body);line-height:1.55}
+a{color:var(--gold2)}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+button,input,select{font:inherit}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.eyebrow{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:800}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border:0;cursor:pointer;font-weight:800;border-radius:999px;padding:.85rem 1.4rem;text-decoration:none;font-size:.95rem}
+.btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1405}
+.btn-ghost{background:transparent;color:var(--parch);border:1px solid var(--line)}
+.btn-sm{padding:.5rem .9rem;font-size:.82rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+header{position:sticky;top:0;z-index:20;background:rgba(7,20,38,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.75rem 20px;max-width:1080px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:.65rem;text-decoration:none;color:var(--parch)}
+.brand img{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--gold)}
+.brand strong{font-family:var(--display);font-size:1.1rem;display:block;line-height:1.1}
+.brand small{color:var(--gold);font-size:.64rem;letter-spacing:.18em;text-transform:uppercase}
+.navr{display:flex;gap:.6rem;align-items:center;font-size:.88rem}
+.navr a{color:var(--muted);text-decoration:none}
+main{padding:36px 0 60px;min-height:70vh}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px}
+.grid2{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:start}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(2.2rem,5vw,3.6rem);line-height:1.05;margin:.6rem 0}
+.hero h1 em{font-style:normal;color:var(--gold2);display:block}
+.ladder{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:1.4rem 0}
+@media (max-width:560px){.ladder{grid-template-columns:repeat(3,1fr)}}
+.rung{border:1px solid var(--line);border-radius:14px;padding:12px 10px;background:rgba(255,255,255,.03);text-align:center}
+.rung b{display:block;font-family:var(--display);font-size:1.6rem;color:var(--gold2);line-height:1}
+.rung span{display:block;font-weight:700;font-size:.85rem;margin-top:.3rem}
+.rung small{display:block;color:var(--muted);font-size:.7rem}
+.rung.on{background:linear-gradient(180deg,rgba(201,162,39,.28),rgba(201,162,39,.06));border-color:var(--gold)}
+.rung.done{opacity:.75}
+form .row{display:flex;flex-direction:column;gap:.35rem;margin-bottom:.9rem}
+label{font-weight:700;font-size:.88rem}
+input[type=text],input[type=email],input[type=password],select{background:var(--ink);border:1px solid var(--line);color:var(--parch);border-radius:12px;padding:.75rem .9rem;width:100%}
+.check{display:flex;gap:.55rem;align-items:flex-start;font-weight:500;font-size:.85rem}
+.check input{margin-top:.25rem}
+.tabs{display:flex;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:1rem;width:max-content;max-width:100%;overflow-x:auto}
+.tabs button{background:none;border:0;color:var(--muted);font-weight:700;padding:.5rem 1rem;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--gold);color:#1a1405}
+.msg{min-height:1.4em;color:var(--gold2);font-size:.88rem;margin-top:.4rem}
+.err{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:none;color:var(--parch);padding:.5rem .85rem;border-radius:999px;cursor:pointer;font-weight:600;font-size:.85rem}
+.chip[aria-pressed="true"]{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.progress{height:8px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:8px;transition:width .3s}
+.q{border-top:1px solid rgba(255,255,255,.07);padding:18px 0}
+.q p{margin:.2rem 0 .7rem;font-size:1.02rem}
+.q .tag{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:800}
+.scale{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.scale button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--ink);color:var(--parch);font-weight:800;cursor:pointer}
+.scale button[aria-pressed="true"]{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.scale .end{font-size:.75rem;color:var(--muted)}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:170px 1fr 40px;gap:10px;align-items:center;font-size:.86rem}
+@media (max-width:560px){.bar{grid-template-columns:110px 1fr 34px;font-size:.78rem}}
+.bar .progress{height:10px}
+.bar.focus span:first-child{color:var(--gold2);font-weight:800}
+.big{font-family:var(--display);font-size:3.4rem;color:var(--gold2);line-height:1}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:700px){.kpis{grid-template-columns:1fr}}
+.kpi{border:1px solid var(--line);border-radius:16px;padding:16px;background:rgba(255,255,255,.03)}
+.kpi .k{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:800}
+.kpi .v{font-family:var(--display);font-size:2rem;color:var(--gold2)}
+.focus3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:860px){.focus3{grid-template-columns:1fr}}
+.fa{border:1px solid var(--line);border-radius:18px;padding:18px;background:var(--panel2);display:flex;flex-direction:column;gap:.6rem}
+.fa h3{font-size:1.15rem}
+.fa .obj{font-style:italic;color:#d9e2ee}
+.kr{display:grid;grid-template-columns:1fr 56px;gap:8px;align-items:center;font-size:.85rem}
+.kr input[type=range]{width:100%;accent-color:var(--gold)}
+.kr output{font-weight:800;color:var(--gold2);text-align:right}
+.action{display:flex;gap:.55rem;align-items:flex-start;font-size:.88rem;border-top:1px solid rgba(255,255,255,.07);padding-top:.6rem}
+.book{font-size:.85rem;border-top:1px solid rgba(255,255,255,.07);padding-top:.6rem}
+.idx{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.ix{border:1px solid var(--line);border-radius:16px;padding:14px;background:rgba(255,255,255,.03)}
+.ix .top{display:flex;justify-content:space-between;align-items:baseline}
+.ix .nm{font-weight:800}
+.ix .cir{font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.ix .val{font-family:var(--display);font-size:1.8rem;color:var(--gold2)}
+.ix svg{display:block;width:100%;height:40px;margin-top:6px}
+.slider{display:grid;grid-template-columns:1fr 40px;gap:10px;align-items:center;margin:.5rem 0}
+.slider label{font-weight:600;font-size:.85rem;grid-column:1/-1}
+.slider input{width:100%;accent-color:var(--gold)}
+.slider output{font-weight:800;color:var(--gold2);text-align:right}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.badge{border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center;background:rgba(255,255,255,.02)}
+.badge .ic{font-size:2rem}
+.badge b{display:block;margin:.3rem 0 .1rem}
+.badge.locked{opacity:.38;filter:grayscale(1)}
+.badge small{color:var(--muted)}
+.streak{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.days{display:flex;gap:5px}
+.days i{width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.08);display:block}
+.days i.on{background:var(--gold)}
+.note{font-size:.82rem;color:var(--muted);border-left:2px solid var(--gold);padding-left:.8rem}
+.hz-line{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:.8rem 0 1.2rem}
+.hz-line div{text-align:center;font-size:.78rem;color:var(--muted);border-top:3px solid var(--line);padding-top:.4rem}
+.hz-line div b{display:block;color:var(--parch);font-size:.9rem}
+.hz-line div.done{border-color:var(--gold)}
+.hz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.hz{grid-template-columns:1fr}}
+.hzc{border:1px solid var(--line);border-radius:18px;padding:18px;background:var(--panel)}
+.hzc h3{font-size:1.2rem}
+.hzc .when{font-size:.78rem;color:var(--gold);font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.hzc select{width:100%;background:var(--ink);border:1px solid var(--line);color:var(--parch);border-radius:10px;padding:.6rem .7rem;font:inherit;font-size:.9rem}
+.hzc textarea,.hzc input[type=text]{width:100%;background:var(--ink);border:1px solid var(--line);color:var(--parch);border-radius:10px;padding:.6rem .7rem;font:inherit;font-size:.9rem}
+.hzc textarea{min-height:64px;resize:vertical}
+.hzc .g{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:center;margin-top:.5rem}
+.hzc .meas{font-size:.78rem;color:var(--muted);margin-top:.5rem}
+.stack{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.stack>*{min-width:0}
+@media (max-width:560px){.brand small{display:none}.navr a{display:none}}
+.modal{position:fixed;inset:0;background:rgba(3,8,16,.78);display:none;align-items:center;justify-content:center;padding:20px;z-index:60;overflow:hidden}
+.modal.open{display:flex}
+.modal .box{position:relative;max-width:440px;width:100%;background:var(--navy);border:1px solid var(--gold);border-radius:22px;padding:28px;text-align:center;z-index:2}
+.modal .ic{font-size:3rem}
+.confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:drop linear forwards;z-index:1}
+@keyframes drop{to{transform:translate(var(--dx),110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.confetti{display:none}}
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:.82rem}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
+.sr{position:absolute;left:-9999px}
+.wm{display:flex;flex-direction:column;align-items:center;line-height:1}
+.wm b{font-family:var(--body);font-size:1.15rem;letter-spacing:.16em;color:var(--gold2)}
+.wm small{font-size:.6rem;letter-spacing:.32em;color:var(--gold2);font-weight:700;margin-top:.3rem}
+.pub{margin-top:56px;display:grid;gap:56px;grid-template-columns:minmax(0,1fr)}
+.pub>*{min-width:0}
+.pub h2{font-size:clamp(1.7rem,3.4vw,2.4rem);margin:.4rem 0 .8rem}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:820px){.g3,.g2{grid-template-columns:1fr}}
+.pc{border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--panel)}
+.pc h3{font-size:1.15rem;margin-bottom:.4rem}
+.pc p{margin:.3rem 0 0;color:#d9e2ee;font-size:.92rem}
+.chainx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:820px){.chainx{grid-template-columns:1fr}}
+.chainx div{border-radius:16px;padding:16px;font-size:.9rem}
+.chainx b{display:block;font-family:var(--display);font-size:1.15rem;margin-bottom:.3rem}
+.tagx{display:inline-block;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#1a1405;background:var(--gold2);border-radius:999px;padding:.15rem .55rem;margin-left:.4rem;vertical-align:middle}
+.tbl{width:100%;border-collapse:collapse;font-size:.88rem}
+.tbl th,.tbl td{text-align:left;padding:.55rem .5rem;border-bottom:1px solid rgba(255,255,255,.08)}
+.tbl th{color:var(--gold);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.fg{grid-template-columns:1fr}}
+textarea{background:var(--ink);border:1px solid var(--line);color:var(--parch);border-radius:12px;padding:.7rem .9rem;width:100%;font:inherit;min-height:70px}
+input[type=number],input[type=url],input[type=date]{background:var(--ink);border:1px solid var(--line);color:var(--parch);border-radius:12px;padding:.65rem .8rem;width:100%;font:inherit}
+.krrow{display:grid;grid-template-columns:minmax(0,1fr) 90px 70px;gap:8px;align-items:center;margin-top:.5rem;font-size:.88rem}
+.ev{font-size:.85rem;border-top:1px solid rgba(255,255,255,.07);padding:.5rem 0}
+
+</style>
+<link rel="stylesheet" href="/brand/light.css">
+<style>
+/* Dec 19: hero picture and a smaller sign-up box */
+.heros{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+.heroside{position:relative;display:flex;flex-direction:column;align-items:flex-end}
+.heroimg{position:relative;margin:0;width:100%;border-radius:22px;overflow:hidden;aspect-ratio:4/3;box-shadow:0 18px 40px rgba(15,42,34,.14);background:var(--panel2)}
+.heroimg img{display:block;width:100%;height:100%;object-fit:cover}
+.heroimg figcaption{position:absolute;left:14px;top:14px;padding:.35rem .7rem;border-radius:999px;background:rgba(15,42,34,.66);color:#fff;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.authcard{position:relative;width:min(340px,92%);margin-top:-96px;margin-right:16px;padding:16px 18px!important;box-shadow:0 14px 34px rgba(15,42,34,.16)}
+.authcard .tabs{margin-bottom:.6rem}.authcard .tabs button{padding:.35rem .8rem;font-size:.85rem}
+.authcard form .row{margin-bottom:.45rem;gap:0}.authcard form .row>label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html.skl .authcard input[type=text],html.skl .authcard input[type=email],html.skl .authcard input[type=password]{padding:.45rem .7rem!important;border-radius:10px;font-size:.9rem}
+.authcard .check{font-size:.72rem;line-height:1.35}.authcard .btn{padding:.55rem 1rem;margin-top:.5rem!important;font-size:.9rem}
+.authcard p.small{font-size:.74rem!important;margin-top:.4rem!important}
+.heros .ladder{margin:1rem 0 0}
+.pubimg{margin:0 0 16px}.pubimg img{display:block;width:100%;aspect-ratio:21/8;object-fit:cover;border-radius:20px}
+@media (max-width:860px){.heros .ladder{display:none}html.skl .heros .offers{grid-template-columns:1fr 1fr}html.skl .heros .offers li>span{padding:9px 10px}html.skl .heros .offers small{font-size:.74rem}.heros{grid-template-columns:1fr}.heroside{align-items:center}.authcard{margin-right:0;margin-top:-48px}.pubimg img{aspect-ratio:16/9}}
+</style>
+</head>
+<body>
+<header>
+<nav class="nav" aria-label="Main">
+<a class="brand" href="/" data-sx-logo="SCHOOL" aria-label="SIXXAB School home"></a>
+<div class="navr"><a href="#about">About</a><a href="#leadership">Leadership</a><a href="https://library.sixxab.com/">Library</a><a href="/write?type=legacy">Write your book</a><a href="https://sunilkattikar.com/">Founder</a><span id="who"></span></div>
+</nav>
+</header>
+<main><div class="wrap" id="app" aria-live="polite"></div></main>
+<footer><div class="wrap">
+<span>SIXXAB School · founded by Sunil Kattikar · © 2026 SIXXAB LLC · Humanity first · Education only, not financial, medical, legal or tax advice.</span>
+<span><a href="https://library.sixxab.com/">SIXXAB Library</a> · <a href="https://sunilkattikar.com/">Founder</a> · <a href="https://sixxab.ai">SIXXAB.ai</a> · <a href="https://money.sixxab.com">SIXXAB Money</a> · <a href="https://sunilkattikar.com/policies.html#privacy">Privacy</a> · <a href="mailto:support@sunilkattikar.com">support@sunilkattikar.com</a></span>
+</div></footer>
+
+<div class="modal" id="cel" role="dialog" aria-modal="true" aria-labelledby="celt"><div class="confetti" id="conf"></div><div class="box"><div class="ic" id="celi">🎉</div><h3 id="celt">Milestone</h3><p id="celp" class="muted"></p><button class="btn btn-gold" id="celx">Keep going</button></div></div>
+
+<script>
+// ===== Framework data (matches "The SIXXAB Frame") =====
+const STAGES=[
+{l:"S",n:"Seed",min:0,c:"Self",d:"Know where you stand and choose what matters."},
+{l:"I",n:"Ignite",min:20,c:"Self and family",d:"Daily learning habits start: one 1% action a day."},
+{l:"X",n:"eXplore",min:40,c:"Family",d:"Build skills across several life areas."},
+{l:"X",n:"eXcel",min:55,c:"Family and society",d:"Measurable results in your chosen areas."},
+{l:"A",n:"Amplify",min:70,c:"Society and country",d:"Lead, mentor and give back."},
+{l:"B",n:"Beyond",min:85,c:"Earth, humanity, legacy",d:"Work that outlives you and serves humanity."}];
+const AREAS=[
+{id:"health",n:"Health & Body",q:["I understand what my body needs to stay healthy","I sleep, eat and move well most days","I am satisfied with my health and energy"],
+obj:"Feel strong and energetic every day",kr:["Move 30 minutes on 5 days a week","Sleep 7 hours on most nights","Complete a full health check-up"],act:"Walk 30 minutes on 3 days this week"},
+{id:"mind",n:"Mind & Self",q:["I know my values and purpose","I have a daily practice that keeps me calm and focused","I feel at peace with who I am"],
+obj:"Know my purpose and stay steady under pressure",kr:["Write my 5 core values and one-line purpose","Practise 10 minutes of quiet reflection daily","Journal once a week for 12 weeks"],act:"Write down your three most important values"},
+{id:"family",n:"Family & Relationships",q:["I understand what the people close to me need","I spend real time with family and friends every week","My relationships make me happy"],
+obj:"Be fully present for the people I love",kr:["One screen-free family meal a week","A one-on-one hour with each close family member monthly","Call a parent or elder every week"],act:"Plan one screen-free family meal this week"},
+{id:"money",n:"Money & Wealth",q:["I understand budgeting, debt, saving and investing basics","I follow a budget and save every month","I feel secure about money"],
+obj:"Feel secure about money",kr:["Save 3 months of expenses","List every debt with a payoff order","Follow my budget 10 of 12 weeks"],act:"Write down every expense from the last 30 days"},
+{id:"job",n:"Job & Career",q:["I know which skills my field will need in the next 3 years","I build those skills every month","I am satisfied with my work and growth"],
+obj:"Grow into work that AI makes more valuable",kr:["Name the 3 skills my field will need by 2028","Finish one course or project per skill","Have 6 career conversations with people ahead of me"],act:"List the 3 skills your field will need most by 2028"},
+{id:"biz",n:"Business & Entrepreneurship",q:["I understand how a business finds customers and makes profit","I am building, running or helping a business","I am satisfied with my business or side income"],
+obj:"Build income I own",kr:["Test one business idea with 10 real customers","Make the first sale","Build a 13-week cash forecast"],act:"Write one business idea and the customer it serves"},
+{id:"tech",n:"Technology & AI",q:["I understand what AI tools can and cannot do","I use AI tools in my work or life every week","I feel confident, not afraid, about technology"],
+obj:"Use AI as my everyday assistant",kr:["Use an AI tool for a real task 3 times a week","Automate one repeating task","Learn the basics of staying safe online"],act:"Use an AI assistant for one real task this week"},
+{id:"science",n:"Sciences",q:["I understand basic science behind health, climate and technology","I read or learn about science regularly","I enjoy learning how the world works"],
+obj:"Understand how the world works",kr:["Read one science book or course","Learn one topic a month and explain it to someone","Visit a museum, observatory or science event"],act:"Watch or read one explainer on a science topic you are curious about"},
+{id:"econ",n:"Economics",q:["I understand how inflation, interest rates and cycles affect me","I adjust my decisions when the economy changes","I feel prepared for the next downturn"],
+obj:"Be ready for the next downturn",kr:["Explain inflation, rates and cycles in my own words","Write my personal crash rules","Review my plan against the economy monthly"],act:"Find out the interest rate on every loan you have"},
+{id:"politics",n:"Politics & Governance",q:["I understand how my government and laws work","I vote and follow issues from more than one viewpoint","I feel I can make a difference as a citizen"],
+obj:"Be an informed citizen who hears every side",kr:["Learn how my local and national government work","Follow one issue from three different viewpoints","Take part in one civic activity"],act:"Read one issue from two sources with different views"},
+{id:"history",n:"History & Culture",q:["I know the history of my country and culture","I take part in cultural or learning activities","I feel connected to my roots"],
+obj:"Know my roots and learn from the past",kr:["Read one history of my country or region","Record one elder's life story","Join one cultural event a quarter"],act:"Ask an elder about one story from their youth"},
+{id:"society",n:"Society & Humanity",q:["I understand the problems my community and the earth face","I volunteer, give or help others regularly","I feel my life serves something bigger than me"],
+obj:"Serve something bigger than myself",kr:["Volunteer 2 hours a month","Help or mentor one person every month","Cut one wasteful habit for the planet"],act:"Do one kind act for someone outside your family"}];
+const INDEXES=[
+{id:"health",n:"Health",c:"Self",q:"How healthy and energetic did I feel this month?",areas:["health"]},
+{id:"wealth",n:"Wealth Growth",c:"Self",q:"How much did my financial position improve?",areas:["money","econ"]},
+{id:"business",n:"Business Success",c:"Self",q:"How well is my business or side income doing?",areas:["biz"]},
+{id:"job",n:"Job Success",c:"Self",q:"How well is my work and career going?",areas:["job","tech"]},
+{id:"selfsat",n:"Self-satisfaction",c:"Self",q:"How satisfied am I with who I am becoming?",areas:["mind","science"]},
+{id:"happy",n:"Happiness",c:"Self",q:"How happy was I this month, most days?",areas:[]},
+{id:"family",n:"Family",c:"Family",q:"How much better is life for my family because of me?",areas:["family"]},
+{id:"society",n:"Society",c:"Society",q:"How much did I help my community this month?",areas:["society","history"]},
+{id:"country",n:"Country",c:"Country",q:"How much did I contribute as a citizen or employer?",areas:["politics","econ"]},
+{id:"earth",n:"Earth",c:"Earth",q:"How kind was I to the planet this month?",areas:["society"]},
+{id:"humanity",n:"Humanity",c:"Humanity",q:"How much did I help people beyond my own circle?",areas:["society"]},
+{id:"legacy",n:"Legacy",c:"Legacy",q:"How much did I build that will outlast me?",areas:[]}];
+const AGE=[["18-25","Launch (18 to 25)",["job","tech"]],["26-40","Build (26 to 40)",["money","family"]],["41-55","Lead (41 to 55)",["biz","society"]],["56+","Legacy (56 and over)",["mind","family","society"]]];
+const LIB="https://sunilkattikar.com";
+const BOOKS=[
+["D1","Laid Off Today: The First 72 Hours","25FEL",["job","money"],19],["D2","AI-Proof Your Career","6Lej7",["job","tech"],19],["D3","Severance & Benefits Checklist (US)","XULA4",["job","money"],19],
+["D4","The 90-Day Job Search Sprint","EuniB",["job"],19],["D5","Resume & LinkedIn for the AI Era","fn32S",["job","tech"],19],["D6","Prompting for Professionals","b4jBI",["tech","job"],12],
+["D7","From Laid Off to Launched","d6txa",["biz","job"],12],["D8","Freelancing with AI Tools","iCdmg",["biz","tech"],12],["D9","The Upskill Map: 20 AI-Era Roles","YMOcL",["job","tech"],12],
+["D10","Interviewing When AI Screens You First","qc4df",["job"],12],["D11","The Fractional Executive Playbook","Iu9lC",["job","biz"],12],["D12","Staying Steady After Job Loss","Ii10R",["mind","family"],12],
+["D13","Money & Family Talk After a Layoff","983jf",["family","money"],12],["D14","Build Income Streams Before the Next Layoff","Y7pbZ",["biz","money"],12],["D15","Leading Teams Through the AI Transition","aVPIl",["job","society"],12],
+["E1","Market Crash Survival Guide","KrEV3",["econ","money"],19],["E2","Inflation & Interest Rates","0JDjt",["econ","money"],19],["E3","Debt, EMIs & Cash Flow","uqCd4",["money"],19],
+["E4","Housing in a High-Rate Market","36a9G",["money","family"],19],["E5","Booms, Busts & Cycles","FvnBb",["history","econ"],19],["E6","Investing Through a Downturn","MWCuY",["money","econ"],12],
+["E7","Starting a Business in a Recession","SZtQh",["biz"],12],["E8","Small Business Survival Playbook","xvmJw",["biz"],12],["E9","Economics in Plain English","HfGvs",["econ"],12],
+["E10","Money and Politics","hnfKj",["politics","econ"],12],["E11","Gold, Bonds, Cash & Real Estate","W3Zst",["money"],12],["E12","The AI Bubble Question","m7j1Q",["tech","econ"],12],
+["E13","Retirement Accounts in a Crash","wQieC",["money"],12],["E14","NRI Money Across Borders","fc5nH",["money","family"],12],["E15","Family Financial Resilience Plan","M6FaZ",["family","money"],12],
+["E16","Insurance Essentials","XOhop",["money","health"],12],["E17","Scam-Proof Your Family","2pewW",["tech","family"],12],["E18","Emergency Fund in 90 Days","LJRUK",["money"],12],
+["E19","Is My Bank Safe?","v9mh7",["money","econ"],12],["E20","Taxes in a Down Market","bOvhi",["money"],12],["E21","Rebuild Your Credit Score","ja4lz",["money"],12],
+["F1","The SIXXAB Way: Grow in Every Part of Life",null,["mind","society"],19],["F2","The Affordability Playbook",null,["money"],12],["F3","From Paycheck to Breathing Room",null,["money"],12],
+["F4","Medical Bills Without Debt",null,["health","money"],12],["F5","Am I on Track to Retire?",null,["money"],12],["F6","Paying for Your Child's Education",null,["family","money"],12],
+["F7","Energy for Life: Health Habits for Busy People",null,["health"],12],["F8","Calm Under Pressure: Mental Fitness",null,["mind","health"],12],["F9","Your First Job When AI Took the Entry Level",null,["job","tech"],12],
+["F10","Ask AI Safely: Money, Health and Career Advice",null,["tech"],12],["F11","Science for Everyday Life",null,["science"],12],["F12","How Government Really Works: US and India",null,["politics"],12],
+["F13","India and America: Two Democracies, One Story",null,["history","politics"],12],["F14","Raising Resilient Kids in the AI Age",null,["family"],12],["F15","Serve and Lead: Community, Service and Legacy",null,["society"],12]];
+const SHELFNAME={D:"AI Layoff Comeback",E:"Market Crash Survival & Growth",F:"SIXXAB School: Whole-Life Growth"};
+const bookUrl=b=>b[2]?"https://payhip.com/b/"+b[2]:"https://library.sixxab.com/";
+function booksFor(area,n){ return BOOKS.filter(b=>b[3].includes(area)).sort((x,y)=>(x[3].indexOf(area)-y[3].indexOf(area))||((y[2]?1:0)-(x[2]?1:0))).slice(0,n||99); }
+const bookLi=b=>`<li><a href="${bookUrl(b)}">${b[1]}</a> <span class="muted small">· ${b[0]} · $${b[4]}${b[2]?"":" · coming to store"}</span></li>`;
+const SECTORS=["Technology & AI","Finance & banking","Healthcare","Education","Government & public policy","Manufacturing & energy","Agriculture & rural enterprise","Startups & small business","Non-profit & social impact","Media, arts & culture"];
+const HZ=[
+{id:"d90",n:"90 days",y:0.25,t:"Key results done",m:"Key-result progress",r:"Every 90 days"},
+{id:"y1",n:"1 year",y:1,t:"Reach the next SIXXAB stage",m:"SIXXAB Score and the six personal indexes",r:"Every year"},
+{id:"y5",n:"5 years",y:5,t:"Two stages above today",m:"Area scores, Wealth, Job or Business",r:"Every year"},
+{id:"y10",n:"10 years",y:10,t:"Amplify stage (70+): leading and mentoring",m:"All 12 indexes",r:"Every year"},
+{id:"y50",n:"50 years",y:50,t:"Beyond stage (85+)",m:"Family, Society, Country, Legacy",r:"Every 5 years"},
+{id:"y100",n:"100 years",y:100,t:"A legacy that outlives you",m:"Humanity, Earth, Legacy",r:"Every 10 years"}];
+const AGEMID={"18-25":22,"26-40":33,"41-55":48,"56+":62};
+const ROLES=["Student","Employee","Job seeker","Founder or owner","Parent","Caregiver","Retired"];
+const MODES={coach:["1% coach","A human coach from the SIXXAB community: a 30-minute check-in every 2 weeks, plus your daily 1% action."],self:["Self learning","You lead: a weekly plan, books from the library and a monthly self-review."],ai:["AI agent led","The SIXXAB agent sends a daily 10-minute lesson, a weekly nudge and a monthly summary. You approve every step."]};
+const MILESTONES=[
+["welcome","🌱","Welcome","First assessment completed"],["firststep","👣","First step","First weekly action done"],["streak7","🔥","7-day streak","Daily 1% action 7 days in a row"],["streak30","🏅","30-day streak","30 days in a row"],
+["firstkr","🎯","First key result","A key result reached 100%"],["index10","📈","Index +10","An index rose 10 points"],["cycle","🔄","Cycle complete","A 90-day cycle re-assessed"],["stageup","⭐","Stage up","Reached the next SIXXAB stage"],
+["helper","🤝","Helper","Coached or helped another member"],["legacy","🏛️","Legacy maker","Published, mentored 10 people or launched a venture"],
+["session1","📘","First session","First session logged and assessed"],["proof","🧾","Proof of work","First evidence added to a real project"]];
+
+// ===== Storage: this device (cloud accounts come next) =====
+const KEY="sixxab.school.v1";
+let mem={users:{},session:null};
+function load(){ try{ const s=localStorage.getItem(KEY); if(s) mem=JSON.parse(s); }catch(_){} }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(mem)); }catch(_){} }
+async function hash(s){ try{ const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("sixxab|"+s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }catch(_){ let h=0; for(const ch of "sixxab|"+s){ h=(h*31+ch.charCodeAt(0))|0; } return "x"+h; } }
+const me=()=>mem.session&&mem.users[mem.session];
+const D=()=>me().data;
+const today=()=>new Date().toISOString().slice(0,10);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+const app=$("#app");
+
+// ===== Engine =====
+function areaScore(a){ return Math.round(((a[0]+a[1]+a[2])-3)/12*100); }
+function scoreAll(answers,interests){ const sc={}; let tot=0,wt=0; AREAS.forEach(a=>{ const s=areaScore(answers[a.id]); sc[a.id]=s; const w=interests.includes(a.id)?1.5:1; tot+=s*w; wt+=w; }); return {areas:sc,score:Math.round(tot/wt)}; }
+function stageOf(score){ let i=0; STAGES.forEach((s,k)=>{ if(score>=s.min) i=k; }); return i; }
+function recommend(profile,areas){
+const ageBoost=(AGE.find(a=>a[0]===profile.age)||AGE[1])[2];
+const ranked=AREAS.map(a=>a.id).sort((x,y)=>(areas[x]-(ageBoost.includes(x)?5:0))-(areas[y]-(ageBoost.includes(y)?5:0)));
+const top=[...profile.interests].sort((x,y)=>areas[y]-areas[x])[0];
+let focus=ranked.filter(id=>id!==top).slice(0,2);
+if(top&&!focus.includes(top)) focus.push(top); else focus.push(ranked.find(id=>!focus.includes(id)));
+let mode=profile.mode;
+if(profile.mode==="auto") mode = profile.hours==="lt2" ? "ai" : "self";
+return {focus,mode};
+}
+function krPct(areaId){ const k=D().plan&&D().plan.krs[areaId]; return k? Math.round(k.reduce((a,b)=>a+b,0)/k.length) : null; }
+function indexValue(ix,ratings){ const r=ratings[ix.id]; if(r==null) return null; const ps=ix.areas.map(krPct).filter(v=>v!=null); if(!ps.length) return Math.round(r*10); const p=ps.reduce((a,b)=>a+b,0)/ps.length; return Math.round(.7*r*10+.3*p); }
+function streakLen(){ const days=new Set(D().streak||[]); let n=0; const d=new Date(); for(;;){ const k=d.toISOString().slice(0,10); if(days.has(k)){ n++; d.setDate(d.getDate()-1);} else break; } return n; }
+
+// ===== Milestones =====
+function award(id){ const d=D(); d.milestones=d.milestones||{}; if(d.milestones[id]) return; d.milestones[id]=today(); save(); const m=MILESTONES.find(x=>x[0]===id); celebrate(m[1],m[2],m[3]); }
+function checkMilestones(){
+const d=D(); if(!d.assessments||!d.assessments.length) return;
+award("welcome");
+if(d.plan&&Object.values(d.plan.actions||{}).some(Boolean)) award("firststep");
+const s=streakLen(); if(s>=7) award("streak7"); if(s>=30) award("streak30");
+if(d.plan&&Object.values(d.plan.krs).some(k=>k.some(v=>v>=100))) award("firstkr");
+if(d.checkins&&d.checkins.length>1){ const f=d.checkins[0].values, l=d.checkins[d.checkins.length-1].values; if(INDEXES.some(ix=>f[ix.id]!=null&&l[ix.id]!=null&&l[ix.id]-f[ix.id]>=10)) award("index10"); }
+if(d.assessments.length>1) award("cycle");
+if(d.sessions&&d.sessions.length) award("session1");
+if(d.projects&&d.projects.some(p=>p.evidence&&p.evidence.length)) award("proof");
+}
+function celebrate(ic,t,p){ $("#celi").textContent=ic; $("#celt").textContent=t; $("#celp").textContent=p+". Well done, "+me().name.split(" ")[0]+"!"; const c=$("#conf"); c.innerHTML=""; const cols=["#C9A227","#E7C766","#8E2B3A","#4fbf8b","#9fb0c8"]; for(let i=0;i<40;i++){ const e=document.createElement("i"); e.style.left=Math.random()*100+"vw"; e.style.background=cols[i%5]; e.style.setProperty("--dx",(Math.random()*200-100)+"px"); e.style.animationDuration=(2+Math.random()*2.5)+"s"; e.style.animationDelay=(Math.random()*.6)+"s"; c.appendChild(e); } $("#cel").classList.add("open"); $("#celx").focus(); }
+$("#celx").onclick=()=>$("#cel").classList.remove("open");
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("#cel").classList.remove("open"); });
+
+// ===== Views =====
+function ladder(cur){ return `<div class="ladder" role="list">${STAGES.map((s,i)=>`<div role="listitem" class="rung ${i===cur?"on":i<cur?"done":""}"><b>${s.l}</b><span>${s.n}</span><small>${s.min}${i<5?"–"+(STAGES[i+1].min-1):"–100"}</small></div>`).join("")}</div>`; }
+function header(){ const w=$("#who"); w.innerHTML = me() ? `<span class="muted">${esc(me().name)}</span> <button class="btn btn-ghost btn-sm" id="out">Sign out</button>` : ""; const o=$("#out"); if(o) o.onclick=()=>{ mem.session=null; save(); route(); }; }
+
+function viewAuth(mode="up"){
+app.innerHTML=`<div class="grid2 hero heros">
+<div>
+<h1>The School of Real Life.<em>Grow in every part of life.</em></h1>
+<ul class="offers" aria-label="What you get">
+<li><span><b>Free assessment</b><small>36 questions, 12 life areas</small></span></li>
+<li><span><b>Your SIXXAB stage</b><small>From Seed to Beyond</small></span></li>
+<li><span><b>90-day plan</b><small>With a coach or an AI agent</small></span></li>
+<li><span><b>51 books</b><small>From the SIXXAB Library</small></span></li>
+</ul>
+${ladder(-1)}
+</div>
+<div class="heroside">
+<figure class="heroimg"><img src="/img/school-ai.webp" srcset="/img/school-ai.webp?w=640 640w, /img/school-ai.webp?w=960 960w, /img/school-ai.webp 1400w" sizes="(max-width:860px) 92vw, 44vw" alt="Learners of every age working together with a friendly AI assistant in a bright classroom" width="1400" height="1050"><figcaption>AI school for real life</figcaption></figure>
+<div class="card authcard">
+<div class="tabs" role="tablist"><button role="tab" id="t-up" aria-selected="${mode==="up"}">Start my journey</button><button role="tab" id="t-in" aria-selected="${mode==="in"}">Sign in</button></div>
+<form id="authf" novalidate>
+${mode==="up"?`<div class="row"><label for="an">Your name</label><input id="an" type="text" autocomplete="name" placeholder="Your name" required></div>`:""}
+<div class="row"><label for="ae">Email</label><input id="ae" type="email" autocomplete="email" placeholder="Email" required></div>
+<div class="row"><label for="ap">${mode==="up"?"Create a passcode (6+ characters)":"Passcode"}</label><input id="ap" type="password" autocomplete="${mode==="up"?"new-password":"current-password"}" placeholder="${mode==="up"?"Passcode, 6+ characters":"Passcode"}" required></div>
+${mode==="up"?`<label class="check"><input id="a18" type="checkbox"> I am 18 or older and agree that SIXXAB School is education, not professional advice.</label>`:""}
+<button class="btn btn-gold" type="submit" style="width:100%;margin-top:1rem">${mode==="up"?"Create my journey →":"Sign in →"}</button>
+<div class="msg" id="am" role="status"></div>
+</form>
+<p class="small muted" style="margin-top:.6rem">Saved privately on this device. You can export it any time.</p>
+</div></div></div>${publicPages()}`;
+$("#t-up").onclick=()=>viewAuth("up"); $("#t-in").onclick=()=>viewAuth("in");
+$("#authf").onsubmit=async e=>{ e.preventDefault(); const m=$("#am"); m.className="msg err";
+const email=$("#ae").value.trim().toLowerCase(), pass=$("#ap").value;
+if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ m.textContent="Please enter a valid email."; return; }
+if(mode==="up"){ const name=$("#an").value.trim();
+if(!name){ m.textContent="Please enter your name."; return; }
+if(pass.length<6){ m.textContent="Use at least 6 characters for your passcode."; return; }
+if(!$("#a18").checked){ m.textContent="Please confirm you are 18 or older."; return; }
+if(mem.users[email]){ m.textContent="A journey with this email already exists on this device. Sign in instead."; return; }
+mem.users[email]={name,pin:await hash(email+pass),created:today(),data:{}}; mem.session=email; save(); route();
+} else { const u=mem.users[email];
+if(!u||u.pin!==await hash(email+pass)){ m.textContent="Email or passcode doesn't match a journey on this device."; return; }
+mem.session=email; save(); route(); }
+};
+}
+
+function viewProfile(){
+const p=D().profile||{age:"26-40",country:"",roles:[],interests:[],hours:"2-5",mode:"auto"};
+app.innerHTML=`<div class="card" style="max-width:760px;margin:0 auto">
+<div class="eyebrow">Step 1 of 2 · Your profile</div><h2 style="margin:.4rem 0 1rem">Tell us about you, ${esc(me().name.split(" ")[0])}.</h2>
+<form id="pf">
+<div class="row"><label for="pa">Age band</label><select id="pa">${AGE.map(a=>`<option value="${a[0]}" ${p.age===a[0]?"selected":""}>${a[1]}</option>`).join("")}</select></div>
+<div class="row"><label for="pc">Country</label><input id="pc" type="text" value="${esc(p.country)}" placeholder="India, USA, ..."></div>
+<div class="row"><label>Your roles today</label><div class="chips" id="pr">${ROLES.map(r=>`<button type="button" class="chip" aria-pressed="${p.roles.includes(r)}" data-v="${r}">${r}</button>`).join("")}</div></div>
+<div class="row"><label>Up to 3 areas you most want to grow</label><div class="chips" id="pi">${AREAS.map(a=>`<button type="button" class="chip" aria-pressed="${p.interests.includes(a.id)}" data-v="${a.id}">${a.n}</button>`).join("")}</div></div>
+<div class="row"><label for="ph">Hours a week you can give</label><select id="ph"><option value="lt2" ${p.hours==="lt2"?"selected":""}>Under 2 hours</option><option value="2-5" ${p.hours==="2-5"?"selected":""}>2 to 5 hours</option><option value="5+" ${p.hours==="5+"?"selected":""}>More than 5 hours</option></select></div>
+<div class="row"><label for="pm">How do you like to learn?</label><select id="pm"><option value="auto" ${p.mode==="auto"?"selected":""}>Recommend for me</option><option value="coach" ${p.mode==="coach"?"selected":""}>With a 1% coach</option><option value="self" ${p.mode==="self"?"selected":""}>Self learning</option><option value="ai" ${p.mode==="ai"?"selected":""}>AI agent led</option></select></div>
+<button class="btn btn-gold" type="submit">Next: the assessment →</button><div class="msg err" id="pmsg" role="status"></div>
+</form></div>`;
+$("#pr").onclick=e=>{ const b=e.target.closest(".chip"); if(b) b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true"); };
+$("#pi").onclick=e=>{ const b=e.target.closest(".chip"); if(!b) return; const on=b.getAttribute("aria-pressed")==="true"; if(!on&&$("#pi").querySelectorAll('[aria-pressed="true"]').length>=3){ $("#pmsg").textContent="Pick up to 3 areas."; return; } $("#pmsg").textContent=""; b.setAttribute("aria-pressed",!on); };
+$("#pf").onsubmit=e=>{ e.preventDefault(); const sel=id=>[...$(id).querySelectorAll('[aria-pressed="true"]')].map(b=>b.dataset.v);
+const interests=sel("#pi"); if(!interests.length){ $("#pmsg").textContent="Pick at least one area you want to grow."; return; }
+D().profile={age:$("#pa").value,country:$("#pc").value.trim(),roles:sel("#pr"),interests,hours:$("#ph").value,mode:$("#pm").value}; save(); assessPage=0; draft={}; viewAssess(); };
+}
+
+let assessPage=0, draft={};
+function viewAssess(){
+const per=3, pages=Math.ceil(AREAS.length/per), slice=AREAS.slice(assessPage*per,assessPage*per+per);
+const done=Object.values(draft).flat().filter(v=>v).length;
+app.innerHTML=`<div class="card" style="max-width:760px;margin:0 auto">
+<div class="eyebrow">Step 2 of 2 · Assessment · Page ${assessPage+1} of ${pages}</div>
+<h2 style="margin:.4rem 0 .6rem">How true is each statement for you today?</h2>
+<p class="muted small">1 = not at all · 5 = fully. Be honest: this is only for you.</p>
+<div class="progress" aria-label="${done} of 36 answered"><i style="width:${done/36*100}%"></i></div>
+${slice.map(a=>a.q.map((q,i)=>`<div class="q"><div class="tag">${a.n} · ${["Know","Do","Feel"][i]}</div><p id="q-${a.id}-${i}">${q}</p>
+<div class="scale" role="group" aria-labelledby="q-${a.id}-${i}"><span class="end">Not at all</span>${[1,2,3,4,5].map(v=>`<button type="button" data-a="${a.id}" data-i="${i}" data-v="${v}" aria-pressed="${(draft[a.id]||[])[i]===v}">${v}</button>`).join("")}<span class="end">Fully</span></div></div>`).join("")).join("")}
+<div style="display:flex;gap:10px;justify-content:space-between;margin-top:1rem">
+<button class="btn btn-ghost" id="prev">${assessPage?"← Back":"← Profile"}</button>
+<button class="btn btn-gold" id="next">${assessPage<pages-1?"Next →":"See my SIXXAB map →"}</button></div>
+<div class="msg err" id="qm" role="status"></div></div>`;
+app.querySelectorAll(".scale button").forEach(b=>b.onclick=()=>{ const a=b.dataset.a,i=+b.dataset.i; draft[a]=draft[a]||[0,0,0]; draft[a][i]=+b.dataset.v; b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)); const n=Object.values(draft).flat().filter(v=>v).length; app.querySelector(".progress i").style.width=n/36*100+"%"; });
+$("#prev").onclick=()=>{ if(assessPage){ assessPage--; viewAssess(); } else viewProfile(); };
+$("#next").onclick=()=>{ if(slice.some(a=>!draft[a.id]||draft[a.id].some(v=>!v))){ $("#qm").textContent="Please answer all three questions for each area on this page."; return; }
+if(assessPage<pages-1){ assessPage++; viewAssess(); window.scrollTo(0,0); return; }
+finishAssessment(); };
+}
+function finishAssessment(){
+const d=D(), prof=d.profile, r=scoreAll(draft,prof.interests);
+let st=stageOf(r.score); const prevMax=d.maxStage==null?-1:d.maxStage; let support=false;
+if(st<prevMax){ support=true; st=prevMax; }
+d.assessments=d.assessments||[]; d.assessments.push({date:today(),answers:draft,areas:r.areas,score:r.score,stage:st,support});
+const rec=recommend(prof,r.areas);
+const old=d.plan;
+d.plan={created:today(),reassess:new Date(Date.now()+90*864e5).toISOString().slice(0,10),focus:rec.focus,mode:rec.mode,krs:Object.fromEntries(rec.focus.map(f=>[f,(old&&old.krs[f])||[0,0,0]])),actions:{}};
+const stagedUp = prevMax>=0 && st>prevMax; d.maxStage=Math.max(prevMax,st); save(); draft={};
+view="dash"; tab="journey"; viewDash(); if(stagedUp) award("stageup"); checkMilestones(); window.scrollTo(0,0);
+}
+
+let view="dash", tab="journey";
+function viewDash(){
+const d=D(), last=d.assessments[d.assessments.length-1], st=STAGES[last.stage], p=d.plan;
+const ci=d.checkins&&d.checkins.length?d.checkins[d.checkins.length-1]:null;
+const avgIdx=ci? Math.round(Object.values(ci.values).filter(v=>v!=null).reduce((a,b,_,arr)=>a+b/arr.length,0)) : null;
+app.innerHTML=`<div class="stack">
+<div class="card">
+<div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-end">
+<div><div class="eyebrow">Your SIXXAB map · ${esc(last.date)}</div><h2 style="margin:.3rem 0">${esc(me().name)}, you are at <span style="color:var(--gold2)">${st.l} · ${st.n}</span></h2><p class="muted" style="margin:0">${st.d} Circle of impact: ${st.c}.</p></div>
+<div style="text-align:right"><div class="big">${last.score}</div><div class="small muted">SIXXAB Score / 100</div></div>
+</div>
+${ladder(last.stage)}
+${last.support?`<p class="note">Your score dipped this cycle, so your stage stays at ${st.n} and your plan focuses on support. Dips are normal; this is what the plan is for.</p>`:""}
+<div class="kpis"><div class="kpi"><div class="k">Daily 1% streak</div><div class="v">${streakLen()} ${streakLen()===1?"day":"days"}</div></div><div class="kpi"><div class="k">Learning mode</div><div class="v" style="font-size:1.3rem;margin-top:.4rem">${MODES[p.mode][0]}</div></div><div class="kpi"><div class="k">Average index</div><div class="v">${avgIdx==null?"–":avgIdx}</div></div></div>
+</div>
+<div class="tabs" role="tablist">${[["journey","My journey"],["workspace","Workspace"],["projects","Projects & OKRs"],["horizons","Life horizons"],["map","12 areas"],["library","Library"],["experts","Experts & leaders"],["indexes","Indexes"],["milestones","Milestones"],["data","My data"],["about","About the School"]].map(t=>`<button role="tab" data-t="${t[0]}" aria-selected="${tab===t[0]}">${t[1]}</button>`).join("")}</div>
+<div id="tabc"></div></div>`;
+app.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{ tab=b.dataset.t; viewDash(); });
+({journey:tabJourney,workspace:tabWorkspace,projects:tabProjects,horizons:tabHorizons,map:tabMap,library:tabLibrary,experts:tabExperts,indexes:tabIndexes,milestones:tabMilestones,data:tabData,about:()=>{$("#tabc").innerHTML=publicPages();}})[tab]();
+header();
+}
+function tabJourney(){
+const d=D(), p=d.plan, s=new Set(d.streak||[]), done=s.has(today());
+const last7=[...Array(7)].map((_,i)=>{ const x=new Date(Date.now()-(6-i)*864e5).toISOString().slice(0,10); return s.has(x); });
+$("#tabc").innerHTML=`<div class="stack">
+<div class="card"><div class="streak"><div><div class="eyebrow">Today's 1% action</div><p style="margin:.3rem 0">One small step in any focus area. Small daily steps add up to big change.</p></div>
+<button class="btn ${done?"btn-ghost":"btn-gold"}" id="did" ${done?"disabled":""}>${done?"Done for today ✓":"I did my 1% today"}</button>
+<div class="days" aria-label="Last 7 days">${last7.map(v=>`<i class="${v?"on":""}"></i>`).join("")}</div></div></div>
+<div><div class="eyebrow">Your 90-day plan · re-assess on ${p.reassess}</div><h3 style="margin:.3rem 0 .4rem">Three focus areas</h3><p class="muted small" style="margin:0 0 1rem">${MODES[p.mode][1]} Slide each key result as you make progress.</p>
+<div class="focus3">${p.focus.map(id=>{ const a=AREAS.find(x=>x.id===id); const why=d.profile.interests.includes(id)?"Your interest: grow a strength":"Your biggest gap: build the base"; return `<div class="fa"><div class="eyebrow">${why}</div><h3>${a.n}</h3><div class="obj">Objective: ${a.obj}</div>
+${a.kr.map((k,i)=>`<div class="kr"><label for="kr-${id}-${i}">${k}</label><output id="o-${id}-${i}">${p.krs[id][i]}%</output><input id="kr-${id}-${i}" type="range" min="0" max="100" step="10" value="${p.krs[id][i]}" data-a="${id}" data-i="${i}"></div>`).join("")}
+<label class="action"><input type="checkbox" data-act="${id}" ${p.actions[id]?"checked":""}> <span><b>This week:</b> ${a.act}</span></label>
+<div class="book"><b>Read from the library:</b><ul style="margin:.3rem 0 0;padding-left:1.1rem">${booksFor(id,3).map(bookLi).join("")}</ul></div></div>`; }).join("")}</div></div>
+<div class="card"><div class="eyebrow">Your whole library, one price</div><p style="margin:.3rem 0 .8rem">Founding members get every book in the SIXXAB Library today and every new book as it's released.</p><a class="btn btn-gold btn-sm" href="https://payhip.com/b/ztCGA">Become a founding member · $97</a> <button class="btn btn-ghost btn-sm" id="golib">Browse books by life area</button></div>
+<div class="card"><div class="eyebrow">Want a 1% coach?</div><p style="margin:.3rem 0 .8rem">Coaches are members at the Amplify stage and above who give back. Ask to be matched, or offer to coach.</p><a class="btn btn-ghost btn-sm" href="mailto:support@sunilkattikar.com?subject=SIXXAB%20School%20coach">Ask for a coach</a> <a class="btn btn-ghost btn-sm" href="mailto:support@sunilkattikar.com?subject=I%20want%20to%20coach%20in%20SIXXAB%20School">Offer to coach</a></div>
+</div>`;
+$("#golib").onclick=()=>{ tab="library"; viewDash(); };
+$("#did").onclick=()=>{ d.streak=d.streak||[]; if(!d.streak.includes(today())) d.streak.push(today()); save(); viewDash(); checkMilestones(); };
+app.querySelectorAll(".kr input").forEach(r=>{ r.oninput=()=>{ $(`#o-${r.dataset.a}-${r.dataset.i}`).textContent=r.value+"%"; }; r.onchange=()=>{ p.krs[r.dataset.a][+r.dataset.i]=+r.value; save(); checkMilestones(); }; });
+app.querySelectorAll("[data-act]").forEach(c=>c.onchange=()=>{ p.actions[c.dataset.act]=c.checked; save(); checkMilestones(); });
+}
+function hzSuggest(id){
+const d=D(), st=d.assessments[d.assessments.length-1].stage, f=d.plan.focus.map(x=>AREAS.find(a=>a.id===x)), names=f.map(a=>a.n);
+const intr=(d.profile.interests[0]&&AREAS.find(a=>a.id===d.profile.interests[0]))||f[2], age=AGEMID[d.profile.age]||33;
+const S=k=>STAGES[Math.min(k,5)].n;
+return ({
+y1:{v:`In one year I reach ${S(st+1)} and feel clearly stronger in ${names[0]}, ${names[1]} and ${names[2]}.`,g:f.map(a=>a.obj)},
+y5:{v:`In five years I am at ${S(st+2)}, known for ${intr.n}, with real security for my family.`,g:["12 months of expenses saved and no high-interest debt",`Master ${intr.n}: be the person others ask`,"Own a skill, business or body of work that earns without me"]},
+y10:{v:`In ten years I lead and mentor others, and my health, family and work are in balance.`,g:["Mentor 10 people through their own SIXXAB journey",`Strong and healthy enough at ${age+10} to do what I love`,"My career or business at its best"]},
+y50:{v:"In fifty years my children, my community and my country are better because I lived.",g:["Write down my values and life lessons for the next generation","Build or support one community institution that lasts","Leave my family financially and emotionally secure"]},
+y100:{v:"In a hundred years, people I never met still benefit from my life.",g:["One idea, book or work that outlives me","A tradition of service my family carries on","Help protect the earth for the next century"]}})[id];
+}
+function tabHorizons(){
+const d=D(), p=d.plan; d.horizons=d.horizons||{}; const yr=new Date().getFullYear(), age=AGEMID[d.profile.age]||33;
+const get=id=>{ const s=hzSuggest(id); return d.horizons[id]||{v:s.v,g:s.g.slice(),done:[false,false,false],draft:true}; };
+const kr=Object.values(p.krs).flat(), krp=Math.round(kr.reduce((a,b)=>a+b,0)/kr.length);
+$("#tabc").innerHTML=`<div class="stack">
+<div class="card"><div class="eyebrow">Your life horizons · 90 days to 100 years</div><p style="margin:.3rem 0 0">The 90-day plan is the step; the longer horizons are the direction. We drafted each one from your stage, age band and focus areas. Rewrite them in your own words and save.</p>
+<div class="hz-line">${HZ.map(h=>`<div class="${h.id==="d90"||(d.horizons[h.id]&&!d.horizons[h.id].draft)?"done":""}"><b>${h.n}</b>${h.y<1?"now":h.y<=10?Math.round(yr+h.y):"legacy"}</div>`).join("")}</div>
+<p class="small muted" style="margin:0">Horizons beyond a lifetime are about legacy, never pressure: one value passed on counts.</p></div>
+<div class="hz">
+<div class="hzc"><div class="when">Now to ${p.reassess} · re-assess every 90 days</div><h3>90 days</h3><p class="small" style="margin:.4rem 0">Focus: ${p.focus.map(id=>AREAS.find(a=>a.id===id).n).join(", ")}.</p><div class="progress"><i style="width:${krp}%"></i></div><p class="meas">Key results ${krp}% done · target: key results done</p><button class="btn btn-ghost btn-sm" id="go90">Open my 90-day plan</button></div>
+${HZ.slice(1).map(h=>{ const x=get(h.id); return `<div class="hzc" data-h="${h.id}"><div class="when">${h.y<=10?`By ${Math.round(yr+h.y)} · you'll be about ${age+h.y}`:h.y===50?`By ${yr+50} · what the next generations inherit`:`By ${yr+100} · what humanity keeps`}</div><h3>${h.n}</h3>
+<label class="sr" for="v-${h.id}">Vision for ${h.n}</label><textarea id="v-${h.id}">${esc(x.v)}</textarea>
+${x.g.map((g,i)=>`<div class="g"><input type="checkbox" aria-label="Goal ${i+1} done" data-d="${i}" ${x.done[i]?"checked":""}><input type="text" aria-label="Goal ${i+1}" data-g="${i}" value="${esc(g)}"></div>`).join("")}
+<p class="meas">Target: ${h.t} · Measured by: ${h.m} · Review: ${h.r}</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:.6rem"><button class="btn btn-gold btn-sm" data-save="${h.id}">${x.draft?"Save as mine":"Save"}</button><button class="btn btn-ghost btn-sm" data-reset="${h.id}">Use suggestion</button><span class="msg" data-m="${h.id}"></span></div></div>`; }).join("")}
+</div></div>`;
+$("#go90").onclick=()=>{ tab="journey"; viewDash(); };
+app.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>{ const id=b.dataset.save, c=app.querySelector(`[data-h="${id}"]`);
+d.horizons[id]={v:c.querySelector("textarea").value.trim(),g:[...c.querySelectorAll("[data-g]")].map(i=>i.value.trim()),done:[...c.querySelectorAll("[data-d]")].map(i=>i.checked)}; save(); viewDash(); });
+app.querySelectorAll("[data-reset]").forEach(b=>b.onclick=()=>{ delete d.horizons[b.dataset.reset]; save(); viewDash(); });
+}
+function tabLibrary(){
+const d=D(), order=[...d.plan.focus,...AREAS.map(a=>a.id).filter(id=>!d.plan.focus.includes(id))];
+$("#tabc").innerHTML=`<div class="stack"><div class="card"><div class="eyebrow">The library is your textbook</div><p style="margin:.3rem 0 0">Every lesson in SIXXAB School points to a book from the SIXXAB Library: ${BOOKS.length} practical books across three shelves, written from real experience. Your focus areas come first.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:.9rem"><a class="btn btn-gold btn-sm" href="https://library.sixxab.com/">Open SIXXAB Library</a><a class="btn btn-ghost btn-sm" href="https://payhip.com/b/ztCGA">All books · founding member $97</a><a class="btn btn-ghost btn-sm" href="${LIB}/">AI Layoff Comeback</a><a class="btn btn-ghost btn-sm" href="${LIB}/recession">Market Crash Survival & Growth</a><a class="btn btn-ghost btn-sm" href="${LIB}/sixxab">SIXXAB School shelf</a></div></div>
+<div class="hz">${order.map(id=>{ const a=AREAS.find(x=>x.id===id), bs=booksFor(id); return `<div class="hzc"><div class="when">${d.plan.focus.includes(id)?"Your focus area":"Life area"}</div><h3>${a.n}</h3><ul style="margin:.5rem 0 0;padding-left:1.1rem">${bs.map(bookLi).join("")}</ul></div>`; }).join("")}</div></div>`;
+}
+function tabExperts(){
+const m=me();
+$("#tabc").innerHTML=`<div class="stack"><div class="card"><div class="eyebrow">Learn from people who have done it</div><h3 style="margin:.3rem 0">Industry experts and leaders, across every sector</h3><p style="margin:.3rem 0 0">Books give you the plan. Experts and leaders give you the real-life experience behind it. SIXXAB School brings practitioners from different sectors to teach short sessions, answer questions and mentor members at the Amplify stage and above. Each session is tied to a life area and a library book.</p>
+<div class="chips" style="margin-top:.9rem">${SECTORS.map(x=>`<span class="chip" style="cursor:default">${x}</span>`).join("")}</div></div>
+<div class="hz">
+<div class="hzc"><div class="when">For members</div><h3>Request a session</h3><p class="small muted">Tell us a topic you want an expert to cover. The most requested topics are scheduled first.</p>
+<form id="rq"><label class="sr" for="rqa">Life area</label><select id="rqa">${AREAS.map(a=>`<option>${a.n}</option>`).join("")}</select><label class="sr" for="rqt">Topic</label><input type="text" id="rqt" placeholder="e.g. Buying a first home in India" style="margin-top:.5rem" required><button class="btn btn-gold btn-sm" style="margin-top:.6rem" type="submit">Request a session</button><span class="msg" id="rqm" role="status"></span></form></div>
+<div class="hzc"><div class="when">For experts and leaders</div><h3>Teach in SIXXAB School</h3><p class="small muted">Share what you have learned in your industry. Teach a session, write a guide for the library, or mentor members.</p>
+<form id="ex"><label class="sr" for="exs">Sector</label><select id="exs">${SECTORS.map(x=>`<option>${x}</option>`).join("")}</select><label class="sr" for="exy">Years of experience</label><input type="text" id="exy" placeholder="Years of experience and current role" style="margin-top:.5rem" required><label class="sr" for="ext">Topic</label><input type="text" id="ext" placeholder="What would you teach?" style="margin-top:.5rem" required><button class="btn btn-gold btn-sm" style="margin-top:.6rem" type="submit">Apply to teach</button><span class="msg" id="exm" role="status"></span></form></div>
+</div></div>`;
+const send=async(f,msg,data)=>{ const b=f.querySelector("button"); b.disabled=true; $(msg).textContent="Sending…"; try{ const r=await fetch("https://formsubmit.co/ajax/support@sunilkattikar.com",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(Object.assign({_template:"table",name:m.name,email:mem.session},data))}); if(!r.ok) throw 0; $(msg).textContent="Thank you. We'll be in touch."; f.reset(); }catch(_){ $(msg).textContent="Couldn't send. Please email support@sunilkattikar.com."; } b.disabled=false; };
+$("#rq").onsubmit=e=>{ e.preventDefault(); send(e.target,"#rqm",{_subject:"SIXXAB School session request",area:$("#rqa").value,topic:$("#rqt").value}); };
+$("#ex").onsubmit=e=>{ e.preventDefault(); send(e.target,"#exm",{_subject:"SIXXAB School expert application",sector:$("#exs").value,experience:$("#exy").value,topic:$("#ext").value}); };
+}
+function tabMap(){
+const d=D(), last=d.assessments[d.assessments.length-1], prev=d.assessments.length>1?d.assessments[d.assessments.length-2]:null;
+const sorted=AREAS.slice().sort((a,b)=>last.areas[b.id]-last.areas[a.id]);
+$("#tabc").innerHTML=`<div class="card"><div class="eyebrow">Your 12 life areas</div><p class="muted small">Focus areas are highlighted.${prev?" The change since your last assessment is shown in brackets.":""}</p>
+<div class="bars">${sorted.map(a=>{ const v=last.areas[a.id], ch=prev?v-prev.areas[a.id]:null; return `<div class="bar ${d.plan.focus.includes(a.id)?"focus":""}"><span>${a.n}</span><div class="progress"><i style="width:${Math.max(v,2)}%"></i></div><span>${v}${ch?` <small class="muted">(${ch>0?"+":""}${ch})</small>`:""}</span></div>`; }).join("")}</div>
+<div style="margin-top:1.2rem;display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-gold btn-sm" id="re">Re-assess now</button><button class="btn btn-ghost btn-sm" id="ep">Edit my profile</button></div>
+<p class="small muted">We recommend re-assessing every 90 days. Your next date: ${d.plan.reassess}.</p></div>`;
+$("#re").onclick=()=>{ assessPage=0; draft={}; viewAssess(); window.scrollTo(0,0); };
+$("#ep").onclick=()=>viewProfile();
+}
+function spark(vals){ const pts=vals.map((v,i)=>[vals.length===1?50:i/(vals.length-1)*100, 38-v/100*34]); if(!pts.length) return ""; return `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#E7C766" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts.map(p=>p.join(",")).join(" ")}"/>${pts.length===1?`<line x1="0" x2="100" y1="${pts[0][1]}" y2="${pts[0][1]}" stroke="#E7C766" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`:""}</svg>`; }
+function tabIndexes(){
+const d=D(), cis=d.checkins||[], last=cis.length?cis[cis.length-1]:null;
+$("#tabc").innerHTML=`<div class="stack">
+<div class="idx">${INDEXES.map(ix=>{ const vals=cis.map(c=>c.values[ix.id]).filter(v=>v!=null); const v=vals.length?vals[vals.length-1]:null; const ch=vals.length>1?v-vals[0]:null; return `<div class="ix"><div class="top"><span class="nm">${ix.n}</span><span class="cir">${ix.c}</span></div><div class="val">${v==null?"–":v}${ch?` <small class="small" style="color:${ch>0?"var(--good)":"var(--bad)"}">${ch>0?"+":""}${ch}</small>`:""}</div>${spark(vals)}</div>`; }).join("")}</div>
+<div class="card"><div class="eyebrow">Monthly check-in · two minutes</div><h3 style="margin:.3rem 0">${last?"Last check-in: "+last.date:"Your first check-in"}</h3><p class="small muted">Rate each from 0 to 10. Each index = 70% your rating + 30% progress on the key results that feed it.</p>
+<form id="cf">${INDEXES.map(ix=>{ const r=last?last.ratings[ix.id]:5; return `<div class="slider"><label for="r-${ix.id}">${ix.n}: ${ix.q}</label><input id="r-${ix.id}" type="range" min="0" max="10" value="${r}"><output id="ro-${ix.id}">${r}</output></div>`; }).join("")}
+<button class="btn btn-gold" type="submit">Save my check-in</button><div class="msg" id="cm" role="status"></div></form></div></div>`;
+INDEXES.forEach(ix=>{ const r=$("#r-"+ix.id); r.oninput=()=>$("#ro-"+ix.id).textContent=r.value; });
+$("#cf").onsubmit=e=>{ e.preventDefault(); const ratings={}; INDEXES.forEach(ix=>ratings[ix.id]=+$("#r-"+ix.id).value); const values={}; INDEXES.forEach(ix=>values[ix.id]=indexValue(ix,ratings)); d.checkins=cis; d.checkins.push({date:today(),ratings,values}); save(); viewDash(); checkMilestones(); };
+}
+function tabMilestones(){
+const m=D().milestones||{};
+$("#tabc").innerHTML=`<div class="card"><div class="eyebrow">Milestones · ${Object.keys(m).length} of ${MILESTONES.length}</div><p class="muted small">Every milestone is celebrated. Stage-ups earn a certificate.</p>
+<div class="badges">${MILESTONES.map(x=>`<div class="badge ${m[x[0]]?"":"locked"}"><div class="ic">${x[1]}</div><b>${x[2]}</b><small>${m[x[0]]?"Earned "+m[x[0]]:x[3]}</small></div>`).join("")}</div>
+<p style="margin-top:1rem"><a class="btn btn-gold btn-sm" href="/write?type=legacy">Write my legacy book with the Book Writer agent</a></p><p class="small muted" style="margin-top:1rem">Helped another member, published a guide or launched a venture? <a href="mailto:support@sunilkattikar.com?subject=SIXXAB%20School%20milestone">Tell us</a> and we'll award Helper or Legacy maker.</p></div>`;
+}
+function tabData(){
+$("#tabc").innerHTML=`<div class="card"><div class="eyebrow">Your data is yours</div><p>Your journey is saved privately in this browser on this device. Export it to keep a copy or move it to another device; delete it at any time.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-gold btn-sm" id="ex">Export my journey</button><label class="btn btn-ghost btn-sm" for="im">Import a journey</label><input id="im" class="sr" type="file" accept="application/json"><button class="btn btn-ghost btn-sm" id="del" style="color:var(--bad)">Delete my journey</button></div><div class="msg" id="dm" role="status"></div></div>`;
+$("#ex").onclick=()=>{ const u=me(); const blob=new Blob([JSON.stringify({email:mem.session,name:u.name,data:u.data},null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="sixxab-journey.json"; a.click(); };
+$("#im").onchange=async e=>{ try{ const j=JSON.parse(await e.target.files[0].text()); if(!j.data||!j.data.assessments) throw 0; me().data=j.data; save(); $("#dm").textContent="Journey imported."; route(); }catch(_){ $("#dm").textContent="That file isn't a SIXXAB journey export."; } };
+let armed=false; $("#del").onclick=()=>{ if(!armed){ armed=true; $("#del").textContent="Tap again to delete everything"; return; } delete mem.users[mem.session]; mem.session=null; save(); route(); };
+}
+
+// ===== Public pages: about, strategy, framework, leadership, procedures, companies =====
+function publicPages(){
+return `<div class="pub">
+<section id="about"><div class="eyebrow">◆ Vision · mission · goals</div><h2>Every life is a story. Every story can teach.</h2>
+<div class="g3">
+<div class="pc"><h3>Vision</h3><p>A world where every person learns from real lives, builds a real one, and leaves a story that teaches the next generation.</p></div>
+<div class="pc"><h3>Mission</h3><p>Turn real experience into practical learning: books from founders, experts and students, the SIXXAB framework to plan growth, and real projects and businesses in every area of life, chosen by interest, choice and skill.</p></div>
+<div class="pc"><h3>Goals by 2029</h3><p>150+ books from founders and experts · thousands of members building real projects · a legacy book for every graduate · 20+ school, college and company partners.</p></div>
+</div></section>
+<section id="strategy"><div class="eyebrow">◆ Strategy</div><h2>Five things we do differently.</h2>
+<div class="g3">
+<div class="pc"><h3>1 · Real stories</h3><p>Every lesson starts from a real experience in the <a href="https://library.sixxab.com/">SIXXAB Library</a>, not a textbook.</p></div>
+<div class="pc"><h3>2 · A clear framework</h3><p>Six SIXXAB stages, 12 life areas and a plan from 90 days to 100 years.</p></div>
+<div class="pc"><h3>3 · Learn by building</h3><p>Students work on live companies and their own ventures, with OKRs and proof of work.</p></div>
+<div class="pc"><h3>4 · AI-led, human-approved</h3><p>AI agents run the daily work; founders and coaches lead and approve every step.</p></div>
+<div class="pc"><h3>5 · The legacy loop</h3><p>Graduates write their story, coach the next cohort and become partners.</p></div>
+<div class="pc"><h3>For every learner</h3><p>Paths set by interest, choice, skills and age, with a coach, on your own or with an AI agent.</p></div>
+</div></section>
+<section id="framework"><div class="eyebrow">◆ The SIXXAB way</div><h2>Every lesson starts with a story and ends with a project.</h2>
+<div class="chainx">
+<div style="background:#13305a"><b>1 · Story</b>A real experience from a founder or expert.</div>
+<div style="background:#8E2B3A"><b>2 · Book</b>Written down in the Library, with a checklist.</div>
+<div style="background:#1E6B52"><b>3 · Framework</b>Your stage, your 12 areas, your plan.</div>
+<div style="background:#1E6B52"><b>4 · Project</b>Real work with OKRs and proof.</div>
+<div style="background:#C9A227;color:#1a1405"><b>5 · Legacy</b>Your journey becomes the next lesson. <a href="/write?type=legacy" style="color:#1a1405;font-weight:800">Start your legacy book →</a></div>
+</div></section>
+<section id="leadership"><div class="eyebrow">◆ Leadership</div><h2>Founders lead. AI agents run the work. Humans approve.</h2>
+<p class="muted" style="max-width:780px;margin:0 0 1rem">SIXXAB School is run by a small team of founders and expert faculty, with a set of AI agents that each own one job across the School and the Library. Every agent reports to a named person, and nothing is published, graded or sent without human approval. The agents are being rolled out in stages.</p>
+<div class="g3">
+<div class="pc" style="border-color:var(--gold)"><h3>Founder &amp; faculty</h3><p>Sunil Kattikar, founder, author, coach and mentor, with founders and experts from 10 sectors. They set direction, teach, and approve.</p></div>
+<div class="pc"><h3>Dean agent <span class="tagx">orchestrator</span></h3><p>Plans cohorts, hands work to the other agents, and reports OKRs and risks to the founders every week.</p></div>
+<div class="pc"><h3>Library agent</h3><p>Drafts and publishes books on library.sixxab.com and links each chapter to a School lesson.</p></div>
+<div class="pc"><h3>Learning coach agent</h3><p>Sends daily 10-minute lessons and 1% nudges in your chosen learning mode.</p></div>
+<div class="pc"><h3>Assessment agent</h3><p>Runs the check after every session, updates your stage and flags where you need help.</p></div>
+<div class="pc"><h3>Project &amp; OKR agent</h3><p>Matches you to real projects at SIXXAB.ai, SIXXAB Money or your venture, tracks key results and collects proof.</p></div>
+</div></section>
+<section id="procedures"><div class="eyebrow">◆ How every session works</div><h2>Learn, practise, assess, prove, review.</h2>
+<div class="g3">
+<div class="pc"><h3>1 · Prepare</h3><p>Read the matching chapter in the Library.</p></div>
+<div class="pc"><h3>2 · Learn &amp; practise</h3><p>A session with a coach, an expert, the AI agent or on your own, then a practical task.</p></div>
+<div class="pc"><h3>3 · Assess</h3><p>A two-minute check after every session: understanding, ability to apply, confidence.</p></div>
+<div class="pc"><h3>4 · Prove</h3><p>Add evidence to your project: a link, a number, a file, data from the company's own systems.</p></div>
+<div class="pc"><h3>5 · Review</h3><p>Weekly OKR review, monthly index check-in, full re-assessment every 90 days.</p></div>
+<div class="pc"><h3>6 · Celebrate</h3><p>Milestones, stage-ups and, at the end, your legacy book.</p></div>
+</div></section>
+<section id="companies"><div class="eyebrow">◆ Real companies, real projects</div><h2>Students don't simulate. They build.</h2>
+<figure class="pubimg"><img src="/img/school-mentor.webp" srcset="/img/school-mentor.webp?w=640 640w, /img/school-mentor.webp?w=960 960w, /img/school-mentor.webp 1400w" sizes="(max-width:820px) 92vw, 1040px" alt="A mentor and a learner working on a real project together" loading="lazy"></figure>
+<div class="g2">
+<div class="pc"><h3><a href="https://sixxab.ai">SIXXAB.ai</a></h3><p>AI marketing and growth for founders: campaigns, AI agents, customer research.</p></div>
+<div class="pc"><h3><a href="https://money.sixxab.com">SIXXAB Money</a></h3><p>Financial education for the US and India: research briefs, content, tools.</p></div>
+<div class="pc"><h3><a href="https://library.sixxab.com/">SIXXAB Library</a></h3><p>Writing, editing, design and launch of real books.</p></div>
+<div class="pc"><h3>Your own venture</h3><p>Bring your idea; the strongest projects join the SIXXAB venture studio.</p></div>
+</div>
+<p class="muted" style="margin-top:1rem">Every project has an objective, key results and proof, tracked in your workspace and reviewed by your coach.</p></section>
+</div>`;
+}
+
+// ===== Workspace: sessions with a check after each one =====
+const MODESX=["1% coach","Self learning","AI agent","Expert session"];
+function tabWorkspace(){
+const d=D(); d.sessions=d.sessions||[]; d.projects=d.projects||[];
+const ss=d.sessions, avg=ss.length?Math.round(ss.reduce((a,x)=>a+x.score,0)/ss.length):null;
+const prac=ss.filter(x=>x.practical).length, ev=d.projects.reduce((a,p)=>a+(p.evidence||[]).length,0);
+const byArea=AREAS.map(a=>({a,n:ss.filter(x=>x.area===a.id).length})).filter(x=>x.n);
+const maxN=Math.max(1,...byArea.map(x=>x.n));
+$("#tabc").innerHTML=`<div class="stack">
+<div class="kpis"><div class="kpi"><div class="k">Sessions</div><div class="v">${ss.length}</div></div><div class="kpi"><div class="k">Average session score</div><div class="v">${avg==null?"–":avg}</div></div><div class="kpi"><div class="k">Practicals · proof items</div><div class="v">${prac} · ${ev}</div></div></div>
+<div class="card"><div class="eyebrow">Log a session · then assess it</div><h3 style="margin:.3rem 0 1rem">What did you learn today?</h3>
+<form id="sf"><div class="fg">
+<div class="row"><label for="s-date">Date</label><input id="s-date" type="date" value="${today()}" required></div>
+<div class="row"><label for="s-area">Life area</label><select id="s-area">${AREAS.map(a=>`<option value="${a.id}" ${d.plan.focus[0]===a.id?"selected":""}>${a.n}</option>`).join("")}</select></div>
+<div class="row"><label for="s-topic">Topic</label><input id="s-topic" type="text" placeholder="e.g. Building a 13-week cash forecast" required></div>
+<div class="row"><label for="s-mode">How you learned</label><select id="s-mode">${MODESX.map(m=>`<option>${m}</option>`).join("")}</select></div>
+<div class="row"><label for="s-book">Library book used</label><select id="s-book"><option value="">None</option>${BOOKS.map(b=>`<option value="${b[0]}">${b[0]} · ${esc(b[1])}</option>`).join("")}</select></div>
+<div class="row"><label for="s-prac">Practical task you did</label><input id="s-prac" type="text" placeholder="e.g. Listed every expense from last month"></div>
+</div>
+<div class="eyebrow" style="margin-top:.6rem">After-session check · 1 to 5</div>
+${[["u","I understood it"],["a","I can apply it"],["c","I feel confident"]].map(q=>`<div class="slider"><label for="s-${q[0]}">${q[1]}</label><input id="s-${q[0]}" type="range" min="1" max="5" value="3"><output id="so-${q[0]}">3</output></div>`).join("")}
+<div class="row"><label for="s-next">One thing I'll do next</label><input id="s-next" type="text"></div>
+<button class="btn btn-gold" type="submit">Save session</button><div class="msg" id="sm" role="status"></div></form></div>
+${byArea.length?`<div class="card"><div class="eyebrow">Learning progress by life area</div><div class="bars" style="margin-top:.8rem">${byArea.map(x=>`<div class="bar"><span>${x.a.n}</span><div class="progress"><i style="width:${x.n/maxN*100}%"></i></div><span>${x.n}</span></div>`).join("")}</div></div>`:""}
+<div class="card"><div class="eyebrow">Session log</div>${ss.length?`<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Date</th><th>Area</th><th>Topic</th><th>Mode</th><th>Score</th></tr></thead><tbody>${ss.slice().reverse().slice(0,30).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc((AREAS.find(a=>a.id===x.area)||{}).n||"")}</td><td>${esc(x.topic)}${x.practical?`<div class="muted small">Practical: ${esc(x.practical)}</div>`:""}</td><td>${esc(x.mode)}</td><td>${x.score}</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted">No sessions yet. Log your first one above.</p>`}</div>
+</div>`;
+["u","a","c"].forEach(k=>{ const r=$("#s-"+k); r.oninput=()=>$("#so-"+k).textContent=r.value; });
+$("#sf").onsubmit=e=>{ e.preventDefault(); const topic=$("#s-topic").value.trim(); if(!topic){ $("#sm").textContent="Add a topic."; return; }
+const u=+$("#s-u").value,a=+$("#s-a").value,c=+$("#s-c").value;
+d.sessions.push({date:$("#s-date").value||today(),area:$("#s-area").value,topic,mode:$("#s-mode").value,book:$("#s-book").value,practical:$("#s-prac").value.trim(),check:{u,a,c},next:$("#s-next").value.trim(),score:Math.round((u+a+c)/15*100)});
+d.streak=d.streak||[]; if(!d.streak.includes(today())) d.streak.push(today());
+save(); viewDash(); checkMilestones(); };
+}
+
+// ===== Projects & OKRs with real companies, plus proof =====
+const COMPANIES=["SIXXAB.ai","SIXXAB Money","SIXXAB Library","My own venture","Another company"];
+const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"";
+function krPctOf(k){ return k.target>0?Math.max(0,Math.min(100,Math.round(k.current/k.target*100))):0; }
+function projPct(p){ return p.krs.length?Math.round(p.krs.reduce((a,k)=>a+krPctOf(k),0)/p.krs.length):0; }
+function tabProjects(){
+const d=D(); d.projects=d.projects||[];
+const ps=d.projects, active=ps.filter(p=>p.status!=="Done").length, avg=ps.length?Math.round(ps.reduce((a,p)=>a+projPct(p),0)/ps.length):null;
+$("#tabc").innerHTML=`<div class="stack">
+<div class="kpis"><div class="kpi"><div class="k">Projects</div><div class="v">${ps.length}</div></div><div class="kpi"><div class="k">Active</div><div class="v">${active}</div></div><div class="kpi"><div class="k">Average OKR progress</div><div class="v">${avg==null?"–":avg+"%"}</div></div></div>
+${ps.map((p,pi)=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start">
+<div><div class="eyebrow">${esc(p.company)} · ${esc((AREAS.find(a=>a.id===p.area)||{}).n||"")}</div><h3 style="margin:.3rem 0">${esc(p.title)}</h3><p class="muted" style="margin:0"><b>Objective:</b> ${esc(p.objective)}</p></div>
+<div style="display:flex;gap:8px;align-items:center"><label class="sr" for="st-${pi}">Status</label><select id="st-${pi}" data-st="${pi}" style="width:auto">${["Planned","Active","Done"].map(x=>`<option ${p.status===x?"selected":""}>${x}</option>`).join("")}</select><button class="btn btn-ghost btn-sm" data-delp="${pi}" style="color:var(--bad)">Remove</button></div></div>
+<div class="progress" style="margin:1rem 0 .3rem"><i style="width:${projPct(p)}%"></i></div><div class="small muted">${projPct(p)}% of key results</div>
+${p.krs.map((k,ki)=>`<div class="krrow"><label for="kr-${pi}-${ki}">${esc(k.name)} <span class="muted">(target ${k.target} ${esc(k.unit)})</span></label><input id="kr-${pi}-${ki}" type="number" step="any" value="${k.current}" data-kr="${pi}-${ki}"><span>${krPctOf(k)}%</span></div>`).join("")}
+<div style="margin-top:1rem"><div class="eyebrow">Proof of work</div>${(p.evidence||[]).length?(p.evidence.slice().reverse().map(e=>`<div class="ev"><b>${esc(e.date)}</b> · ${esc(e.source)} · ${esc(e.desc)}${e.value?` · <b>${esc(e.value)}</b>`:""}${safeUrl(e.url)?` · <a href="${esc(safeUrl(e.url))}" rel="noopener" target="_blank">link</a>`:""}</div>`).join("")):`<p class="muted small">No proof yet.</p>`}
+<form data-evf="${pi}" class="fg" style="margin-top:.6rem"><div class="row"><label for="ed-${pi}">What did you do?</label><input id="ed-${pi}" type="text" required></div><div class="row"><label for="es-${pi}">Source</label><select id="es-${pi}"><option>Self-reported</option><option>Company system data</option><option>Outside data</option><option>Coach-verified</option></select></div><div class="row"><label for="eu-${pi}">Link (optional)</label><input id="eu-${pi}" type="url" placeholder="https://"></div><div class="row"><label for="ev-${pi}">Number or result (optional)</label><input id="ev-${pi}" type="text" placeholder="e.g. 12 leads"></div><div><button class="btn btn-gold btn-sm" type="submit">Add proof</button></div></form></div></div>`).join("")}
+<div class="card"><div class="eyebrow">Start a real project</div><h3 style="margin:.3rem 0 1rem">Work with a real company, or on your own venture</h3>
+<form id="pf2"><div class="fg">
+<div class="row"><label for="p-co">Company</label><select id="p-co">${COMPANIES.map(c=>`<option>${c}</option>`).join("")}</select></div>
+<div class="row"><label for="p-other">Company name (if another company or your venture)</label><input id="p-other" type="text"></div>
+<div class="row"><label for="p-title">Project</label><input id="p-title" type="text" placeholder="e.g. Launch an AI lead-gen campaign for a clinic" required></div>
+<div class="row"><label for="p-area">Life area</label><select id="p-area">${AREAS.map(a=>`<option value="${a.id}">${a.n}</option>`).join("")}</select></div>
+</div>
+<div class="row"><label for="p-obj">Objective</label><input id="p-obj" type="text" placeholder="What will be true when this succeeds?" required></div>
+<div class="eyebrow" style="margin-top:.4rem">Key results · up to 3</div>
+${[0,1,2].map(i=>`<div class="fg" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)"><div class="row"><label for="k-n${i}">Key result ${i+1}</label><input id="k-n${i}" type="text" placeholder="${["e.g. Qualified leads","e.g. Revenue","e.g. Customer interviews"][i]}"></div><div class="row"><label for="k-t${i}">Target</label><input id="k-t${i}" type="number" step="any" min="0"></div><div class="row"><label for="k-u${i}">Unit</label><input id="k-u${i}" type="text" placeholder="leads, $, calls"></div></div>`).join("")}
+<button class="btn btn-gold" type="submit">Create project</button><div class="msg err" id="pm" role="status"></div></form></div>
+</div>`;
+$("#pf2").onsubmit=e=>{ e.preventDefault();
+const krs=[0,1,2].map(i=>({name:$("#k-n"+i).value.trim(),target:+$("#k-t"+i).value||0,unit:$("#k-u"+i).value.trim(),current:0})).filter(k=>k.name&&k.target>0);
+const title=$("#p-title").value.trim(), objective=$("#p-obj").value.trim();
+if(!title||!objective){ $("#pm").textContent="Add a project name and objective."; return; }
+if(!krs.length){ $("#pm").textContent="Add at least one key result with a target above zero."; return; }
+let co=$("#p-co").value; const other=$("#p-other").value.trim(); if((co==="Another company"||co==="My own venture")&&other) co=other;
+d.projects.push({company:co,title,area:$("#p-area").value,objective,krs,status:"Active",evidence:[],created:today()}); save(); viewDash(); };
+app.querySelectorAll("[data-kr]").forEach(inp=>inp.onchange=()=>{ const [pi,ki]=inp.dataset.kr.split("-").map(Number); d.projects[pi].krs[ki].current=+inp.value||0; save(); viewDash(); checkMilestones(); });
+app.querySelectorAll("[data-st]").forEach(sl=>sl.onchange=()=>{ d.projects[+sl.dataset.st].status=sl.value; save(); viewDash(); });
+app.querySelectorAll("[data-delp]").forEach(b=>{ let armed=false; b.onclick=()=>{ if(!armed){ armed=true; b.textContent="Tap again to remove"; return; } d.projects.splice(+b.dataset.delp,1); save(); viewDash(); }; });
+app.querySelectorAll("[data-evf]").forEach(f=>f.onsubmit=e=>{ e.preventDefault(); const pi=+f.dataset.evf, desc=$("#ed-"+pi).value.trim(); if(!desc) return;
+const p=d.projects[pi]; p.evidence=p.evidence||[]; p.evidence.push({date:today(),desc,source:$("#es-"+pi).value,url:$("#eu-"+pi).value.trim(),value:$("#ev-"+pi).value.trim()}); save(); viewDash(); checkMilestones(); });
+}
+
+document.querySelectorAll('.navr a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{ if(!me()||!D().assessments||!D().assessments.length) return; e.preventDefault(); tab="about"; viewDash(); const t=document.getElementById(a.getAttribute("href").slice(1)); if(t) t.scrollIntoView(); }));
+function route(){ load(); header(); if(!me()) return viewAuth(); const d=D(); if(!d.profile) return viewProfile(); if(!d.assessments||!d.assessments.length){ assessPage=0; draft={}; return viewAssess(); } viewDash(); }
+route();
+</script>
+<script src="/brand/brand.js"></script>
+</body>
+</html>
