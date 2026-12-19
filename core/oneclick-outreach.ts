@@ -1,0 +1,280 @@
+// One-click outbound and inbound. One press drafts the next batch of first-touch sequences for a business line's newest
+// leads (outbound), or a first reply for every enquiry that hasn't heard back yet (inbound). Each draft is saved on the
+// lead in the CRM as a normal outreach sequence, written from the lead's own research (its pain points and niche) and
+// the line's offer. Nothing is sent: the owner sends each step from the lead's page and presses Sent, as before.
+// Pure, with type-only imports, so the server, the tests and the browser all use the same words.
+import type { Contact } from './crm.js';
+import type { SequenceChannel } from './leadgen-state.js';
+import { BUSINESS_LINES, businessLineOf } from './business-line.js';
+import { isInbound } from './channels.js';
+
+export type OutreachLine = (typeof BUSINESS_LINES)[number];
+
+export interface OutreachPreset {
+  line: OutreachLine;
+  short: string;
+  /** What we are, in one clause, after "I run". */
+  who: string;
+  /** What we do for this kind of business, one sentence. */
+  value: string;
+  /** Used when a lead has no pain points in its research. */
+  pain: string;
+  /** The one next step we ask for, after "Would". */
+  ask: string;
+  /** Where the next step happens. */
+  landing: string;
+  /** Who replies to enquiries, and what they get first. */
+  inboundNext: string;
+}
+
+export const OUTREACH_PRESETS: OutreachPreset[] = [
+  {
+    line: 'SIXXAB AI', short: 'sixxab.ai', landing: 'https://sixxab.ai/',
+    who: 'SIXXAB AI, where AI agents answer calls, follow up on quotes and run marketing for small businesses, and the owner approves every step',
+    value: 'Most owners we talk to lose work to missed calls and slow follow-up, and that is the part our agents take off your plate.',
+    pain: 'calls and follow-ups slip when the team is busy',
+    ask: 'a 15-minute call next week be worth it to see what that could look like for {company}',
+    inboundNext: 'a free 30-minute strategy call where we map where AI agents can save you time first',
+  },
+  {
+    line: 'SIXXAB CxO', short: 'CxO Network', landing: 'https://cxo.sixxab.com/',
+    who: 'the SIXXAB CxO Network, a network of experienced fractional CTOs, CFOs, CMOs and AI leaders',
+    value: 'Firms like yours bring in a fractional leader for a few hours a month instead of a full-time hire.',
+    pain: 'senior roles like CTO, CFO or AI lead are hard to fill full-time',
+    ask: 'a short call be useful to see which fractional seat would help {company} most',
+    inboundNext: 'a short call to match you with the right fractional leader, or to walk you through joining the network',
+  },
+  {
+    line: 'SIXXAB Money', short: 'Money', landing: 'https://money.sixxab.com/',
+    who: 'SIXXAB Money, a money coach platform with plain-English trainings and money agents people use between sessions',
+    value: 'Advisors and coaches use it to keep clients learning between meetings, so each meeting goes further.',
+    pain: 'clients forget the basics between meetings',
+    ask: 'a 15-minute look be worth it to see how {company} could offer it to clients',
+    inboundNext: 'your free founding spot and a 90-day plan for your goal',
+  },
+  {
+    line: 'SIXXAB School', short: 'School', landing: 'https://school.sixxab.com/',
+    who: 'SIXXAB School, the school of real life, with a 36-question assessment, six growth stages and a 90-day plan for each learner',
+    value: 'Schools, studios and coaches use it to show progress after the class ends and keep learners coming back.',
+    pain: 'progress after a class is hard to show and learners drift away',
+    ask: 'a short call be useful to see how it could work with {company}\'s learners',
+    inboundNext: 'the free assessment, which places you on your SIXXAB stage and gives you a 90-day plan',
+  },
+  {
+    line: 'SIXXAB Brands', short: 'Brands', landing: 'https://brands.sixxab.ai/brands',
+    who: 'SIXXAB Brands, where AI agents help small consumer brands plan launches, make content and run ads',
+    value: 'Small brands use it to keep content and ads going without paying an agency retainer.',
+    pain: 'steady content and ads take more time and money than a small team has',
+    ask: 'a quick look be worth it to see what the agents would do for {company}\'s next drop',
+    inboundNext: 'your free brand workspace, where the Brand Co-founder agent starts your launch plan',
+  },
+  {
+    line: 'SIXXAB Library', short: 'Library', landing: 'https://library.sixxab.com/',
+    who: 'the SIXXAB Library, 51 short, practical ebooks on careers, money and starting a business, written from 26 years in business and technology',
+    value: 'Coaches, career services and community groups use our kits as ready-made reading for the people they help.',
+    pain: 'the people you help need practical reading between sessions',
+    ask: 'it help if I sent you the kit list and group pricing for {company}',
+    inboundNext: 'the right kit for where you are, with an instant PDF download and a 7-day money-back promise',
+  },
+  {
+    line: 'Sunil Kattikar', short: 'sunilkattikar.com', landing: 'https://sunilkattikar.com/write',
+    who: 'a done-for-you book service: we interview you, write and design your book, and publish it on Amazon, in your own store and in the SIXXAB Library',
+    value: 'Founders and experts use a book to open doors with clients, speakers\' stages and partners.',
+    pain: 'your expertise lives in your head and your talks, not yet in a book',
+    ask: 'a 20-minute call be worth it to talk about the book {company} could put out',
+    inboundNext: 'a 20-minute call about your book idea, and the package that fits it',
+  },
+];
+
+export function outreachPreset(line: string): OutreachPreset {
+  const p = OUTREACH_PRESETS.find((x) => x.line === line);
+  if (!p) throw new Error(`Pick a business line: ${OUTREACH_PRESETS.map((x) => x.short).join(', ')}`);
+  return p;
+}
+
+/** Most leads one press drafts, and the default. Each lead gets its own sequence, so a batch is easy to work through. */
+export const BATCH_MAX = 50;
+export const BATCH_DEFAULT = 25;
+export const BATCH_SIZES = [10, 25, 50] as const;
+
+type Lead = Pick<Contact, 'id' | 'name' | 'company' | 'email' | 'phone' | 'stage' | 'source' | 'lastTouch' | 'createdAt' | 'niche' | 'city' | 'painPoints' | 'title' | 'rank' | 'ease'> & {
+  sequence?: Contact['sequence'];
+};
+
+export interface DraftStep { day: number; channel: SequenceChannel; subject: string; text: string }
+
+const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+
+/** A person's first name when the lead's name looks like a person, otherwise "there". */
+export function firstName(c: Pick<Lead, 'name' | 'company'>): string {
+  const name = clean(c.name);
+  if (!name || name === clean(c.company)) return 'there';
+  if (/\d|@|\b(llc|inc|ltd|pvt|co|company|clinic|group|studio|school|academy|agency|firm|partners|services|owner|founder|team|office)\b/i.test(name)) return 'there';
+  const first = name.split(' ')[0].replace(/[^\p{L}'-]/gu, '');
+  if (first.length < 2) return 'there';
+  return first.charAt(0).toUpperCase() + first.slice(1);
+}
+
+/** What the lead's business is called in a sentence. */
+const companyOf = (c: Pick<Lead, 'company' | 'name'>) => clean(c.company) || clean(c.name) || 'your business';
+
+/** The kind of business, from the part of the niche after the line prefix ("SIXXAB Money: Wealth management firm"). */
+export function kindOf(niche: string | null | undefined): string {
+  const s = clean(niche);
+  const i = s.indexOf(':');
+  return (i >= 0 ? s.slice(i + 1) : s).trim().toLowerCase();
+}
+
+/** The first pain point from the lead's research, as a clause that reads after "it looks like". */
+export function painClause(c: Pick<Lead, 'painPoints'>, fallback: string): string {
+  const first = clean(c.painPoints).split(/[;.\n]/).map((x) => x.trim()).find((x) => x.length > 8);
+  if (!first) return fallback;
+  const clause = first.charAt(0).toLowerCase() + first.slice(1);
+  return clause.length > 160 ? `${clause.slice(0, 157).replace(/\s+\S*$/, '')}…` : clause;
+}
+
+/** The line's link, tagged so a visit shows it came from one-click outreach. */
+export function outreachLink(line: string, kind: 'outbound' | 'inbound' = 'outbound'): string {
+  const p = outreachPreset(line);
+  const u = new URL(p.landing);
+  u.searchParams.set('utm_source', kind === 'outbound' ? 'outreach' : 'reply');
+  u.searchParams.set('utm_medium', kind === 'outbound' ? 'email' : 'reply');
+  u.searchParams.set('utm_campaign', `oneclick-${p.short.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`);
+  return u.toString();
+}
+
+const SIGN = 'Sunil';
+const OPT_OUT = 'If this isn\'t relevant, just reply "no" and I won\'t write again.';
+const fill = (s: string, c: Lead) => s.replace(/\{company\}/g, companyOf(c));
+
+/**
+ * The first-touch sequence for one outbound lead: email when the lead has an address, a call when it has a phone, and
+ * LinkedIn to find the owner. Written from the lead's own research and the line's offer, in the owner's voice.
+ */
+export function outboundSequence(line: string, c: Lead): DraftStep[] {
+  const p = outreachPreset(line);
+  const hi = firstName(c);
+  const company = companyOf(c);
+  const kind = kindOf(c.niche);
+  const pain = painClause(c, p.pain);
+  const link = outreachLink(line);
+  const ask = fill(p.ask, c);
+  const where = clean(c.city) ? ` in ${clean(c.city)}` : '';
+  const steps: DraftStep[] = [];
+  if (c.email) {
+    steps.push({
+      day: 0, channel: 'email', subject: `${company}: a quick idea`,
+      text: `Hi ${hi},\n\nI run ${p.who}. Looking at ${company}${where}, it looks like ${pain}. ${p.value}\n\nWould ${ask}? You can see how it works here: ${link}\n\n${OPT_OUT}\n\n${SIGN}`,
+    });
+  }
+  if (c.phone) {
+    steps.push({
+      day: c.email ? 2 : 0, channel: 'call', subject: '',
+      text: `Call ${company} at ${c.phone}. Opener: "Hi, this is Sunil. I run ${p.short}. I work with ${kind ? `${kind} businesses` : 'businesses'}${where} where ${pain}. Do you have a minute?" Ask who handles this, then ask: would ${ask}? If they say no, thank them and mark the lead lost. No answer: leave a 20-second voicemail with your name and number, and say you'll send a short note.`,
+    });
+  }
+  steps.push({
+    day: steps.length ? 4 : 0, channel: 'linkedin', subject: '',
+    text: `Find the owner of ${company} on LinkedIn and send a connection note: "Hi ${hi}, I run ${p.short}. ${p.value} I'd like to connect and share one idea for ${company}." Keep it under 300 characters, and don't pitch again until they accept.`,
+  });
+  if (c.email) {
+    steps.push({
+      day: 7, channel: 'email', subject: `Re: ${company}: a quick idea`,
+      text: `Hi ${hi},\n\nFollowing up on my note last week. If ${pain} is on your list this quarter, I can show you in 15 minutes what we'd do first for ${company}, with no cost to look.\n\n${link}\n\n${SIGN}`,
+    });
+    steps.push({
+      day: 14, channel: 'email', subject: `Close the loop: ${company}`,
+      text: `Hi ${hi},\n\nI'll stop here so I don't crowd your inbox. If the timing is better later, reply with a good month and I'll write then.\n\n${SIGN}`,
+    });
+  } else {
+    steps.push({
+      day: 9, channel: 'call', subject: '',
+      text: `Second call to ${company}${c.phone ? ` at ${c.phone}` : ''}. Ask for the owner by name if LinkedIn showed one. Keep it to one question: would ${ask}? After this, move the lead to Nurture if there's no answer.`,
+    });
+  }
+  return steps.length >= 2 ? steps : [...steps, { day: 7, channel: 'linkedin', subject: '', text: `Follow up on LinkedIn with ${company} once they accept: one line on ${pain}, and the link ${link}.` }];
+}
+
+/** The first reply to an enquiry: email when they gave one, a call when they gave a phone, and one follow-up. */
+export function inboundSequence(line: string, c: Lead): DraftStep[] {
+  const p = outreachPreset(line);
+  const hi = firstName(c);
+  const link = outreachLink(line, 'inbound');
+  const steps: DraftStep[] = [];
+  if (c.email) {
+    steps.push({
+      day: 0, channel: 'email', subject: 'Thanks for reaching out',
+      text: `Hi ${hi},\n\nThanks for getting in touch with ${p.short}. The best next step is ${p.inboundNext}. You can start here: ${link}\n\nIf you'd rather talk, reply with two times that suit you and I'll confirm one.\n\n${SIGN}`,
+    });
+  }
+  if (c.phone) {
+    steps.push({
+      day: 0, channel: 'call', subject: '',
+      text: `Call ${hi === 'there' ? 'them' : hi} at ${c.phone} within 5 minutes if you can. Opener: "Hi, this is Sunil from ${p.short}, thanks for reaching out. What made you get in touch today?" Then offer ${p.inboundNext}.`,
+    });
+  }
+  steps.push({
+    day: 1, channel: c.email ? 'email' : 'call', subject: c.email ? 'Checking in' : '',
+    text: c.email
+      ? `Hi ${hi},\n\nJust checking you saw my note. Here's the link again: ${link}\n\n${SIGN}`
+      : `Second try at ${c.phone || 'their number'}. If there's no answer, leave a short voicemail and move on.`,
+  });
+  return steps;
+}
+
+/** The line an enquiry belongs to: its niche's line, or SIXXAB AI when it came in without one. */
+export function inboundLine(c: Pick<Lead, 'niche'>): OutreachLine {
+  const l = businessLineOf(c.niche);
+  return (BUSINESS_LINES as readonly string[]).includes(l) ? (l as OutreachLine) : 'SIXXAB AI';
+}
+
+const EASE: Record<string, number> = { Higher: 0, High: 0, Medium: 1, Low: 2, Lower: 2 };
+const easeOf = (e: string | null | undefined) => EASE[clean(e).split(':')[0]] ?? 1;
+
+/**
+ * The next outbound leads in a line: new leads that came from a prospect list (not enquiries), with no sequence and no
+ * touch yet, and an email or a phone to reach them. Best rank first, easier wins first. Skips any id in `skip`.
+ */
+export function pickOutbound<T extends Lead>(cards: T[], line: string, n: number, skip: Set<string> = new Set()): T[] {
+  const want = Math.max(1, Math.min(BATCH_MAX, Math.round(n) || BATCH_DEFAULT));
+  return cards
+    .filter((c) => c.stage === 'lead' && businessLineOf(c.niche) === line && !isInbound(c) && !c.sequence && !c.lastTouch && (c.email || c.phone) && !skip.has(c.id))
+    .sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9) || easeOf(a.ease) - easeOf(b.ease) || a.createdAt.localeCompare(b.createdAt))
+    .slice(0, want);
+}
+
+/** Enquiries that haven't heard back: new leads from a form, call, WhatsApp, email or ad, with no sequence or touch. Oldest first. */
+export function pickInbound<T extends Lead>(cards: T[], n: number, skip: Set<string> = new Set()): T[] {
+  const want = Math.max(1, Math.min(BATCH_MAX, Math.round(n) || BATCH_DEFAULT));
+  return waitingEnquiries(cards).filter((c) => !skip.has(c.id)).slice(0, want);
+}
+
+/** Every enquiry still waiting for a first reply, oldest first. */
+export function waitingEnquiries<T extends Lead>(cards: T[]): T[] {
+  return cards
+    .filter((c) => c.stage === 'lead' && isInbound(c) && !c.sequence && !c.lastTouch && (c.email || c.phone))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/** One line for the workspace history. */
+export function outreachSummary(kind: 'outbound' | 'inbound', drafted: number, line?: string): string {
+  if (kind === 'inbound') return `One-click inbound: first replies drafted for ${drafted} enquir${drafted === 1 ? 'y' : 'ies'}, nothing sent`;
+  return `One-click outbound for ${outreachPreset(line ?? '').short}: sequences drafted for ${drafted} lead${drafted === 1 ? '' : 's'}, nothing sent`;
+}
+
+/** A sample lead for the preview on the CRM tab, so the owner reads the exact words before pressing. */
+export function sampleLead(line: string): Lead {
+  const sample: Record<string, Partial<Lead>> = {
+    'SIXXAB AI': { company: 'Lakeside Dental', niche: 'SIXXAB AI: Dental', city: 'Plano', painPoints: 'After-hours calls go to voicemail; slow follow-up on treatment plans' },
+    'SIXXAB CxO': { company: 'Northwind Consulting', niche: 'SIXXAB CxO: Small consultancy', city: 'Austin', painPoints: 'No full-time CTO or CFO; AI roadmap unclear' },
+    'SIXXAB Money': { company: 'Harbor Wealth Partners', niche: 'SIXXAB Money: Wealth management firm', city: 'Denver', painPoints: 'Teaching money basics one client at a time; limited reach' },
+    'SIXXAB School': { company: 'Bright Path Tutoring', niche: 'SIXXAB School: tutoring and test prep', city: 'Pune', painPoints: 'Results after training are hard to prove; learners drop off' },
+    'SIXXAB Brands': { company: 'Ember Candle Co', niche: 'SIXXAB Brands: Candle and home fragrance brand', city: 'Charleston', painPoints: 'Sales are seasonal; content needed for every drop' },
+    'SIXXAB Library': { company: 'Career Bridge Coaching', niche: 'SIXXAB Library: Career coaching', city: 'Dallas', painPoints: 'Clients need practical reading between sessions' },
+    'Sunil Kattikar': { company: 'Summit Advisory', niche: 'Sunil Kattikar: Executive coach', city: 'Mumbai', painPoints: 'Twenty years of expertise, no book yet' },
+  };
+  return {
+    id: 'sample', name: 'Priya Shah', email: 'priya@example.com', phone: '(555) 010-0100', stage: 'lead', source: 'apollo', lastTouch: null,
+    createdAt: '2026-12-01T00:00:00Z', title: '', rank: 1, ease: 'High', niche: '', city: '', painPoints: '', company: '', ...sample[line],
+  };
+}

@@ -5,6 +5,8 @@
 // POST answers with what the action did, not the CRM; the tab loads its page again after each one.
 // POST /api/crm { action: 'research_match', json } → each report's match and the customers it can go on (import preview).
 // POST /api/crm { action: contact | stage | touch | note | qualify | remove | import | import_research | icp_* | prospects_decide | sequence_sent | sync_*, ... }
+// POST /api/crm { action: 'oneclick_outbound', line, count } | { action: 'oneclick_inbound', count } (admins) → drafts saved, nothing sent.
+// GET /api/crm?oneclick=1 (admins) → new leads per line and the enquiries waiting for a first reply.
 // POST /api/crm { action: 'inbound', enquiry: { channel, name, email, phone, message, when } } → the owner logs a call, WhatsApp,
 //   email or walk-in enquiry; it lands as a lead the same way the attendant's webhook (/api/inbound) and the lead form do.
 import { compareContacts, importApolloPeople, importContacts, loadCrm, recordEmail, recordNote, recordQualify, recordRemoved, recordStage, recordTouch, saveContact, type ContactInput, type DealStage, type FindContact } from '../../core/crm.js';
@@ -22,6 +24,7 @@ import { newId, nowIso, type Store } from '../../core/store.js';
 import { contactPage, crmPageWithin, parseCrmQuery, researchMatches, toCard } from '../../core/crm-view.js';
 import { ensureSummary, findInTable, keysFromTable, rowContact, tableContact, tablePage, unpackLite, upToDate } from '../../core/crm-table.js';
 import { handle, HttpError, json, readJson, requireUser } from '../context.js';
+import { outreachCounts, runOutreach } from '../../core/oneclick-outreach-run.js';
 import { ventureGuard } from './network.js';
 import { feedMeta } from '../appointments-send.js';
 import type { SupabaseStore } from '../../core/supabase-store.js';
@@ -85,6 +88,11 @@ export const GET = handle(async (request) => {
   // Businesses that paid for a marketing plan join the admin's pipeline as won deals, which starts their onboarding.
   if (admin) await syncAgencySales(store, orgId, await store.listOrgIds(), async (id) => (await loadBusinessProfile(store, id))?.name ?? null, label).catch((e) => console.error('agency sync', e));
   const params = new URL(request.url).searchParams;
+  // One-click outbound and inbound (SIXXAB admins): new leads per line and the enquiries waiting for a first reply.
+  if (params.get('oneclick')) {
+    if (!admin) throw new HttpError(403, 'One-click outreach is for SIXXAB admins');
+    return json(await outreachCounts(store, orgId));
+  }
   const contactId = params.get('contact');
   if (contactId) {
     const one = await orOld('contact', async () => {
@@ -103,6 +111,7 @@ interface Body {
   action?: string; contact?: ContactInput; contactId?: string; stage?: DealStage; note?: string; kind?: string; csv?: string; meddic?: unknown; callNotes?: string; filters?: ApolloFilters; people?: ApolloPerson[];
   icp?: Record<string, unknown>; icpId?: string; notes?: string; batchId?: string; add?: string[]; dismiss?: string[]; index?: number;
   key?: string; on?: boolean; edit?: Record<string, unknown>; json?: string; deals?: unknown; fill?: unknown; enquiry?: InboundInput; spoke?: boolean;
+  line?: string; count?: number;
 }
 
 /** The import preview's choices, kept only when they have the right shape: report number to customer id, and to row keys. */
@@ -176,6 +185,12 @@ export const POST = handle(async (request) => {
       case 'icp_remove': await removeIcp(store, orgId, String(b.icpId ?? ''), label); return json({ ok: true });
       case 'prospects_decide': return json({ ...(await decideProspects(store, orgId, String(b.batchId ?? ''), b.add ?? [], b.dismiss ?? [], label)) });
       case 'sequence_sent': await markStepSent(store, orgId, id, Number(b.index), label); return json({ ok: true });
+      // One press drafts sequences for a line's next leads, or first replies to waiting enquiries. Nothing is sent.
+      case 'oneclick_outbound':
+      case 'oneclick_inbound': {
+        if (!isAdmin(label, process.env.ADMIN_EMAILS)) throw new HttpError(403, 'One-click outreach is for SIXXAB admins');
+        return json(await runOutreach(store, orgId, b.action === 'oneclick_outbound' ? 'outbound' : 'inbound', b.line, b.count, label));
+      }
       case 'sync_dismiss': await dismissSync(store, orgId, id, label); return json({ ok: true });
       case 'sync_apply': {
         const c = await find(id);

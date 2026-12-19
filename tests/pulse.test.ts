@@ -83,11 +83,12 @@ test('failed posts and stopped agent tasks turn their signs red; approvals waiti
   assert.equal(stopped.properties.find((x) => x.id === 'platform')!.signs.workflow.state, 'bad');
 });
 
-test('the library has no data source on any tracker, and Money says what it needs until its database is connected', () => {
+test('the library has no sales or visit source, its prospects come from its CRM lines, and Money says what it needs until its database is connected', () => {
   const v = computePulse(base());
   const lib = v.properties.find((p) => p.id === 'library')!;
-  for (const t of ['customer', 'business', 'finance', 'workflow'] as const) assert.equal(lib.signs[t].state, 'none');
-  assert.deepEqual(lib.journey.stages, [null, null, null, null, null, null]);
+  for (const t of ['business', 'finance', 'workflow'] as const) assert.equal(lib.signs[t].state, 'none');
+  assert.equal(lib.kpis[0].label, 'Prospects in CRM');
+  assert.equal(lib.journey.stages.at(-1), null, 'book sales run on Payhip, so Paying has no source');
   const money = v.properties.find((p) => p.id === 'money')!;
   assert.equal(money.signs.workflow.state, 'none');
   assert.equal(v.workflows.moneyJoin, null);

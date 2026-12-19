@@ -15,6 +15,7 @@ import { SalesFlow } from './SalesFlow';
 import { Fold, reveal } from './Fold';
 import { ResearchMapper, type ResearchMatches } from './ResearchMapper';
 import { Appointments } from './Appointments';
+import { OneClickOutreach } from './OneClickOutreach';
 import { Calling } from './Calling';
 import { RESEARCH_SCORER, type ResearchImpact } from '../../core/research-score';
 import type { OriginPipeline } from '../../core/channels';
@@ -267,6 +268,7 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
     <div className="stack">
       <SalesFlow crm={flow} busy={!!busy} post={post} reload={reload} goApprovals={goApprovals} open={openCustomer} admin={data.admin} />
       {msg && <p className="error" role="alert">{msg}</p>}
+      {data.admin && <OneClickOutreach reload={reload} showLine={setLine} />}
       <Appointments goApprovals={goApprovals} />
       <Calling />
       <LogEnquiry busy={!!busy} post={post} />

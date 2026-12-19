@@ -25,7 +25,7 @@ export const PROPERTIES = [
   { id: 'brands', name: 'SIXXAB Brands', site: 'brands.sixxab.ai', lines: ['SIXXAB Brands'] as BusinessLine[] },
   { id: 'money', name: 'SIXXAB Money', site: 'money.sixxab.com', lines: ['SIXXAB Money'] as BusinessLine[] },
   { id: 'school', name: 'SIXXAB School', site: 'school.sixxab.com', lines: ['SIXXAB School'] as BusinessLine[] },
-  { id: 'library', name: 'Sunil Kattikar Library', site: 'sunilkattikar.com', lines: [] as BusinessLine[] },
+  { id: 'library', name: 'SIXXAB Library and sunilkattikar.com', site: 'library.sixxab.com', lines: ['SIXXAB Library', 'Sunil Kattikar'] as BusinessLine[] },
 ] as const;
 export type PropertyId = (typeof PROPERTIES)[number]['id'];
 
@@ -327,6 +327,7 @@ export function computePulse(input: PulseInput): PulseView {
   const brandsCounts = countsOf('brands');
   const moneyCounts = countsOf('money');
   const schoolCounts = countsOf('school');
+  const libraryCounts = countsOf('library');
 
   const platform: PropertyView = {
     id: 'platform', name: 'SIXXAB AI platform', site: 'sixxab.ai', note: 'Includes the CxO Network on cxo.sixxab.com.',
@@ -414,16 +415,16 @@ export function computePulse(input: PulseInput): PulseView {
 
   const none = (detail: string): Sign => ({ state: 'none', value: 'No data source', detail });
   const library: PropertyView = {
-    id: 'library', name: 'Sunil Kattikar Library', site: 'sunilkattikar.com', note: 'A static site with no server records: no sign-ups, sales or visits are stored anywhere this dashboard can read.',
+    id: 'library', name: 'SIXXAB Library and sunilkattikar.com', site: 'library.sixxab.com', note: 'Static sites with no server records: book sales and visits are stored nowhere this dashboard can read. Prospects come from the CRM lines SIXXAB Library and Sunil Kattikar.',
     signs: {
-      customer: none('Turn on Vercel Web Analytics for the site, or send its forms to sixxab.ai, to count visitors and sign-ups.'),
+      customer: totalOf(libraryCounts) ? crmSign('library') : none('Turn on Vercel Web Analytics for the site, or send its forms to sixxab.ai, to count visitors and sign-ups.'),
       business: none('No posts or campaigns are recorded for the library yet.'),
       finance: none('Book sales aren\'t connected to any payment record yet.'),
       workflow: none('No workflows run for the library yet.'),
     },
-    kpis: [],
-    journey: { stages: [null, null, null, null, null, null], lost: 0, note: 'No CRM line for the library yet.' },
-    newProspects: days.map(() => 0),
+    kpis: [{ label: 'Prospects in CRM', value: fmt(totalOf(libraryCounts)), tracker: 'customer' }],
+    journey: funnelOf(libraryCounts, null, 'Book sales run on Payhip, so Paying has no CRM link yet.'),
+    newProspects: newPerDay(recentOf('library')),
   };
 
   const properties = [platform, brands, moneyCard, schoolCard, library];

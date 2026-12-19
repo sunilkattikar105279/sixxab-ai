@@ -1,9 +1,10 @@
 // Business lines in the CRM: every SIXXAB lead sits on one board, and its niche starts with the line it was found for,
 // like "SIXXAB Money: Financial coaching". The filter reads that prefix so the owner can work one line at a time.
 // Two older prefixes from the December prospect files mean the same lines: "AI agency:" is SIXXAB AI and
-// "CxO Network:" is SIXXAB CxO. A lead with no line prefix (older leads, enquiries, contacts added by hand) is "Other".
+// "CxO Network:" is SIXXAB CxO. "Library:" is SIXXAB Library (library.sixxab.com) and "sunilkattikar.com:" is Sunil Kattikar,
+// the founder site with the book writing and publishing service. A lead with no line prefix (older leads, enquiries, contacts added by hand) is "Other".
 
-export const BUSINESS_LINES = ['SIXXAB AI', 'SIXXAB Money', 'SIXXAB Brands', 'SIXXAB School', 'SIXXAB CxO'] as const;
+export const BUSINESS_LINES = ['SIXXAB AI', 'SIXXAB Money', 'SIXXAB Brands', 'SIXXAB School', 'SIXXAB CxO', 'SIXXAB Library', 'Sunil Kattikar'] as const;
 export const OTHER_LINE = 'Other';
 export const ALL_LINES = 'all';
 export type BusinessLine = (typeof BUSINESS_LINES)[number] | typeof OTHER_LINE;
@@ -11,6 +12,8 @@ export type BusinessLine = (typeof BUSINESS_LINES)[number] | typeof OTHER_LINE;
 const ALIASES: Record<string, BusinessLine> = {
   'ai agency': 'SIXXAB AI',
   'cxo network': 'SIXXAB CxO',
+  library: 'SIXXAB Library',
+  'sunilkattikar.com': 'Sunil Kattikar',
 };
 for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
 
