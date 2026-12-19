@@ -101,6 +101,44 @@ const openFold = async (page, id) => {
   const fold = page.locator(`#${id}`);
   if (!(await fold.evaluate((el) => el.open))) await fold.locator(':scope > summary').click();
 };
+
+// GET /api/crm answers with one page of the CRM (core/crm-view.ts). The mocks build that page from a contact list the same
+// way: counts over every contact, the board's first cards per stage, one page of the Contacts list.
+const CRM_STAGES = ['lead', 'contacted', 'qualified', 'proposal', 'won', 'lost'];
+const CRM_LINES = ['SIXXAB AI', 'SIXXAB Money', 'SIXXAB Brands', 'SIXXAB School', 'SIXXAB CxO'];
+const LINE_ALIAS = { 'ai agency': 'SIXXAB AI', 'cxo network': 'SIXXAB CxO', ...Object.fromEntries(CRM_LINES.map((l) => [l.toLowerCase(), l])) };
+const lineOf = (niche) => { const s = String(niche ?? ''); const i = s.indexOf(':'); return i < 1 ? 'Other' : LINE_ALIAS[s.slice(0, i).trim().replace(/\s+/g, ' ').toLowerCase()] ?? 'Other'; };
+function crmPageMock(base, url) {
+  const p = new URL(url).searchParams;
+  const all = base.contacts ?? [];
+  const line = p.get('line') || 'all';
+  const show = p.get('show') || 'open';
+  const cards = Number(p.get('cards') || 25);
+  const q = (p.get('q') || '').toLowerCase();
+  const inLine = line === 'all' ? all : all.filter((c) => lineOf(c.niche) === line);
+  const isOpen = (c) => !['won', 'lost'].includes(c.stage);
+  const listed = inLine.filter((c) => (show === 'open' ? isOpen(c) : show === 'all' ? true : show === 'researched' ? !!c.researchReport : c.stage === show)).filter((c) => !q || `${c.name} ${c.company ?? ''}`.toLowerCase().includes(q));
+  const pages = Math.max(1, Math.ceil(listed.length / 50));
+  const page = Math.min(Number(p.get('page') || 1), pages);
+  const stages = Object.fromEntries(CRM_STAGES.map((s) => [s, inLine.filter((c) => c.stage === s).length]));
+  const lineCounts = CRM_LINES.map((l) => ({ line: l, count: all.filter((c) => lineOf(c.niche) === l).length }));
+  const other = all.filter((c) => lineOf(c.niche) === 'Other').length;
+  const totals0 = { leads30: 0, open: 0, won: 0, wonValue: 0, lost: 0, winRate: null };
+  const { contacts: _drop, ...rest } = base;
+  return {
+    flowOrg: { skipped: {} }, flowCounts: {}, nextActions: [], icps: [], prospectBatches: [], issues: [], ...rest,
+    total: all.length, lines: other ? [...lineCounts, { line: 'Other', count: other }] : lineCounts,
+    view: { line, show, page, cards, q },
+    counts: { open: inLine.filter(isOpen).length, all: inLine.length, researched: inLine.filter((c) => c.researchReport).length, stages },
+    board: CRM_STAGES.map((s) => { const l = inLine.filter((c) => c.stage === s); return { stage: s, count: l.length, cards: l.slice(0, cards) }; }),
+    list: { rows: listed.slice((page - 1) * 50, page * 50), total: listed.length, page, pages },
+    related: [], actionTotal: (base.nextActions ?? []).length, actionsByStage: {}, issueCount: 0,
+    impact: { researched: 0, imported: 0, detailsCopied: 0, proposals: 0, scored: 0, workNow: 0, waiting: 0, agentRunsSaved: 0 },
+    origin: { inbound: totals0, outbound: totals0, inboundBySource: [] },
+    reviewGoal: all.some(isOpen) ? 'Run the weekly pipeline review.' : '',
+    picks: { unscored: [], toSequence: [] },
+  };
+}
 const planCard = (page, name, extra = '') => page.locator(`.mk-plan${extra}`).filter({ has: page.getByRole('heading', { name, exact: true }) });
 async function mockServices(ctx, state) {
   await ctx.route(/cloudfront\.net|fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
@@ -445,7 +483,7 @@ await check('business tabs: add a CRM contact, open a support ticket, record inc
   const support = { tickets: [], totals: { open: 0, waiting: 0, resolved: 0, urgent: 0, medianHoursToResolve: null }, replyGoal: '' };
   const month = { month: '2026-11', income: 0, expenses: 0, profit: 0, margin: null };
   const accounts = { currency: 'USD', entries: [], months: [], thisMonth: month, expensesByCategory: [], reviewGoal: '' };
-  await ctx.route(/\/api\/(crm|support|accounts)$/, async (route) => {
+  await ctx.route(/\/api\/(crm|support|accounts)(\?.*)?$/, async (route) => {
     const name = new URL(route.request().url()).pathname.split('/').pop();
     if (route.request().method() === 'POST') {
       const b = JSON.parse(route.request().postData() || '{}');
@@ -454,7 +492,8 @@ await check('business tabs: add a CRM contact, open a support ticket, record inc
       if (name === 'support') { support.tickets.push({ id: 't1', number: 1001, ...b.ticket, status: 'open', createdAt: new Date().toISOString(), notes: [{ at: new Date().toISOString(), by: b.ticket.customer, text: b.ticket.message }] }); support.totals = { ...support.totals, open: 1 }; }
       if (name === 'accounts') { Object.assign(accounts.thisMonth, { income: Number(b.entry.amount), profit: Number(b.entry.amount), margin: 100 }); }
     }
-    await route.fulfill({ json: { [name]: name === 'crm' ? crm : name === 'support' ? support : accounts, ...(name === 'crm' ? { apollo: true } : {}) } });
+    if (name === 'crm' && route.request().method() === 'POST') return route.fulfill({ json: { ok: true } });
+    await route.fulfill({ json: { [name]: name === 'crm' ? crmPageMock(crm, route.request().url()) : name === 'support' ? support : accounts, ...(name === 'crm' ? { apollo: true } : {}) } });
   });
   await ctx.addInitScript(() => localStorage.setItem('sixxab.session', JSON.stringify({ accessToken: 'at', refreshToken: 'rt', expiresAt: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'founder@example.com' } })));
   const page = await ctx.newPage();
@@ -516,7 +555,7 @@ await check('CRM board: the business-line filter shows one SIXXAB line at a time
     lead('o1', 'Old Roofing Co', 'Roofing'),
   ];
   const crm = { contacts, pipeline: { lead: 5 }, totals: { open: 5, openValue: 0, won: 0, wonValue: 0, winRate: null, followUps: 0 }, followUpGoal: '' };
-  await ctx.route(/\/api\/crm$/, (route) => route.fulfill({ json: { crm } }));
+  await ctx.route(/\/api\/crm(\?.*)?$/, (route) => route.fulfill({ json: { crm: crmPageMock(crm, route.request().url()) } }));
   await ctx.addInitScript(() => localStorage.setItem('sixxab.session', JSON.stringify({ accessToken: 'at', refreshToken: 'rt', expiresAt: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'founder@example.com' } })));
   const page = await ctx.newPage();
   await page.goto(BASE + '/app');
@@ -543,6 +582,50 @@ await check('CRM board: the business-line filter shows one SIXXAB line at a time
   assert.equal(await board.locator('.board-card').count(), 5);
   const options = await pick.locator('option').allTextContents();
   assert.deepEqual(options, ['All lines (5)', 'SIXXAB AI (1)', 'SIXXAB Money (2)', 'SIXXAB Brands (0)', 'SIXXAB School (0)', 'SIXXAB CxO (1)', 'Other (1)']);
+  await ctx.close();
+});
+
+await check('CRM with 2,000 leads: the board and Contacts list load in pages, search finds a lead, a customer opens in full', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const state = { otp: [], decisions: [], pending: [], profile: { name: 'SIXXAB AI', offer: 'Agents' }, admin: [] };
+  await mockServices(ctx, state);
+  const lines = ['SIXXAB Money: Coaching', 'SIXXAB School: Tutoring', 'AI agency: Dental', 'SIXXAB Brands: Food'];
+  const contacts = Array.from({ length: 2000 }, (_, i) => ({ id: `l${i}`, name: `Lead ${i}`, company: `Lead ${i}`, niche: lines[i % 4], value: 0, stage: 'lead', lastTouch: null, createdAt: new Date().toISOString(), notes: '', history: [] }));
+  const crm = { contacts, pipeline: { lead: 2000 }, totals: { open: 2000, openValue: 0, won: 0, wonValue: 0, winRate: null, followUps: 0 }, followUpGoal: '' };
+  const gets = [];
+  await ctx.route(/\/api\/crm(\?.*)?$/, (route) => {
+    const url = route.request().url();
+    gets.push(url);
+    const one = new URL(url).searchParams.get('contact');
+    if (one) return route.fulfill({ json: { contact: { ...contacts.find((c) => c.id === one), history: [{ at: new Date().toISOString(), by: 'owner', kind: 'update', text: 'Imported from a list' }] }, actions: [] } });
+    return route.fulfill({ json: { crm: crmPageMock(crm, url) } });
+  });
+  await ctx.addInitScript(() => localStorage.setItem('sixxab.session', JSON.stringify({ accessToken: 'at', refreshToken: 'rt', expiresAt: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'founder@example.com' } })));
+  const page = await ctx.newPage();
+  await page.goto(BASE + '/app');
+  await page.getByRole('button', { name: 'CRM', exact: true }).click();
+  await openFold(page, 'board');
+  const board = page.locator('#board');
+  await board.getByText('25 of 2,000').waitFor();
+  assert.equal(await board.locator('.board-card').count(), 25);
+  await board.getByRole('button', { name: 'Show 25 more in each column' }).click();
+  await board.getByText('50 of 2,000').waitFor();
+  assert.equal(await board.locator('.board-card').count(), 50);
+  await board.getByLabel('Business line').selectOption('SIXXAB School');
+  await board.getByText('25 of 500').waitFor();
+  assert.ok(gets.some((u) => u.includes('line=SIXXAB+School')), 'the line is asked for from the server');
+  await openFold(page, 'contacts');
+  const list = page.locator('#contacts');
+  await list.getByText('Page 1 of 10').waitFor();
+  await list.getByRole('button', { name: 'Next' }).click();
+  await list.getByText('Page 2 of 10').waitFor();
+  await list.getByText('51 to 100 of 500').waitFor();
+  await list.getByLabel('Business line').selectOption('all');
+  await list.getByLabel('Search contacts').fill('Lead 1999');
+  await list.getByRole('button', { name: 'Search' }).click();
+  await list.getByRole('button', { name: 'Open record for Lead 1999' }).click();
+  await page.getByText('Imported from a list').waitFor();
+  assert.ok(gets.some((u) => u.includes('contact=l1999')), 'the customer page loads its contact in full');
   await ctx.close();
 });
 

@@ -630,7 +630,8 @@ var STALE_DAYS2 = 7;
 var NEW_LEAD_HOURS = 48;
 var OPEN = ["lead", "contacted", "qualified", "proposal"];
 var text3 = (v, max) => String(v ?? "").trim().slice(0, max);
-var record = (store, orgId, by, action, detail) => store.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var event = (orgId, by, action, detail) => ({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var record = (store, orgId, by, action, detail) => store.audit(event(orgId, by, action, detail));
 function clean(i) {
   const name = text3(i.name, 120);
   if (!name) throw new Error("A contact needs a name");

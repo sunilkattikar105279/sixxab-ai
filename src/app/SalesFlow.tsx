@@ -11,14 +11,18 @@ import { CopyButton } from './DealAgents';
 import { stageName, type Contact } from './Customer';
 import { scoreGoal, sequenceGoal } from '../../core/leadgen';
 import { accountReviewGoal, findGoal, onboardingGoal, replyGoal } from '../../core/salesflow';
-import { pipelineByOrigin } from '../../core/channels';
+import type { OriginPipeline } from '../../core/channels';
 import { OriginStrip, Definitions } from './OriginStrip';
 import { proposalDraftGoal, researchGoal } from '../../core/research';
 import { callPrepGoal, followUpGoal, winLossGoal } from '../../core/gtm';
 import { AUTO_RULES, FIND_COUNT, FLOW_STAGES, type FlowOrg, type FlowStage, type NextAction } from '../../core/salesflow-state';
 
 type Post = (k: string, b: Record<string, unknown>) => Promise<boolean>;
-export interface FlowState { contacts: Contact[]; flowOrg: FlowOrg; flowCounts: Record<FlowStage, number>; nextActions: NextAction[]; icps?: { id: string; name: string }[]; lastProspectSearch?: string | null }
+/**
+ * The sales flow's part of one CRM page. `nextActions` holds the first actions of each stage; `actionsByStage` and
+ * `actionTotal` count them all. `contacts` are the deals the page carries (board, list and the ones the actions name).
+ */
+export interface FlowState { contacts: Contact[]; flowOrg: FlowOrg; flowCounts: Record<FlowStage, number>; nextActions: NextAction[]; actionTotal: number; actionsByStage: Record<FlowStage, number>; origin: OriginPipeline; icps?: { id: string; name: string }[]; lastProspectSearch?: string | null }
 
 /** The sales process write-up, shown to SIXXAB admins only (it lives in the owner's own Claude account). */
 const PROCESS_DOC = 'https://claude.ai/artifact/FiaUvmmdRJC66JoMRhbATW';
@@ -130,14 +134,15 @@ export function SalesFlow({ crm, busy, post, reload, goApprovals, open, admin }:
   const actions = crm.nextActions ?? [];
   const list = stage === 'all' ? actions : actions.filter((a) => a.stage === stage);
   const shown = all ? list : list.slice(0, 6);
-  const todoIn = (s: FlowStage) => actions.filter((a) => a.stage === s).length;
+  const todoIn = (s: FlowStage) => crm.actionsByStage?.[s] ?? 0;
+  const listTotal = stage === 'all' ? crm.actionTotal ?? actions.length : todoIn(stage);
   const autoTodo = actions.filter((a) => AUTO_RULES.includes(a.rule) && a.contactId && byId.has(a.contactId)).slice(0, 3);
   const on = !!crm.flowOrg?.autopilot?.on;
   const findOn = !!crm.flowOrg?.autofind?.on;
   const icp = crm.icps?.[0];
   const goto = reveal;
   const lastSearch = crm.lastProspectSearch ? Math.floor((Date.now() - Date.parse(crm.lastProspectSearch)) / 864e5) : null;
-  const origin = pipelineByOrigin(crm.contacts ?? []);
+  const origin = crm.origin;
 
   async function prepareNow() {
     setAuto({ running: true, done: 0, total: autoTodo.length });
@@ -156,7 +161,7 @@ export function SalesFlow({ crm, busy, post, reload, goApprovals, open, admin }:
   }
 
   return (
-    <Fold id="sales-flow" open title="Sales flow" eyebrow="From first lead to loyal customer · agents prepare, you approve" hint={actions.length ? `${actions.length} next action${actions.length === 1 ? '' : 's'}` : 'Nothing to do'}>
+    <Fold id="sales-flow" open title="Sales flow" eyebrow="From first lead to loyal customer · agents prepare, you approve" hint={crm.actionTotal ? `${crm.actionTotal} next action${crm.actionTotal === 1 ? '' : 's'}` : 'Nothing to do'}>
       <div className="flow-strip" role="list" aria-label="Sales flow stages">
         {FLOW_STAGES.map((s, i) => (
           <button key={s.key} type="button" role="listitem" className={`flow-tile${stage === s.key ? ' on' : ''}`} aria-pressed={stage === s.key} onClick={() => { setStage(stage === s.key ? 'all' : s.key); setAll(false); }}>
@@ -177,7 +182,8 @@ export function SalesFlow({ crm, busy, post, reload, goApprovals, open, admin }:
           {shown.map((a) => <ActionCard key={a.key} a={a} c={a.contactId ? byId.get(a.contactId) : undefined} busy={busy} post={post} reload={reload} goApprovals={goApprovals} open={open} />)}
         </ol>
       )}
-      {list.length > shown.length && <div className="row-end"><button type="button" className="btn-ghost" onClick={() => setAll(true)}>Show all {list.length}</button></div>}
+      {list.length > shown.length && <div className="row-end"><button type="button" className="btn-ghost" onClick={() => setAll(true)}>{listTotal > list.length ? `Show the first ${list.length} of ${listTotal}` : `Show all ${list.length}`}</button></div>}
+      {all && listTotal > list.length && <p className="muted small">Showing the first {list.length} of {listTotal.toLocaleString()} actions{stage === 'all' ? ', the first from each stage' : ''}. The rest come up as you work through these.</p>}
 
       <details className="head-group">
         <summary>Inbound and outbound <span className="muted small">{origin.inbound.leads30} inbound · {origin.outbound.leads30} outbound in 30 days</span></summary>

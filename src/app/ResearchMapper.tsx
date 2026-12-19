@@ -1,14 +1,19 @@
 // The research import preview: each report beside the customer it will go on, a dropdown to pick a different
 // customer (or skip the report), and tick boxes for the details to copy onto that customer in the same step.
+// The server matches the reports (research_match), so the CRM never has to send every contact: each dropdown lists
+// the customers that share the report's business name, website or phone.
 // Nothing is saved until the owner presses Import; nothing is ever sent.
 import React, { useMemo, useState } from 'react';
 import { Spinner } from './ui';
 import type { Contact } from './Customer';
 import { cleanResearch } from '../../core/research-state';
-import { defaultPicks, mapRows, matchDeal, type MapRow } from '../../core/research-map';
+import { defaultPicks, mapRows, type MapRow } from '../../core/research-map';
 
 type Research = ReturnType<typeof cleanResearch>;
+export interface MatchItem { autoId: string; autoBy: string; autoReason: string; options: string[] }
+export interface ResearchMatches { items: MatchItem[]; contacts: Contact[] }
 interface Item {
+  options: string[];
   company: string;
   research: Research | null;
   problem: string;
@@ -26,8 +31,8 @@ function host(url: string): string {
 }
 const customerName = (c: Contact) => c.company || c.name;
 
-function itemsOf(reports: Record<string, unknown>[], contacts: Contact[]): Item[] {
-  return reports.map((r) => {
+function itemsOf(reports: Record<string, unknown>[], matches: MatchItem[]): Item[] {
+  return reports.map((r, i) => {
     const company = text(r.company, 200) || text(r.business, 200);
     let research: Research | null = null;
     let problem = '';
@@ -36,19 +41,19 @@ function itemsOf(reports: Record<string, unknown>[], contacts: Contact[]): Item[
     } catch (e) {
       problem = e instanceof Error ? e.message : 'This report could not be read';
     }
-    const m = matchDeal(contacts, { ...r, company });
-    return { company: company || 'Unnamed report', research, problem, autoId: m.deal?.id ?? '', autoBy: m.by ?? '', autoReason: m.reason };
+    const m = matches[i] ?? { autoId: '', autoBy: '', autoReason: 'No customer in the CRM matches this report', options: [] };
+    return { company: company || 'Unnamed report', research, problem, autoId: m.autoId, autoBy: m.autoBy, autoReason: m.autoReason, options: m.options };
   });
 }
 const rowsFor = (it: Item, c: Contact | undefined): MapRow[] => (it.research && c ? mapRows(it.research, c).filter((r) => r.status !== 'same') : []);
 
-export function ResearchMapper({ fileName, reports, contacts, importing, onImport, onCancel }: {
-  fileName: string; reports: Record<string, unknown>[]; contacts: Contact[]; importing: boolean;
+export function ResearchMapper({ fileName, reports, matches, importing, onImport, onCancel }: {
+  fileName: string; reports: Record<string, unknown>[]; matches: ResearchMatches; importing: boolean;
   onImport: (deals: Record<string, string>, fill: Record<string, string[]>) => void; onCancel: () => void;
 }) {
-  const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
-  const sorted = useMemo(() => [...contacts].sort((a, b) => customerName(a).localeCompare(customerName(b))), [contacts]);
-  const items = useMemo(() => itemsOf(reports, contacts), [reports, contacts]);
+  const byId = useMemo(() => new Map(matches.contacts.map((c) => [c.id, c])), [matches]);
+  const items = useMemo(() => itemsOf(reports, matches.items), [reports, matches]);
+  const optionsOf = (it: Item) => it.options.map((id) => byId.get(id)).filter((c): c is Contact => !!c).sort((a, b) => customerName(a).localeCompare(customerName(b)));
   const [choices, setChoices] = useState<Choice[]>(() => items.map((it) => ({ dealId: it.autoId, picks: defaultPicks(rowsFor(it, byId.get(it.autoId))) })));
 
   const setDeal = (i: number, dealId: string) => setChoices((cs) => cs.map((c, j) => (j === i ? { dealId, picks: defaultPicks(rowsFor(items[i], byId.get(dealId))) } : c)));
@@ -88,7 +93,7 @@ export function ResearchMapper({ fileName, reports, contacts, importing, onImpor
                 <strong>{it.company}</strong>
                 <select aria-label={`Customer for ${it.company}`} value={ch.dealId} onChange={(e) => setDeal(i, e.target.value)}>
                   <option value="">{it.autoId ? 'Skip this report' : 'Pick a customer, or skip'}</option>
-                  {sorted.map((x) => <option key={x.id} value={x.id}>{customerName(x)}{x.company && x.name && x.name !== x.company ? ` (${x.name})` : ''}{x.stage === 'lost' ? ' (lost)' : ''}</option>)}
+                  {optionsOf(it).map((x) => <option key={x.id} value={x.id}>{customerName(x)}{x.company && x.name && x.name !== x.company ? ` (${x.name})` : ''}{x.stage === 'lost' ? ' (lost)' : ''}</option>)}
                 </select>
                 <span className={`small ${ch.dealId ? 'muted' : 'warn'}`}>{matchNote}</span>
               </div>

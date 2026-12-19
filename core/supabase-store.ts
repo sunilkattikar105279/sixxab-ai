@@ -93,6 +93,12 @@ export class SupabaseStore implements Store {
   async audit(e: AuditEvent) {
     await this.req('audit_log', { method: 'POST', body: JSON.stringify(toRow(e)), headers: { prefer: 'return=minimal' } });
   }
+  async auditMany(events: AuditEvent[]) {
+    // One request per 100 rows: a 500-row list import is five writes, not five hundred.
+    for (let i = 0; i < events.length; i += 100) {
+      await this.req('audit_log', { method: 'POST', body: JSON.stringify(events.slice(i, i + 100).map(toRow)), headers: { prefer: 'return=minimal' } });
+    }
+  }
   async listAudit(orgId: string, sinceIso?: string) {
     const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : '';
     return (await this.req(`audit_log?org_id=eq.${orgId}${since}&order=at.desc&limit=500`)).map((r) => fromRow<AuditEvent>(r));
@@ -100,13 +106,21 @@ export class SupabaseStore implements Store {
   async listAuditByActions(orgId: string, actions: string[], sinceIso?: string) {
     const list = actions.map((a) => `"${a.replace(/[^a-z_.]/gi, '')}"`).join(',');
     const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : '';
-    // The API returns at most 1,000 rows per request, so read page by page: oldest first, newest never dropped.
+    // The API returns at most 1,000 rows per request, so read page by page, oldest first, four pages at a time.
+    // A CRM of 20,000 imported leads is over 20,000 events, so the reader goes up to 200,000 before it stops.
     const PAGE = 1000;
+    const AT_ONCE = 4;
+    const MAX_PAGES = 200;
     const rows: Row[] = [];
-    for (let offset = 0; offset < 20 * PAGE; offset += PAGE) {
-      const page = await this.req(`audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list)})${since}&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`);
-      rows.push(...page);
-      if (page.length < PAGE) break;
+    const path = (offset: number) => `audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list)})${since}&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`;
+    for (let first = 0; first < MAX_PAGES; first += AT_ONCE) {
+      const pages = await Promise.all(Array.from({ length: AT_ONCE }, (_, i) => this.req(path((first + i) * PAGE))));
+      let done = false;
+      for (const page of pages) {
+        rows.push(...page);
+        if (page.length < PAGE) { done = true; break; }
+      }
+      if (done) break;
     }
     return rows.map((r) => fromRow<AuditEvent>(r));
   }

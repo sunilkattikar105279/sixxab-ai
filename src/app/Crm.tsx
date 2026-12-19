@@ -1,11 +1,11 @@
 // CRM tab: pipeline board, contacts and deals by stage with their lead research, CSV import, the lead
 // generation agents (ICP, prospects, scoring, outreach drafts, CRM Sync) and agent follow-ups.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Spinner } from './ui';
 import { useLoad } from './useLoad';
 import { AgentRun, money, usePost } from './AgentRun';
 import { DealPanel } from './DealPanel';
-import { pipelineReviewGoal, type Meddic } from '../../core/gtm';
+import type { Meddic } from '../../core/gtm';
 import { ApolloSearch } from './ApolloSearch';
 import { api } from '../lib/auth';
 import { fileToCsv } from '../lib/sheet';
@@ -13,16 +13,44 @@ import { CustomerPage, STAGES, stageName, webHref, type Contact } from './Custom
 import { LeadAgents, type LeadgenState } from './LeadAgents';
 import { SalesFlow } from './SalesFlow';
 import { Fold, reveal } from './Fold';
-import { ResearchMapper } from './ResearchMapper';
+import { ResearchMapper, type ResearchMatches } from './ResearchMapper';
 import { Appointments } from './Appointments';
 import { Calling } from './Calling';
-import { researchImpact, RESEARCH_SCORER } from '../../core/research-score';
+import { RESEARCH_SCORER, type ResearchImpact } from '../../core/research-score';
+import type { OriginPipeline } from '../../core/channels';
 import { researchGoal } from '../../core/research';
-import { ALL_LINES, businessLineCounts, inBusinessLine } from '../../core/business-line';
+import { ALL_LINES } from '../../core/business-line';
 import type { FlowOrg, FlowStage, NextAction } from '../../core/salesflow-state';
 import type { ResearchImportSummary } from '../../core/research-state';
 
-interface CrmState extends LeadgenState { contacts: Contact[]; flowOrg: FlowOrg; flowCounts: Record<FlowStage, number>; nextActions: NextAction[]; pipeline: Record<string, number>; totals: { open: number; openValue: number; won: number; wonValue: number; winRate: number | null; followUps: number }; followUpGoal: string; newLeads?: number; speedGoal?: string }
+/** One page of the CRM, as GET /api/crm answers (core/crm-view.ts): counts over every contact, and only some contacts. */
+interface CrmState extends LeadgenState {
+  flowOrg: FlowOrg; flowCounts: Record<FlowStage, number>; nextActions: NextAction[]; actionTotal: number; actionsByStage: Record<FlowStage, number>;
+  pipeline: Record<string, number>; totals: { open: number; openValue: number; won: number; wonValue: number; winRate: number | null; followUps: number }; followUpGoal: string; newLeads?: number; speedGoal?: string;
+  lines: { line: string; count: number }[];
+  view: { line: string; show: string; page: number; cards: number; q: string };
+  counts: { open: number; all: number; researched: number; stages: Record<string, number> };
+  board: { stage: string; count: number; cards: Contact[] }[];
+  list: { rows: Contact[]; total: number; page: number; pages: number };
+  related: Contact[];
+  impact: ResearchImpact; origin: OriginPipeline; reviewGoal: string;
+}
+const CARDS_STEP = 25;
+const CARDS_MAX = 200;
+
+/** The customer page loads its one contact in full, with its history, so the CRM page never has to carry every history. */
+function CustomerLoader({ id, section, back, goApprovals, reloadCrm }: { id: string; section?: string; back: () => void; goApprovals: () => void; reloadCrm: () => void }) {
+  const { data, error, reload } = useLoad<{ contact: Contact; actions: NextAction[]; admin?: boolean }>(`/api/crm?contact=${encodeURIComponent(id)}`);
+  const loaded = !!data;
+  useEffect(() => {
+    if (loaded && section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+  }, [loaded, section]);
+  const again = () => { void reload(); reloadCrm(); };
+  const { busy, msg, post } = usePost('/api/crm', again);
+  if (error) return <div className="stack"><p className="error">{error}</p><div><button type="button" className="btn-ghost" onClick={back}>Back to the CRM</button></div></div>;
+  if (!data) return <Spinner label="Loading the customer…" />;
+  return <CustomerPage key={data.contact.id} c={data.contact} busy={!!busy} msg={msg} post={post} back={back} goApprovals={goApprovals} reload={again} admin={!!data.admin} actions={data.actions} />;
+}
 
 /** Everything the lead research recorded about a business, shown when a deal is opened. */
 export function LeadDetails({ c }: { c: Contact }) {
@@ -72,14 +100,16 @@ function BoardResearch({ c, open, reload }: { c: Contact; open: Open; reload: ()
 }
 
 /** Pipeline board: one column per stage, a card per deal, moved with its stage menu. */
-export function Board({ contacts, busy, move, open, reload }: { contacts: Contact[]; busy: boolean; move: (c: Contact, stage: string) => void; open: Open; reload: () => void }) {
+export function Board({ columns, busy, move, open, reload }: { columns: CrmState['board']; busy: boolean; move: (c: Contact, stage: string) => void; open: Open; reload: () => void }) {
   return (
     <div className="board" role="list" aria-label="Pipeline board">
       {STAGES.map((s) => {
-        const list = contacts.filter((c) => c.stage === s);
+        const col = columns.find((x) => x.stage === s);
+        const list = col?.cards ?? [];
+        const count = col?.count ?? 0;
         return (
           <div key={s} className="board-col" role="listitem">
-            <div className="board-head"><strong>{stageName(s)}</strong><span className="muted small">{list.length}</span></div>
+            <div className="board-head"><strong>{stageName(s)}</strong><span className="muted small">{count > list.length ? `${list.length} of ${count.toLocaleString()}` : count}</span></div>
             <div className="board-cards">
               {list.length === 0 ? <p className="muted small">Nothing here.</p> : list.map((c) => (
                 <div key={c.id} className="board-card">
@@ -141,18 +171,26 @@ const EMPTY = { name: '', company: '', email: '', phone: '', source: 'website', 
 const since = (iso: string | null) => (iso ? `${Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 864e5))}d ago` : 'never');
 
 export function Crm({ goApprovals }: { goApprovals: () => void }) {
-  const { data, error, reload } = useLoad<{ crm: CrmState; apollo?: boolean; admin?: boolean }>('/api/crm');
+  const [filter, setFilterState] = useState('open');
+  const [line, setLineState] = useState(ALL_LINES);
+  const [page, setPage] = useState(1);
+  const [cards, setCards] = useState(CARDS_STEP);
+  const [q, setQ] = useState('');
+  const [search, setSearch] = useState('');
+  const query = new URLSearchParams({ line, show: filter, page: String(page), cards: String(cards), ...(q ? { q } : {}) });
+  const { data, error, reload } = useLoad<{ crm: CrmState; apollo?: boolean; admin?: boolean }>(`/api/crm?${query}`);
   const { busy, msg, post } = usePost('/api/crm', reload);
+  const setFilter = (v: string) => { setFilterState(v); setPage(1); };
+  const setLine = (v: string) => { setLineState(v); setPage(1); setCards(CARDS_STEP); };
   const [f, setF] = useState(EMPTY);
   const [csv, setCsv] = useState('');
-  const [filter, setFilter] = useState('open');
-  const [line, setLine] = useState(ALL_LINES);
   const [openId, setOpenId] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [fileName, setFileName] = useState('');
   const [customerId, setCustomerId] = useState<string | null>(null);
-  const [researchFile, setResearchFile] = useState<{ name: string; json: string; count: number; reports: Record<string, unknown>[] } | null>(null);
+  const [customerSection, setCustomerSection] = useState<string | undefined>(undefined);
+  const [researchFile, setResearchFile] = useState<{ name: string; json: string; count: number; reports: Record<string, unknown>[]; matches: ResearchMatches } | null>(null);
   const [importingResearch, setImportingResearch] = useState(false);
   const [researchMsg, setResearchMsg] = useState<{ ok: boolean; text: string; lines: string[] } | null>(null);
   async function importResearchFile(deals: Record<string, string>, fill: Record<string, string[]>): Promise<void> {
@@ -201,30 +239,33 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
   if (!data) return <Spinner label="Loading your CRM…" />;
   const { crm } = data;
   const t = crm.totals;
-  const customer = customerId ? crm.contacts.find((c) => c.id === customerId) : undefined;
   const openCustomer = (c: Contact, section?: string) => {
     setCustomerId(c.id);
+    setCustomerSection(section);
     window.scrollTo?.({ top: 0 });
-    if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   };
-  if (customer) return <CustomerPage key={customer.id} c={customer} busy={!!busy} msg={msg} post={post} back={() => setCustomerId(null)} goApprovals={goApprovals} reload={reload} admin={!!data.admin} actions={(crm.nextActions ?? []).filter((a) => a.contactId === customer.id)} />;
-  const lineCounts = businessLineCounts(crm.contacts);
-  const inLine = line === ALL_LINES ? crm.contacts : crm.contacts.filter((c) => inBusinessLine(c, line));
-  const lineOpen = inLine.filter((c) => !['won', 'lost'].includes(c.stage)).length;
+  if (customerId) return <CustomerLoader key={customerId} id={customerId} section={customerSection} back={() => setCustomerId(null)} goApprovals={goApprovals} reloadCrm={reload} />;
+  const impact = crm.impact;
+  const counts = crm.counts;
+  // The deals this page carries: the board's cards, the list's rows and the ones the next actions name.
+  const known = new Map<string, Contact>();
+  for (const x of [...crm.board.flatMap((b) => b.cards), ...crm.list.rows, ...crm.related]) known.set(x.id, x);
+  const flow = { ...crm, contacts: [...known.values()] };
+  const lineOpen = counts.open;
   const linePick = (
     <label className="field line-filter"><span>Business line</span>
       <select aria-label="Business line" value={line} onChange={(e) => setLine(e.target.value)}>
-        <option value={ALL_LINES}>All lines ({crm.contacts.length})</option>
-        {lineCounts.map((r) => <option key={r.line} value={r.line}>{r.line} ({r.count})</option>)}
+        <option value={ALL_LINES}>All lines ({crm.total.toLocaleString()})</option>
+        {crm.lines.map((r) => <option key={r.line} value={r.line}>{r.line} ({r.count.toLocaleString()})</option>)}
       </select>
     </label>
   );
-  const shown = inLine.filter((c) => (filter === 'open' ? !['won', 'lost'].includes(c.stage) : filter === 'all' ? true : filter === 'researched' ? !!c.researchReport : c.stage === filter));
-  const impact = researchImpact(crm.contacts);
+  const shown = crm.list.rows;
+  const moreCards = crm.board.some((b) => b.count > b.cards.length) && cards < CARDS_MAX;
 
   return (
     <div className="stack">
-      <SalesFlow crm={crm} busy={!!busy} post={post} reload={reload} goApprovals={goApprovals} open={openCustomer} admin={data.admin} />
+      <SalesFlow crm={flow} busy={!!busy} post={post} reload={reload} goApprovals={goApprovals} open={openCustomer} admin={data.admin} />
       {msg && <p className="error" role="alert">{msg}</p>}
       <Appointments goApprovals={goApprovals} />
       <Calling />
@@ -285,7 +326,9 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
                 const data = JSON.parse(json) as { reports?: unknown[] } | unknown[];
                 const list = Array.isArray(data) ? data : Array.isArray(data?.reports) ? data.reports : null;
                 if (!list?.length) throw new Error('No reports in that file. A research file has a "reports" list.');
-                setResearchFile({ name: file.name, json, count: list.length, reports: list.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object') });
+                // The server matches each report to a customer, so the CRM never has to send every contact here.
+                const matches = await api<ResearchMatches>('/api/crm', { method: 'POST', body: JSON.stringify({ action: 'research_match', json }) });
+                setResearchFile({ name: file.name, json, count: list.length, reports: list.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object').slice(0, 500), matches });
                 setResearchMsg({ ok: true, text: `Loaded ${file.name}: ${list.length} report${list.length === 1 ? '' : 's'}. Check where each one goes below, then import.`, lines: [] });
                 setTimeout(() => reveal('research-map'), 80);
               } catch (err) {
@@ -297,7 +340,7 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
             {researchMsg && <div role={researchMsg.ok ? 'status' : 'alert'}><p className={researchMsg.ok ? 'small' : 'error'}>{researchMsg.text}</p>{researchMsg.lines.length > 0 && <ul className="small">{researchMsg.lines.map((l) => <li key={l}>{l}</li>)}</ul>}</div>}
           </div>
         </div>
-        {researchFile && <ResearchMapper key={researchFile.json.length + researchFile.name} fileName={researchFile.name} reports={researchFile.reports} contacts={crm.contacts} importing={importingResearch} onImport={importResearchFile} onCancel={() => { setResearchFile(null); setResearchMsg(null); }} />}
+        {researchFile && <ResearchMapper key={researchFile.json.length + researchFile.name} fileName={researchFile.name} reports={researchFile.reports} matches={researchFile.matches} importing={importingResearch} onImport={importResearchFile} onCancel={() => { setResearchFile(null); setResearchMsg(null); }} />}
       </Fold>
 
       <Fold id="pipeline" title="Pipeline" eyebrow="CRM · Sales CRM agent" hint={`${t.open} open · ${money(t.openValue)}${t.followUps ? ` · ${t.followUps} need a follow-up` : ''}`}>
@@ -311,22 +354,28 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
         <details className="head-group">
           <summary>Weekly pipeline review <span className="muted small">Head of GTM</span></summary>
           <p className="muted small">Focus deals, stuck deals and the forecast weighted by each deal's MEDDIC score. Open a contact below to prep a call, debrief it, send the follow-up or answer an objection.</p>
-          <AgentRun agentId="head-of-gtm" goal={pipelineReviewGoal(crm.contacts)} label="Run the weekly review" emptyText="Add an open deal to review the pipeline." goApprovals={goApprovals} />
+          <AgentRun agentId="head-of-gtm" goal={crm.reviewGoal} label="Run the weekly review" emptyText="Add an open deal to review the pipeline." goApprovals={goApprovals} />
         </details>
       </Fold>
 
       <Fold id="board" title="Deals by stage" eyebrow="Pipeline board" hint={line === ALL_LINES ? `${t.open} open deal${t.open === 1 ? '' : 's'}` : `${line} · ${lineOpen} open deal${lineOpen === 1 ? '' : 's'}`}>
         <div className="row-end">{linePick}</div>
         <p className="muted small">Tap a card to open the customer's full record. "Research this business" on a card runs the Business Research agent on public pages and saves the report on the deal.</p>
-        <Board contacts={inLine} busy={!!busy} move={(c, stage) => post(c.id, { action: 'stage', contactId: c.id, stage })} open={openCustomer} reload={reload} />
+        <Board columns={crm.board} busy={!!busy} move={(c, stage) => post(c.id, { action: 'stage', contactId: c.id, stage })} open={openCustomer} reload={reload} />
+        {moreCards && <div className="row-end"><button type="button" className="btn-ghost" onClick={() => setCards(Math.min(CARDS_MAX, cards + CARDS_STEP))}>Show {CARDS_STEP} more in each column</button></div>}
+        {!moreCards && crm.board.some((b) => b.count > b.cards.length) && <p className="muted small">Each column shows its first {cards}. Use the Contacts list below to page through the rest or search for a business.</p>}
       </Fold>
 
-      <Fold id="contacts" title="Contacts" hint={line === ALL_LINES ? `${crm.contacts.length} in the CRM` : `${inLine.length} in ${line}`}>
+      <Fold id="contacts" title="Contacts" hint={line === ALL_LINES ? `${crm.total.toLocaleString()} in the CRM` : `${counts.all.toLocaleString()} in ${line}`}>
         <div className="row-end">
           {linePick}
           <select aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="open">Open deals</option><option value="all">All</option><option value="researched">Researched ({line === ALL_LINES ? impact.researched : inLine.filter((c) => !!c.researchReport).length})</option>{STAGES.map((s) => <option key={s} value={s}>{stageName(s)} ({line === ALL_LINES ? crm.pipeline[s] ?? 0 : inLine.filter((c) => c.stage === s).length})</option>)}
+            <option value="open">Open deals ({counts.open.toLocaleString()})</option><option value="all">All ({counts.all.toLocaleString()})</option><option value="researched">Researched ({counts.researched.toLocaleString()})</option>{STAGES.map((s) => <option key={s} value={s}>{stageName(s)} ({(counts.stages[s] ?? 0).toLocaleString()})</option>)}
           </select>
+          <form className="row-end" role="search" onSubmit={(e) => { e.preventDefault(); setQ(search.trim()); setPage(1); }}>
+            <input aria-label="Search contacts" type="search" value={search} onChange={(e) => { setSearch(e.target.value); if (!e.target.value) { setQ(''); setPage(1); } }} placeholder="Search name, business, city" maxLength={80} />
+            <button type="submit" className="btn-mini">Search</button>
+          </form>
         </div>
         <details className="head-group">
           <summary>Add a contact</summary>
@@ -344,7 +393,7 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
           </form>
         </details>
         {msg && <p className="error" role="alert">{msg}</p>}
-        {shown.length === 0 ? <p className="muted small">No contacts here yet.</p> : (
+        {shown.length === 0 ? <p className="muted small">{q ? `No contacts match "${q}".` : 'No contacts here yet.'}</p> : (
           <div className="table-wrap">
             <table>
               <thead><tr><th>Name</th><th>Value</th><th>Stage</th><th>MEDDIC</th><th>Last touch</th><th>Next step</th><th /></tr></thead>
@@ -369,6 +418,16 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
                 </React.Fragment>
               ))}</tbody>
             </table>
+          </div>
+        )}
+        {crm.list.pages > 1 && (
+          <div className="row-between" aria-label="Pages">
+            <span className="muted small">{((crm.list.page - 1) * 50 + 1).toLocaleString()} to {Math.min(crm.list.page * 50, crm.list.total).toLocaleString()} of {crm.list.total.toLocaleString()}</span>
+            <span className="row-end">
+              <button type="button" className="btn-mini" disabled={crm.list.page <= 1} onClick={() => setPage(crm.list.page - 1)}>Previous</button>
+              <span className="small">Page {crm.list.page} of {crm.list.pages.toLocaleString()}</span>
+              <button type="button" className="btn-mini" disabled={crm.list.page >= crm.list.pages} onClick={() => setPage(crm.list.page + 1)}>Next</button>
+            </span>
           </div>
         )}
       </Fold>

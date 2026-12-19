@@ -2,17 +2,17 @@
 // each one added only when the owner ticks it), scores, outreach drafts and CRM Sync across the pipeline.
 // Nothing here contacts anyone: sequences are drafts the owner sends personally.
 import React, { useState } from 'react';
-import { icpGoal, pickDeals, prospectGoal, scoreGoal, sequenceGoal, syncGoal } from '../../core/leadgen';
+import { icpGoal, prospectGoal, scoreGoal, sequenceGoal, syncGoal } from '../../core/leadgen';
 import { leadSearchGoal } from '../../core/crm';
 import { ICP_FIELDS, type CrmIssue, type Icp, type IcpNotes, type ProspectBatch } from '../../core/leadgen-state';
 import { fileToText } from '../lib/sheet';
 import { AgentRun } from './AgentRun';
 import { Spinner } from './ui';
 import { Fold } from './Fold';
-import type { Contact } from './Customer';
 
 type Post = (k: string, b: Record<string, unknown>) => Promise<boolean>;
-export interface LeadgenState { contacts: Contact[]; icps?: Icp[]; icpNotes?: IcpNotes | null; prospectBatches?: ProspectBatch[]; issues?: CrmIssue[] }
+/** One page of the CRM: totals, the deals the agents should work next (picked on the server), and the first CRM Sync issues. */
+export interface LeadgenState { total: number; picks: { unscored: string[]; toSequence: string[] }; icps?: Icp[]; icpNotes?: IcpNotes | null; prospectBatches?: ProspectBatch[]; issues?: CrmIssue[]; issueCount?: number }
 
 const ICP_LABEL: Record<string, string> = {
   summary: 'Who they are', industries: 'Industries', locations: 'Locations', size: 'Size', buyer: 'Who decides', pains: 'Their pains',
@@ -94,8 +94,9 @@ export function LeadAgents({ crm, busy, post, reload, goApprovals }: { crm: Lead
   const [count, setCount] = useState(10);
   const icp = icps.find((i) => i.id === icpId) ?? null;
   const pendingProspects = batches.reduce((n, b) => n + b.items.filter((x) => x.status === 'pending').length, 0);
-  const unscored = pickDeals(crm.contacts, 'unscored', 10);
-  const toSequence = pickDeals(crm.contacts, 'no_sequence', 3);
+  const unscored = crm.picks.unscored;
+  const toSequence = crm.picks.toSequence;
+  const issueCount = crm.issueCount ?? issues.length;
   const prospectAsk = query.trim() ? (icp ? `${prospectGoal(icp, '', count)} Focus on: ${query.trim().slice(0, 200)}.` : leadSearchGoal(query.trim())) : icp ? prospectGoal(icp, '', count) : '';
   const notesChanged = notes.trim() !== (crm.icpNotes?.text ?? '').trim();
   const run = { goApprovals, onDone: reload };
@@ -125,7 +126,7 @@ export function LeadAgents({ crm, busy, post, reload, goApprovals }: { crm: Lead
         </div>
         {notesMsg && <p className={notesMsg.ok ? 'muted small' : 'error'} role={notesMsg.ok ? 'status' : 'alert'}>{notesMsg.text}</p>}
         {icps.length > 0 && <div className="stack-sm">{icps.map((i) => <IcpCard key={i.id} icp={i} busy={busy} post={post} />)}</div>}
-        <AgentRun agentId="icp-builder" goal={crm.icpNotes || crm.contacts.length ? icpGoal({ icps, contacts: crm.contacts }) : ''} label={icps.length ? 'Update the ICPs' : 'Build the ICPs'} emptyText="Save notes about your ideal customers, or add some deals, to build an ICP." {...run} />
+        <AgentRun agentId="icp-builder" goal={crm.icpNotes || crm.total ? icpGoal({ icps, deals: crm.total }) : ''} label={icps.length ? 'Update the ICPs' : 'Build the ICPs'} emptyText="Save notes about your ideal customers, or add some deals, to build an ICP." {...run} />
       </Fold>
 
       <Fold id="find-prospects" title="Find new prospects" eyebrow="Lead generation · Prospect Generator" hint={pendingProspects ? `${pendingProspects} waiting for your tick` : 'Search public pages'}>
@@ -161,15 +162,15 @@ export function LeadAgents({ crm, busy, post, reload, goApprovals }: { crm: Lead
         </div>
       </Fold>
 
-      <Fold id="crm-sync" title="Keep the CRM consistent" eyebrow="Lead generation · CRM Sync" hint={issues.length ? `${issues.length} to tidy` : 'Nothing to tidy'}>
-        {issues.length === 0 ? <p className="muted small">No records disagree with themselves right now. Every agent run on a deal is logged in its history.</p> : (
+      <Fold id="crm-sync" title="Keep the CRM consistent" eyebrow="Lead generation · CRM Sync" hint={issueCount ? `${issueCount} to tidy` : 'Nothing to tidy'}>
+        {issueCount === 0 ? <p className="muted small">No records disagree with themselves right now. Every agent run on a deal is logged in its history.</p> : (
           <>
-            <p className="small">{issues.length} thing{issues.length === 1 ? '' : 's'} to tidy:</p>
+            <p className="small">{issueCount} thing{issueCount === 1 ? '' : 's'} to tidy:</p>
             <ul className="small">{issues.slice(0, 8).map((i, n) => <li key={`${i.contactId}-${n}`}><strong>{i.name}</strong>: {i.issue}</li>)}</ul>
-            {issues.length > 8 && <p className="muted small">and {issues.length - 8} more.</p>}
+            {issueCount > 8 && <p className="muted small">and {issueCount - 8} more.</p>}
           </>
         )}
-        <AgentRun agentId="crm-sync" goal={issues.length ? syncGoal(issues.length) : ''} label="Fix what the records answer" emptyText="" {...run} />
+        <AgentRun agentId="crm-sync" goal={issueCount ? syncGoal(issueCount) : ''} label="Fix what the records answer" emptyText="" {...run} />
         <p className="muted small">CRM Sync fills fields a record already states and suggests stages; it never deletes, merges or moves a deal. Suggestions wait on each customer page.</p>
       </Fold>
     </>

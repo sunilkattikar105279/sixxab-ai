@@ -16,6 +16,8 @@ export interface Store {
   listApprovals(orgId: string, status?: Approval['status']): Promise<Approval[]>;
 
   audit(e: AuditEvent): Promise<void>;
+  /** Writes many audit events in one go (a list import); stores without it write them one by one. */
+  auditMany?(events: AuditEvent[]): Promise<void>;
   listAudit(orgId: string, sinceIso?: string): Promise<AuditEvent[]>;
   /** Events of these kinds, oldest first (journey progress, revenue, milestones). */
   listAuditByActions(orgId: string, actions: string[], sinceIso?: string): Promise<AuditEvent[]>;
@@ -98,6 +100,9 @@ export class MemoryStore implements Store {
   }
   async audit(e: AuditEvent) {
     this.auditLog.push({ ...e });
+  }
+  async auditMany(events: AuditEvent[]) {
+    for (const e of events) this.auditLog.push({ ...e });
   }
   async listAudit(orgId: string, sinceIso?: string) {
     return this.auditLog.filter((e) => e.orgId === orgId && (!sinceIso || e.at >= sinceIso));

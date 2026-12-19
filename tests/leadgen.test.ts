@@ -9,7 +9,7 @@ import { DEFAULT_TASK_TYPES } from '../core/policy.js';
 import { createTask, runTask } from '../core/runtime.js';
 import { AGENTS, getAgent } from '../core/agents.js';
 import { TOOLS } from '../core/tools.js';
-import { addNote, loadCrm, qualifyDeal, setDealStage, upsertContact } from '../core/crm.js';
+import { addNote, importContacts, loadCrm, qualifyDeal, setDealStage, upsertContact } from '../core/crm.js';
 import {
   decideProspects, dismissSync, icpGoal, logAgentRun, markStepSent, pickDeals, prospectGoal, proposeProspects, readCrm,
   removeIcp, saveIcp, saveIcpNotes, saveLeadScore, saveObjection, saveSequence, scoreGoal, sequenceGoal, syncDeal, syncDealGoal, syncGoal,
@@ -269,6 +269,33 @@ test('the CRM reads every event, past the 1,000-row page limit', async () => {
   const s = new SupabaseStore('https://db.example', 'sb_secret_test', fakeFetch);
   const events = await s.listAuditByActions(ORG, ['crm.note']);
   assert.equal(events.length, 2300);
-  assert.equal(seen.length, 3);
+  assert.equal(seen.length, 4, 'pages are read four at a time');
   assert.equal(events.at(-1)!.id, 'e2299', 'the newest event is kept');
+});
+
+test('a CRM of 25,000 events is read whole (the old reader stopped at 20,000)', async () => {
+  const { SupabaseStore } = await import('../core/supabase-store.js');
+  const rows = Array.from({ length: 25_000 }, (_, i) => ({ id: `e${i}`, org_id: ORG, at: new Date(1e12 + i).toISOString(), actor: 'x', action: 'crm.note', task_id: null, detail: {} }));
+  const fakeFetch = (async (url: string) => {
+    const u = new URL(url);
+    const off = Number(u.searchParams.get('offset'));
+    return new Response(JSON.stringify(rows.slice(off, off + Number(u.searchParams.get('limit')))), { status: 200 });
+  }) as unknown as typeof fetch;
+  const events = await new SupabaseStore('https://db.example', 'sb_secret_test', fakeFetch).listAuditByActions(ORG, ['crm.note']);
+  assert.equal(events.length, 25_000);
+  assert.equal(events.at(-1)!.id, 'e24999');
+});
+
+test('a list import is saved in a few writes, not one per row', async () => {
+  const { SupabaseStore } = await import('../core/supabase-store.js');
+  const posts: number[] = [];
+  const fakeFetch = (async (url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') { posts.push((JSON.parse(String(init.body)) as unknown[]).length); return new Response('', { status: 201 }); }
+    return new Response('[]', { status: 200 });
+  }) as unknown as typeof fetch;
+  const s = new SupabaseStore('https://db.example', 'sb_secret_test', fakeFetch);
+  const csv = ['Business,Niche', ...Array.from({ length: 250 }, (_, i) => `Shop ${i},SIXXAB Money: Coaching`)].join('\n');
+  const r = await importContacts(s, ORG, csv, 'owner');
+  assert.equal(r.added, 250);
+  assert.deepEqual(posts, [100, 100, 50]);
 });

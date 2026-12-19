@@ -72,8 +72,8 @@ const NEW_LEAD_HOURS = 48;
 const OPEN: DealStage[] = ['lead', 'contacted', 'qualified', 'proposal'];
 
 const text = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
-const record = (store: Store, orgId: string, by: string, action: string, detail: Record<string, unknown>) =>
-  store.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+const event = (orgId: string, by: string, action: string, detail: Record<string, unknown>): AuditEvent => ({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+const record = (store: Store, orgId: string, by: string, action: string, detail: Record<string, unknown>) => store.audit(event(orgId, by, action, detail));
 
 function clean(i: ContactInput) {
   const name = text(i.name, 120);
@@ -301,6 +301,7 @@ export async function importContacts(store: Store, orgId: string, csv: string, b
   let duplicates = 0;
   let updated = 0;
   let held = 0;
+  const writes: AuditEvent[] = [];
   for (const cells of rows.slice(0, 500)) {
     try {
       const c = clean(rowToInput(cells, map ?? POSITIONAL));
@@ -318,19 +319,22 @@ export async function importContacts(store: Store, orgId: string, csv: string, b
         }
         if (Object.keys(fill).length === 0) { duplicates++; continue; }
         const merged = clean({ ...prev, ...fill } as unknown as ContactInput);
-        await record(store, orgId, by, 'crm.contact', { contact: merged, summary: `Contact updated from a list: ${merged.name}` });
+        writes.push(event(orgId, by, 'crm.contact', { contact: merged, summary: `Contact updated from a list: ${merged.name}` }));
         have.set(key, { ...prev, ...merged });
         updated++;
         continue;
       }
-      await record(store, orgId, by, 'crm.contact', { contact: c, summary: `Contact imported: ${c.name}` });
+      writes.push(event(orgId, by, 'crm.contact', { contact: c, summary: `Contact imported: ${c.name}` }));
       have.set(key, c as unknown as Record<string, unknown>);
       added++;
     } catch {
       skipped++;
     }
   }
-  return protectedClient ? { added, skipped, duplicates, updated, held } : { added, skipped, duplicates, updated };
+  // All rows in a few writes, so a 500-row list saves in seconds and never stops halfway through.
+  if (store.auditMany) await store.auditMany(writes);
+  else for (const w of writes) await store.audit(w);
+    return protectedClient ? { added, skipped, duplicates, updated, held } : { added, skipped, duplicates, updated };
 }
 
 export async function loadCrm(store: Store, orgId: string, now = Date.now()): Promise<CrmState> {

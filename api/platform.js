@@ -422,6 +422,11 @@ var SupabaseStore = class {
   async audit(e) {
     await this.req("audit_log", { method: "POST", body: JSON.stringify(toRow(e)), headers: { prefer: "return=minimal" } });
   }
+  async auditMany(events) {
+    for (let i = 0; i < events.length; i += 100) {
+      await this.req("audit_log", { method: "POST", body: JSON.stringify(events.slice(i, i + 100).map(toRow)), headers: { prefer: "return=minimal" } });
+    }
+  }
   async listAudit(orgId, sinceIso) {
     const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : "";
     return (await this.req(`audit_log?org_id=eq.${orgId}${since}&order=at.desc&limit=500`)).map((r) => fromRow(r));
@@ -430,11 +435,21 @@ var SupabaseStore = class {
     const list4 = actions.map((a) => `"${a.replace(/[^a-z_.]/gi, "")}"`).join(",");
     const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : "";
     const PAGE = 1e3;
+    const AT_ONCE = 4;
+    const MAX_PAGES = 200;
     const rows = [];
-    for (let offset = 0; offset < 20 * PAGE; offset += PAGE) {
-      const page3 = await this.req(`audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list4)})${since}&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`);
-      rows.push(...page3);
-      if (page3.length < PAGE) break;
+    const path = (offset) => `audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list4)})${since}&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`;
+    for (let first3 = 0; first3 < MAX_PAGES; first3 += AT_ONCE) {
+      const pages = await Promise.all(Array.from({ length: AT_ONCE }, (_, i) => this.req(path((first3 + i) * PAGE))));
+      let done = false;
+      for (const page3 of pages) {
+        rows.push(...page3);
+        if (page3.length < PAGE) {
+          done = true;
+          break;
+        }
+      }
+      if (done) break;
     }
     return rows.map((r) => fromRow(r));
   }
@@ -552,6 +567,16 @@ function scoreMeddic(m) {
 function cleanMeddic(input) {
   const src = input && typeof input === "object" ? input : {};
   return Object.fromEntries(MEDDIC.map((e) => [e.key, EVIDENCE.includes(src[e.key]) ? src[e.key] : "unknown"]));
+}
+function pipelineReviewGoal(deals) {
+  const open3 = deals.filter((d) => !["won", "lost"].includes(d.stage)).slice(0, 40);
+  if (!open3.length) return "";
+  const rows = open3.map((d) => {
+    const s = scoreMeddic(d.meddic);
+    return `- ${d.name}${d.company ? ` (${d.company})` : ""}: ${d.stage}, ${d.value || 0}, MEDDIC ${s.score}% ${s.verdict}, gaps: ${s.gaps.join(", ") || "none"}${d.nextStep ? `, next: ${d.nextStep}` : ""}`;
+  });
+  return `Run the weekly pipeline review as Head of GTM. From the open deals below: the expected value this month and next (weight by MEDDIC score), the three deals to focus on and the one action each, deals that look stuck or under-qualified and whether to push or drop them, and the coaching point for the week. Use only these numbers. Save it as a note titled "GTM: weekly pipeline review".
+${rows.join("\n")}`;
 }
 
 // core/leadgen-state.ts
@@ -966,6 +991,25 @@ function scoreFromResearch(c, r, proposal) {
   const reasons = `Scored from the research, with no agent run. Fit ${fit}/40: ${fitWhy}. Size ${size}/20: ${sizeWhy}. Ease ${ease}/20: ${easeWhy}. Reach ${reach}/10: ${reachWhy}. Momentum ${momentum}/10: ${momentumWhy}.${losing ? ` Held at ${WORK_NOW_SCORE - 1} because the proposal draft shows no net gain for them: rework the offer before sending it.` : ""}`;
   return { score, reasons: reasons.slice(0, 1200) };
 }
+function researchImpact(contacts) {
+  const out = { researched: 0, imported: 0, detailsCopied: 0, proposals: 0, scored: 0, workNow: 0, waiting: 0, agentRunsSaved: 0 };
+  for (const c of contacts) {
+    const r = c.researchReport;
+    if (r) {
+      out.researched++;
+      if (r.importKey) out.imported++;
+      out.detailsCopied += r.found.filter((f) => f.usedAt).length;
+      if (!c.leadScore && c.stage === "lead") out.waiting++;
+    }
+    if (c.proposal) out.proposals++;
+    if (c.leadScore?.by === RESEARCH_SCORER) {
+      out.scored++;
+      if (c.leadScore.score >= WORK_NOW_SCORE) out.workNow++;
+    }
+    out.agentRunsSaved += (r?.importKey ? 1 : 0) + (c.proposal?.importKey ? 1 : 0) + (c.leadScore?.by === RESEARCH_SCORER ? 1 : 0);
+  }
+  return out;
+}
 
 // core/channels.ts
 var INBOUND_SOURCES = ["website", "referral", "whatsapp", "walk-in", "event", "social", "ads", "phone", "email"];
@@ -1309,7 +1353,8 @@ var STALE_DAYS2 = 7;
 var NEW_LEAD_HOURS = 48;
 var OPEN2 = ["lead", "contacted", "qualified", "proposal"];
 var text4 = (v, max) => String(v ?? "").trim().slice(0, max);
-var record = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var event = (orgId, by, action, detail) => ({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var record = (store2, orgId, by, action, detail) => store2.audit(event(orgId, by, action, detail));
 function clean(i) {
   const name = text4(i.name, 120);
   if (!name) throw new Error("A contact needs a name");
@@ -1539,6 +1584,7 @@ async function importContacts(store2, orgId, csv, by, protectedClient) {
   let duplicates = 0;
   let updated = 0;
   let held = 0;
+  const writes = [];
   for (const cells of rows.slice(0, 500)) {
     try {
       const c = clean(rowToInput(cells, map ?? POSITIONAL));
@@ -1560,18 +1606,20 @@ async function importContacts(store2, orgId, csv, by, protectedClient) {
           continue;
         }
         const merged = clean({ ...prev, ...fill });
-        await record(store2, orgId, by, "crm.contact", { contact: merged, summary: `Contact updated from a list: ${merged.name}` });
+        writes.push(event(orgId, by, "crm.contact", { contact: merged, summary: `Contact updated from a list: ${merged.name}` }));
         have.set(key3, { ...prev, ...merged });
         updated++;
         continue;
       }
-      await record(store2, orgId, by, "crm.contact", { contact: c, summary: `Contact imported: ${c.name}` });
+      writes.push(event(orgId, by, "crm.contact", { contact: c, summary: `Contact imported: ${c.name}` }));
       have.set(key3, c);
       added++;
     } catch {
       skipped++;
     }
   }
+  if (store2.auditMany) await store2.auditMany(writes);
+  else for (const w of writes) await store2.audit(w);
   return protectedClient ? { added, skipped, duplicates, updated, held } : { added, skipped, duplicates, updated };
 }
 async function loadCrm(store2, orgId, now = Date.now()) {
@@ -1918,6 +1966,11 @@ ${crm.contacts.slice(0, 80).map(dealRow).join("\n") || "No deals yet."}`;
     }
   }
   return out.slice(0, READ_MAX);
+}
+function pickDeals(contacts, want, max) {
+  const open3 = contacts.filter((c) => !["won", "lost"].includes(c.stage));
+  const list4 = want === "unscored" ? open3.filter((c) => !c.leadScore) : open3.filter((c) => !c.sequence && c.stage === "lead");
+  return list4.sort((a, b) => (b.leadScore?.score ?? -1) - (a.leadScore?.score ?? -1) || (a.rank ?? 1e6) - (b.rank ?? 1e6)).slice(0, max).map((c) => c.id);
 }
 
 // core/leadgen-tools.ts
@@ -8294,11 +8347,11 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-19T07:30:29.027Z",
-  "files": 218,
-  "lines": 42380,
-  "tests": 392,
-  "e2e": 15,
+  "builtAt": "2026-12-19T08:21:48.986Z",
+  "files": 219,
+  "lines": 42702,
+  "tests": 401,
+  "e2e": 16,
   "rlsTables": 9,
   "cspHeader": true,
   "apiRoutes": 12
@@ -9204,6 +9257,175 @@ async function scoreResearched(store2, orgId, contacts) {
 async function advanceResearched(store2, orgId) {
   const crm = await loadCrm(store2, orgId);
   return scoreResearched(store2, orgId, crm.contacts);
+}
+
+// core/business-line.ts
+var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO"];
+var OTHER_LINE = "Other";
+var ALL_LINES = "all";
+var ALIASES = {
+  "ai agency": "SIXXAB AI",
+  "cxo network": "SIXXAB CxO"
+};
+for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
+function businessLineOf(niche) {
+  const s = (niche ?? "").trim();
+  const colon = s.indexOf(":");
+  if (colon < 1) return OTHER_LINE;
+  const prefix = s.slice(0, colon).trim().replace(/\s+/g, " ").toLowerCase();
+  return ALIASES[prefix] ?? OTHER_LINE;
+}
+function businessLineCounts(contacts) {
+  const n = /* @__PURE__ */ new Map();
+  for (const c of contacts) {
+    const l = businessLineOf(c.niche);
+    n.set(l, (n.get(l) ?? 0) + 1);
+  }
+  const rows = BUSINESS_LINES.map((line5) => ({ line: line5, count: n.get(line5) ?? 0 }));
+  if (n.get(OTHER_LINE)) rows.push({ line: OTHER_LINE, count: n.get(OTHER_LINE) });
+  return rows;
+}
+
+// core/crm-view.ts
+var LIST_PAGE = 50;
+var DEFAULT_CARDS = 25;
+var MAX_CARDS = 200;
+var ACTIONS_PER_STAGE = 15;
+var ISSUES_SENT = 20;
+var MAX_VIEW_BYTES = 3e6;
+var SHOW = ["open", "all", "researched", ...DEAL_STAGES];
+var DEFAULT_QUERY = { line: ALL_LINES, show: "open", page: 1, cards: DEFAULT_CARDS, q: "" };
+var LINES = [ALL_LINES, ...BUSINESS_LINES, OTHER_LINE];
+var int = (v, min, max, dflt) => {
+  const n = Number(v);
+  return Number.isInteger(n) ? Math.min(max, Math.max(min, n)) : dflt;
+};
+function parseCrmQuery(p) {
+  const line5 = p.get("line") ?? "";
+  const show = p.get("show") ?? "";
+  return {
+    line: LINES.includes(line5) ? line5 : ALL_LINES,
+    show: SHOW.includes(show) ? show : "open",
+    page: int(p.get("page"), 1, 1e5, 1),
+    cards: int(p.get("cards"), 5, MAX_CARDS, DEFAULT_CARDS),
+    q: (p.get("q") ?? "").trim().slice(0, 80)
+  };
+}
+var toCard = (c) => ({ ...c, history: [] });
+var isOpen = (c) => c.stage !== "won" && c.stage !== "lost";
+function showFilter(show) {
+  if (show === "open") return isOpen;
+  if (show === "all") return () => true;
+  if (show === "researched") return (c) => !!c.researchReport;
+  return (c) => c.stage === show;
+}
+var search = (q2) => {
+  const needle = q2.toLowerCase();
+  return (c) => !needle || [c.name, c.company, c.city, c.niche, c.email, c.phone, c.website].some((v) => (v ?? "").toLowerCase().includes(needle));
+};
+function countsFor(contacts) {
+  const stages = Object.fromEntries(DEAL_STAGES.map((s) => [s, 0]));
+  let researched = 0;
+  for (const c of contacts) {
+    stages[c.stage]++;
+    if (c.researchReport) researched++;
+  }
+  return { open: contacts.length - stages.won - stages.lost, all: contacts.length, researched, stages };
+}
+function trimActions(actions, per = ACTIONS_PER_STAGE) {
+  const byStage = Object.fromEntries(FLOW_STAGES.map((s) => [s.key, 0]));
+  const kept = [];
+  for (const a of actions) {
+    byStage[a.stage] = (byStage[a.stage] ?? 0) + 1;
+    if (byStage[a.stage] <= per) kept.push(a);
+  }
+  return { kept, byStage };
+}
+function crmPage(crm, query = {}) {
+  const q2 = { ...DEFAULT_QUERY, ...query };
+  const { contacts, nextActions: nextActions2, issues, ...rest } = crm;
+  const inLine = q2.line === ALL_LINES ? contacts : contacts.filter((c) => businessLineOf(c.niche) === q2.line);
+  const board2 = DEAL_STAGES.map((stage) => {
+    const all = inLine.filter((c) => c.stage === stage);
+    return { stage, count: all.length, cards: all.slice(0, q2.cards).map(toCard) };
+  });
+  const listed = inLine.filter(showFilter(q2.show)).filter(search(q2.q));
+  const pages = Math.max(1, Math.ceil(listed.length / LIST_PAGE));
+  const page3 = Math.min(q2.page, pages);
+  const rows = listed.slice((page3 - 1) * LIST_PAGE, page3 * LIST_PAGE).map(toCard);
+  const { kept, byStage } = trimActions(nextActions2);
+  const picks = { unscored: pickDeals(contacts, "unscored", 10), toSequence: pickDeals(contacts, "no_sequence", 3) };
+  const shown = /* @__PURE__ */ new Set([...board2.flatMap((b) => b.cards.map((c) => c.id)), ...rows.map((c) => c.id)]);
+  const want = new Set([...kept.map((a) => a.contactId), ...picks.unscored, ...picks.toSequence].filter((id2) => !!id2 && !shown.has(id2)));
+  const related = contacts.filter((c) => want.has(c.id)).map(toCard);
+  return {
+    ...rest,
+    total: contacts.length,
+    lines: businessLineCounts(contacts),
+    view: { ...q2, page: page3 },
+    counts: countsFor(inLine),
+    board: board2,
+    list: { rows, total: listed.length, page: page3, pages },
+    related,
+    nextActions: kept,
+    actionTotal: nextActions2.length,
+    actionsByStage: byStage,
+    issues: issues.slice(0, ISSUES_SENT),
+    issueCount: issues.length,
+    impact: researchImpact(contacts),
+    origin: pipelineByOrigin(contacts),
+    reviewGoal: pipelineReviewGoal(contacts),
+    picks
+  };
+}
+function crmPageWithin(crm, query = {}, maxBytes = MAX_VIEW_BYTES) {
+  let q2 = { ...DEFAULT_QUERY, ...query };
+  let v = crmPage(crm, q2);
+  while (JSON.stringify(v).length > maxBytes && q2.cards > 5) {
+    q2 = { ...q2, cards: Math.max(5, Math.floor(q2.cards / 2)) };
+    v = crmPage(crm, q2);
+  }
+  if (JSON.stringify(v).length > maxBytes) {
+    const slim = (c) => ({ ...c, research: "", researchReport: c.researchReport ? { ...c.researchReport, pains: [], opportunities: [], found: [], sources: [], summary: "" } : null, proposal: null });
+    v = { ...v, related: v.related.map(slim), board: v.board.map((b) => ({ ...b, cards: b.cards.map(slim) })), list: { ...v.list, rows: v.list.rows.map(slim) } };
+  }
+  return v;
+}
+function contactPage(crm, id2) {
+  const contact = crm.contacts.find((c) => c.id === id2);
+  if (!contact) return null;
+  return { contact, actions: crm.nextActions.filter((a) => a.contactId === id2) };
+}
+var MATCH_OPTIONS = 25;
+var nameOf = (c) => `${c.company} ${c.name}`.toLowerCase();
+function researchMatches(contacts, reports) {
+  const used = /* @__PURE__ */ new Set();
+  const words = (s) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !["the", "and", "inc", "llc", "ltd", "company", "pvt", "private", "limited"].includes(w));
+  const items = reports.map((r) => {
+    const company = String(r.company ?? r.business ?? "").trim().slice(0, 200);
+    const m = matchDeal(contacts, { ...r, company });
+    const options = [];
+    const add = (id2) => {
+      if (options.length < MATCH_OPTIONS && !options.includes(id2)) options.push(id2);
+    };
+    if (m.deal) add(m.deal.id);
+    const site = siteKey(r.website);
+    const phone = phoneKey(r.phone);
+    if (site || phone) {
+      for (const c of contacts) if (site && siteKey(c.website) === site || phone && phoneKey(c.phone) === phone) add(c.id);
+    }
+    const key3 = words(company);
+    if (key3.length) {
+      for (const c of contacts) {
+        const name = nameOf(c);
+        if (key3.every((w) => name.includes(w))) add(c.id);
+      }
+      for (const c of contacts) if (nameOf(c).includes(key3[0])) add(c.id);
+    }
+    options.forEach((id2) => used.add(id2));
+    return { autoId: m.deal?.id ?? "", autoBy: m.by ?? "", autoReason: m.reason, options };
+  });
+  return { items, contacts: contacts.filter((c) => used.has(c.id)).map(toCard) };
 }
 
 // server/routes/network.ts
@@ -10719,15 +10941,15 @@ async function verifyStripeSignature(rawBody, header, secret, nowSec = Math.floo
   const expected = hex(await globalThis.crypto.subtle.sign("HMAC", key3, enc.encode(`${t}.${rawBody}`)));
   return sigs.some((s) => sameText(s, expected));
 }
-async function handleStripeEvent(store2, event, orgIds) {
-  const o = event.data?.object ?? {};
+async function handleStripeEvent(store2, event2, orgIds) {
+  const o = event2.data?.object ?? {};
   const meta = o.metadata ?? {};
-  if (event.type === "checkout.session.completed") {
+  if (event2.type === "checkout.session.completed") {
     const orgId = String(o.client_reference_id ?? "");
     if (!orgIds.includes(orgId)) return "ignored: unknown workspace";
     return await recordStripeSession(store2, o, orgId, "stripe") ? "recorded" : "not paid yet";
   }
-  if (event.type === "invoice.paid") {
+  if (event2.type === "invoice.paid") {
     if (o.billing_reason === "subscription_create") return "ignored: first payment comes with checkout";
     const parent = o.parent ?? {};
     const subMeta = parent.subscription_details?.metadata ?? o.subscription_details?.metadata ?? {};
@@ -10740,19 +10962,19 @@ async function handleStripeEvent(store2, event, orgIds) {
       subscriptionId: String(parent.subscription_details?.subscription ?? o.subscription ?? ""),
       amount: Number(o.amount_paid ?? plan.priceUsd * 100) / 100,
       currency: String(o.currency ?? "usd").toUpperCase(),
-      mode: event.livemode ? "live" : "test",
+      mode: event2.livemode ? "live" : "test",
       kind: "renewal",
       payer: String(o.customer_email ?? "")
     }, "stripe");
     return "recorded renewal";
   }
-  if (event.type === "customer.subscription.deleted") {
+  if (event2.type === "customer.subscription.deleted") {
     const orgId = meta.orgId ?? "";
     if (!orgIds.includes(orgId)) return "ignored: unknown workspace";
     await cancelFor(store2, orgId, meta.plan, "stripe", String(o.id), "stripe");
     return "recorded cancellation";
   }
-  return `ignored: ${event.type}`;
+  return `ignored: ${event2.type}`;
 }
 var paypalBase = (env2) => val(env2.PAYPAL_ENV).toLowerCase() === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
 var PAYPAL_PRODUCT_ID = "SIXXAB-MARKETING";
@@ -10855,27 +11077,27 @@ async function confirmPaypalSubscription(store2, env2, orgId, subscriptionId, by
 async function verifyPaypalWebhook(env2, headers, rawBody, fetchImpl = fetch) {
   const webhookId = val(env2.PAYPAL_WEBHOOK_ID);
   if (!webhookId || !paymentSetup(env2).paypal.connected) return false;
-  let event;
+  let event2;
   try {
-    event = JSON.parse(rawBody);
+    event2 = JSON.parse(rawBody);
   } catch {
     return false;
   }
   const h = (k) => headers.get(k) ?? "";
   const token2 = await paypalToken(env2, fetchImpl);
   const r = await paypalCall(env2, token2, "/v1/notifications/verify-webhook-signature", {
-    json: { auth_algo: h("paypal-auth-algo"), cert_url: h("paypal-cert-url"), transmission_id: h("paypal-transmission-id"), transmission_sig: h("paypal-transmission-sig"), transmission_time: h("paypal-transmission-time"), webhook_id: webhookId, webhook_event: event }
+    json: { auth_algo: h("paypal-auth-algo"), cert_url: h("paypal-cert-url"), transmission_id: h("paypal-transmission-id"), transmission_sig: h("paypal-transmission-sig"), transmission_time: h("paypal-transmission-time"), webhook_id: webhookId, webhook_event: event2 }
   }, fetchImpl);
   return r.body.verification_status === "SUCCESS";
 }
-async function handlePaypalEvent(store2, env2, event, orgIds, fetchImpl = fetch) {
-  const r = event.resource ?? {};
-  if (event.event_type === "BILLING.SUBSCRIPTION.ACTIVATED") {
+async function handlePaypalEvent(store2, env2, event2, orgIds, fetchImpl = fetch) {
+  const r = event2.resource ?? {};
+  if (event2.event_type === "BILLING.SUBSCRIPTION.ACTIVATED") {
     const { orgId } = customOrg(r.custom_id);
     if (!orgIds.includes(orgId)) return "ignored: unknown workspace";
     return await recordPaypalSubscription(store2, env2, r, orgId, String(r.id), "first", "paypal") ? "recorded" : "not active yet";
   }
-  if (event.event_type === "PAYMENT.SALE.COMPLETED") {
+  if (event2.event_type === "PAYMENT.SALE.COMPLETED") {
     const subId = String(r.billing_agreement_id ?? "");
     if (!subId) return "ignored: not a subscription payment";
     const token2 = await paypalToken(env2, fetchImpl);
@@ -10888,13 +11110,13 @@ async function handlePaypalEvent(store2, env2, event, orgIds, fetchImpl = fetch)
     await recordPaypalSubscription(store2, env2, sub, orgId, firstDone ? String(r.id) : subId, firstDone ? "renewal" : "first", "paypal");
     return firstDone ? "recorded renewal" : "recorded";
   }
-  if (event.event_type === "BILLING.SUBSCRIPTION.CANCELLED" || event.event_type === "BILLING.SUBSCRIPTION.EXPIRED") {
+  if (event2.event_type === "BILLING.SUBSCRIPTION.CANCELLED" || event2.event_type === "BILLING.SUBSCRIPTION.EXPIRED") {
     const { orgId, planId } = customOrg(r.custom_id);
     if (!orgIds.includes(orgId)) return "ignored: unknown workspace";
     await cancelFor(store2, orgId, planId, "paypal", String(r.id), "paypal");
     return "recorded cancellation";
   }
-  return `ignored: ${event.event_type}`;
+  return `ignored: ${event2.event_type}`;
 }
 var RAZORPAY = "https://api.razorpay.com/v1";
 var RAZORPAY_TOTAL_COUNT = 120;
@@ -10969,26 +11191,26 @@ async function verifyRazorpaySignature(rawBody, header, secret) {
   const expected = hex(await globalThis.crypto.subtle.sign("HMAC", key3, enc.encode(rawBody)));
   return sameText(header.trim().toLowerCase(), expected);
 }
-async function handleRazorpayEvent(store2, env2, event, orgIds) {
-  const s = event.payload?.subscription?.entity;
-  if (!s?.id) return `ignored: ${event.event}`;
+async function handleRazorpayEvent(store2, env2, event2, orgIds) {
+  const s = event2.payload?.subscription?.entity;
+  if (!s?.id) return `ignored: ${event2.event}`;
   const orgId = rzpNotes(s.notes).orgId ?? "";
   if (!orgIds.includes(orgId)) return "ignored: unknown workspace";
-  const payment = event.payload?.payment?.entity;
-  if (event.event === "subscription.activated" || event.event === "subscription.authenticated") {
+  const payment = event2.payload?.payment?.entity;
+  if (event2.event === "subscription.activated" || event2.event === "subscription.authenticated") {
     return await recordRazorpay(store2, env2, s, orgId, { ref: s.id, kind: "first", payment }, "razorpay") ? "recorded" : "not charged yet";
   }
-  if (event.event === "subscription.charged") {
+  if (event2.event === "subscription.charged") {
     const first3 = (s.paid_count ?? 0) <= 1;
     if (!first3 && !payment?.id) return "ignored: charge without a payment";
     const ok = await recordRazorpay(store2, env2, s, orgId, { ref: first3 ? s.id : String(payment?.id), kind: first3 ? "first" : "renewal", payment }, "razorpay");
     return !ok ? "not charged yet" : first3 ? "recorded" : "recorded renewal";
   }
-  if (["subscription.cancelled", "subscription.completed", "subscription.expired"].includes(event.event)) {
+  if (["subscription.cancelled", "subscription.completed", "subscription.expired"].includes(event2.event)) {
     await cancelFor(store2, orgId, rzpNotes(s.notes).plan, "razorpay", s.id, "razorpay");
     return "recorded cancellation";
   }
-  return `ignored: ${event.event}`;
+  return `ignored: ${event2.event}`;
 }
 
 // core/engine.ts
@@ -12993,7 +13215,7 @@ function metaStatus(env2) {
   const cfg = metaConfig(env2);
   return { ready: Boolean(cfg), pixelSet: /^\d{5,20}$/.test((env2.META_PIXEL_ID ?? "").trim()), tokenSet: Boolean((env2.META_CAPI_TOKEN ?? "").trim()), testing: Boolean(cfg?.testCode) };
 }
-var key = (contactId4, event) => `${contactId4}:${event}`;
+var key = (contactId4, event2) => `${contactId4}:${event2}`;
 function pendingSignals(state, crm) {
   const done = /* @__PURE__ */ new Set();
   const failures = /* @__PURE__ */ new Map();
@@ -13099,13 +13321,13 @@ async function flushSignals(store2, orgId, state, crm, cfg, opts) {
         r.skipped++;
         continue;
       }
-      const event = await buildEvent(p, c);
-      if (!event) {
+      const event2 = await buildEvent(p, c);
+      if (!event2) {
         await signal(store2, orgId, p, "skipped", "No email, phone, Meta lead id or ad click to match on");
         r.skipped++;
         continue;
       }
-      due.push({ p, event });
+      due.push({ p, event: event2 });
     }
     const fetchImpl = opts.fetchImpl ?? fetch;
     for (let i = 0; i < due.length; i += BATCH) {
@@ -13209,7 +13431,14 @@ var GET7 = handle(async (request) => {
   const { orgId, label: label5, store: store2 } = await requireUser(request);
   const admin2 = isAdmin(label5, process.env.ADMIN_EMAILS);
   if (admin2) await syncAgencySales(store2, orgId, await store2.listOrgIds(), async (id2) => (await loadBusinessProfile(store2, id2))?.name ?? null, label5).catch((e) => console.error("agency sync", e));
-  return json({ crm: await crmView(store2, orgId), apollo: Boolean(apolloFor(label5)), admin: admin2 });
+  const params = new URL(request.url).searchParams;
+  const contactId4 = params.get("contact");
+  if (contactId4) {
+    const one = contactPage(await crmView(store2, orgId), contactId4);
+    if (!one) throw new HttpError(404, "That customer is no longer in the CRM");
+    return json({ ...one, admin: admin2 });
+  }
+  return json({ crm: crmPageWithin(await crmView(store2, orgId), parseCrmQuery(params)), apollo: Boolean(apolloFor(label5)), admin: admin2 });
 });
 function importChoices(b) {
   const deals = {};
@@ -13230,28 +13459,32 @@ var POST6 = handle(async (request) => {
     switch (b.action) {
       case "contact":
         await checkNonSolicit(store2, orgId, b.contact);
-        return json({ crm: await upsertContact(store2, orgId, b.contact ?? {}, label5) });
+        await upsertContact(store2, orgId, b.contact ?? {}, label5);
+        return json({ ok: true });
       case "stage": {
-        const crm = await setDealStage(store2, orgId, id2, b.stage, label5);
+        await setDealStage(store2, orgId, id2, b.stage, label5);
         if (b.stage === "won") await feedMeta(store2, orgId);
-        return json({ crm });
+        return json({ ok: true });
       }
       case "touch":
         await logTouch(store2, orgId, id2, String(b.note ?? ""), label5, b.kind);
-        return json({ crm: await crmView(store2, orgId) });
+        return json({ ok: true });
       case "inbound": {
         const checked = checkInbound({ ...b.enquiry ?? {}, ref: void 0 }, isHealthcare(await loadBusinessProfile(store2, orgId)));
         if (!checked.ok) throw new HttpError(400, checked.error);
         const r = await captureInbound(store2, orgId, await loadLeads(store2, orgId), checked.lead, { by: label5 });
         if (b.spoke && checked.lead.channel !== "walk-in") await logTouch(store2, orgId, r.contactId, `Spoke with them about their ${checked.lead.channel === "call" ? "call" : "enquiry"}`, label5, checked.lead.channel === "call" ? "call" : void 0);
-        return json({ ...r, crm: await crmView(store2, orgId) });
+        return json({ ...r });
       }
       case "note":
-        return json({ crm: await addNote(store2, orgId, id2, String(b.kind ?? "note"), String(b.note ?? ""), label5) });
+        await addNote(store2, orgId, id2, String(b.kind ?? "note"), String(b.note ?? ""), label5);
+        return json({ ok: true });
       case "qualify":
-        return json({ crm: await qualifyDeal(store2, orgId, id2, b.meddic, String(b.callNotes ?? ""), label5) });
+        await qualifyDeal(store2, orgId, id2, b.meddic, String(b.callNotes ?? ""), label5);
+        return json({ ok: true });
       case "remove":
-        return json({ crm: await removeContact(store2, orgId, id2, label5) });
+        await removeContact(store2, orgId, id2, label5);
+        return json({ ok: true });
       case "apollo_search": {
         const key3 = apolloFor(label5);
         if (!key3) throw new HttpError(403, "Apollo is available to SIXXAB admins once APOLLO_API_KEY is set");
@@ -13259,7 +13492,7 @@ var POST6 = handle(async (request) => {
       }
       case "apollo_import": {
         if (!apolloFor(label5)) throw new HttpError(403, "Apollo is available to SIXXAB admins once APOLLO_API_KEY is set");
-        return json({ ...await importApolloPeople(store2, orgId, b.people ?? [], label5), crm: await loadCrm(store2, orgId) });
+        return json({ ...await importApolloPeople(store2, orgId, b.people ?? [], label5) });
       }
       case "apollo_enrich": {
         const key3 = apolloFor(label5);
@@ -13268,67 +13501,81 @@ var POST6 = handle(async (request) => {
         if (!c) throw new HttpError(404, "Contact not found");
         const r = await apolloEnrich(key3, c.apolloId ?? "");
         await store2.audit({ id: newId(), orgId, at: nowIso(), actor: label5, action: "apollo.enriched", taskId: null, detail: { contactId: id2, found: Boolean(r.email), status: r.status, summary: `Apollo email ${r.email ? "found" : "not found"} for ${c.name} (1 credit)` } });
-        if (!r.email) return json({ crm: await loadCrm(store2, orgId), found: false, status: r.status });
-        return json({ crm: await setContactEmail(store2, orgId, id2, r.email, label5), found: true, status: r.status });
+        if (!r.email) return json({ ok: true, found: false, status: r.status });
+        await setContactEmail(store2, orgId, id2, r.email, label5);
+        return json({ ok: true, found: true, status: r.status });
       }
       case "import": {
         const guard2 = await ventureGuard(store2, orgId).catch(() => null);
         const held = guard2 ? (company, name) => Boolean(guard2(company) || guard2(name)) : void 0;
-        return json({ ...await importContacts(store2, orgId, String(b.csv ?? ""), label5, held), crm: await loadCrm(store2, orgId) });
+        return json({ ...await importContacts(store2, orgId, String(b.csv ?? ""), label5, held) });
       }
       // Lead generation: the owner's side of the agents' work. Nothing here contacts anyone.
       case "icp_notes":
         await saveIcpNotes(store2, orgId, String(b.notes ?? ""), label5);
-        return json({ crm: await loadCrm(store2, orgId) });
+        return json({ ok: true });
       case "icp_save":
         await saveIcp(store2, orgId, b.icp ?? {}, label5);
-        return json({ crm: await loadCrm(store2, orgId) });
+        return json({ ok: true });
       case "icp_remove":
         await removeIcp(store2, orgId, String(b.icpId ?? ""), label5);
-        return json({ crm: await loadCrm(store2, orgId) });
+        return json({ ok: true });
       case "prospects_decide":
-        return json({ ...await decideProspects(store2, orgId, String(b.batchId ?? ""), b.add ?? [], b.dismiss ?? [], label5), crm: await loadCrm(store2, orgId) });
+        return json({ ...await decideProspects(store2, orgId, String(b.batchId ?? ""), b.add ?? [], b.dismiss ?? [], label5) });
       case "sequence_sent":
         await markStepSent(store2, orgId, id2, Number(b.index), label5);
-        return json({ crm: await loadCrm(store2, orgId) });
+        return json({ ok: true });
       case "sync_dismiss":
         await dismissSync(store2, orgId, id2, label5);
-        return json({ crm: await loadCrm(store2, orgId) });
+        return json({ ok: true });
       case "sync_apply": {
         const c = (await loadCrm(store2, orgId)).contacts.find((x) => x.id === id2);
         if (!c?.syncSuggestion) throw new HttpError(404, "That suggestion is no longer there");
-        return json({ crm: await setDealStage(store2, orgId, id2, c.syncSuggestion.stage, label5) });
+        await setDealStage(store2, orgId, id2, c.syncSuggestion.stage, label5);
+        return json({ ok: true });
       }
       // Sales flow: the owner's side of the next-action queue. Nothing here contacts anyone.
       case "customer_sent":
         await markCustomerSent(store2, orgId, id2, String(b.kind ?? ""), label5);
-        return json({ crm: await crmView(store2, orgId) });
+        return json({ ok: true });
       case "onboarding_step":
         await markOnboardingStep(store2, orgId, id2, Number(b.index), label5);
-        return json({ crm: await crmView(store2, orgId) });
+        return json({ ok: true });
       case "action_skip":
         await skipAction(store2, orgId, String(b.key ?? ""), label5);
-        return json({ crm: await crmView(store2, orgId) });
+        return json({ ok: true });
       case "autopilot":
         await setAutopilot(store2, orgId, Boolean(b.on), label5);
-        return json({ crm: await crmView(store2, orgId) });
+        return json({ ok: true });
       case "autofind":
         await setAutofind(store2, orgId, Boolean(b.on), label5);
-        return json({ crm: await crmView(store2, orgId) });
+        return json({ ok: true });
       // Research and proposals: the owner adds a checked detail, edits the proposal, or marks it sent.
       case "import_research":
-        return json({ ...await importResearch(store2, orgId, String(b.json ?? ""), label5, importChoices(b)), crm: await crmView(store2, orgId) });
+        return json({ ...await importResearch(store2, orgId, String(b.json ?? ""), label5, importChoices(b)) });
+      case "research_match": {
+        let reports;
+        try {
+          const d = JSON.parse(String(b.json ?? ""));
+          reports = Array.isArray(d) ? d : d?.reports;
+        } catch {
+          throw new HttpError(400, "That file is not valid JSON.");
+        }
+        if (!Array.isArray(reports) || !reports.length) throw new HttpError(400, 'No reports in that file. A research file has a "reports" list.');
+        const list4 = reports.slice(0, 500).filter((r) => !!r && typeof r === "object");
+        return json(researchMatches((await loadCrm(store2, orgId)).contacts, list4));
+      }
       case "research_advance":
-        return json({ ...await advanceResearched(store2, orgId), crm: await crmView(store2, orgId) });
+        return json({ ...await advanceResearched(store2, orgId) });
       case "research_use":
         await useResearchField(store2, orgId, id2, Number(b.index), label5);
-        return json({ crm: await crmView(store2, orgId) });
+        return json({ ok: true });
       case "proposal_edit":
         await editProposal(store2, orgId, id2, b.edit ?? {}, label5);
-        return json({ crm: await crmView(store2, orgId) });
+        return json({ ok: true });
       case "proposal_sent":
         await markProposalSent(store2, orgId, id2, label5);
-        return json({ crm: await crmView(store2, orgId) });
+        return json({ ok: true });
       default:
         throw new HttpError(400, "Unknown action");
     }

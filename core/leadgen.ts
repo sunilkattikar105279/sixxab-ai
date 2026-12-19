@@ -282,9 +282,11 @@ export async function readCrm(store: Store, orgId: string, view: string, contact
 
 // ---- Goals handed to each agent ----
 
-export function icpGoal(crm: { icps: unknown[]; contacts: unknown[] }): string {
+/** `deals` is the number of deals in the CRM, for a caller that holds one page of them rather than the whole list. */
+export function icpGoal(crm: { icps: unknown[]; contacts?: unknown[]; deals?: number }): string {
+  const deals = crm.deals ?? crm.contacts?.length ?? 0;
   const update = crm.icps.length ? ` ${crm.icps.length} ICP${crm.icps.length === 1 ? ' is' : 's are'} saved already: update them by passing their id rather than adding near-duplicates.` : '';
-  return `Build this business's ideal customer profiles (ICPs). Read the owner's ICP notes (read_crm view "icp_notes"), the current pipeline (view "pipeline", ${crm.contacts.length} deals) and any saved ICPs (view "icps").${update} Where the owner's notes define who to sell to, keep their segments and wording. Save one to three ICPs with save_icp, one call each: a short name, a summary, industries, locations, company size, the buyer who decides, their pains, the buying signals that show a good fit, disqualifiers, the offer to lead with, why it pays for them, and voice: how the owner writes to these buyers (tone, length, sign-off), taken from any sample emails in the notes. Never invent statistics or results. Finish with a two-line summary of the ICPs.`;
+  return `Build this business's ideal customer profiles (ICPs). Read the owner's ICP notes (read_crm view "icp_notes"), the current pipeline (view "pipeline", ${deals} deals) and any saved ICPs (view "icps").${update} Where the owner's notes define who to sell to, keep their segments and wording. Save one to three ICPs with save_icp, one call each: a short name, a summary, industries, locations, company size, the buyer who decides, their pains, the buying signals that show a good fit, disqualifiers, the offer to lead with, why it pays for them, and voice: how the owner writes to these buyers (tone, length, sign-off), taken from any sample emails in the notes. Never invent statistics or results. Finish with a two-line summary of the ICPs.`;
 }
 
 export function prospectGoal(icp: Pick<Icp, 'id' | 'name'> | null, query: string, count: number): string {

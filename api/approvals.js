@@ -2010,7 +2010,8 @@ var STALE_DAYS2 = 7;
 var NEW_LEAD_HOURS = 48;
 var OPEN = ["lead", "contacted", "qualified", "proposal"];
 var text3 = (v, max) => String(v ?? "").trim().slice(0, max);
-var record = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var event = (orgId, by, action, detail) => ({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var record = (store2, orgId, by, action, detail) => store2.audit(event(orgId, by, action, detail));
 function clean(i) {
   const name = text3(i.name, 120);
   if (!name) throw new Error("A contact needs a name");
@@ -5016,6 +5017,11 @@ var SupabaseStore = class {
   async audit(e) {
     await this.req("audit_log", { method: "POST", body: JSON.stringify(toRow(e)), headers: { prefer: "return=minimal" } });
   }
+  async auditMany(events) {
+    for (let i = 0; i < events.length; i += 100) {
+      await this.req("audit_log", { method: "POST", body: JSON.stringify(events.slice(i, i + 100).map(toRow)), headers: { prefer: "return=minimal" } });
+    }
+  }
   async listAudit(orgId, sinceIso) {
     const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : "";
     return (await this.req(`audit_log?org_id=eq.${orgId}${since}&order=at.desc&limit=500`)).map((r) => fromRow(r));
@@ -5024,11 +5030,21 @@ var SupabaseStore = class {
     const list2 = actions.map((a) => `"${a.replace(/[^a-z_.]/gi, "")}"`).join(",");
     const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : "";
     const PAGE = 1e3;
+    const AT_ONCE = 4;
+    const MAX_PAGES = 200;
     const rows = [];
-    for (let offset = 0; offset < 20 * PAGE; offset += PAGE) {
-      const page = await this.req(`audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list2)})${since}&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`);
-      rows.push(...page);
-      if (page.length < PAGE) break;
+    const path = (offset) => `audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list2)})${since}&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`;
+    for (let first2 = 0; first2 < MAX_PAGES; first2 += AT_ONCE) {
+      const pages = await Promise.all(Array.from({ length: AT_ONCE }, (_, i) => this.req(path((first2 + i) * PAGE))));
+      let done = false;
+      for (const page of pages) {
+        rows.push(...page);
+        if (page.length < PAGE) {
+          done = true;
+          break;
+        }
+      }
+      if (done) break;
     }
     return rows.map((r) => fromRow(r));
   }
