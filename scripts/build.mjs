@@ -161,6 +161,9 @@ fs.writeFileSync(path.join(dist, 'investors.html'), page({ title: 'Investors | S
   fs.rmSync(frFile);
   fs.writeFileSync(path.join(dist, 'fundraising.html'), page({ title: fr.FUNDRAISING_TITLE, desc: fr.FUNDRAISING_DESC, pathName: fr.FUNDRAISING_PATH, body: fr.renderFundraisingPage({ sxPath: SX_PATH }), script: asset('src/entries/fundraising.ts'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 }
+// AI Automation service page (static): fixed-scope AI automation projects delivered by CxO Network pods.
+// Kept out of search (noindex, not in the sitemap) until it goes live.
+fs.writeFileSync(path.join(dist, 'automation.html'), page({ title: 'AI Automation projects | SIXXAB AI', desc: 'Your busiest process, automated in weeks by a certified pod of fractional leaders and AI agents. You approve every step.', pathName: '/automation', body: fs.readFileSync('content/automation.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 // Qualified appointments offer page (static). Kept out of search until it goes live.
 fs.writeFileSync(path.join(dist, 'appointments.html'), page({ title: 'Qualified sales appointments | SIXXAB AI', desc: 'AI-powered Meta advertising, pre-qualified VSL funnels and sales optimization that deliver qualified bookings, month after month.', pathName: '/appointments', body: fs.readFileSync('content/appointments.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 fs.writeFileSync(path.join(dist, '404.html'), page({ title: 'Not found | SIXXAB AI', body: '<main class="legal"><h1>Page not found</h1><p><a href="/">Go to the SIXXAB AI home page</a></p></main>', css: acName }));

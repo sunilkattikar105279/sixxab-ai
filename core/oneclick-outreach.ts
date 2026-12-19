@@ -84,6 +84,14 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     ask: 'a 20-minute call be worth it to talk about the book {company} could put out',
     inboundNext: 'a 20-minute call about your book idea, and the package that fits it',
   },
+  {
+    line: 'SIXXAB Automation', short: 'AI Automation', landing: 'https://sixxab.ai/automation',
+    who: 'SIXXAB AI Automation, where a small pod of certified fractional leaders and specialists automates one busy process with AI agents in a few weeks',
+    value: 'We start with a one-week audit that maps your top processes and prices the one worth automating first, and the audit fee counts toward the project.',
+    pain: 'hours go into calls, quotes, intake and follow-up done by hand',
+    ask: 'a 20-minute call be worth it to see which process at {company} is worth automating first',
+    inboundNext: 'a free 20-minute call to pick the process to automate first, then the $500 Automation Audit if it fits',
+  },
 ];
 
 export function outreachPreset(line: string): OutreachPreset {
@@ -272,6 +280,7 @@ export function sampleLead(line: string): Lead {
     'SIXXAB Brands': { company: 'Ember Candle Co', niche: 'SIXXAB Brands: Candle and home fragrance brand', city: 'Charleston', painPoints: 'Sales are seasonal; content needed for every drop' },
     'SIXXAB Library': { company: 'Career Bridge Coaching', niche: 'SIXXAB Library: Career coaching', city: 'Dallas', painPoints: 'Clients need practical reading between sessions' },
     'Sunil Kattikar': { company: 'Summit Advisory', niche: 'Sunil Kattikar: Executive coach', city: 'Mumbai', painPoints: 'Twenty years of expertise, no book yet' },
+    'SIXXAB Automation': { company: 'Ridgeline Roofing', niche: 'SIXXAB Automation: Roofing contractor', city: 'Fort Worth', painPoints: 'Quotes chased by hand; storm-season calls go to voicemail' },
   };
   return {
     id: 'sample', name: 'Priya Shah', email: 'priya@example.com', phone: '(555) 010-0100', stage: 'lead', source: 'apollo', lastTouch: null,

@@ -1542,14 +1542,16 @@ ${list4.map((c) => `- ${c.name}${c.company ? ` (${c.company})` : ""} <${c.email}
 }
 
 // core/business-line.ts
-var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO", "SIXXAB Library", "Sunil Kattikar"];
+var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO", "SIXXAB Library", "Sunil Kattikar", "SIXXAB Automation"];
 var OTHER_LINE = "Other";
 var ALL_LINES = "all";
 var ALIASES = {
   "ai agency": "SIXXAB AI",
   "cxo network": "SIXXAB CxO",
   library: "SIXXAB Library",
-  "sunilkattikar.com": "Sunil Kattikar"
+  "sunilkattikar.com": "Sunil Kattikar",
+  "ai automation": "SIXXAB Automation",
+  automation: "SIXXAB Automation"
 };
 for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
 function businessLineOf(niche) {
@@ -9046,10 +9048,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-19T13:19:05.446Z",
+  "builtAt": "2026-12-19T13:48:05.860Z",
   "files": 231,
-  "lines": 45355,
-  "tests": 435,
+  "lines": 45387,
+  "tests": 439,
   "e2e": 17,
   "rlsTables": 11,
   "cspHeader": true,
@@ -10029,6 +10031,16 @@ var OUTREACH_PRESETS = [
     pain: "your expertise lives in your head and your talks, not yet in a book",
     ask: "a 20-minute call be worth it to talk about the book {company} could put out",
     inboundNext: "a 20-minute call about your book idea, and the package that fits it"
+  },
+  {
+    line: "SIXXAB Automation",
+    short: "AI Automation",
+    landing: "https://sixxab.ai/automation",
+    who: "SIXXAB AI Automation, where a small pod of certified fractional leaders and specialists automates one busy process with AI agents in a few weeks",
+    value: "We start with a one-week audit that maps your top processes and prices the one worth automating first, and the audit fee counts toward the project.",
+    pain: "hours go into calls, quotes, intake and follow-up done by hand",
+    ask: "a 20-minute call be worth it to see which process at {company} is worth automating first",
+    inboundNext: "a free 20-minute call to pick the process to automate first, then the $500 Automation Audit if it fits"
   }
 ];
 function outreachPreset(line5) {
@@ -16365,6 +16377,23 @@ var LINE_PRESETS = [
     maxCostPerLeadUsd: 10,
     dailyUsd: 10,
     landing: "https://sunilkattikar.com/"
+  },
+  {
+    line: "SIXXAB Automation",
+    short: "AI Automation",
+    offer: "AI automation projects: one busy business process automated with AI agents in 2 to 8 weeks, delivered by a certified pod of fractional leaders and specialists from the SIXXAB CxO Network",
+    price: "Automation Audit $500, credited if you go ahead; projects from $3,000",
+    audience: "Owners and operations leaders of US and Indian businesses with 5 to 200 staff who lose hours to calls, quotes, intake, invoices and follow-up",
+    area: "United States and India",
+    goal: "calls",
+    painPoints: "Missed calls and slow follow-up, quotes chased by hand, copy-paste between tools, staff busy with admin instead of customers",
+    voice: "Plain and practical, operator to owner. Show the process before and after. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
+    avoid: "No made-up client results, no hours-saved claims without a source, no income promises, no red arrows",
+    presenter: "An operations manager in their 40s at a desk with a laptop and a whiteboard of a workflow",
+    split: { linkedin: 40, meta: 35, google: 25 },
+    maxCostPerLeadUsd: 60,
+    dailyUsd: 25,
+    landing: "https://sixxab.ai/automation"
   }
 ];
 var INR_PER_USD = 80;
@@ -29765,7 +29794,7 @@ __export(pulse_exports, {
 var DAY7 = 864e5;
 var PULSE_DAYS = 14;
 var PROPERTIES = [
-  { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "Other"] },
+  { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "SIXXAB Automation", "Other"] },
   { id: "brands", name: "SIXXAB Brands", site: "brands.sixxab.ai", lines: ["SIXXAB Brands"] },
   { id: "money", name: "SIXXAB Money", site: "money.sixxab.com", lines: ["SIXXAB Money"] },
   { id: "school", name: "SIXXAB School", site: "school.sixxab.com", lines: ["SIXXAB School"] },

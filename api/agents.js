@@ -5023,14 +5023,16 @@ function modelsFromEnv(env2) {
 }
 
 // core/business-line.ts
-var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO", "SIXXAB Library", "Sunil Kattikar"];
+var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO", "SIXXAB Library", "Sunil Kattikar", "SIXXAB Automation"];
 var OTHER_LINE = "Other";
 var ALL_LINES = "all";
 var ALIASES = {
   "ai agency": "SIXXAB AI",
   "cxo network": "SIXXAB CxO",
   library: "SIXXAB Library",
-  "sunilkattikar.com": "Sunil Kattikar"
+  "sunilkattikar.com": "Sunil Kattikar",
+  "ai automation": "SIXXAB Automation",
+  automation: "SIXXAB Automation"
 };
 for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
 

@@ -39,6 +39,11 @@ const LINES: Line[] = [
     extra: { label: 'Brands app', href: '/brands/app' },
   },
   { line: 'SIXXAB Library', name: 'SIXXAB Library', site: 'library.sixxab.com', href: 'https://library.sixxab.com/', stat: (p) => `${kpi(p, 'library', 'Prospects in CRM') ?? '0'} prospects · sales on Payhip` },
+  {
+    line: 'SIXXAB Automation', name: 'AI Automation', site: 'sixxab.ai/automation', href: 'https://sixxab.ai/automation',
+    stat: (p) => `${p.workflows.cxo ? plural(p.workflows.cxo.active, 'pod member') : 'No pod members yet'} · audits from $500`,
+    extra: { label: 'Pods', href: '/cxo' },
+  },
   { line: 'Sunil Kattikar', name: 'Sunil Kattikar', site: 'sunilkattikar.com', href: 'https://sunilkattikar.com/', stat: () => 'Survival Kits and the book writing service' },
 ];
 

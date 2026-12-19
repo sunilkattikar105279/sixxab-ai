@@ -112,6 +112,18 @@ export const LINE_PRESETS: LinePreset[] = [
     presenter: 'An executive in their 40s holding a printed book in a home office',
     split: { meta: 60, linkedin: 25, google: 15 }, maxCostPerLeadUsd: 10, dailyUsd: 10, landing: 'https://sunilkattikar.com/',
   },
+  {
+    line: 'SIXXAB Automation', short: 'AI Automation',
+    offer: 'AI automation projects: one busy business process automated with AI agents in 2 to 8 weeks, delivered by a certified pod of fractional leaders and specialists from the SIXXAB CxO Network',
+    price: 'Automation Audit $500, credited if you go ahead; projects from $3,000',
+    audience: 'Owners and operations leaders of US and Indian businesses with 5 to 200 staff who lose hours to calls, quotes, intake, invoices and follow-up',
+    area: 'United States and India', goal: 'calls',
+    painPoints: 'Missed calls and slow follow-up, quotes chased by hand, copy-paste between tools, staff busy with admin instead of customers',
+    voice: 'Plain and practical, operator to owner. Show the process before and after. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band',
+    avoid: 'No made-up client results, no hours-saved claims without a source, no income promises, no red arrows',
+    presenter: 'An operations manager in their 40s at a desk with a laptop and a whiteboard of a workflow',
+    split: { linkedin: 40, meta: 35, google: 25 }, maxCostPerLeadUsd: 60, dailyUsd: 25, landing: 'https://sixxab.ai/automation',
+  },
 ];
 
 /** Rupees per dollar used only to turn the presets' dollar amounts into a starting rupee budget. */

@@ -11,6 +11,8 @@ test('reads the line from the niche prefix', () => {
   assert.equal(businessLineOf('SIXXAB AI: Hiring a dental front office'), 'SIXXAB AI');
   assert.equal(businessLineOf('SIXXAB CxO: New management consulting services'), 'SIXXAB CxO');
   assert.equal(businessLineOf('SIXXAB Library: career coaching'), 'SIXXAB Library');
+  assert.equal(businessLineOf('SIXXAB Automation: Roofing contractor'), 'SIXXAB Automation');
+  assert.equal(businessLineOf('AI automation: dental clinic'), 'SIXXAB Automation');
   assert.equal(businessLineOf('Sunil Kattikar: executive coach'), 'Sunil Kattikar');
   assert.equal(businessLineOf('sunilkattikar.com: author'), 'Sunil Kattikar');
 });
@@ -37,6 +39,7 @@ test('filters and counts a large board', () => {
     ...Array.from({ length: 500 }, () => ({ niche: 'CxO Network: consultancy' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Library: career coaching' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Sunil Kattikar: executive coach' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'AI automation: roofing contractor' })),
     ...Array.from({ length: 136 }, () => ({ niche: 'Roofing' })),
   ];
   const counts = businessLineCounts(contacts);
