@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" class="skl t-library">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIXXAB Library | Books from real life. Read tonight, build tomorrow.</title>
+<meta name="description" content="SIXXAB Library: 51 practical books from real life across three shelves, plus kits and the founding membership. The textbooks of SIXXAB School, the School of Real Life.">
+<link rel="icon" href="/sk-preview/brand/sx-icon.svg" type="image/svg+xml">
+<meta property="og:title" content="SIXXAB Library | Books from real life">
+<meta property="og:description" content="51 practical books, kits and the founding membership. Read tonight, build tomorrow.">
+<meta property="og:image" content="https://sunilkattikar.com/og.jpg">
+<meta property="og:url" content="https://library.sixxab.com/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="/sk-preview/library">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#140a0d;--spine:#2A1018;--cr:#8E2B3A;--cr2:#5E1424;--gold:#C9A227;--gold2:#E7C766;--parch:#F3EBD8;--muted:#cdb3aa;--line:rgba(231,199,102,.24);--display:"Playfair Display",Georgia,serif;--body:"Manrope",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--parch);font-family:var(--body);line-height:1.55}
+a{color:inherit}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.eyebrow{font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold2);font-weight:800}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border:0;cursor:pointer;font:800 .95rem var(--body);border-radius:999px;padding:.85rem 1.4rem;text-decoration:none}
+.btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1405}
+.btn-ghost{background:transparent;color:var(--parch);border:1px solid var(--line)}
+.btn-sm{padding:.55rem 1rem;font-size:.82rem}
+header{position:sticky;top:0;z-index:20;background:rgba(20,10,13,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem 20px;max-width:1180px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:.7rem;text-decoration:none}
+.wm{display:flex;flex-direction:column;align-items:center;line-height:1}
+.wm b{font-size:1.25rem;letter-spacing:.16em;color:var(--gold2)}
+.wm small{font-size:.62rem;letter-spacing:.32em;color:var(--gold2);font-weight:700;margin-top:.3rem}
+.navl{display:flex;gap:1.2rem;font-size:.9rem;color:var(--muted);align-items:center}
+.navl a{text-decoration:none}.navl a:hover{color:var(--parch)}
+@media (max-width:860px){.navl .hide{display:none}}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;padding:56px 0 30px}
+@media (max-width:900px){.hero{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(2.4rem,5.6vw,4.3rem);line-height:1.03;margin:.7rem 0}
+.hero h1 em{font-style:normal;color:var(--gold2);display:block}
+.lead{font-size:1.1rem;color:#ead9d2}
+.cta{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.3rem}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{border:1px solid var(--line);border-radius:18px;padding:18px;background:var(--spine);text-align:center}
+.stat b{display:block;font-family:var(--display);font-size:2.4rem;color:var(--gold2);line-height:1}
+.stat span{font-size:.85rem;color:var(--muted)}
+section{padding:46px 0}
+.h2{font-size:clamp(1.8rem,3.6vw,2.6rem);line-height:1.12;margin:.5rem 0 .4rem}
+.sub{color:var(--muted);max-width:720px}
+.kits{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-top:1.4rem}
+.kit{border:1px solid var(--line);border-radius:20px;padding:22px;background:var(--spine);display:flex;flex-direction:column;gap:.5rem}
+.kit.best{border:1.5px solid var(--gold);background:linear-gradient(180deg,#3a1520,var(--spine))}
+.kit h3{font-size:1.25rem}
+.kit .price{font-family:var(--display);font-size:2rem;color:var(--gold2);line-height:1}
+.kit .price s{font-size:1rem;color:var(--muted);font-family:var(--body)}
+.kit p{margin:0;color:var(--muted);font-size:.9rem;flex:1}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:1.2rem}
+.chip{border:1px solid var(--line);background:none;color:var(--parch);padding:.5rem .95rem;border-radius:999px;font:600 .85rem var(--body);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+select{background:var(--spine);border:1px solid var(--line);color:var(--parch);border-radius:999px;padding:.5rem .9rem;font:600 .85rem var(--body)}
+.count{color:var(--muted);font-size:.85rem;margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin-top:1.2rem}
+.card{border:1px solid var(--line);border-radius:18px;padding:14px;background:var(--spine);display:flex;flex-direction:column;gap:.5rem}
+.card h3{font-size:1rem;line-height:1.3}
+.card .meta{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--muted);flex:1}
+.card .meta b{color:var(--gold2);font-size:.95rem}
+.card .tags{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold2);font-weight:800}
+.card .path{font-size:.8rem;color:#bfe0d2;text-decoration:none;display:flex;align-items:center;gap:.4rem}
+.card .path:hover{color:var(--parch)}
+.cv{position:relative;aspect-ratio:2/3;border-radius:4px 10px 10px 4px;overflow:hidden;background:var(--cbg);color:#fff;box-shadow:0 14px 30px rgba(0,0,0,.5);container-type:inline-size;width:100%;max-width:180px;margin:0 auto}
+.cv::before{content:"";position:absolute;inset:0 auto 0 0;width:7%;background:linear-gradient(90deg,rgba(0,0,0,.35),transparent);z-index:4}
+.cv::after{content:"";position:absolute;left:0;right:0;top:0;height:2.6%;background:var(--cac);z-index:3}
+.cv .t{position:absolute;left:9%;right:8%;top:10%;font-family:var(--display);font-weight:800;font-size:9.6cqw;line-height:1.06;z-index:3}
+.cv .a{position:absolute;left:9%;bottom:5%;font-size:4.2cqw;letter-spacing:.2em;font-weight:800;z-index:3}
+.cv .lib{position:absolute;right:7%;top:3.4%;font-size:3.6cqw;letter-spacing:.16em;font-weight:800;color:var(--cac);z-index:3}
+.cv img{position:absolute;z-index:1;right:-10%;bottom:0;width:80%}
+.cv .sxm{position:absolute;left:9%;top:3.4%;z-index:3;line-height:0}.cv .sxm svg{width:7cqw;height:auto}
+.band{border:1px solid var(--line);border-radius:26px;padding:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;background:radial-gradient(100% 140% at 0% 0%,#3a1520,var(--spine) 60%)}
+@media (max-width:820px){.band{grid-template-columns:1fr;padding:24px 18px}}
+.band .opt{border:1px solid var(--line);border-radius:18px;padding:20px;background:rgba(20,10,13,.5)}
+.band .opt p{color:var(--muted);margin:.4rem 0 .9rem}
+footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:.84rem}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem}
+footer a{text-decoration:none;margin-right:1rem}
+footer a:hover{color:var(--gold2)}
+</style>
+<link rel="stylesheet" href="/sk-preview/brand/light.css">
+</head>
+<body>
+<header><nav class="nav" aria-label="Main">
+<a class="brand" href="/" data-sx-logo="LIBRARY" aria-label="SIXXAB Library home"></a>
+<div class="navl"><a class="hide" href="#kits">Kits</a><a class="hide" href="#books">All books</a><a class="hide" href="https://sunilkattikar.com/write">Write your book</a><a class="hide" href="https://sunilkattikar.com/">Founder</a><a class="btn btn-gold btn-sm" href="/sk-preview/school">SIXXAB School →</a></div>
+</nav></header>
+<main>
+<div class="wrap hero">
+<div>
+<h1>Books from real life.<em>Read tonight. Build tomorrow.</em></h1>
+<ul class="offers" aria-label="The shelves">
+<li><a href="#books"><b>AI Layoff Comeback</b><small>15 books on careers and income</small></a></li>
+<li><a href="#books"><b>Market Crash</b><small>21 books on money in a downturn</small></a></li>
+<li><a href="#books"><b>SIXXAB School shelf</b><small>15 books for every part of life</small></a></li>
+<li><a href="#kits"><b>Founding membership</b><small>Every book, now and new, $97</small></a></li>
+</ul>
+<div class="cta"><a class="btn btn-gold" href="https://payhip.com/b/ztCGA">All books · founding member $97 →</a><a class="btn btn-ghost" href="/sk-preview/school">Find your books: free assessment</a></div>
+<p class="sub" style="font-size:.82rem;margin-top:1rem">Instant PDF download · 7-day money-back · Education only, not financial, medical or legal advice</p>
+</div>
+<div class="stats"><div class="stat"><b id="nBooks">51</b><span>books</span></div><div class="stat"><b>3</b><span>shelves</span></div><div class="stat"><b>12</b><span>life areas</span></div></div>
+</div>
+
+<section id="kits"><div class="wrap">
+<div class="eyebrow">◆ Kits and bundles</div>
+<h2 class="h2">Start with a kit.</h2>
+<div class="kits">
+<div class="kit best"><div class="eyebrow">Everything</div><h3>Founding membership</h3><div class="price">$97</div><p>Every book in the Library today and every new book as it's released.</p><a class="btn btn-gold btn-sm" href="https://payhip.com/b/ztCGA">Become a founding member</a></div>
+<div class="kit"><div class="eyebrow">AI Layoff Comeback</div><h3>Layoff Survival Kit</h3><div class="price">$39 <s>$95</s></div><p>The 5 essential books for the first weeks after a job loss.</p><a class="btn btn-ghost btn-sm" href="https://payhip.com/b/dU30Q">Get the kit</a></div>
+<div class="kit"><div class="eyebrow">AI Layoff Comeback</div><h3>The whole shelf</h3><div class="price">$59</div><p>All 15 books on careers, income and leading through the AI transition.</p><a class="btn btn-ghost btn-sm" href="https://payhip.com/b/oT0lQ">Get all 15</a></div>
+<div class="kit"><div class="eyebrow">Market Crash</div><h3>Recession Survival Kit</h3><div class="price">from $19</div><p>21 books on inflation, debt, investing in downturns and small business survival.</p><a class="btn btn-ghost btn-sm" href="https://sunilkattikar.com/recession">See the kits</a></div>
+<div class="kit"><div class="eyebrow">SIXXAB School</div><h3>Starter Kit · Complete Shelf</h3><div class="price">$39 · $59</div><p>The whole-life growth shelf: money, health, family, work, civics, legacy.</p><a class="btn btn-ghost btn-sm" href="https://sunilkattikar.com/sixxab">See the shelf</a></div>
+</div>
+</div></section>
+
+<section id="books"><div class="wrap">
+<div class="eyebrow">◆ The catalog</div>
+<h2 class="h2">Every book, by shelf and life area.</h2>
+<div class="filters" role="group" aria-label="Filter books">
+<button class="chip" data-s="all" aria-pressed="true">All shelves</button><button class="chip" data-s="D" aria-pressed="false">AI Layoff Comeback</button><button class="chip" data-s="E" aria-pressed="false">Market Crash</button><button class="chip" data-s="F" aria-pressed="false">SIXXAB School</button>
+<label for="area" class="sr" style="position:absolute;left:-9999px">Life area</label><select id="area"><option value="all">All life areas</option></select>
+<span class="count" id="count" role="status"></span>
+</div>
+<div class="grid" id="grid"></div>
+</div></section>
+
+<section id="publish"><div class="wrap"><div class="band">
+<div><div class="eyebrow">◆ The Library grows with every story</div><h2 class="h2">Your story belongs on this shelf.</h2><p class="sub">The SIXXAB Library is written by people who have lived it. Founders and professionals publish their journeys here and teach in the School. Every SIXXAB School graduate leaves with a legacy book of their own.</p></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div class="opt"><h3>Founders &amp; experts</h3><p>We interview you, write and design your book, and publish it in the Library, on Amazon and in your own store.</p><a class="btn btn-gold btn-sm" href="https://sunilkattikar.com/write">Start with the Book Writer agent</a> <a class="btn btn-ghost btn-sm" href="https://sunilkattikar.com/publish.html">Packages</a></div>
+<div class="opt"><h3>SIXXAB School students</h3><p>Finish your journey and your projects become a legacy book that teaches the next learner.</p><a class="btn btn-ghost btn-sm" href="https://school.sixxab.com/write?type=legacy">Start my legacy book</a></div>
+</div>
+</div></div></section>
+</main>
+<footer><div class="wrap">
+<span>SIXXAB Library · by Sunil Kattikar · © 2026 SIXXAB LLC · Education only. Not financial, legal, tax or medical advice.</span>
+<span><a href="/sk-preview/school">SIXXAB School</a><a href="https://sunilkattikar.com/">Founder</a><a href="https://money.sixxab.com">SIXXAB Money</a><a href="https://sunilkattikar.com/policies.html">Policies</a><a href="mailto:support@sunilkattikar.com">support@sunilkattikar.com</a></span>
+</div></footer>
+<script>
+const BOOKS=[
+["D1","Laid Off Today: The First 72 Hours","25FEL",["job","money"],19],["D2","AI-Proof Your Career","6Lej7",["job","tech"],19],["D3","Severance & Benefits Checklist (US)","XULA4",["job","money"],19],
+["D4","The 90-Day Job Search Sprint","EuniB",["job"],19],["D5","Resume & LinkedIn for the AI Era","fn32S",["job","tech"],19],["D6","Prompting for Professionals","b4jBI",["tech","job"],12],
+["D7","From Laid Off to Launched","d6txa",["biz","job"],12],["D8","Freelancing with AI Tools","iCdmg",["biz","tech"],12],["D9","The Upskill Map: 20 AI-Era Roles","YMOcL",["job","tech"],12],
+["D10","Interviewing When AI Screens You First","qc4df",["job"],12],["D11","The Fractional Executive Playbook","Iu9lC",["job","biz"],12],["D12","Staying Steady After Job Loss","Ii10R",["mind","family"],12],
+["D13","Money & Family Talk After a Layoff","983jf",["family","money"],12],["D14","Build Income Streams Before the Next Layoff","Y7pbZ",["biz","money"],12],["D15","Leading Teams Through the AI Transition","aVPIl",["job","society"],12],
+["E1","Market Crash Survival Guide","KrEV3",["econ","money"],19],["E2","Inflation & Interest Rates","0JDjt",["econ","money"],19],["E3","Debt, EMIs & Cash Flow","uqCd4",["money"],19],
+["E4","Housing in a High-Rate Market","36a9G",["money","family"],19],["E5","Booms, Busts & Cycles","FvnBb",["history","econ"],19],["E6","Investing Through a Downturn","MWCuY",["money","econ"],12],
+["E7","Starting a Business in a Recession","SZtQh",["biz"],12],["E8","Small Business Survival Playbook","xvmJw",["biz"],12],["E9","Economics in Plain English","HfGvs",["econ"],12],
+["E10","Money and Politics","hnfKj",["politics","econ"],12],["E11","Gold, Bonds, Cash & Real Estate","W3Zst",["money"],12],["E12","The AI Bubble Question","m7j1Q",["tech","econ"],12],
+["E13","Retirement Accounts in a Crash","wQieC",["money"],12],["E14","NRI Money Across Borders","fc5nH",["money","family"],12],["E15","Family Financial Resilience Plan","M6FaZ",["family","money"],12],
+["E16","Insurance Essentials","XOhop",["money","health"],12],["E17","Scam-Proof Your Family","2pewW",["tech","family"],12],["E18","Emergency Fund in 90 Days","LJRUK",["money"],12],
+["E19","Is My Bank Safe?","v9mh7",["money","econ"],12],["E20","Taxes in a Down Market","bOvhi",["money"],12],["E21","Rebuild Your Credit Score","ja4lz",["money"],12],
+["F1","The SIXXAB Way: Grow in Every Part of Life",null,["mind","society"],19],["F2","The Affordability Playbook",null,["money"],12],["F3","From Paycheck to Breathing Room",null,["money"],12],
+["F4","Medical Bills Without Debt",null,["health","money"],12],["F5","Am I on Track to Retire?",null,["money"],12],["F6","Paying for Your Child's Education",null,["family","money"],12],
+["F7","Energy for Life: Health Habits for Busy People",null,["health"],12],["F8","Calm Under Pressure: Mental Fitness",null,["mind","health"],12],["F9","Your First Job When AI Took the Entry Level",null,["job","tech"],12],
+["F10","Ask AI Safely: Money, Health and Career Advice",null,["tech"],12],["F11","Science for Everyday Life",null,["science"],12],["F12","How Government Really Works: US and India",null,["politics"],12],
+["F13","India and America: Two Democracies, One Story",null,["history","politics"],12],["F14","Raising Resilient Kids in the AI Age",null,["family"],12],["F15","Serve and Lead: Community, Service and Legacy",null,["society"],12]];
+
+const AREA={health:"Health & Body",mind:"Mind & Self",family:"Family",money:"Money & Wealth",job:"Job & Career",biz:"Business",tech:"Technology & AI",science:"Sciences",econ:"Economics",politics:"Politics",history:"History & Culture",society:"Society & Humanity"};
+const SHELF={D:["AI Layoff Comeback","#0B1F3A","#C9A227"],E:["Market Crash","#5E1424","#E7C766"],F:["SIXXAB School","#1E6B52","#E7C766"]};
+const SCHOOL="https://school.sixxab.com/";
+const sel=document.getElementById("area");
+Object.entries(AREA).forEach(([k,v])=>{const o=document.createElement("option");o.value=k;o.textContent=v;sel.appendChild(o);});
+let shelf="all";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function cover(b){const s=SHELF[b[0][0]];const parts=b[1].split(":");const t=parts[0],sub=parts[1]?`<span style="display:block;color:${s[2]};font-size:.8em;margin-top:.2em">${esc(parts[1].trim())}</span>`:"";
+return `<div class="cv" style="--cbg:${s[1]};--cac:${s[2]}" role="img" aria-label="Cover of ${esc(b[1])}"><span class="sxm" data-sx-mark="14"></span><span class="lib">${b[0]}</span><div class="t">${esc(t)}${sub}</div><img src="https://sunilkattikar.com/sunil_cutout.webp" alt=""><div class="a">SUNIL KATTIKAR</div></div>`;}
+function render(){
+const a=sel.value; const list=BOOKS.filter(b=>(shelf==="all"||b[0][0]===shelf)&&(a==="all"||b[3].includes(a)));
+document.getElementById("count").textContent=list.length+" book"+(list.length===1?"":"s");
+document.getElementById("grid").innerHTML=list.map(b=>{const buy=b[2]?`<a class="btn btn-gold btn-sm" href="https://payhip.com/b/${b[2]}">Buy · Instant PDF</a>`:`<a class="btn btn-ghost btn-sm" href="https://sunilkattikar.com/sixxab">Coming to store · join waitlist</a>`;
+return `<article class="card">${cover(b)}<div class="tags">${b[0]} · ${SHELF[b[0][0]][0]}</div><h3>${esc(b[1])}</h3><div class="meta"><span>${b[3].map(x=>AREA[x]).join(" · ")}</span><b>$${b[4]}</b></div>${buy}<a class="path" href="${SCHOOL}"><span data-sx-mark="18"></span> School path: ${AREA[b[3][0]]}</a></article>`;}).join("");
+if(window.SXRender) SXRender();
+}
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed","false"));c.setAttribute("aria-pressed","true");shelf=c.dataset.s;render();});
+sel.onchange=render;
+document.getElementById("nBooks").textContent=BOOKS.length;
+render();
+</script>
+<script src="/sk-preview/brand/brand.js"></script>
+</body>
+</html>

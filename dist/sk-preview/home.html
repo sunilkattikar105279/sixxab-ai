@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en" class="skl t-founder">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunil Kattikar | Practical books for uncertain years</title>
+<meta name="description" content="Short, practical ebooks for uncertain years. The AI Layoff Comeback shelf and Layoff Survival Kit by Sunil Kattikar: 26 years in digital transformation, business, finance and economics, former Head of Cloud, AI & Platform Engineering, 2025 Gold Globee® Award winner.">
+<link rel="icon" href="/sk-preview/brand/sx-icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Sunil Kattikar | Practical books for uncertain years">
+<meta property="og:description" content="Read tonight. Build tomorrow. Survival Kits for careers and money, 51 books in the SIXXAB Library, and a service to write your own book.">
+<meta property="og:image" content="https://sunilkattikar.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://sunilkattikar.com/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://sunilkattikar.com/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,500;1,700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+/* Night-library world: deep navy, gold leaf, parchment text. One visual world, single theme. */
+--ink:#071426; --navy:#0B1F3A; --panel:#0f2747; --line:rgba(201,162,39,.22);
+--gold:#C9A227; --gold2:#E7C766; --parch:#F3EBD8; --muted:#9fb0c8; --crimson:#8E2B3A;
+--display:"Playfair Display", Georgia, serif; --body:"Manrope", system-ui, sans-serif;
+color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--parch);font-family:var(--body);line-height:1.6}
+a{color:inherit}
+img{max-width:100%}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.eyebrow{font-size:.74rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:.5rem;border:0;cursor:pointer;font-family:var(--body);font-weight:800;letter-spacing:.02em;border-radius:999px;padding:.95rem 1.6rem;text-decoration:none;font-size:1rem}
+.btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1405;box-shadow:0 10px 30px rgba(201,162,39,.25)}
+.btn-gold:hover{filter:brightness(1.06)}
+.btn-ghost{background:transparent;color:var(--parch);border:1px solid var(--line)}
+.btn-ghost:hover{border-color:var(--gold)}
+s{color:var(--muted)}
+
+/* announcement + header */
+.announce{background:linear-gradient(90deg,#3a0f18,var(--crimson),#3a0f18);text-align:center;font-size:.9rem;padding:.55rem 1rem}
+.announce b{font-family:var(--display);font-style:italic;color:var(--gold2);margin-right:.5rem}
+header{position:sticky;top:0;z-index:20;background:rgba(7,20,38,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 20px;max-width:1120px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:.7rem;text-decoration:none}
+.mono{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--gold);display:grid;place-items:center;font-family:var(--display);color:var(--gold2);font-weight:700}
+.av{width:42px;height:42px;border-radius:50%}
+.brand strong{font-family:var(--display);font-size:1.15rem;display:block;line-height:1.1}
+.brand small{color:var(--gold);font-size:.68rem;letter-spacing:.18em;text-transform:uppercase}
+.navlinks{display:flex;gap:1.1rem;font-size:.88rem;color:var(--muted)}
+.navlinks a{text-decoration:none}.navlinks a:hover{color:var(--parch)}
+.nav .btn{padding:.6rem 1.1rem;font-size:.85rem}
+@media (max-width:1200px){.navlinks{display:none}}
+.navlinks a{white-space:nowrap}
+.ticker{overflow:hidden;border-bottom:1px solid var(--line);background:var(--ink)}
+.ticker div{display:flex;gap:2.5rem;white-space:nowrap;padding:.55rem 0;font-size:.74rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);animation:tick 40s linear infinite;width:max-content}
+.ticker span::before{content:"•";margin-right:2.5rem;color:var(--line)}
+@keyframes tick{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.ticker div{animation:none}}
+
+/* hero */
+.hero{padding:56px 0 40px}
+.herocard{position:relative;border-radius:28px;overflow:hidden;background:radial-gradient(120% 120% at 80% 20%,#16365f 0%,var(--navy) 45%,#081a31 100%);border:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:24px;padding:56px}
+@media (max-width:900px){.herocard{grid-template-columns:1fr;padding:32px 22px}}
+.hero h1{font-size:clamp(2.4rem,6vw,4.4rem);line-height:1.02;font-weight:800;margin:.8rem 0 1rem}
+.hero h1 em{display:block;font-style:normal;background:linear-gradient(180deg,var(--gold2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .rule{width:70px;height:3px;background:var(--crimson);margin:0 0 1.1rem}
+.hero p.lead{font-family:var(--display);font-size:clamp(1.15rem,2.2vw,1.5rem);margin:0 0 .4rem}
+.hero p.small{color:var(--muted);margin:0 0 1.6rem}
+.cta-row{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center}
+.trustline{margin-top:1rem;font-size:.82rem;color:var(--muted)}
+
+
+/* hero slider + 3D rings */
+.slides{display:grid}
+.slide{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .9s ease,visibility .9s}
+.slide.on{opacity:1;visibility:visible}
+.slide .herocard>div:first-child{position:relative;z-index:2}
+.slide .stage3d{z-index:1}
+.rotw{font-weight:inherit;color:inherit;display:inline-block;transition:opacity .4s,transform .4s}
+.rotw.out{opacity:0;transform:translateY(8px)}
+.dots{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.dots button{width:34px;height:6px;border-radius:6px;border:0;background:rgba(255,255,255,.22);cursor:pointer;padding:0}
+.dots button.on{background:var(--gold)}
+.stage3d{position:relative;min-width:0;min-height:430px;perspective:1100px;display:flex;align-items:center;justify-content:center}
+.spin3d{position:relative;width:130px;height:195px;transform-style:preserve-3d;animation:spin3d 48s linear infinite}
+.stage3d:hover .spin3d{animation-play-state:paused}
+@keyframes spin3d{to{transform:rotateY(-360deg)}}
+.spin3d>.cv,.spin3d>.ebk{position:absolute;inset:0;width:130px;transform:rotateY(calc(var(--i)*24deg)) translateZ(255px);backface-visibility:hidden}
+.stage3d::after{content:"";position:absolute;bottom:18px;left:10%;right:10%;height:30px;background:radial-gradient(50% 100% at 50% 50%,rgba(245,207,114,.4),transparent);filter:blur(6px)}
+@media (max-width:520px){.spin3d>.cv,.spin3d>.ebk{transform:rotateY(calc(var(--i)*24deg)) translateZ(250px);width:120px}.spin3d{width:120px;height:180px}.stage3d{min-height:340px}}
+@media (prefers-reduced-motion:reduce){.spin3d{animation:none}.slide{transition:none}}
+.ebk{text-decoration:none;color:#fff;border-radius:3px 9px 9px 3px;background:linear-gradient(160deg,#13284a,#0b1a33 60%);border:1px solid rgba(245,207,114,.35);box-shadow:0 18px 40px rgba(0,0,0,.6),inset 6px 0 0 rgba(0,0,0,.28);padding:14% 10% 9%;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;container-type:inline-size;aspect-ratio:2/3}
+.ebk::before{content:"";position:absolute;left:0;right:0;top:0;height:3.5%;background:#e8b23a}
+.ebk .sh{font-size:5.4cqw;letter-spacing:.18em;color:#e8b23a;font-weight:800;text-transform:uppercase}
+.ebk .tt{font-family:var(--display);font-weight:800;font-size:11.5cqw;line-height:1.05;color:#fff}
+.ebk .tt i{font-style:normal;color:#f5cf72;display:block}
+.ebk img{position:absolute;right:6%;bottom:15%;width:34%;border-radius:50%;border:2px solid #e8b23a}
+.ebk .au{font-size:5.4cqw;letter-spacing:.2em;font-weight:800;color:#fff}
+/* credentials */
+.credgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:2rem;text-align:left}
+@media (max-width:820px){.credgrid{grid-template-columns:1fr}}
+.credbox{border:1px solid var(--line);border-radius:18px;padding:24px;background:rgba(255,255,255,.03)}
+.credbox h3{font-family:var(--display);font-size:1.25rem;margin:0 0 .8rem;color:var(--gold2)}
+.credbox ul{list-style:none;margin:0;padding:0}
+.credbox li{padding:.5rem 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:.94rem;color:var(--muted)}
+.credbox li:last-child{border-bottom:0}
+.credbox li b{color:#fff;font-weight:700}
+.credbox a{color:var(--gold2)}
+
+/* book stack */
+.stack{position:relative;min-width:0;min-height:420px;display:flex;align-items:center;justify-content:center;gap:10px;padding-bottom:30px}
+.stack::after{content:"";position:absolute;bottom:14px;left:6%;right:6%;height:22px;background:radial-gradient(50% 100% at 50% 50%,rgba(231,199,102,.35),transparent);filter:blur(4px)}
+.book{width:112px;aspect-ratio:2/3;border-radius:4px 8px 8px 4px;background:var(--navy);border:1px solid rgba(231,199,102,.35);box-shadow:0 18px 40px rgba(0,0,0,.55),inset 6px 0 0 rgba(0,0,0,.25);position:relative;padding:18px 10px 10px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.book::before{content:"";position:absolute;top:0;left:0;right:0;height:7px;background:var(--gold)}
+.book .bt{font-family:var(--display);font-weight:700;font-size:.82rem;line-height:1.1;color:#fff}
+.book .bt i{display:block;font-style:normal;color:var(--gold2)}
+.book .ba{font-size:.5rem;letter-spacing:.14em;color:var(--muted)}
+.stack .cv{width:128px;flex:none}
+.stack .cv:nth-child(1){transform:rotate(-7deg) translateY(10px);margin-right:-18px}
+.stack .cv:nth-child(2){width:190px;z-index:2}
+.stack .cv:nth-child(3){transform:rotate(6deg) translateY(12px);margin-left:-18px;z-index:1}
+.stack .cv:nth-child(4){transform:rotate(-2deg) translateY(18px);width:112px;margin-left:-10px}
+@media (max-width:520px){.stack .cv{width:96px}.stack .cv:nth-child(2){width:130px}.stack .cv:nth-child(4){display:none}}
+
+
+/* photo covers: 4 layouts x 8 palettes */
+.cv{--cbg:#0B1F3A;--cac:#C9A227;--ctx:#fff;position:relative;aspect-ratio:2/3;border-radius:4px 10px 10px 4px;overflow:hidden;background:var(--cbg);color:var(--ctx);box-shadow:0 18px 40px rgba(0,0,0,.55);container-type:inline-size;isolation:isolate}
+.cv::before{content:"";position:absolute;inset:0 auto 0 0;width:7%;background:linear-gradient(90deg,rgba(0,0,0,.35),transparent);z-index:4}
+.cv .t{position:absolute;left:9%;right:8%;top:9%;font-family:var(--display);font-weight:800;font-size:10.5cqw;line-height:1.02;z-index:3;text-wrap:balance}
+.cv .t i{display:block;color:var(--cac);font-style:normal}
+.cv .a{position:absolute;left:9%;bottom:5%;font-size:4.4cqw;letter-spacing:.2em;font-weight:800;z-index:3}
+.cv .lib{position:absolute;right:7%;top:3.2%;font-size:3.4cqw;letter-spacing:.18em;font-weight:800;color:var(--cac);z-index:3}
+.cv img{position:absolute;z-index:1;display:block}
+.cv .sxm{position:absolute;left:9%;top:3.4%;z-index:3;line-height:0}.cv .sxm svg{width:7cqw;height:auto}
+.s-classic::after{content:"";position:absolute;left:0;right:0;top:0;height:2.6%;background:var(--cac);z-index:3}
+.s-classic img{right:-10%;bottom:0;width:86%}
+.s-classic .a{text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.s-spot{background:radial-gradient(70% 55% at 50% 72%,color-mix(in srgb,var(--cac) 45%,transparent),var(--cbg) 70%)}
+.s-spot .t{text-align:center;left:6%;right:6%}
+.s-spot img{left:50%;transform:translateX(-50%);bottom:0;width:92%}
+.s-spot::after{content:"";position:absolute;inset:auto 0 0 0;height:22%;background:linear-gradient(transparent,var(--cbg));z-index:2}
+.s-spot .a{left:0;right:0;text-align:center}
+.s-duo img{left:0;bottom:0;width:100%;mix-blend-mode:luminosity;opacity:.9}
+.s-duo::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--cbg) 20%,transparent 58%),linear-gradient(to bottom,color-mix(in srgb,var(--cbg) 70%,transparent),transparent 30%);z-index:2}
+.s-duo .t{top:auto;bottom:13%}
+.s-frame .ring{position:absolute;left:19%;top:42%;width:62%;aspect-ratio:1;border-radius:50%;border:2.5cqw solid var(--cac);overflow:hidden;background:color-mix(in srgb,var(--cac) 22%,var(--cbg));z-index:1}
+.s-frame .ring img{position:static;width:100%;margin-top:6%}
+.s-frame .t{text-align:center;left:7%;right:7%}
+.s-frame .a{left:0;right:0;text-align:center}
+.s-frame::after{content:"";position:absolute;left:12%;right:12%;top:36%;height:1px;background:var(--cac);z-index:3}
+
+/* sections */
+section.block{padding:72px 0}
+.center{text-align:center}
+.h2{font-size:clamp(1.9rem,4vw,2.8rem);line-height:1.12;margin:.6rem 0 .3rem}
+.h2 em{font-style:italic;color:var(--gold2);display:block}
+.sub{color:var(--muted);max-width:640px;margin:.6rem auto 0}
+
+/* story */
+.story{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;align-items:center}
+@media (max-width:860px){.story{grid-template-columns:1fr}}
+.portrait{margin:0 auto;width:100%;max-width:340px;justify-self:center;aspect-ratio:600/702;border-radius:22px;border:1px solid var(--gold);position:relative;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.45)}.portrait img{width:100%;height:100%;object-fit:cover;display:block}.portrait::after{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(transparent,rgba(7,20,38,.92))}
+.portrait .big{font-family:var(--display);font-size:7rem;color:var(--gold2);opacity:.9}
+.portrait .cap{position:absolute;z-index:1;bottom:16px;left:16px;right:16px;font-size:.8rem;color:var(--parch);text-align:center}
+.timeline{list-style:none;padding:0;margin:1.4rem 0 0;border-left:1px solid var(--line)}
+.timeline li{position:relative;padding:0 0 1.2rem 1.4rem}
+.timeline li::before{content:"";position:absolute;left:-6px;top:.45rem;width:11px;height:11px;border-radius:50%;background:var(--gold)}
+.timeline time{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:800}
+.timeline p{margin:.2rem 0 0}
+
+/* roman steps */
+.steps{max-width:680px;margin:2.4rem auto 0;list-style:none;padding:0}
+.steps li{display:grid;grid-template-columns:52px 1fr;gap:16px;padding-bottom:28px;position:relative}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:25px;top:52px;bottom:4px;width:1px;background:var(--line)}
+.roman{width:52px;height:52px;border-radius:50%;border:1px solid var(--gold);display:grid;place-items:center;font-family:var(--display);color:var(--gold2)}
+.steps .tag{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:800}
+.steps h3{font-size:1.3rem;margin:.2rem 0}
+.steps p{margin:0;color:var(--muted)}
+
+/* stat cards */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:2.2rem}
+@media (max-width:860px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{border:1px solid var(--line);border-radius:18px;padding:22px 16px;text-align:center;background:linear-gradient(180deg,rgba(201,162,39,.06),transparent)}
+.stat .k{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:800}
+.stat .n{font-family:var(--display);font-size:2.6rem;color:var(--gold2);line-height:1.1;margin:.4rem 0;font-variant-numeric:tabular-nums}
+.stat p{margin:0;font-size:.88rem;color:var(--muted)}
+
+/* pricing */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:2.4rem;align-items:stretch}
+@media (max-width:900px){.plans{grid-template-columns:1fr}}
+.plan{border:1px solid var(--line);border-radius:22px;padding:28px 24px;background:var(--panel);display:flex;flex-direction:column;gap:.7rem}
+.plan.best{border:1.5px solid var(--gold);background:linear-gradient(180deg,#173563,var(--panel));position:relative}
+.plan.best::before{content:"Most chosen";position:absolute;top:-12px;left:24px;background:var(--gold);color:#1a1405;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:.25rem .7rem;border-radius:999px}
+.plan h3{font-size:1.35rem}
+.price{font-family:var(--display);font-size:2.4rem;color:var(--gold2);font-variant-numeric:tabular-nums}
+.price small{font-family:var(--body);font-size:.9rem;color:var(--muted)}
+.plan ul{margin:0;padding-left:1.1rem;color:var(--muted);font-size:.92rem;flex:1}
+.plan .btn{justify-content:center}
+.cur[hidden]{display:none}
+.cur{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:4px;margin-top:1.2rem}
+.cur button{background:none;border:0;color:var(--muted);font:700 .85rem var(--body);padding:.45rem 1rem;border-radius:999px;cursor:pointer}
+.cur button[aria-pressed="true"]{background:var(--gold);color:#1a1405}
+
+/* catalog */
+.filters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:1.6rem}
+.chip{border:1px solid var(--line);background:none;color:var(--parch);padding:.45rem .9rem;border-radius:999px;font:600 .85rem var(--body);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px;margin-top:2rem}
+.card{border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--panel);display:flex;flex-direction:column;gap:.6rem}
+.card .cv{width:100%;max-width:190px;margin:0 auto}
+.card h3{font-size:1.02rem;line-height:1.25}
+.card .meta{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--muted)}
+.card .meta b{color:var(--gold2);font-size:.95rem}
+.card .pill{font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:800}
+.card .btn{padding:.55rem 1rem;font-size:.82rem;justify-content:center}
+
+/* agent */
+.agent{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+@media (max-width:860px){.agent{grid-template-columns:1fr}}
+.flow{display:grid;gap:10px}
+.flow div{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--panel)}
+.flow b{width:36px;height:36px;border-radius:10px;background:rgba(201,162,39,.15);color:var(--gold2);display:grid;place-items:center;font-family:var(--display)}
+.flow strong{display:block}
+.flow span{color:var(--muted);font-size:.9rem}
+.flow .human{border-color:var(--gold)}
+
+/* shelves */
+.shelves{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:2rem}
+.shelf{border:1px solid var(--line);border-radius:14px;padding:14px;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent)}
+.shelf strong{font-family:var(--display);font-size:1.05rem}
+.shelf span{display:block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;margin-top:.3rem;color:var(--muted)}
+.shelf.live{border-color:var(--gold)}.shelf.live span{color:var(--gold)}
+
+/* donate */
+.donate{border:1px solid var(--line);border-radius:28px;padding:44px;background:radial-gradient(100% 120% at 0% 0%,#2a1a10,var(--navy) 60%);display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media (max-width:860px){.donate{grid-template-columns:1fr;padding:28px 20px}}
+.donate .opt{border:1px solid var(--line);border-radius:16px;padding:18px;background:rgba(7,20,38,.5);margin-bottom:12px}
+.donate .opt h3{font-size:1.15rem}
+.donate .opt p{margin:.3rem 0 0;color:var(--muted);font-size:.92rem}
+.note{font-size:.82rem;color:var(--muted);border-left:2px solid var(--gold);padding-left:.8rem}
+
+/* form + faq + footer */
+form{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:1.4rem}
+input,select{background:var(--panel);border:1px solid var(--line);color:var(--parch);border-radius:999px;padding:.85rem 1.1rem;font:500 .95rem var(--body);min-width:220px}
+.formmsg{width:100%;text-align:center;color:var(--gold2);min-height:1.4em;font-size:.9rem}
+details{border-bottom:1px solid var(--line);padding:1rem 0}
+summary{cursor:pointer;font-weight:700;font-size:1.02rem}
+details p{color:var(--muted);margin:.6rem 0 0}
+footer{border-top:1px solid var(--line);padding:40px 0;color:var(--muted);font-size:.85rem}
+.foot{display:grid;grid-template-columns:2fr 1fr 1fr;gap:24px}
+@media (max-width:760px){.foot{grid-template-columns:1fr}}
+footer h4{color:var(--parch);margin:0 0 .5rem;font-family:var(--display)}
+footer a{text-decoration:none;display:block;margin:.2rem 0}
+footer a:hover{color:var(--gold2)}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(3,8,16,.75);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal.open{display:flex}
+.modal .box{max-width:460px;width:100%;background:var(--navy);border:1px solid var(--gold);border-radius:22px;padding:28px}
+.modal h3{font-size:1.5rem;margin-bottom:.4rem}
+.modal p{color:var(--muted)}
+.modal .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:1rem}
+</style>
+<link rel="stylesheet" href="/sk-preview/brand/light.css">
+</head>
+<body>
+
+
+<header>
+<nav class="nav" aria-label="Main">
+<a class="brand" href="#top" data-sx-logo="FOUNDER" data-sx-word="SUNIL KATTIKAR" aria-label="Sunil Kattikar home"></a>
+<div class="navlinks">
+<a href="#story">Story</a><a href="#kit">Survival Kit</a><a href="https://sunilkattikar.com/recession">Recession Kit</a><a href="/sk-preview/library">SIXXAB Library</a><a href="/sk-preview/school">SIXXAB School</a><a href="https://sunilkattikar.com/write">Write a Book</a><a href="#donate">Donate</a>
+</div>
+<button class="btn btn-gold" data-buy="kit">Get the Kit · <span data-price="kit"></span></button>
+</nav>
+<div class="ticker" aria-hidden="true"><div>
+<span>Instant PDF download</span><span>7-day money-back</span><span>One-time payment</span><span>Pay by card or PayPal</span><span>Written from 26 years in business, finance &amp; tech</span><span>New books every week</span>
+<span>Instant PDF download</span><span>7-day money-back</span><span>One-time payment</span><span>Pay by card or PayPal</span><span>Written from 26 years in business, finance &amp; tech</span><span>New books every week</span>
+</div></div>
+</header>
+
+<main id="top">
+<section class="hero"><div class="wrap">
+<div class="slides" id="slides" aria-roledescription="carousel">
+<div class="slide on" aria-label="AI Layoff Comeback">
+<div class="herocard">
+<div>
+<h1>Practical books for uncertain years.<em>Read tonight. Build tomorrow.</em></h1>
+<ul class="offers" aria-label="What you'll find here">
+<li><a href="#kit"><b>Layoff Survival Kit</b><small>5 books for your next career move</small></a></li>
+<li><a href="https://sunilkattikar.com/recession"><b>Recession Survival Kit</b><small>21 books, from $19</small></a></li>
+<li><a href="/sk-preview/library"><b>SIXXAB Library</b><small>All 51 books, one membership</small></a></li>
+<li><a href="https://sunilkattikar.com/publish.html"><b>Write your book</b><small>Done for you, start to finish</small></a></li>
+</ul>
+<div class="cta-row" style="margin-top:1.2rem">
+<button class="btn btn-gold" data-buy="kit">Get the Survival Kit · <span data-price="kit"></span> →</button>
+<a class="btn btn-ghost" href="#library">Browse the books</a>
+</div>
+<div class="trustline">Instant PDF download · 7-day money-back · Education only, not financial or legal advice</div>
+</div>
+<div class="stage3d" aria-label="The AI Layoff Comeback books, rotating"><div class="spin3d" id="ringD"></div></div>
+</div></div>
+<div class="slide slide-r" aria-label="Market Crash Survival and Growth">
+<div class="herocard">
+<div>
+<h1>Ready for the next <span class="rotw" id="rotw">market crash</span>.<em>21 short books to prepare.</em></h1>
+<ul class="offers" aria-label="The three ways to start">
+<li><a href="https://sunilkattikar.com/recession#paths"><b>Survive it</b><small>5 books for the first 30 days</small></a></li>
+<li><a href="https://sunilkattikar.com/recession#paths"><b>Start it</b><small>Start a business in a downturn</small></a></li>
+</ul>
+<div class="cta-row" style="margin-top:1.2rem">
+<a class="btn btn-gold" href="https://sunilkattikar.com/recession">See the Recession Survival Kit →</a>
+<a class="btn btn-ghost" href="https://sunilkattikar.com/recession#paths">Compare the 3 paths</a>
+</div>
+<div class="trustline">Instant PDF download · 7-day money-back · Education only, not financial or legal advice</div>
+</div>
+<div class="stage3d" aria-label="The Market Crash books, rotating"><div class="spin3d" id="ringE"></div></div>
+</div></div>
+</div>
+<div class="dots" id="dots" role="tablist"><button class="on" aria-label="Show AI Layoff Comeback"></button><button aria-label="Show Market Crash Survival"></button></div>
+</div></section>
+
+<section class="block" id="story"><div class="wrap story">
+<figure class="portrait"><img src="https://sunilkattikar.com/sunil_portrait2.webp" alt="Sunil Kattikar, founder of SIXXAB" width="600" height="702"><figcaption class="cap">Sunil Kattikar · From Kongnoli village, Sangli, to leading cloud and AI at a US public company</figcaption></figure>
+<div>
+<div class="eyebrow">From employee to employer</div>
+<h2 class="h2">From Kongnoli village.<em>To founder.</em></h2>
+<p>I grew up in Kongnoli, a village in Sangli, and spent 26 years building technology, finance and transformation programs for global companies, from Infosys to Western Union to leading cloud and AI at a US public company.</p>
+<p>I spent six years planning the move from employee to employer. Most people never get that much time to prepare. This library is the plan I'd hand them.</p>
+<ul class="timeline">
+<li><time>2001</time><p>Engineer from a village in Sangli. First job at CMC.</p></li>
+<li><time>2003</time><p>Made his first business sale: a computer.</p></li>
+<li><time>2012–2014</time><p>Trained 300 students in cloud and big data technologies.</p></li>
+<li><time>2006–2023</time><p>17 years of transformation consulting at Infosys.</p></li>
+<li><time>Recent years</time><p>Hybrid-cloud modernization at Western Union. Head of Cloud, AI &amp; Platform Engineering. Built an agentic AI platform.</p></li>
+<li><time>2026</time><p>Founder of SIXXAB.ai, SIXXAB Money and BigTech Consulting, full-time.</p></li>
+</ul>
+</div>
+</div></section>
+
+<section class="block center"><div class="wrap">
+<div class="eyebrow">◆ Why 2026 to 2028</div>
+<h2 class="h2">You can't stop the next layoff.<em>You can be ready for it.</em></h2>
+<ol class="steps" style="text-align:left">
+<li><span class="roman">I</span><div><div class="tag">Protect the base · Laid Off Today + Severance Checklist</div><h3>Don't sign, don't panic, don't miss a deadline.</h3><p>The first 72 hours, hour by hour. Health coverage, severance clauses and every clock that starts on your last day.</p></div></li>
+<li><span class="roman">II</span><div><div class="tag">Get hired · Job Search Sprint + Resume &amp; LinkedIn</div><h3>Get past the machine. Win the humans.</h3><p>A 12-week sprint from the hiring manager's side of the table, and a resume built for AI screeners.</p></div></li>
+<li><span class="roman">III</span><div><div class="tag">Become AI-proof · AI-Proof Your Career + Income Streams</div><h3>Move toward the work AI makes more valuable.</h3><p>Judgment, relationships and ownership, a first agent of your own, and a second income before you need it.</p></div></li>
+</ol>
+</div></section>
+
+<section class="block center"><div class="wrap">
+<div class="eyebrow">◆ What's behind the books</div>
+<h2 class="h2">Written from inside the machine.</h2>
+<div class="stats">
+<div class="stat"><div class="k">Experience</div><div class="n">26 yrs</div><p>in digital transformation, business, finance and economics, with blockchain and AI</p></div>
+<div class="stat"><div class="k">Leadership</div><div class="n">20–50</div><p>people hired and led per team, from engineers to senior managers</p></div>
+<div class="stat"><div class="k">Live today</div><div class="n">36</div><p>books: 15 on AI Layoff Comeback and 21 on Market Crash Survival &amp; Growth</p></div>
+<div class="stat"><div class="k">The goal</div><div class="n">100</div><p>practical books across 18 shelves, in English, Marathi and Hindi</p></div>
+</div>
+</div></section>
+
+<section class="block center" id="credentials"><div class="wrap">
+<div class="eyebrow">◆ Credentials &amp; recognition</div>
+<h2 class="h2">26 years of transformation.<em>Recognized by the industry.</em></h2>
+<div class="credgrid">
+<div class="credbox"><h3>Experience</h3><ul>
+<li><b>26 years</b> in digital transformation, business, finance and economics transformation, with blockchain and AI</li>
+<li><b>Founder, <a href="https://sixxab.ai" rel="noopener">SIXXAB.ai</a></b> · a one-person, AI- and agent-led company driving customer, business and brand growth with CxOs and founders</li>
+<li><b>Founder, <a href="https://money.sixxab.com" rel="noopener">SIXXAB Money</a></b> · money.sixxab.com, financial education for the US, India and beyond</li>
+<li><b>SIXXAB network</b> · AI leaders enabling employment, AI skills and entrepreneurship through business, innovation and startups</li>
+<li><b>Founder, <a href="https://www.bigtechconsulting.com/" rel="noopener">BigTech Consulting</a></b> · AI business transformation: AI agents in place of expensive consulting</li>
+<li><b>Head of Cloud, AI &amp; Platform Engineering</b> at a US public company; hybrid-cloud modernization at Western Union; 17 years at Infosys</li>
+<li><b>Director, AukPro Solutions Pvt Ltd</b> · consulted for many startups</li>
+<li><b>12 years</b> of US government consulting with <a href="https://www.weareogx.com/" rel="noopener">OGX Consulting</a></li>
+<li><b>11 years</b> with <a href="https://www.tradingacademy.com/" rel="noopener">Online Trading Academy</a> (financial and trading education)</li>
+<li><b>10 years</b> in finance, business and startups with <a href="https://tie.org/" rel="noopener">TiE</a> · <b>7 years</b> of finance and fund launch with <a href="https://www.fundlaunch.com/" rel="noopener">FundLaunch</a></li>
+<li><b>300 students</b> trained in cloud and big data, 2012–2014 · first computer sold in 2003</li>
+</ul></div>
+<div class="credbox"><h3>Awards &amp; judging</h3><ul>
+<li><b>2025 Gold Globee® Award</b> · Cloud Computing Professional of the Year (<a href="https://credential.globeeawards.com/c9037920-fbae-4179-bc6c-a82aabdd701a" rel="noopener">credential</a>)</li>
+<li><b>2025 Global Recognition Award</b> · excellence in IT strategy and innovation (<a href="https://markets.businessinsider.com/news/stocks/sunil-kattikar-honored-with-2025-global-recognition-award-for-excellence-in-it-strategy-and-innovation-1034550378" rel="noopener">press</a>)</li>
+<li><b>2025 Global Visionary Leader Award</b> in Technology and Innovation, GL Awards (<a href="https://glawards.org/sunil-kattikar-global-it-leader-technology-strategist-innovation-architect/" rel="noopener">profile</a>)</li>
+<li><b>2025 Impact Recognition</b> · Most Innovative Fintech Consulting Services Leader, Corporate Connect</li>
+<li><b>Technical Architect of the Year</b> · Hitachi APAC GSI Summit, with Infosys</li>
+<li><b>Infosys Outstanding Performance Award</b> (2019), Certificate of Excellence and Certificate of Dedication for the Western Union settlement transformation</li>
+<li><b>Judge, 2025</b> · Globee® Awards (Technology, Artificial Intelligence, Cybersecurity, Achievement, Disruptor) and the Global Recognition Awards</li>
+</ul></div>
+<div class="credbox"><h3>Education &amp; certifications</h3><ul>
+<li><b>Executive MBA</b>, US university, 2023–2024</li>
+<li><b>Economics of Blockchain and Digital Assets</b>, Wharton, University of Pennsylvania, 2022</li>
+<li><b>Certified Chief Technology Officer</b> · AI, technology, security and data</li>
+<li><b>AWS and Azure Solutions Architect</b> certifications</li>
+<li>Diploma and BE in engineering, Sangli, Maharashtra</li>
+</ul></div>
+<div class="credbox"><h3>Publications</h3><ul>
+<li><b>Private AI Strategy for Financial Institutions</b> · IJERT 14(2), 2025</li>
+<li><b>AI Driven Hybrid Multi Cloud Governance Strategy</b> · IJERT 14(3), 2025</li>
+<li><b>The Future of Enterprise AI</b> · Equinix Engage, 2025</li>
+<li><b>AI Enabled Multicloud Strategies for Cross Border Remittance Platform</b> · IJERT 13(11), 2024</li>
+<li><a href="https://scholar.google.com/citations?user=6j8Ptu8AAAAJ&amp;hl=en" rel="noopener">All publications on Google Scholar →</a></li>
+</ul></div>
+<div class="credbox"><h3>Speaking &amp; impact</h3><ul>
+<li><b>Speaker, Wharton First-Mover Web3 Summit</b> (Prysm Group) · "Web3 in Professional Services" panel, March 2023</li>
+<li><b>SUSECON 2019, Nashville</b> · Infosys booth team: VM migration to SUSE OpenStack and SAP S/4HANA cloud adoption</li>
+<li><b>Wharton L&amp;D Corporate Ambassador</b> · Economics of Blockchain and Digital Assets program, with continued research-group collaboration</li>
+<li><b>Western Union</b> · led a $150M digital transformation that saved $30M through AI and innovation; data-center and cloud modernization delivering about $15M in savings and 50% faster transaction processing</li>
+<li><b>Cloud and blockchain for cross-border payments</b> · infrastructure for faster, safer, lower-cost money movement across 200+ countries and territories</li>
+</ul></div>
+<div class="credbox"><h3>Memberships</h3><ul>
+<li><b>IEEE Senior Member</b> · a grade for engineers with significant professional achievement</li>
+<li><b>IEEE Systems Council, Sensors Council and Council on RFID</b> · IEEE Computer Society technical communities in cloud computing and data engineering</li>
+<li><b>Visionary Leader Fellow</b> · Enfoundation, 2025</li>
+<li><b>Honorary Eminent Member</b> · WR Council, 2025</li>
+<li><b>Prysm Group</b> · blockchain economics research community, with Wharton</li>
+</ul></div>
+</div>
+</div></section>
+
+<section class="block center" id="kit"><div class="wrap">
+<div class="eyebrow">◆ Choose your path</div>
+<h2 class="h2">Three ways to start.</h2>
+<div class="cur" role="group" aria-label="Currency" hidden>
+<button id="usd" aria-pressed="true">USD $</button><button id="inr" aria-pressed="false">INR ₹</button>
+</div>
+<div class="plans" style="text-align:left">
+<div class="plan"><div class="eyebrow">Single book</div><h3>Start with one</h3><div class="price"><span data-price="single"></span> <small>from</small></div><ul><li>Any title on the shelf</li><li>Instant PDF</li><li>Free sampler first, if you like</li></ul><a class="btn btn-ghost" href="#library">Pick a book</a></div>
+<div class="plan best"><div class="eyebrow">Layoff Survival Kit</div><h3>The 5 essentials</h3><div class="price"><span data-price="kit"></span> <small><s data-price="kitfull"></s></small></div><ul><li>Laid Off Today: The First 72 Hours</li><li>AI-Proof Your Career</li><li>Severance &amp; Benefits Checklist (US)</li><li>The 90-Day Job Search Sprint</li><li>Resume &amp; LinkedIn for the AI Era</li></ul><button class="btn btn-gold" data-buy="kit">Get the Kit →</button></div>
+<div class="plan"><div class="eyebrow">Founding Member</div><h3>The whole library</h3><div class="price"><span data-price="founder"></span> <small>one time</small></div><ul><li>All 36 books today, across 2 shelves</li><li>Every new book as it's released, toward 100</li><li>Founding price, before the library reaches 50 books</li></ul><button class="btn btn-ghost" data-buy="founder">Become a founding member</button></div>
+</div>
+</div></section>
+
+<section class="block" id="library"><div class="wrap center">
+<div class="eyebrow">◆ The AI Layoff Comeback shelf</div>
+<h2 class="h2">15 books. Live now.</h2>
+<p class="sub">Every book is short, practical and ends with checklists you can use the same day.</p>
+<div class="cta-row" style="justify-content:center;margin-top:1.2rem"><button class="btn btn-gold" data-buy="shelf">Get all 15 books · <span data-price="shelf"></span> →</button></div>
+<div class="filters" role="group" aria-label="Filter books">
+<button class="chip" data-f="all" aria-pressed="true">All</button>
+<button class="chip" data-f="kit" aria-pressed="false">Survival Kit</button>
+<button class="chip" data-f="career" aria-pressed="false">Career</button>
+<button class="chip" data-f="build" aria-pressed="false">Build &amp; earn</button>
+<button class="chip" data-f="life" aria-pressed="false">Life &amp; family</button>
+<button class="chip" data-f="lead" aria-pressed="false">Leaders</button>
+</div>
+<div class="grid" id="grid" style="text-align:left"></div>
+</div></section>
+
+<section class="block" id="agent"><div class="wrap agent">
+<div>
+<div class="eyebrow">◆ Run by an AI agent, edited by a human</div>
+<h2 class="h2">Meet the Sunil Library Agent.</h2>
+<p>Every book in this library moves through an AI agent built on Claude. It drafts, checks copyright and compliance, lays out the PDF, writes the promotion and prepares the store listing. Nothing goes live until I approve it.</p>
+<p>It's the same approach I use at <a href="https://www.bigtechconsulting.com/" rel="noopener">BigTech Consulting</a>: AI does the volume, a human owns the judgment.</p>
+<p class="note">Want an agent like this for your publishing house, school, library or training team? <a href="https://www.bigtechconsulting.com/" rel="noopener">BigTech Consulting</a> designs and builds library and content agents with human approval built in.</p>
+<div class="cta-row" style="margin-top:1.2rem"><button class="btn btn-gold" data-buy="agent">Talk to us about an agent</button></div>
+</div>
+<div class="flow" aria-label="How the agent works">
+<div><b>1</b><p><strong>Rights check</strong><span>Public domain in the US and India, or original work. Otherwise it stops.</span></p></div>
+<div><b>2</b><p><strong>Draft and annotate</strong><span>Original chapters, takeaways and worksheets, written to a house style.</span></p></div>
+<div><b>3</b><p><strong>Compliance pass</strong><span>No buy or sell calls, no fake urgency, disclaimers in place.</span></p></div>
+<div><b>4</b><p><strong>Layout and cover</strong><span>Branded PDF, free sampler and catalog entry.</span></p></div>
+<div><b>5</b><p><strong>Promotion pack</strong><span>Reel scripts, captions and store listing.</span></p></div>
+<div class="human"><b>✓</b><p><strong>Human approval</strong><span>Sunil reads, edits and signs off before anything is sold or posted.</span></p></div>
+</div>
+</div></section>
+
+<section class="block" id="publish"><div class="wrap">
+<div class="donate" style="background:radial-gradient(100% 120% at 100% 0%,#173563,var(--navy) 60%)">
+<div>
+<div class="eyebrow">◆ New · Write &amp; Publish Your Book</div>
+<h2 class="h2" style="text-align:left">Your expertise.<em>Your book. Published.</em></h2>
+<p>The same agent and editor behind this library can write your book. We interview you, write and design it, and publish it on Amazon, your own store and this library, in English, Marathi or Hindi.</p>
+<div class="cta-row" style="margin-top:1.2rem"><a class="btn btn-gold" href="publish.html">See packages →</a><a class="btn btn-ghost" href="publish.html#start">Book a free call</a></div>
+</div>
+<div>
+<div class="opt"><h3>Ebook Starter · $499</h3><p>A focused 25–40 page guide in about 3 weeks. + 20% royalty share.</p></div>
+<div class="opt"><h3>Author Launch · $1,499</h3><p>Ebook and paperback on Amazon KDP with a launch kit. + 15% royalty share.</p></div>
+<div class="opt"><h3>Authority Book · $3,999</h3><p>150–200 pages, a second-language edition and a 30-day launch. + 10% royalty share.</p></div>
+</div>
+</div>
+</div></section>
+
+<section class="block center" id="shelves"><div class="wrap">
+<div class="eyebrow">◆ The road to 100 books</div>
+<h2 class="h2">18 shelves.<em>One practical library.</em></h2>
+<p class="sub">Annotated public-domain classics and original playbooks in English, Marathi and Hindi. Sensitive shelves such as Politics and Power explain ideas from several perspectives, never take sides.</p>
+<div class="shelves" id="shelfgrid" style="text-align:left"></div>
+</div></section>
+
+<section class="block" id="donate"><div class="wrap">
+<div class="donate">
+<div>
+<div class="eyebrow">◆ Donate a book, build a library</div>
+<h2 class="h2" style="text-align:left">From a village in Sangli<em>to every village.</em></h2>
+<p>I learned to read in Kongnoli, a small village in Maharashtra. The library's community initiative starts there: physical books for rural school and village libraries, and practical knowledge shared freely by people who've lived it.</p>
+<p class="note">To protect authors, the digital library accepts only works you own the rights to, under a written license. Please don't send scans or files of other people's books.</p>
+</div>
+<div>
+<div class="opt"><h3>Donate physical books</h3><p>New or good-condition books for rural school and village libraries in Maharashtra, starting with Sangli district.</p></div>
+<div class="opt"><h3>Share your knowledge</h3><p>Authors and experts can contribute an original guide they own. We'll edit, design and publish it with credit to you.</p></div>
+<div class="opt"><h3>Buy one, give one</h3><p>A planned program: each Survival Kit sold funds one book for a village library, reported publicly.</p></div>
+<form id="donateform" aria-label="Donate or contribute">
+<label class="sr" for="dname" hidden>Name</label><input id="dname" placeholder="Your name" required>
+<label for="demail" hidden>Email</label><input id="demail" type="email" placeholder="you@email.com" required>
+<input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<label class="sr" for="dtype" hidden>How you'd like to help</label>
+<select id="dtype"><option>Donate physical books</option><option>Share my original work</option><option>Partner as a school or village</option></select>
+<button class="btn btn-gold" type="submit">Register interest</button>
+<div class="formmsg" id="donatemsg" role="status"></div>
+</form>
+</div>
+</div>
+</div></section>
+
+<section class="block center"><div class="wrap">
+<div class="eyebrow">◆ New books every week</div>
+<h2 class="h2">Get the free samplers.</h2>
+<p class="sub">The first chapters of every book, plus one short email a week. Or comment LIBRARY on any Reel from @sunil.kattikar.</p>
+<form id="listform" aria-label="Join the list">
+<label for="email" hidden>Email</label><input id="email" type="email" placeholder="you@email.com" required>
+<input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<button class="btn btn-gold" type="submit">Send me the samplers</button>
+<div class="formmsg" id="listmsg" role="status"></div>
+</form>
+</div></section>
+
+<section class="block"><div class="wrap" style="max-width:760px">
+<div class="eyebrow center">◆ Questions</div>
+<h2 class="h2 center">Before you buy</h2>
+<details><summary>What format are the books?</summary><p>PDF, 6×9 inches, readable on any phone, tablet or computer. You get an instant download after payment.</p></details>
+<details><summary>Can I pay in rupees?</summary><p>Rupee checkout via Razorpay is coming soon. Today you can pay in USD by card or PayPal from anywhere, including India.</p></details>
+<details><summary>What if it's not for me?</summary><p>Email within 7 days for a full refund, no questions asked.</p></details>
+<details><summary>Is this financial or legal advice?</summary><p>No. The books are education. For decisions about money, contracts, taxes or immigration, talk to a qualified professional. Several books tell you exactly what to ask them.</p></details>
+<details><summary>Are the books written by AI?</summary><p>They're drafted with an AI agent and shaped, checked and approved by Sunil, using his own experience. Every book says so.</p></details>
+</div></section>
+</main>
+
+<footer><div class="wrap foot">
+<div><div style="margin-bottom:.8rem" data-sx-logo="FOUNDER" data-sx-word="SUNIL KATTIKAR" data-sx-size="34"></div>
+<p>Short books for uncertain years. Founder of SIXXAB.ai, SIXXAB Money and <a href="https://www.bigtechconsulting.com/" rel="noopener" style="display:inline;color:var(--gold2)">BigTech Consulting</a>.</p>
+<p>Education only. Not financial, legal, tax, immigration or medical advice. © 2026 Sunil Kattikar.</p></div>
+<div><h4>Library</h4><a href="#kit">Survival Kit</a><a href="https://sunilkattikar.com/recession">Recession Survival Kit</a><a href="/sk-preview/library">SIXXAB Library (all books)</a><a href="/sk-preview/school">SIXXAB School (free)</a><a href="#library">All books</a><a href="publish.html">Write &amp; Publish</a><a href="#shelves">Shelves</a><a href="#donate">Donate</a><a href="policies.html#terms">Terms of Sale</a><a href="policies.html#refunds">Refunds</a><a href="policies.html#delivery">Delivery</a><a href="policies.html#privacy">Privacy</a><a href="policies.html#contact">Contact</a></div>
+<div><h4>Follow</h4><a href="https://www.instagram.com/sunil.kattikar/">Instagram @sunil.kattikar</a><a href="https://www.linkedin.com/in/sunil-kattikar-6290945b/">LinkedIn</a><a href="https://sixxab.ai">SIXXAB.ai</a><a href="https://money.sixxab.com">SIXXAB Money</a><a href="https://www.bigtechconsulting.com/">BigTech Consulting · AI Business Transformation</a><a href="https://www.instagram.com/sixxab_money/">SIXXAB Money on Instagram</a><a href="https://www.youtube.com/@sixxab-ai">YouTube @sixxab-ai</a></div>
+</div></footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+<div class="box">
+<h3 id="mt">Checkout opens at launch</h3>
+<p id="mp">The store is being connected now. Leave your email and you'll get the founding price and a link the moment checkout goes live.</p>
+<form id="modalform" style="justify-content:flex-start">
+<label for="memail" hidden>Email</label><input id="memail" type="email" placeholder="you@email.com" required>
+<input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+<button class="btn btn-gold" type="submit">Notify me</button>
+<div class="formmsg" id="modalmsg" role="status" style="text-align:left"></div>
+</form>
+<div class="row"><button class="btn btn-ghost" id="close">Close</button></div>
+</div>
+</div>
+
+<script>
+// Store links: paste Payhip/Gumroad (USD) and Razorpay (INR) URLs here when the store is live.
+const STORE = { usd:{kit:"https://payhip.com/b/dU30Q",founder:"https://payhip.com/b/ztCGA",shelf:"https://payhip.com/b/oT0lQ",agent:"",books:{D1:"https://payhip.com/b/25FEL",D2:"https://payhip.com/b/6Lej7",D3:"https://payhip.com/b/XULA4",D4:"https://payhip.com/b/EuniB",D5:"https://payhip.com/b/fn32S",D6:"https://payhip.com/b/b4jBI",D7:"https://payhip.com/b/d6txa",D8:"https://payhip.com/b/iCdmg",D9:"https://payhip.com/b/YMOcL",D10:"https://payhip.com/b/qc4df",D11:"https://payhip.com/b/Iu9lC",D12:"https://payhip.com/b/Ii10R",D13:"https://payhip.com/b/983jf",D14:"https://payhip.com/b/Y7pbZ",D15:"https://payhip.com/b/aVPIl"}}, inr:{kit:"",founder:"",agent:"",books:{}} };
+const PRICES = { usd:{single:"$12",kit:"$39",shelf:"$59",kitfull:"$95",founder:"$97",d15:"$19",d:"$12"}, inr:{single:"₹249",kit:"₹999",shelf:"₹1,499",kitfull:"₹1,995",founder:"₹2,499",d15:"₹399",d:"₹249"} };
+let cur = "usd";
+const BOOKS = [
+["D1","Laid Off Today","The First 72 Hours","kit",45],["D2","AI-Proof","Your Career","kit",34],["D3","Severance & Benefits","Checklist (US)","kit",34],
+["D4","The 90-Day","Job Search Sprint","kit",34],["D5","Resume & LinkedIn","for the AI Era","kit",30],["D6","Prompting","for Professionals","career",26],
+["D7","From Laid Off","to Launched","build",24],["D8","Freelancing","with AI Tools","build",20],["D9","The Upskill Map","20 AI-Era Roles","career",24],
+["D10","Interviewing When AI","Screens You First","career",20],["D11","The Fractional","Executive Playbook","build",18],["D12","Staying Steady","After Job Loss","life",18],
+["D13","Money & Family Talk","After a Layoff","life",18],["D14","Build Income Streams","Before the Next Layoff","build",19],["D15","Leading Teams Through","the AI Transition","lead",19]];
+const SHELVES = [["AI Layoff Comeback","Live · 15 books",1],["Market Crash Survival & Growth","Live · 21 books",1],["SIXXAB School: Whole-Life Growth","New · 15 books",1],["Economy","Coming"],["Business","Coming"],["Entrepreneurship","Coming"],["History","Coming"],["Politics","Coming"],["Social","Coming"],["Culture","Coming"],["Language","Coming"],["Humanity","Coming"],["Power","Coming"],["Technology & AI","Coming"],["Money & Personal Finance","Coming"],["Leadership","Coming"],["Mind & Resilience","Coming"],["Rural Enterprise","Coming"],["Biographies & Builders","Coming"],["Indian Classics & Wisdom","Coming"]];
+
+
+const PAL={navy:["#0B1F3A","#C9A227","#fff"],crimson:["#5E1424","#E7C766","#fff"],emerald:["#0E3B2E","#D9B44A","#fff"],ivory:["#F4EDDC","#8E2B3A","#0B1F3A"],onyx:["#111111","#C9A227","#fff"],royal:["#2A1B4D","#E7C766","#fff"],teal:["#0D3D44","#E39B5B","#fff"],sand:["#E9D9B8","#0E3B2E","#1b1b1b"]};
+const LOOK={E1:["spot","navy"],E2:["classic","crimson"],E3:["frame","ivory"],E4:["duo","emerald"],E5:["classic","onyx"],E6:["duo","royal"],E7:["spot","teal"],E8:["frame","sand"],E9:["classic","navy"],E10:["duo","crimson"],E11:["spot","onyx"],E12:["frame","ivory"],E13:["classic","teal"],E14:["spot","emerald"],E15:["duo","navy"],D1:["spot","navy"],D2:["classic","crimson"],D3:["frame","ivory"],D4:["duo","emerald"],D5:["classic","onyx"],D6:["duo","royal"],D7:["spot","teal"],D8:["frame","sand"],D9:["classic","navy"],D10:["duo","crimson"],D11:["spot","onyx"],D12:["frame","ivory"],D13:["classic","teal"],D14:["spot","emerald"],D15:["duo","navy"]};
+function cover(b){
+const st="classic", p=b[0][0]==="E"?"crimson":"navy", c=PAL[p];
+const img = st==="duo" ? '<img src="https://sunilkattikar.com/sunil_cutout.webp" alt="">' : '<img src="https://sunilkattikar.com/sunil_cutout.webp" alt="">';
+const photo = st==="frame" ? `<div class="ring">${img}</div>` : img;
+return `<div class="cv s-${st}" style="--cbg:${c[0]};--cac:${c[1]};--ctx:${c[2]}" role="img" aria-label="Cover of ${b[1]} ${b[2]}"><span class="sxm" data-sx-mark="14"></span><span class="lib">${b[0]}</span><div class="t">${b[1]}<i>${b[2]}</i></div>${photo}<div class="a">SUNIL KATTIKAR</div></div>`;
+}
+function price(id){ const n=+id.slice(1); return PRICES[cur][n<=5?"d15":"d"]; }
+function render(f="all"){
+const g=document.getElementById("grid"); g.innerHTML="";
+BOOKS.filter(b=>f==="all"||b[3]===f).forEach(b=>{
+const el=document.createElement("article"); el.className="card";
+el.innerHTML=`${cover(b)}
+<div class="pill">${b[0]} · ${b[3]==="kit"?"Survival Kit":"AI Layoff Comeback"}</div>
+<h3>${b[1]} ${b[2]}</h3>
+<div class="meta"><span>${b[4]}-page PDF</span><b>${price(b[0])}</b></div>
+<button class="btn btn-gold" data-buy="${b[0]}">Buy · Instant PDF</button>`;
+g.appendChild(el);
+});
+}
+function prices(){ document.querySelectorAll("[data-price]").forEach(e=>e.textContent=PRICES[cur][e.dataset.price]); }
+document.getElementById("shelfgrid").innerHTML = SHELVES.map(s=>`<div class="shelf ${s[2]?"live":""}"><strong>${s[0]}</strong><span>${s[1]}</span></div>`).join("");
+document.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed","false"));c.setAttribute("aria-pressed","true");render(c.dataset.f);}));
+function setCur(c){cur=c;document.getElementById("usd").setAttribute("aria-pressed",c==="usd");document.getElementById("inr").setAttribute("aria-pressed",c==="inr");prices();render(document.querySelector('.chip[aria-pressed="true"]').dataset.f);}
+document.getElementById("usd").onclick=()=>setCur("usd"); document.getElementById("inr").onclick=()=>setCur("inr");
+const modal=document.getElementById("modal");
+document.addEventListener("click",e=>{
+const b=e.target.closest("[data-buy]"); if(!b) return;
+const k=b.dataset.buy, s=STORE[cur], u=STORE.usd, url = (k.startsWith("D") ? (s.books[k]||u.books[k]) : (s[k]||u[k]));
+if(url){ location.href=url; return; }
+modalKind = k==="agent" ? "agent" : "launch";
+document.getElementById("mt").textContent = k==="agent" ? "Let's talk about your agent" : "Checkout opens at launch";
+document.getElementById("mp").textContent = k==="agent" ? "Leave your email and BigTech Consulting will reach out to set up a short call." : "The store is being connected now. Leave your email and you'll get the founding price and a link the moment checkout goes live.";
+document.getElementById("modalmsg").textContent=""; modal.classList.add("open"); document.getElementById("memail").focus();
+});
+document.getElementById("close").onclick=()=>modal.classList.remove("open");
+modal.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("open")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")modal.classList.remove("open")});
+// Form submissions are emailed to the library inbox via FormSubmit (no account needed).
+const FORM_ENDPOINT = "https://formsubmit.co/ajax/support@sunilkattikar.com";
+let modalKind = "launch";
+function liveForm(id,msgId,okMsg,build){
+const f=document.getElementById(id), m=document.getElementById(msgId);
+f.addEventListener("submit",async e=>{
+e.preventDefault();
+const btn=f.querySelector('button[type="submit"]'); btn.disabled=true; m.textContent="Sending…";
+try{
+const r=await fetch(FORM_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(Object.assign({_template:"table",_honey:f.querySelector('[name="_honey"]').value,page:location.href},build()))});
+const j=await r.json().catch(()=>({}));
+if(r.ok && String(j.success)!=="false"){ m.textContent=okMsg; f.reset(); }
+else throw 0;
+}catch(_){ m.innerHTML='Something went wrong. Please email <a href="mailto:support@sunilkattikar.com">support@sunilkattikar.com</a>.'; }
+btn.disabled=false;
+});
+}
+liveForm("listform","listmsg","You're in. We'll email the samplers to you shortly.",()=>({_subject:"New sampler signup",form:"Free samplers",email:document.getElementById("email").value}));
+liveForm("modalform","modalmsg","Thanks. We'll be in touch within 2 business days.",()=>({_subject:modalKind==="agent"?"New agent inquiry":"New launch notification",form:modalKind==="agent"?"Agent inquiry":"Launch notification",email:document.getElementById("memail").value}));
+liveForm("donateform","donatemsg","Thank you. We'll reply within a few days.",()=>({_subject:"New donate / contribute interest",form:"Donate a book",name:document.getElementById("dname").value,email:document.getElementById("demail").value,help:document.getElementById("dtype").value}));
+prices(); render();
+document.getElementById("ringD").innerHTML=BOOKS.map((b,i)=>cover(b).replace('style="--cbg:',`style="--i:${i};--cbg:`)).join("");
+const EB=[["E1","Market Crash","Survival Guide"],["E2","Inflation &","Interest Rates"],["E3","Debt, EMIs &","Cash Flow"],["E4","Housing in a","High-Rate Market"],["E5","Booms, Busts","& Cycles"],["E6","Investing Through","a Downturn"],["E7","Starting a Business","in a Recession"],["E8","Small Business","Survival Playbook"],["E9","Economics in","Plain English"],["E10","Money and","Politics"],["E11","Gold, Bonds,","Cash & Real Estate"],["E12","The AI Bubble","Question"],["E13","Retirement Accounts","in a Crash"],["E14","NRI Money","Across Borders"],["E15","Family Financial","Resilience Plan"]];
+document.getElementById("ringE").innerHTML=EB.map((b,i)=>cover(b).replace('style="--cbg:',`style="--i:${i};--cbg:`)).join("");
+(function(){const sl=[...document.querySelectorAll("#slides .slide")],dt=[...document.querySelectorAll("#dots button")];let k=0,t;const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function go(n){sl[k].classList.remove("on");dt[k].classList.remove("on");k=n%sl.length;sl[k].classList.add("on");dt[k].classList.add("on");}
+function start(){if(!rm){clearInterval(t);t=setInterval(()=>go(k+1),7000);}}
+dt.forEach((d,i)=>d.onclick=()=>{go(i);start();});
+const box=document.getElementById("slides");box.addEventListener("mouseenter",()=>clearInterval(t));box.addEventListener("mouseleave",start);start();
+const w=["market crash","rate hike","recession","housing slump","bear market"];let wi=0;const rw=document.getElementById("rotw");
+if(!rm)setInterval(()=>{rw.classList.add("out");setTimeout(()=>{wi=(wi+1)%w.length;rw.textContent=w[wi];rw.classList.remove("out");},400);},2600);})();
+</script>
+<script src="/sk-preview/brand/brand.js"></script>
+</body>
+</html>
