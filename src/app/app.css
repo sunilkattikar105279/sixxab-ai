@@ -383,6 +383,9 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 .cxl-nav-links a { color: #374151; }
 .cxl-nav-links a:hover { color: var(--gold); }
 .cxl-nav-cta { display: flex; align-items: center; gap: 14px; }
+.cxl .btn-primary { background: #4F46E5; color: #FFFFFF; }
+.cxl .btn-primary:hover { background: #3730A3; }
+.cxl .btn-ghost, .cxl-ghost { border-color: rgba(79, 70, 229, 0.45); color: #1B1F3B; }
 .cxl-link { color: var(--ink); font-size: 15px; }
 .cxl-btn-sm { min-height: 40px; padding: 8px 18px; font-size: 15px; }
 @media (max-width: 1080px) { .cxl-nav-links { display: none; } }
@@ -390,7 +393,7 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 
 .cxl-eyebrow { margin: 0 0 14px; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: #4F46E5; }
 .cxl-h1 { margin: 0 0 20px; font-size: clamp(38px, 5vw, 66px); line-height: 1.05; font-weight: 700; letter-spacing: -0.01em; }
-.cxl-h1 em { display: block; font-style: italic; font-weight: 600; background: linear-gradient(180deg, #C9A227, #7A5A17); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cxl-h1 em { display: block; font-style: normal; font-weight: 700; background: linear-gradient(180deg, #6366F1, #3730A3); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .cxl-h2 { margin: 0 0 16px; font-size: clamp(29px, 3vw, 44px); line-height: 1.12; font-weight: 700; max-width: 22ch; }
 .cxl-h3 { margin: 0 0 12px; font-size: clamp(22px, 2vw, 28px); line-height: 1.2; }
 .cxl-sub { margin: 0 0 28px; max-width: 54ch; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.6; color: #374151; }
@@ -405,7 +408,7 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 .cxl-chips strong { display: block; color: var(--ink); font-size: 16px; }
 .cxl-hero-vis { position: relative; margin: 0; }
 .cxl-hero-vis img { display: block; width: 100%; height: auto; border-radius: 26px; -webkit-mask-image: radial-gradient(ellipse 78% 80% at 50% 50%, #000 52%, transparent 100%); mask-image: radial-gradient(ellipse 78% 80% at 50% 50%, #000 52%, transparent 100%); }
-.cxl-float { position: absolute; display: flex; flex-direction: column; gap: 3px; padding: 14px 16px; min-width: 200px; border-radius: 16px; background: rgba(9, 26, 48, 0.86); border: 1px solid rgba(231, 199, 102, 0.45); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 30px rgba(201, 162, 39, 0.14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 13px; color: var(--sub); }
+.cxl-float { position: absolute; display: flex; flex-direction: column; gap: 3px; padding: 14px 16px; min-width: 200px; border-radius: 16px; background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(79, 70, 229, 0.25); box-shadow: 0 18px 40px rgba(27, 31, 59, 0.16); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 13px; color: var(--sub); }
 .cxl-float strong { color: var(--ink); font-size: 16px; }
 .cxl-float-k { font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: #4F46E5; }
 .cxl-float-v { margin-top: 4px; color: var(--gold); font-weight: 700; font-size: 15px; }
@@ -432,7 +435,7 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 .cxl-cards p { margin: 0; font-size: 15.5px; line-height: 1.6; color: var(--sub); }
 .cxl-cards-num { counter-reset: cxl; }
 .cxl-cards-num li { counter-increment: cxl; position: relative; padding-left: 74px; }
-.cxl-cards-num li::before { content: counter(cxl); position: absolute; left: 22px; top: 22px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 700 16px 'Sora', 'Inter', sans-serif; color: #1a1405; background: linear-gradient(180deg, #C9A227, #7A5A17); }
+.cxl-cards-num li::before { content: counter(cxl); position: absolute; left: 22px; top: 22px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 700 16px 'Sora', 'Inter', sans-serif; color: #FFFFFF; background: #4F46E5; }
 .cxl-cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cxl-cards-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 24px; }
 .cxl-cards-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
