@@ -426,7 +426,8 @@ await check('Live dashboard: admins see every property with four color-coded tra
   const lib = props.filter({ hasText: 'sunilkattikar.com' });
   assert.equal(await lib.locator('.sign-none').count(), 4, 'the library has no data source on any tracker');
   assert.equal(await props.filter({ hasText: 'sixxab.ai' }).first().locator('.sign-bad', { hasText: 'Failing' }).count(), 1);
-  assert.equal(await props.filter({ hasText: 'sixxab.ai' }).first().locator('.sign-warn', { hasText: 'Needs you' }).count(), 1);
+  assert.equal(await props.filter({ hasText: 'sixxab.ai' }).first().locator('.pl-signs li', { hasText: 'Workflow' }).locator('.sign-warn', { hasText: 'Needs you' }).count(), 1);
+  assert.equal(await props.filter({ hasText: 'sixxab.ai' }).first().locator('.pl-signs li', { hasText: 'Finance' }).locator('.sign-warn').count(), 1, 'no payment provider connected yet, so finance waits on the owner');
   // Journey: all properties first, then one property's own funnel
   const prospects = page.locator('.pl-frow', { hasText: 'Prospects' }).locator('.pl-fval');
   assert.match(await prospects.innerText(), /^19,966/);
