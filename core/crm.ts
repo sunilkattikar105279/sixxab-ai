@@ -103,11 +103,20 @@ function cleanProfile(i: ContactInput): LeadProfile {
   };
 }
 
-export async function upsertContact(store: Store, orgId: string, input: ContactInput, by: string, summary?: string): Promise<CrmState> {
+/** Finds one contact as it stands now. The CRM route passes one that reads the contacts table (crm-table.ts). */
+export type FindContact = (id: string) => Promise<Contact | undefined>;
+const findIn = (store: Store, orgId: string, find?: FindContact): FindContact => find ?? (async (id) => (await loadCrm(store, orgId)).contacts.find((x) => x.id === id));
+
+/** Saves a contact (new, or an edit of one) without reading the whole CRM afterwards. */
+export async function saveContact(store: Store, orgId: string, input: ContactInput, by: string, summary?: string, find?: FindContact): Promise<void> {
   // Editing keeps whatever the edit did not send (for example an Apollo id), so a short form never wipes research.
-  const prev = input.id ? (await loadCrm(store, orgId)).contacts.find((x) => x.id === input.id) : undefined;
+  const prev = input.id ? await findIn(store, orgId, find)(input.id) : undefined;
   const c = clean(prev ? ({ ...prev, ...input } as ContactInput) : input);
   await record(store, orgId, by, 'crm.contact', { contact: c, summary: summary ?? (prev ? `Contact updated: ${c.name}` : `Contact saved: ${c.name}`) });
+}
+
+export async function upsertContact(store: Store, orgId: string, input: ContactInput, by: string, summary?: string): Promise<CrmState> {
+  await saveContact(store, orgId, input, by, summary);
   return loadCrm(store, orgId);
 }
 
@@ -124,47 +133,67 @@ export async function addNewContact(store: Store, orgId: string, input: ContactI
   return c.id;
 }
 
-export async function setDealStage(store: Store, orgId: string, id: string, stage: DealStage, by: string): Promise<CrmState> {
+export async function recordStage(store: Store, orgId: string, id: string, stage: DealStage, by: string, find?: FindContact): Promise<void> {
   if (!DEAL_STAGES.includes(stage)) throw new Error(`stage must be one of: ${DEAL_STAGES.join(', ')}`);
-  const c = (await loadCrm(store, orgId)).contacts.find((x) => x.id === id);
+  const c = await findIn(store, orgId, find)(id);
   if (!c) throw new Error('Contact not found');
   await record(store, orgId, by, 'crm.stage', { contactId: id, stage, summary: `${c.name}: ${stage}` });
+}
+
+export async function setDealStage(store: Store, orgId: string, id: string, stage: DealStage, by: string): Promise<CrmState> {
+  await recordStage(store, orgId, id, stage, by);
   return loadCrm(store, orgId);
 }
 
 /** Records a touch (call, meeting, message) so follow-ups know when you last spoke. */
-export async function logTouch(store: Store, orgId: string, id: string, note: string, by: string, kind?: string): Promise<CrmState> {
-  const c = (await loadCrm(store, orgId)).contacts.find((x) => x.id === id);
+export async function recordTouch(store: Store, orgId: string, id: string, note: string, by: string, kind?: string, find?: FindContact): Promise<void> {
+  const c = await findIn(store, orgId, find)(id);
   if (!c) throw new Error('Contact not found');
   const k = TOUCH_KINDS.includes(String(kind)) ? String(kind) : undefined;
   await record(store, orgId, by, 'crm.touch', { contactId: id, note: text(note, 500), ...(k ? { kind: k } : {}), summary: `Touched base with ${c.name}` });
+}
+
+export async function logTouch(store: Store, orgId: string, id: string, note: string, by: string, kind?: string): Promise<CrmState> {
+  await recordTouch(store, orgId, id, note, by, kind);
   return loadCrm(store, orgId);
 }
 
 /** Adds a line to the customer's history. Calls, emails and meetings also count as touching base. */
 export async function addNote(store: Store, orgId: string, id: string, kind: string, note: string, by: string): Promise<CrmState> {
-  const c = (await loadCrm(store, orgId)).contacts.find((x) => x.id === id);
+  await recordNote(store, orgId, id, kind, note, by);
+  return loadCrm(store, orgId);
+}
+
+export async function recordNote(store: Store, orgId: string, id: string, kind: string, note: string, by: string, find?: FindContact): Promise<void> {
+  const c = await findIn(store, orgId, find)(id);
   if (!c) throw new Error('Contact not found');
   const k = (NOTE_KINDS as readonly string[]).includes(kind) ? kind : 'note';
   const body = text(note, 8000);
   if (!body) throw new Error('Write something to add to the history');
   const touch = TOUCH_KINDS.includes(k);
   await record(store, orgId, by, touch ? 'crm.touch' : 'crm.note', { contactId: id, kind: k, note: body, summary: `${touch ? 'Touched base with' : 'Note on'} ${c.name}` });
-  return loadCrm(store, orgId);
 }
 
 /** Saves the deal's MEDDIC evidence and the latest call notes; counts as a touch. */
-export async function qualifyDeal(store: Store, orgId: string, id: string, meddic: unknown, callNotes: string, by: string): Promise<CrmState> {
-  const c = (await loadCrm(store, orgId)).contacts.find((x) => x.id === id);
+export async function recordQualify(store: Store, orgId: string, id: string, meddic: unknown, callNotes: string, by: string, find?: FindContact): Promise<void> {
+  const c = await findIn(store, orgId, find)(id);
   if (!c) throw new Error('Contact not found');
   const m = cleanMeddic(meddic);
   const { score, verdict } = scoreMeddic(m);
   await record(store, orgId, by, 'crm.qualify', { contactId: id, meddic: m, callNotes: text(callNotes, 4000), summary: `${c.name}: MEDDIC ${score}% (${verdict})` });
+}
+
+export async function qualifyDeal(store: Store, orgId: string, id: string, meddic: unknown, callNotes: string, by: string): Promise<CrmState> {
+  await recordQualify(store, orgId, id, meddic, callNotes, by);
   return loadCrm(store, orgId);
 }
 
-export async function removeContact(store: Store, orgId: string, id: string, by: string): Promise<CrmState> {
+export async function recordRemoved(store: Store, orgId: string, id: string, by: string): Promise<void> {
   await record(store, orgId, by, 'crm.removed', { contactId: id, summary: 'Contact removed' });
+}
+
+export async function removeContact(store: Store, orgId: string, id: string, by: string): Promise<CrmState> {
+  await recordRemoved(store, orgId, id, by);
   return loadCrm(store, orgId);
 }
 
@@ -188,10 +217,15 @@ export async function importApolloPeople(store: Store, orgId: string, people: { 
 }
 
 /** Stores an email revealed for a contact, keeping everything else as it was. */
-export async function setContactEmail(store: Store, orgId: string, id: string, email: string, by: string): Promise<CrmState> {
-  const c = (await loadCrm(store, orgId)).contacts.find((x) => x.id === id);
+export async function recordEmail(store: Store, orgId: string, id: string, email: string, by: string, find?: FindContact): Promise<void> {
+  const c = await findIn(store, orgId, find)(id);
   if (!c) throw new Error('Contact not found');
-  return upsertContact(store, orgId, { ...c, email, value: c.value }, by);
+  await saveContact(store, orgId, { ...c, email, value: c.value }, by, undefined, async (x) => (x === c.id ? c : undefined));
+}
+
+export async function setContactEmail(store: Store, orgId: string, id: string, email: string, by: string): Promise<CrmState> {
+  await recordEmail(store, orgId, id, email, by);
+  return loadCrm(store, orgId);
 }
 
 /** Splits one CSV line, honouring double-quoted fields ("a, b" and "" for a quote). */
@@ -279,7 +313,7 @@ function rowToInput(cells: string[], map: (string | null)[]): ContactInput {
   };
 }
 
-const dupKey = (name: string, company: string) => `${name.toLowerCase().trim()}|${company.toLowerCase().trim()}`;
+export const dupKey = (name: string, company: string) => `${name.toLowerCase().trim()}|${company.toLowerCase().trim()}`;
 
 /**
  * Imports a CSV (at most 500 rows). With a header row, columns are matched by name, so the lead sheet's own
@@ -288,23 +322,34 @@ const dupKey = (name: string, company: string) => `${name.toLowerCase().trim()}|
  * "name,company,email,phone,source,value[,nextStep,notes]". Fields may be double-quoted. Bad rows, and
  * contacts already in the CRM (same name and company), are skipped.
  */
-export async function importContacts(store: Store, orgId: string, csv: string, by: string, protectedClient?: (company: string, name: string) => boolean): Promise<{ added: number; skipped: number; duplicates: number; updated: number; held?: number }> {
+/**
+ * Contacts already in the CRM with these duplicate keys (name|company, lower case). The CRM route passes one that reads
+ * only those rows from the contacts table; without it the whole CRM is read.
+ */
+export type FindByKeys = (keys: string[]) => Promise<Map<string, Record<string, unknown>>>;
+
+export async function importContacts(store: Store, orgId: string, csv: string, by: string, protectedClient?: (company: string, name: string) => boolean, findByKeys?: FindByKeys): Promise<{ added: number; skipped: number; duplicates: number; updated: number; held?: number }> {
   const lines = String(csv ?? '').replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
   // Rows copied straight out of Excel or Google Sheets arrive tab-separated.
   const tabbed = !!lines[0]?.includes('\t');
   const rows = lines.map((l) => (tabbed ? l.split('\t').map((c) => c.trim().replace(/^"([\s\S]*)"$/, '$1').replace(/""/g, '"')) : splitCsvLine(l.trim())));
   const map = rows[0] ? headerMap(rows[0]) : null;
   if (map) rows.shift();
-  const have = new Map((await loadCrm(store, orgId)).contacts.map((c) => [dupKey(c.name, c.company), c as unknown as Record<string, unknown>]));
+  // Each row cleaned once up front, so the CRM is asked only about the names and companies in this file.
+  const parsed = rows.slice(0, 500).map((cells) => { try { return clean(rowToInput(cells, map ?? POSITIONAL)); } catch { return null; } });
+  const have = findByKeys
+    ? await findByKeys([...new Set(parsed.filter((c): c is NonNullable<typeof c> => !!c).map((c) => dupKey(c.name, c.company)))])
+    : new Map((await loadCrm(store, orgId)).contacts.map((c) => [dupKey(c.name, c.company), c as unknown as Record<string, unknown>]));
   let added = 0;
   let skipped = 0;
   let duplicates = 0;
   let updated = 0;
   let held = 0;
   const writes: AuditEvent[] = [];
-  for (const cells of rows.slice(0, 500)) {
+  for (const row of parsed) {
     try {
-      const c = clean(rowToInput(cells, map ?? POSITIONAL));
+      if (!row) throw new Error('bad row');
+      const c = row;
       // A partner's own workspace: clients its owner met through SIXXAB stay out (the CxO Network non-solicit rule).
       if (protectedClient?.(String(c.company ?? ''), c.name)) { held++; continue; }
       const key = dupKey(c.name, c.company);
@@ -343,59 +388,103 @@ export async function loadCrm(store: Store, orgId: string, now = Date.now()): Pr
 
 const addHistory = (h: HistoryItem[], item: HistoryItem) => [item, ...h].slice(0, HISTORY_MAX);
 
+/** The contact a deal-level CRM event is about; null for org-level events (ICPs, prospect batches, the autopilot switch). */
+export function contactIdOf(e: AuditEvent): string | null {
+  if (e.action === 'crm.contact') return String((e.detail.contact as { id?: unknown } | undefined)?.id ?? '') || null;
+  if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) return null;
+  return e.detail.contactId === undefined || e.detail.contactId === null ? null : String(e.detail.contactId);
+}
+
+/**
+ * Applies one CRM event to the contact it names (prev is that contact before the event, if it exists).
+ * Returns the contact as it now stands, null when the event removed it, or undefined when it changes nothing.
+ * computeCrm folds every event through this; the contacts table (crm-table.ts) applies only the new ones.
+ */
+export function applyContactEvent(prev: Contact | undefined, e: AuditEvent): Contact | null | undefined {
+  const d = e.detail;
+  if (e.action === 'crm.contact') {
+    const c = d.contact as Omit<Contact, 'stage' | 'createdAt' | 'updatedAt' | 'lastTouch' | 'meddic' | 'callNotes' | 'score'>;
+    const summary = String(d.summary ?? '');
+    const what = !prev ? (summary.startsWith('Contact imported') ? 'Imported from a list' : summary.startsWith('Lead from') ? summary.split(':')[0] : 'Added to the CRM')
+      : summary.endsWith(' filled from the research') ? `${summary.slice(summary.lastIndexOf(': ') + 2, summary.lastIndexOf(': ') + 3).toUpperCase()}${summary.slice(summary.lastIndexOf(': ') + 3)}`
+      : summary.startsWith('Contact updated from a list') ? 'Details filled in from a list' : summary.startsWith('Contact updated by CRM Sync') ? 'Details filled in by CRM Sync' : 'Details updated';
+    const history = addHistory(prev?.history ?? [], { at: e.at, by: e.actor, kind: 'update', text: what });
+    const lg: DealLeadgen = prev ? { leadScore: prev.leadScore, sequence: prev.sequence, objections: prev.objections, syncSuggestion: prev.syncSuggestion } : EMPTY_DEAL_LEADGEN;
+    const dr: DealResearch = prev ? { researchReport: prev.researchReport, proposal: prev.proposal } : EMPTY_DEAL_RESEARCH;
+    return { ...EMPTY_PROFILE, ...c, ...lg, ...dr, customer: prev?.customer ?? EMPTY_CUSTOMER, stage: prev?.stage ?? 'lead', createdAt: prev?.createdAt ?? e.at, updatedAt: e.at, lastTouch: prev?.lastTouch ?? null, meddic: prev?.meddic ?? null, callNotes: prev?.callNotes ?? '', score: prev?.score ?? null, history };
+  }
+  if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) return undefined;
+  if (!prev) return undefined;
+  const log = (kind: string, t: string) => addHistory(prev.history, { at: e.at, by: e.actor, kind, text: t });
+  if (e.action === 'crm.stage') {
+    const won = d.stage === 'won';
+    const customer = won ? (prev.stage === 'won' ? prev.customer : { ...prev.customer, wonAt: e.at }) : { ...prev.customer, wonAt: null };
+    return { ...prev, stage: d.stage as DealStage, syncSuggestion: null, customer, updatedAt: e.at, lastTouch: e.at, history: log('stage', String(d.stage)) };
+  }
+  if (FLOW_DEAL_EVENTS.includes(e.action)) {
+    const r = applyFlowEvent(prev.customer, e);
+    return { ...prev, customer: r.cf, ...(r.touch ? { lastTouch: e.at, updatedAt: e.at } : {}), history: r.history ? log(r.history.kind, r.history.text) : prev.history };
+  }
+  if (RESEARCH_DEAL_EVENTS.includes(e.action)) {
+    const r = applyResearchEvent({ researchReport: prev.researchReport, proposal: prev.proposal }, e);
+    return { ...prev, ...r.dr, ...(r.touch ? { lastTouch: e.at, updatedAt: e.at } : {}), history: r.history ? log(r.history.kind, r.history.text) : prev.history };
+  }
+  if (LEADGEN_DEAL_EVENTS.includes(e.action)) {
+    const r = applyDealEvent(prev, e, prev.stage);
+    return { ...prev, ...r.lg, history: r.history ? log(r.history.kind, r.history.text) : prev.history };
+  }
+  if (e.action === 'crm.touch') return { ...prev, updatedAt: e.at, lastTouch: e.at, history: log(String(d.kind ?? 'touch'), String(d.note ?? '') || 'Touched base') };
+  if (e.action === 'crm.note') return { ...prev, updatedAt: e.at, history: log(String(d.kind ?? 'note'), String(d.note ?? '')) };
+  if (e.action === 'crm.qualify') { const m = cleanMeddic(d.meddic); const score = scoreMeddic(m).score; return { ...prev, meddic: m, callNotes: String(d.callNotes ?? ''), score, updatedAt: e.at, lastTouch: e.at, history: log('qualify', `Qualified: MEDDIC ${score}%${d.callNotes ? `. ${String(d.callNotes).slice(0, 300)}` : ''}`) }; }
+  if (e.action === 'crm.removed') return null;
+  return undefined;
+}
+
+/**
+ * The order of the board and the Contacts list: by deal stage, then contacts with no rank (enquiries, contacts added
+ * by hand) newest first, then ranked leads by rank, newest first on a tie. A total order, so the contacts table can
+ * sort the same way (crm_contacts_order in supabase/migrations/0002_crm_contacts.sql).
+ */
+export function compareContacts(a: Contact, b: Contact): number {
+  const s = DEAL_STAGES.indexOf(a.stage) - DEAL_STAGES.indexOf(b.stage);
+  if (s) return s;
+  if (a.rank !== b.rank) {
+    if (a.rank == null) return -1;
+    if (b.rank == null) return 1;
+    return a.rank - b.rank;
+  }
+  if (a.updatedAt !== b.updatedAt) return a.updatedAt < b.updatedAt ? 1 : -1;
+  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
 export function computeCrm(events: AuditEvent[], now = Date.now()): CrmState {
   const map = new Map<string, Contact>();
+  const orgEvents: AuditEvent[] = [];
   for (const e of events) {
-    const d = e.detail;
-    if (e.action === 'crm.contact') {
-      const c = d.contact as Omit<Contact, 'stage' | 'createdAt' | 'updatedAt' | 'lastTouch' | 'meddic' | 'callNotes' | 'score'>;
-      const prev = map.get(c.id);
-      const summary = String(d.summary ?? '');
-      const what = !prev ? (summary.startsWith('Contact imported') ? 'Imported from a list' : summary.startsWith('Lead from') ? summary.split(':')[0] : 'Added to the CRM')
-        : summary.endsWith(' filled from the research') ? `${summary.slice(summary.lastIndexOf(': ') + 2, summary.lastIndexOf(': ') + 3).toUpperCase()}${summary.slice(summary.lastIndexOf(': ') + 3)}`
-        : summary.startsWith('Contact updated from a list') ? 'Details filled in from a list' : summary.startsWith('Contact updated by CRM Sync') ? 'Details filled in by CRM Sync' : 'Details updated';
-      const history = addHistory(prev?.history ?? [], { at: e.at, by: e.actor, kind: 'update', text: what });
-      const lg: DealLeadgen = prev ? { leadScore: prev.leadScore, sequence: prev.sequence, objections: prev.objections, syncSuggestion: prev.syncSuggestion } : EMPTY_DEAL_LEADGEN;
-      const dr: DealResearch = prev ? { researchReport: prev.researchReport, proposal: prev.proposal } : EMPTY_DEAL_RESEARCH;
-      map.set(c.id, { ...EMPTY_PROFILE, ...c, ...lg, ...dr, customer: prev?.customer ?? EMPTY_CUSTOMER, stage: prev?.stage ?? 'lead', createdAt: prev?.createdAt ?? e.at, updatedAt: e.at, lastTouch: prev?.lastTouch ?? null, meddic: prev?.meddic ?? null, callNotes: prev?.callNotes ?? '', score: prev?.score ?? null, history });
-    } else if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) {
+    const id = contactIdOf(e);
+    if (id === null) {
+      if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) orgEvents.push(e);
       continue;
-    } else {
-      const prev = map.get(String(d.contactId));
-      if (!prev) continue;
-      const log = (kind: string, t: string) => addHistory(prev.history, { at: e.at, by: e.actor, kind, text: t });
-      if (e.action === 'crm.stage') {
-        const won = d.stage === 'won';
-        const customer = won ? (prev.stage === 'won' ? prev.customer : { ...prev.customer, wonAt: e.at }) : { ...prev.customer, wonAt: null };
-        map.set(prev.id, { ...prev, stage: d.stage as DealStage, syncSuggestion: null, customer, updatedAt: e.at, lastTouch: e.at, history: log('stage', String(d.stage)) });
-      } else if (FLOW_DEAL_EVENTS.includes(e.action)) {
-        const r = applyFlowEvent(prev.customer, e);
-        map.set(prev.id, { ...prev, customer: r.cf, ...(r.touch ? { lastTouch: e.at, updatedAt: e.at } : {}), history: r.history ? log(r.history.kind, r.history.text) : prev.history });
-      }
-      else if (RESEARCH_DEAL_EVENTS.includes(e.action)) {
-        const r = applyResearchEvent({ researchReport: prev.researchReport, proposal: prev.proposal }, e);
-        map.set(prev.id, { ...prev, ...r.dr, ...(r.touch ? { lastTouch: e.at, updatedAt: e.at } : {}), history: r.history ? log(r.history.kind, r.history.text) : prev.history });
-      }
-      else if (LEADGEN_DEAL_EVENTS.includes(e.action)) {
-        const r = applyDealEvent(prev, e, prev.stage);
-        map.set(prev.id, { ...prev, ...r.lg, history: r.history ? log(r.history.kind, r.history.text) : prev.history });
-      }
-      else if (e.action === 'crm.touch') map.set(prev.id, { ...prev, updatedAt: e.at, lastTouch: e.at, history: log(String(d.kind ?? 'touch'), String(d.note ?? '') || 'Touched base') });
-      else if (e.action === 'crm.note') map.set(prev.id, { ...prev, updatedAt: e.at, history: log(String(d.kind ?? 'note'), String(d.note ?? '')) });
-      else if (e.action === 'crm.qualify') { const m = cleanMeddic(d.meddic); const score = scoreMeddic(m).score; map.set(prev.id, { ...prev, meddic: m, callNotes: String(d.callNotes ?? ''), score, updatedAt: e.at, lastTouch: e.at, history: log('qualify', `Qualified: MEDDIC ${score}%${d.callNotes ? `. ${String(d.callNotes).slice(0, 300)}` : ''}`) }); }
-      else if (e.action === 'crm.removed') map.delete(prev.id);
     }
+    const next = applyContactEvent(map.get(id), e);
+    if (next === null) map.delete(id);
+    else if (next) map.set(next.id, next);
   }
-  const byRank = (a: Contact, b: Contact) => (a.rank != null && b.rank != null ? a.rank - b.rank : 0);
-  const contacts = [...map.values()].sort((a, b) => DEAL_STAGES.indexOf(a.stage) - DEAL_STAGES.indexOf(b.stage) || byRank(a, b) || b.updatedAt.localeCompare(a.updatedAt));
+  return crmFromContacts([...map.values()], orgEvents, now);
+}
+
+/** The whole CRM from its contacts and its org-level events (ICPs, prospect batches, the autopilot switch). */
+export function crmFromContacts(list: Contact[], orgEvents: AuditEvent[], now = Date.now()): CrmState {
+  const contacts = [...list].sort(compareContacts);
   const pipeline = Object.fromEntries(DEAL_STAGES.map((s) => [s, contacts.filter((c) => c.stage === s).length])) as Record<DealStage, number>;
   const open = contacts.filter((c) => OPEN.includes(c.stage));
   const won = contacts.filter((c) => c.stage === 'won');
   const closed = won.length + pipeline.lost;
   const fresh = contacts.filter((c) => c.stage === 'lead' && c.email && !c.lastTouch && now - Date.parse(c.createdAt) <= NEW_LEAD_HOURS * 36e5);
   const stale = open.filter((c) => c.email && now - Date.parse(c.lastTouch ?? c.createdAt) >= STALE_DAYS * 864e5);
-  const leadgen = computeLeadgen(events);
-  const flowOrg = computeFlowOrg(events);
+  const leadgen = computeLeadgen(orgEvents);
+  const flowOrg = computeFlowOrg(orgEvents);
   const flow = { contacts, icps: leadgen.icps, prospectBatches: leadgen.prospectBatches, lastProspectSearch: leadgen.lastProspectSearch, flowOrg };
   return {
     contacts, pipeline,

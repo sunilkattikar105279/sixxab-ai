@@ -2,6 +2,8 @@
 import type { Store } from './store.js';
 import { DEFAULT_TASK_TYPES } from './policy.js';
 import type { Approval, AuditEvent, Briefing, Feedback, Memory, Task, TaskType } from './types.js';
+import { CrmTableMissing, type CrmTableStore, type StatePart, type TableFilter, type TableRow, type TableState } from './crm-table.js';
+import { DEAL_STAGES, type Contact } from './crm.js';
 
 type Row = Record<string, unknown>;
 
@@ -19,7 +21,7 @@ const camel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperC
 const toRow = (o: object): Row => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => [snake(k), v]));
 const fromRow = <T>(r: Row): T => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'tsv').map(([k, v]) => [camel(k), v])) as T;
 
-export class SupabaseStore implements Store {
+export class SupabaseStore implements Store, CrmTableStore {
   constructor(private readonly url: string, private readonly serviceKey: string, private readonly fetchImpl: typeof fetch = fetch) {
     if (!url || !serviceKey) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required');
   }
@@ -155,6 +157,150 @@ export class SupabaseStore implements Store {
       body: JSON.stringify(toRow(b)),
       headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
     });
+  }
+
+  // ---- The CRM contacts table (core/crm-table.ts, supabase/migrations/0002_crm_contacts.sql) ----
+
+  private async crmReq<T = Row[]>(path: string, init: RequestInit = {}): Promise<T> {
+    try {
+      return await this.req<T>(path, init);
+    } catch (e) {
+      const m = e instanceof Error ? e.message : '';
+      // Before the migration runs, PostgREST answers 404 with PGRST205 (or 42P01 on older versions).
+      if (/^Supabase 404/.test(m) && /PGRST205|42P01|schema cache|does not exist/.test(m)) throw new CrmTableMissing();
+      throw e;
+    }
+  }
+  /** Reads every page of a query (the API answers at most 1,000 rows at a time), four pages at a time. */
+  private async allPages(path: (offset: number) => string, max = 200): Promise<Row[]> {
+    const PAGE = 1000;
+    const rows: Row[] = [];
+    for (let first = 0; first < max; first += 4) {
+      const pages = await Promise.all(Array.from({ length: 4 }, (_, i) => this.crmReq(path((first + i) * PAGE))));
+      let done = false;
+      for (const page of pages) {
+        rows.push(...page);
+        if (page.length < PAGE) { done = true; break; }
+      }
+      if (done) break;
+    }
+    return rows;
+  }
+  private crmFilter(orgId: string, f: TableFilter): string {
+    const parts = [`org_id=eq.${orgId}`];
+    if (f.line) parts.push(`line=eq.${encodeURIComponent(f.line)}`);
+    // By stage_order, which the order indexes hold, so a board column reads straight off the index.
+    if (f.stages) parts.push(`stage_order=in.(${f.stages.map((st) => DEAL_STAGES.indexOf(st)).join(',')})`);
+    if (f.researched) parts.push('researched=is.true');
+    // like is case-sensitive and the search column is lower case already; % _ and \ in the words are taken literally.
+    if (f.search) parts.push(`search=like.${encodeURIComponent(`*${f.search.replace(/[\\%_]/g, '\\$&')}*`)}`);
+    return parts.join('&');
+  }
+  private static readonly CRM_ORDER = 'order=stage_order.asc,rank.asc.nullsfirst,updated_at.desc,created_at.asc,id.asc';
+  private static readonly ROW_COLS = 'select=id,line,stage,stage_order,rank,updated_at,created_at,researched,search,dup_key,last_at,recent,card,history,lite';
+  private static inList(ids: string[]): string {
+    return encodeURIComponent(`(${ids.map((id) => `"${id.replace(/["\\]/g, '\\$&')}"`).join(',')})`);
+  }
+  private static chunks<T>(list: T[], n: number): T[][] {
+    const out: T[][] = [];
+    for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
+    return out;
+  }
+  private static stateFrom(r: Row): TableState {
+    return {
+      version: Number(r.version ?? 0), upto: (r.upto as string | null) ?? null, recent: (r.recent as TableState['recent']) ?? [], seen: Number(r.seen ?? 0),
+      changedAt: (r.changed_at as string | null) ?? null, summary: (r.summary as TableState['summary']) ?? null,
+      summaryAt: (r.summary_at as string | null) ?? null, summaryUntil: (r.summary_until as string | null) ?? null, busyUntil: (r.busy_until as string | null) ?? null,
+    };
+  }
+  async crmTableState(orgId: string, part: StatePart = 'full'): Promise<TableState | null> {
+    const cursor = 'org_id,version,upto,seen,changed_at,busy_until';
+    const cols = part === 'full' ? '*' : part === 'page' ? `${cursor},summary,summary_at,summary_until` : cursor;
+    const rows = await this.crmReq(`crm_table_state?org_id=eq.${orgId}&select=${cols}`);
+    return rows[0] ? SupabaseStore.stateFrom(rows[0]) : null;
+  }
+  async crmCountEvents(orgId: string, actions: string[], sinceIso: string): Promise<number> {
+    const list = actions.map((a) => `"${a.replace(/[^a-z_.]/gi, '')}"`).join(',');
+    const res = await this.fetchImpl(`${this.url}/rest/v1/audit_log?select=id&org_id=eq.${orgId}&action=in.(${encodeURIComponent(list)})&at=gte.${encodeURIComponent(sinceIso)}&limit=1`, {
+      method: 'HEAD',
+      headers: { apikey: this.serviceKey, ...(isLegacyJwt(this.serviceKey) ? { authorization: `Bearer ${this.serviceKey}` } : {}), prefer: 'count=exact' },
+    });
+    if (!res.ok) throw new Error(`Supabase ${res.status} counting CRM events`);
+    const n = Number((res.headers.get('content-range') ?? '').split('/')[1]);
+    if (!Number.isFinite(n)) throw new Error('Supabase gave no count of CRM events');
+    return n;
+  }
+  async crmTableClaim(orgId: string, nowIso: string, untilIso: string): Promise<TableState | null> {
+    await this.crmReq('crm_table_state?on_conflict=org_id', { method: 'POST', body: JSON.stringify({ org_id: orgId }), headers: { prefer: 'resolution=ignore-duplicates,return=minimal' } });
+    // The claim answers with the cursor and the recent ids, not the summary (catchUp keeps the one it read).
+    const rows = await this.crmReq(`crm_table_state?org_id=eq.${orgId}&or=(busy_until.is.null,busy_until.lt.${encodeURIComponent(nowIso)})&select=org_id,version,upto,recent,seen,changed_at,busy_until`, { method: 'PATCH', body: JSON.stringify({ busy_until: untilIso }) });
+    return rows[0] ? SupabaseStore.stateFrom(rows[0]) : null;
+  }
+  async crmTableSave(orgId: string, patch: Partial<TableState>): Promise<void> {
+    await this.crmReq(`crm_table_state?org_id=eq.${orgId}`, { method: 'PATCH', body: JSON.stringify(toRow(patch)), headers: { prefer: 'return=minimal' } });
+  }
+  async crmEventHeads(orgId: string, actions: string[], sinceIso: string): Promise<{ id: string; at: string }[]> {
+    const list = actions.map((a) => `"${a.replace(/[^a-z_.]/gi, '')}"`).join(',');
+    const rows = await this.allPages((offset) => `audit_log?select=id,at&org_id=eq.${orgId}&action=in.(${encodeURIComponent(list)})&at=gte.${encodeURIComponent(sinceIso)}&order=at.asc,id.asc&limit=1000&offset=${offset}`);
+    return rows.map((r) => ({ id: String(r.id), at: String(r.at) }));
+  }
+  async crmEventsByIds(orgId: string, ids: string[]): Promise<AuditEvent[]> {
+    const parts = await Promise.all(SupabaseStore.chunks(ids, 100).map((c) => this.crmReq(`audit_log?org_id=eq.${orgId}&id=in.${SupabaseStore.inList(c)}`)));
+    return parts.flat().map((r) => fromRow<AuditEvent>(r));
+  }
+  private static rowFrom(r: Row): TableRow {
+    return {
+      id: String(r.id), line: String(r.line), stage: r.stage as TableRow['stage'], stageOrder: Number(r.stage_order), rank: r.rank === null || r.rank === undefined ? null : Number(r.rank),
+      updatedAt: String(r.updated_at), createdAt: String(r.created_at), researched: Boolean(r.researched), search: String(r.search ?? ''), dupKey: String(r.dup_key ?? ''),
+      lastAt: String(r.last_at), recent: (r.recent as TableRow['recent']) ?? [], card: r.card as TableRow['card'], history: (r.history as TableRow['history']) ?? [], lite: (r.lite as TableRow['lite']) ?? {},
+    };
+  }
+  async crmRows(orgId: string, ids: string[]): Promise<TableRow[]> {
+    const parts = await Promise.all(SupabaseStore.chunks([...new Set(ids)], 100).map((c) => this.crmReq(`crm_contacts?${SupabaseStore.ROW_COLS}&org_id=eq.${orgId}&id=in.${SupabaseStore.inList(c)}`)));
+    return parts.flat().map(SupabaseStore.rowFrom);
+  }
+  async crmRowsByKeys(orgId: string, keys: string[]): Promise<{ id: string; dupKey: string; card: Omit<Contact, 'history'> }[]> {
+    const parts: Row[][] = [];
+    // A name and company run to 240 characters, so a few dozen keys per request keep the address short.
+    for (const batch of SupabaseStore.chunks(SupabaseStore.chunks([...new Set(keys)], 25), 5)) {
+      parts.push(...(await Promise.all(batch.map((c) => this.crmReq(`crm_contacts?select=id,dup_key,card&org_id=eq.${orgId}&dup_key=in.${SupabaseStore.inList(c)}`)))));
+    }
+    return parts.flat().map((r) => ({ id: String(r.id), dupKey: String(r.dup_key), card: r.card as Omit<Contact, 'history'> }));
+  }
+  async crmUpsertRows(orgId: string, rows: TableRow[]): Promise<void> {
+    // About 250 rows a request keeps each one near a megabyte; four at a time.
+    const batches = SupabaseStore.chunks(SupabaseStore.chunks(rows, 250), 4);
+    for (const group of batches) {
+      await Promise.all(group.map((b) => this.crmReq('crm_contacts?on_conflict=org_id,id', {
+        method: 'POST',
+        body: JSON.stringify(b.map((r) => ({ org_id: orgId, ...toRow(r) }))),
+        headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
+      })));
+    }
+  }
+  async crmDeleteRows(orgId: string, ids: string[]): Promise<void> {
+    for (const c of SupabaseStore.chunks(ids, 100)) await this.crmReq(`crm_contacts?org_id=eq.${orgId}&id=in.${SupabaseStore.inList(c)}`, { method: 'DELETE', headers: { prefer: 'return=minimal' } });
+  }
+  async crmClearRows(orgId: string): Promise<void> {
+    await this.crmReq(`crm_contacts?org_id=eq.${orgId}`, { method: 'DELETE', headers: { prefer: 'return=minimal' } });
+  }
+  async crmLiteRows(orgId: string): Promise<Record<string, unknown>[]> {
+    const rows = await this.allPages((offset) => `crm_contacts?select=lite&org_id=eq.${orgId}&order=id.asc&limit=1000&offset=${offset}`);
+    return rows.map((r) => r.lite as Record<string, unknown>);
+  }
+  async crmQueryRows(orgId: string, filter: TableFilter, offset: number, limit: number): Promise<Omit<Contact, 'history'>[]> {
+    if (limit <= 0) return [];
+    const rows = await this.crmReq(`crm_contacts?select=card&${this.crmFilter(orgId, filter)}&${SupabaseStore.CRM_ORDER}&offset=${offset}&limit=${limit}`);
+    return rows.map((r) => r.card as Omit<Contact, 'history'>);
+  }
+  async crmCountRows(orgId: string, filter: TableFilter): Promise<number> {
+    const res = await this.fetchImpl(`${this.url}/rest/v1/crm_contacts?select=id&${this.crmFilter(orgId, filter)}&limit=1`, {
+      method: 'HEAD',
+      headers: { apikey: this.serviceKey, ...(isLegacyJwt(this.serviceKey) ? { authorization: `Bearer ${this.serviceKey}` } : {}), prefer: 'count=exact' },
+    });
+    if (!res.ok) throw new Error(`Supabase ${res.status} counting CRM contacts`);
+    const n = Number((res.headers.get('content-range') ?? '').split('/')[1]);
+    return Number.isFinite(n) ? n : 0;
   }
 
   /** Returns the org a signed-in user belongs to (first one), or null. */

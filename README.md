@@ -12,6 +12,7 @@ core, and the starting code for the native iOS/Android app.
 | Mobile app (installable web app) | `dist/manifest.webmanifest`, `dist/sw.js` | Launch-ready |
 | Agent platform core: runtime, human-in-the-loop policy, orchestrator, learning loop, briefing, audit | `core/` | Tested (16 unit tests + 6 browser checks) |
 | Database: tenancy, approvals, stage-gate triggers, append-only audit, RLS | `supabase/migrations/0001_core.sql` | Ready to apply |
+| CRM contacts table, so each CRM page reads only the contacts it shows (`core/crm-table.ts`) | `supabase/migrations/0002_crm_contacts.sql` | Ready to apply |
 | API (Vercel functions, zero runtime deps) | `server/api/` → `api/` | Built |
 | Native app (Expo) | `mobile/` | Starter code, not yet built |
 | AI SDLC harness (ECC) | `.claude/`, `CLAUDE.md`, `docs/AI-SDLC.md` | Set up |
@@ -19,7 +20,7 @@ core, and the starting code for the native iOS/Android app.
 ## Launch checklist
 
 1. **Supabase**: create a project (US region; add an India project later for Indian healthcare data).
-   - SQL editor → run `supabase/migrations/0001_core.sql`.
+   - SQL editor → run `supabase/migrations/0001_core.sql`, then `supabase/migrations/0002_crm_contacts.sql` (the CRM works without it, reading every event each time).
    - Authentication → Providers: enable **Email** (OTP length 6). In the email template, include `{{ .Token }}` so people get the code as well as the link.
    - Authentication → Providers → **Phone**: enable and connect an SMS provider (Twilio, MessageBird, Vonage or Textlocal for India).
    - Authentication → URL configuration: Site URL `https://sixxab.ai`, redirect URL `https://sixxab.ai/app`.

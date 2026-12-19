@@ -75,13 +75,13 @@ export interface CrmView extends Omit<CrmState, 'contacts' | 'nextActions' | 'is
 }
 
 const isOpen = (c: Contact) => c.stage !== 'won' && c.stage !== 'lost';
-function showFilter(show: string): (c: Contact) => boolean {
+export function showFilter(show: string): (c: Contact) => boolean {
   if (show === 'open') return isOpen;
   if (show === 'all') return () => true;
   if (show === 'researched') return (c) => !!c.researchReport;
   return (c) => c.stage === show;
 }
-const search = (q: string) => {
+export const search = (q: string) => {
   const needle = q.toLowerCase();
   return (c: Contact) => !needle || [c.name, c.company, c.city, c.niche, c.email, c.phone, c.website].some((v) => (v ?? '').toLowerCase().includes(needle));
 };
@@ -107,10 +107,86 @@ export function trimActions(actions: NextAction[], per = ACTIONS_PER_STAGE): { k
   return { kept, byStage };
 }
 
-/** The page of the CRM for one view. `crm` is the whole CRM as loadCrm builds it. */
-export function crmPage(crm: CrmState, query: Partial<CrmQuery> = {}): CrmView {
-  const q: CrmQuery = { ...DEFAULT_QUERY, ...query };
+/** Actions kept per stage in a summary: one more than a page sends, so an approvals action put first still leaves 15. */
+const ACTIONS_KEPT = ACTIONS_PER_STAGE + 1;
+
+/**
+ * Everything on a CRM page that comes from every contact: totals, counts per business line and stage, the next actions,
+ * CRM Sync issues and the research and origin summaries. The contacts table (crm-table.ts) keeps it, so a page that
+ * changes nothing reads no contact beyond the ones it shows.
+ */
+export interface CrmSummary {
+  rest: Omit<CrmState, 'contacts' | 'nextActions' | 'issues'>;
+  total: number;
+  lines: { line: BusinessLine; count: number }[];
+  /** Counts per business line (ALL_LINES too), for the Contacts filter and the board. */
+  counts: Record<string, StageCounts>;
+  /** The next actions, the first 16 of each sales-flow stage in queue order, and how many there are. */
+  actions: NextAction[];
+  byStage: Record<FlowStage, number>;
+  actionTotal: number;
+  issues: CrmState['issues'];
+  issueCount: number;
+  impact: ResearchImpact;
+  origin: OriginPipeline;
+  reviewGoal: string;
+  picks: { unscored: string[]; toSequence: string[] };
+}
+
+export function summarize(crm: CrmState, now = Date.now()): CrmSummary {
   const { contacts, nextActions, issues, ...rest } = crm;
+  const counts: Record<string, StageCounts> = { [ALL_LINES]: countsFor(contacts) };
+  for (const line of [...BUSINESS_LINES, OTHER_LINE]) counts[line] = countsFor(contacts.filter((c) => businessLineOf(c.niche) === line));
+  const { kept, byStage } = trimActions(nextActions, ACTIONS_KEPT);
+  return {
+    rest, total: contacts.length, lines: businessLineCounts(contacts), counts, actions: kept, byStage, actionTotal: nextActions.length,
+    issues: issues.slice(0, ISSUES_SENT), issueCount: issues.length, impact: researchImpact(contacts), origin: pipelineByOrigin(contacts, now),
+    reviewGoal: pipelineReviewGoal(contacts),
+    picks: { unscored: pickDeals(contacts, 'unscored', 10), toSequence: pickDeals(contacts, 'no_sequence', 3) },
+  };
+}
+
+/** The next actions a page sends: an approvals action (messages waiting in Approvals) first, then the queue. */
+export function pageActions(s: CrmSummary, approvals?: NextAction | null): { kept: NextAction[]; byStage: Record<FlowStage, number>; total: number } {
+  const { kept } = trimActions(approvals ? [approvals, ...s.actions] : s.actions);
+  const byStage = { ...s.byStage };
+  if (approvals) byStage[approvals.stage] = (byStage[approvals.stage] ?? 0) + 1;
+  return { kept, byStage, total: s.actionTotal + (approvals ? 1 : 0) };
+}
+
+/** The contact ids a page's next actions and lead agents point at that the board and the list do not already show. */
+export function relatedIds(kept: NextAction[], picks: CrmSummary['picks'], shown: Card[]): Set<string> {
+  const seen = new Set(shown.map((c) => c.id));
+  return new Set([...kept.map((a) => a.contactId), ...picks.unscored, ...picks.toSequence].filter((id): id is string => !!id && !seen.has(id)));
+}
+
+/** A page from its summary and the contacts it shows. */
+export function assemblePage(s: CrmSummary, q: CrmQuery, page: number, board: CrmView['board'], list: CrmView['list'], related: Card[], kept: NextAction[], byStage: Record<FlowStage, number>, actionTotal: number): CrmView {
+  return {
+    ...s.rest,
+    total: s.total,
+    lines: s.lines,
+    view: { ...q, page },
+    counts: s.counts[q.line] ?? countsFor([]),
+    board,
+    list,
+    related,
+    nextActions: kept,
+    actionTotal,
+    actionsByStage: byStage,
+    issues: s.issues,
+    issueCount: s.issueCount,
+    impact: s.impact,
+    origin: s.origin,
+    reviewGoal: s.reviewGoal,
+    picks: s.picks,
+  };
+}
+
+/** The page of the CRM for one view. `crm` is the whole CRM as loadCrm builds it; `approvals` leads the next actions. */
+export function crmPage(crm: CrmState, query: Partial<CrmQuery> = {}, approvals?: NextAction | null, summary = summarize(crm)): CrmView {
+  const q: CrmQuery = { ...DEFAULT_QUERY, ...query };
+  const { contacts } = crm;
   const inLine = q.line === ALL_LINES ? contacts : contacts.filter((c) => businessLineOf(c.niche) === q.line);
   const board = DEAL_STAGES.map((stage) => {
     const all = inLine.filter((c) => c.stage === stage);
@@ -120,50 +196,31 @@ export function crmPage(crm: CrmState, query: Partial<CrmQuery> = {}): CrmView {
   const pages = Math.max(1, Math.ceil(listed.length / LIST_PAGE));
   const page = Math.min(q.page, pages);
   const rows = listed.slice((page - 1) * LIST_PAGE, page * LIST_PAGE).map(toCard);
-
-  const { kept, byStage } = trimActions(nextActions);
-  const picks = { unscored: pickDeals(contacts, 'unscored', 10), toSequence: pickDeals(contacts, 'no_sequence', 3) };
-  const shown = new Set([...board.flatMap((b) => b.cards.map((c) => c.id)), ...rows.map((c) => c.id)]);
-  const want = new Set([...kept.map((a) => a.contactId), ...picks.unscored, ...picks.toSequence].filter((id): id is string => !!id && !shown.has(id)));
+  const { kept, byStage, total } = pageActions(summary, approvals);
+  const want = relatedIds(kept, summary.picks, [...board.flatMap((b) => b.cards), ...rows]);
   const related = contacts.filter((c) => want.has(c.id)).map(toCard);
+  return assemblePage(summary, q, page, board, { rows, total: listed.length, page, pages }, related, kept, byStage, total);
+}
 
-  return {
-    ...rest,
-    total: contacts.length,
-    lines: businessLineCounts(contacts),
-    view: { ...q, page },
-    counts: countsFor(inLine),
-    board,
-    list: { rows, total: listed.length, page, pages },
-    related,
-    nextActions: kept,
-    actionTotal: nextActions.length,
-    actionsByStage: byStage,
-    issues: issues.slice(0, ISSUES_SENT),
-    issueCount: issues.length,
-    impact: researchImpact(contacts),
-    origin: pipelineByOrigin(contacts),
-    reviewGoal: pipelineReviewGoal(contacts),
-    picks,
-  };
+/** A page's contacts without their longest research, so a page of big research reports still opens rather than failing. */
+export function slimView(v: CrmView): CrmView {
+  const slim = (c: Card): Card => ({ ...c, research: '', researchReport: c.researchReport ? { ...c.researchReport, pains: [], opportunities: [], found: [], sources: [], summary: '' } : null, proposal: null });
+  return { ...v, related: v.related.map(slim), board: v.board.map((b) => ({ ...b, cards: b.cards.map(slim) })), list: { ...v.list, rows: v.list.rows.map(slim) } };
 }
 
 /**
  * The page, made smaller until it fits the answer limit: fewer cards per column first, and the related contacts'
  * research left out last. A page of big research reports still opens rather than failing.
  */
-export function crmPageWithin(crm: CrmState, query: Partial<CrmQuery> = {}, maxBytes = MAX_VIEW_BYTES): CrmView {
+export function crmPageWithin(crm: CrmState, query: Partial<CrmQuery> = {}, maxBytes = MAX_VIEW_BYTES, approvals?: NextAction | null): CrmView {
   let q: CrmQuery = { ...DEFAULT_QUERY, ...query };
-  let v = crmPage(crm, q);
+  const summary = summarize(crm);
+  let v = crmPage(crm, q, approvals, summary);
   while (JSON.stringify(v).length > maxBytes && q.cards > 5) {
     q = { ...q, cards: Math.max(5, Math.floor(q.cards / 2)) };
-    v = crmPage(crm, q);
+    v = crmPage(crm, q, approvals, summary);
   }
-  if (JSON.stringify(v).length > maxBytes) {
-    const slim = (c: Card): Card => ({ ...c, research: '', researchReport: c.researchReport ? { ...c.researchReport, pains: [], opportunities: [], found: [], sources: [], summary: '' } : null, proposal: null });
-    v = { ...v, related: v.related.map(slim), board: v.board.map((b) => ({ ...b, cards: b.cards.map(slim) })), list: { ...v.list, rows: v.list.rows.map(slim) } };
-  }
-  return v;
+  return JSON.stringify(v).length > maxBytes ? slimView(v) : v;
 }
 
 /** One contact in full (with its history) and the next actions that point at it, for the customer page. */

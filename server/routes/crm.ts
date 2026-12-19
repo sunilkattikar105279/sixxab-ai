@@ -7,7 +7,7 @@
 // POST /api/crm { action: contact | stage | touch | note | qualify | remove | import | import_research | icp_* | prospects_decide | sequence_sent | sync_*, ... }
 // POST /api/crm { action: 'inbound', enquiry: { channel, name, email, phone, message, when } } → the owner logs a call, WhatsApp,
 //   email or walk-in enquiry; it lands as a lead the same way the attendant's webhook (/api/inbound) and the lead form do.
-import { addNote, importApolloPeople, importContacts, loadCrm, logTouch, qualifyDeal, removeContact, setContactEmail, setDealStage, upsertContact, type ContactInput, type DealStage } from '../../core/crm.js';
+import { compareContacts, importApolloPeople, importContacts, loadCrm, recordEmail, recordNote, recordQualify, recordRemoved, recordStage, recordTouch, saveContact, type ContactInput, type DealStage, type FindContact } from '../../core/crm.js';
 import { apolloEnrich, apolloSearch, type ApolloFilters, type ApolloPerson } from '../../core/apollo.js';
 import { isAdmin } from '../../core/automation.js';
 import { syncAgencySales } from '../../core/marketing.js';
@@ -19,7 +19,8 @@ import { editProposal, markProposalSent, useResearchField } from '../../core/res
 import { advanceResearched, importResearch } from '../../core/research-import.js';
 import type { NextAction } from '../../core/salesflow-state.js';
 import { newId, nowIso, type Store } from '../../core/store.js';
-import { contactPage, crmPageWithin, parseCrmQuery, researchMatches } from '../../core/crm-view.js';
+import { contactPage, crmPageWithin, parseCrmQuery, researchMatches, toCard } from '../../core/crm-view.js';
+import { ensureSummary, findInTable, keysFromTable, rowContact, tableContact, tablePage, unpackLite, upToDate } from '../../core/crm-table.js';
 import { handle, HttpError, json, readJson, requireUser } from '../context.js';
 import { ventureGuard } from './network.js';
 import { feedMeta } from '../appointments-send.js';
@@ -31,7 +32,7 @@ async function checkNonSolicit(store: SupabaseStore, orgId: string, contact: Con
   if (!guard || !contact) return;
   const names = [contact.company, contact.name].map((x) => String(x ?? '').trim()).filter(Boolean);
   if (contact.id) {
-    const prev = (await loadCrm(store, orgId)).contacts.find((c) => c.id === contact.id);
+    const prev = await finder(store, orgId)(contact.id);
     if (prev && String(prev.company ?? '') === String(contact.company ?? prev.company ?? '') && prev.name === (contact.name ?? prev.name)) return;
   }
   for (const n of names) {
@@ -43,16 +44,40 @@ async function checkNonSolicit(store: SupabaseStore, orgId: string, contact: Con
 /** Apollo uses SIXXAB's own key and credits, so only admins can search or reveal emails. */
 const apolloFor = (label: string) => (isAdmin(label, process.env.ADMIN_EMAILS) && process.env.APOLLO_API_KEY?.trim()) || '';
 
-/** The CRM plus the sales flow's queue, led by any messages that wait in Approvals. Server-side only: it is the whole CRM. */
-async function crmView(store: Store, orgId: string) {
-  const [crm, pending] = await Promise.all([loadCrm(store, orgId), store.listApprovals(orgId, 'pending').catch(() => [])]);
-  if (pending.length && !crm.flowOrg.skipped.approvals) {
-    const n = pending.length;
-    const a: NextAction = { key: 'approvals', rule: 'approvals', stage: 'outreach', kind: 'open', title: `${n} message${n === 1 ? '' : 's'} wait for your approval`, why: 'Agents drafted these; nothing goes out until you approve each one in Approvals.', priority: 0, due: nowIso(), count: n };
-    crm.nextActions = [a, ...crm.nextActions];
-  }
-  return crm;
+/** The action that leads the queue while agents' messages wait in Approvals (none when the owner skipped it). */
+function approvalsAction(n: number, skipped: Record<string, string>): NextAction | null {
+  if (!n || skipped.approvals) return null;
+  return { key: 'approvals', rule: 'approvals', stage: 'outreach', kind: 'open', title: `${n} message${n === 1 ? '' : 's'} wait for your approval`, why: 'Agents drafted these; nothing goes out until you approve each one in Approvals.', priority: 0, due: nowIso(), count: n };
 }
+
+/**
+ * The CRM page from the contacts table (core/crm-table.ts): only the contacts the page shows, and the summary kept
+ * beside them. Null when the table is not there yet or is being built: the page is then made the old way.
+ */
+async function pageFromTable(store: Store, orgId: string, params: URLSearchParams) {
+  const up = await upToDate(store, orgId);
+  if (!up) return null;
+  const [summary, pending] = await Promise.all([ensureSummary(up.t, orgId, up.state), store.listApprovals(orgId, 'pending').catch(() => [])]);
+  return tablePage(up.t, orgId, summary, parseCrmQuery(params), approvalsAction(pending.length, summary.rest.flowOrg.skipped));
+}
+
+/** The page the old way: every contact, from every CRM event. */
+async function pageFromEvents(store: Store, orgId: string, params: URLSearchParams) {
+  const [crm, pending] = await Promise.all([loadCrm(store, orgId), store.listApprovals(orgId, 'pending').catch(() => [])]);
+  return crmPageWithin(crm, parseCrmQuery(params), undefined, approvalsAction(pending.length, crm.flowOrg.skipped));
+}
+
+/** Finds a contact in the table when it is there, and the old way otherwise. */
+const finder = (store: Store, orgId: string): FindContact => async (id) => (await findInTable(store, orgId, id)) ?? (await loadCrm(store, orgId)).contacts.find((c) => c.id === id);
+const orOld = async <T>(what: string, fromTable: () => Promise<T | null>, old: () => Promise<T>): Promise<T> => {
+  try {
+    const v = await fromTable();
+    if (v !== null) return v;
+  } catch (e) {
+    console.error(`crm table ${what}`, e);
+  }
+  return old();
+};
 
 export const GET = handle(async (request) => {
   const { orgId, label, store } = await requireUser(request);
@@ -62,11 +87,16 @@ export const GET = handle(async (request) => {
   const params = new URL(request.url).searchParams;
   const contactId = params.get('contact');
   if (contactId) {
-    const one = contactPage(await crmView(store, orgId), contactId);
+    const one = await orOld('contact', async () => {
+      const up = await upToDate(store, orgId);
+      // Not in the table: the old way decides, so a contact is never reported gone by mistake.
+      return up ? (await tableContact(up.t, orgId, contactId)) ?? null : null;
+    }, async () => contactPage(await loadCrm(store, orgId), contactId));
     if (!one) throw new HttpError(404, 'That customer is no longer in the CRM');
     return json({ ...one, admin });
   }
-  return json({ crm: crmPageWithin(await crmView(store, orgId), parseCrmQuery(params)), apollo: Boolean(apolloFor(label)), admin });
+  const crm = await orOld('page', () => pageFromTable(store, orgId, params), () => pageFromEvents(store, orgId, params));
+  return json({ crm, apollo: Boolean(apolloFor(label)), admin });
 });
 
 interface Body {
@@ -93,27 +123,28 @@ export const POST = handle(async (request) => {
   // A research file with a proposal per deal runs larger than a contact list, so the limit is higher than other routes.
   const b = await readJson<Body>(request, 1_000_000);
   const id = String(b.contactId ?? '');
+  const find = finder(store, orgId);
   try {
     switch (b.action) {
-      case 'contact': await checkNonSolicit(store, orgId, b.contact); await upsertContact(store, orgId, b.contact ?? ({} as ContactInput), label); return json({ ok: true });
+      case 'contact': await checkNonSolicit(store, orgId, b.contact); await saveContact(store, orgId, b.contact ?? ({} as ContactInput), label, undefined, find); return json({ ok: true });
       case 'stage': {
-        await setDealStage(store, orgId, id, b.stage as DealStage, label);
+        await recordStage(store, orgId, id, b.stage as DealStage, label, find);
         // A qualified deal won: the Meta feedback loop tells Meta about the revenue (SIXXAB's own workspace only, once set up).
         if (b.stage === 'won') await feedMeta(store, orgId);
         return json({ ok: true });
       }
-      case 'touch': await logTouch(store, orgId, id, String(b.note ?? ''), label, b.kind); return json({ ok: true });
+      case 'touch': await recordTouch(store, orgId, id, String(b.note ?? ''), label, b.kind, find); return json({ ok: true });
       case 'inbound': {
         const checked = checkInbound({ ...(b.enquiry ?? {}), ref: undefined }, isHealthcare(await loadBusinessProfile(store, orgId)));
         if (!checked.ok) throw new HttpError(400, checked.error);
         const r = await captureInbound(store, orgId, await loadLeads(store, orgId), checked.lead, { by: label });
         // The owner took the call or answered the message already: log it, so the flow offers the hand-off to sales next.
-        if (b.spoke && checked.lead.channel !== 'walk-in') await logTouch(store, orgId, r.contactId, `Spoke with them about their ${checked.lead.channel === 'call' ? 'call' : 'enquiry'}`, label, checked.lead.channel === 'call' ? 'call' : undefined);
+        if (b.spoke && checked.lead.channel !== 'walk-in') await recordTouch(store, orgId, r.contactId, `Spoke with them about their ${checked.lead.channel === 'call' ? 'call' : 'enquiry'}`, label, checked.lead.channel === 'call' ? 'call' : undefined);
         return json({ ...r });
       }
-      case 'note': await addNote(store, orgId, id, String(b.kind ?? 'note'), String(b.note ?? ''), label); return json({ ok: true });
-      case 'qualify': await qualifyDeal(store, orgId, id, b.meddic, String(b.callNotes ?? ''), label); return json({ ok: true });
-      case 'remove': await removeContact(store, orgId, id, label); return json({ ok: true });
+      case 'note': await recordNote(store, orgId, id, String(b.kind ?? 'note'), String(b.note ?? ''), label, find); return json({ ok: true });
+      case 'qualify': await recordQualify(store, orgId, id, b.meddic, String(b.callNotes ?? ''), label, find); return json({ ok: true });
+      case 'remove': await recordRemoved(store, orgId, id, label); return json({ ok: true });
       case 'apollo_search': {
         const key = apolloFor(label);
         if (!key) throw new HttpError(403, 'Apollo is available to SIXXAB admins once APOLLO_API_KEY is set');
@@ -126,18 +157,18 @@ export const POST = handle(async (request) => {
       case 'apollo_enrich': {
         const key = apolloFor(label);
         if (!key) throw new HttpError(403, 'Apollo is available to SIXXAB admins once APOLLO_API_KEY is set');
-        const c = (await loadCrm(store, orgId)).contacts.find((x) => x.id === id);
+        const c = await find(id);
         if (!c) throw new HttpError(404, 'Contact not found');
         const r = await apolloEnrich(key, c.apolloId ?? '');
         await store.audit({ id: newId(), orgId, at: nowIso(), actor: label, action: 'apollo.enriched', taskId: null, detail: { contactId: id, found: Boolean(r.email), status: r.status, summary: `Apollo email ${r.email ? 'found' : 'not found'} for ${c.name} (1 credit)` } });
         if (!r.email) return json({ ok: true, found: false, status: r.status });
-        await setContactEmail(store, orgId, id, r.email, label);
+        await recordEmail(store, orgId, id, r.email, label, async (x) => (x === c.id ? c : undefined));
         return json({ ok: true, found: true, status: r.status });
       }
       case 'import': {
         const guard = await ventureGuard(store, orgId).catch(() => null);
         const held = guard ? (company: string, name: string) => Boolean(guard(company) || guard(name)) : undefined;
-        return json({ ...(await importContacts(store, orgId, String(b.csv ?? ''), label, held)) });
+        return json({ ...(await importContacts(store, orgId, String(b.csv ?? ''), label, held, await keysFromTable(store, orgId))) });
       }
       // Lead generation: the owner's side of the agents' work. Nothing here contacts anyone.
       case 'icp_notes': await saveIcpNotes(store, orgId, String(b.notes ?? ''), label); return json({ ok: true });
@@ -147,9 +178,9 @@ export const POST = handle(async (request) => {
       case 'sequence_sent': await markStepSent(store, orgId, id, Number(b.index), label); return json({ ok: true });
       case 'sync_dismiss': await dismissSync(store, orgId, id, label); return json({ ok: true });
       case 'sync_apply': {
-        const c = (await loadCrm(store, orgId)).contacts.find((x) => x.id === id);
+        const c = await find(id);
         if (!c?.syncSuggestion) throw new HttpError(404, 'That suggestion is no longer there');
-        await setDealStage(store, orgId, id, c.syncSuggestion.stage as DealStage, label); return json({ ok: true });
+        await recordStage(store, orgId, id, c.syncSuggestion.stage as DealStage, label, async (x) => (x === c.id ? c : undefined)); return json({ ok: true });
       }
       // Sales flow: the owner's side of the next-action queue. Nothing here contacts anyone.
       case 'customer_sent': await markCustomerSent(store, orgId, id, String(b.kind ?? ''), label); return json({ ok: true });
@@ -164,7 +195,14 @@ export const POST = handle(async (request) => {
         try { const d = JSON.parse(String(b.json ?? '')) as { reports?: unknown } | unknown[]; reports = Array.isArray(d) ? d : d?.reports; } catch { throw new HttpError(400, 'That file is not valid JSON.'); }
         if (!Array.isArray(reports) || !reports.length) throw new HttpError(400, 'No reports in that file. A research file has a "reports" list.');
         const list = reports.slice(0, 500).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object');
-        return json(researchMatches((await loadCrm(store, orgId)).contacts, list));
+        // From the table: every contact's name, company, website and phone (the lite rows), then whole cards for the matches.
+        return json(await orOld('research match', async () => {
+          const up = await upToDate(store, orgId);
+          if (!up?.ready) return null;
+          const m = researchMatches((await up.t.crmLiteRows(orgId)).map(unpackLite).sort(compareContacts), list);
+          const full = new Map((await up.t.crmRows(orgId, m.contacts.map((c) => c.id))).map((r) => [r.id, toCard(rowContact(r))]));
+          return { items: m.items, contacts: m.contacts.map((c) => full.get(c.id) ?? c) };
+        }, async () => researchMatches((await loadCrm(store, orgId)).contacts, list)));
       }
       case 'research_advance': return json({ ...(await advanceResearched(store, orgId)) });
       case 'research_use': await useResearchField(store, orgId, id, Number(b.index), label); return json({ ok: true });
