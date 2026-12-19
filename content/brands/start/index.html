@@ -117,12 +117,12 @@ nav a{text-decoration:none;color:var(--mute)}nav a:hover{color:var(--ink)}
 .six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:40px;list-style:none;padding:0;counter-reset:st}
 .six li{position:relative;background:#FFFFFF;border:1px solid #E7E1D6;border-radius:20px;padding:18px 16px 16px}
 .six li::before{counter-increment:st;content:counter(st);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1.5px solid #3A5684;font:700 15px 'Bricolage Grotesque',serif;color:#4B5563}
-.six li.here{background:linear-gradient(170deg,#1B3A6C,#FFFFFF);border-color:rgba(231,199,102,.55)}
-.six li.here::before{background:linear-gradient(180deg,var(--gold2),var(--gold));border-color:transparent;color:#1a1405}
+.six li.here{background:linear-gradient(170deg,#E2F3EC,#FFFFFF);border-color:rgba(4,120,87,.45)}
+.six li.here::before{background:var(--gold2);border-color:transparent;color:#FFFFFF}
 .six h3{font-size:20px;color:#14213D;margin-top:12px}
 .six .g{display:block;font-size:12px;font-weight:700;color:var(--gold2);margin-top:4px}
 .six p{font-size:13px;color:#4B5563;margin-top:8px;line-height:1.45}
-.six em{position:absolute;top:16px;right:14px;font-style:normal;font-size:11px;font-weight:800;color:#1a1405;background:var(--gold2);border-radius:999px;padding:3px 8px}
+.six em{position:absolute;top:16px;right:14px;font-style:normal;font-size:11px;font-weight:800;color:#FFFFFF;background:var(--gold2);border-radius:999px;padding:3px 8px}
 .six li:not(:last-child)::after{content:'';position:absolute;top:34px;right:-12px;width:12px;height:2px;background:#3A5684}
 .model .note{color:#8394B0}
 /* the six stages drawn as a staircase */
@@ -200,7 +200,7 @@ details p{color:var(--mute);margin-top:10px}
 .faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px}
 .cta{background:var(--paper);color:#14213D;border-radius:32px;padding:clamp(36px,6vw,72px);display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap;position:relative;overflow:hidden}
 .cta h2{color:#14213D}.cta h2 em{color:var(--gold2)}
-.cta .btn{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1405}
+.cta .btn{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#FFFFFF}
 .cta::after{content:'';position:absolute;right:-80px;top:-80px;width:280px;height:280px;border-radius:50%;border:40px solid rgba(231,199,102,.08)}
 footer{padding:48px max(5vw,16px);color:var(--mute);font-size:14px}
 footer .wrap{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:24px}
