@@ -2214,9 +2214,9 @@ async function tablePage(store2, orgId, summary, query = {}, approvals, maxBytes
   const page3 = Math.min(q2.page, pages);
   const lineOnly = q2.line !== ALL_LINES ? { line: q2.line } : {};
   const board2 = async (cards) => Promise.all(DEAL_STAGES.map(async (stage) => {
-    const count2 = counts.stages[stage] ?? 0;
-    const rows2 = count2 ? await store2.crmQueryRows(orgId, { ...lineOnly, stages: [stage] }, 0, Math.min(cards, count2)) : [];
-    return { stage, count: count2, cards: rows2.map((c) => toCard({ ...c, history: [] })) };
+    const count3 = counts.stages[stage] ?? 0;
+    const rows2 = count3 ? await store2.crmQueryRows(orgId, { ...lineOnly, stages: [stage] }, 0, Math.min(cards, count3)) : [];
+    return { stage, count: count3, cards: rows2.map((c) => toCard({ ...c, history: [] })) };
   }));
   const [cols, listRows] = await Promise.all([board2(q2.cards), listTotal ? store2.crmQueryRows(orgId, filter, (page3 - 1) * LIST_PAGE, LIST_PAGE) : Promise.resolve([])]);
   const rows = listRows.map((c) => toCard({ ...c, history: [] }));
@@ -2625,6 +2625,29 @@ var SupabaseStore = class _SupabaseStore {
     if (!/^[a-z_.]+$/.test(action)) throw new Error("Invalid action");
     const rows = await this.req(`audit_log?select=org_id&action=eq.${encodeURIComponent(action)}&order=at.asc,id.asc&limit=1`);
     return rows[0] ? String(rows[0].org_id) : null;
+  }
+  /** The live dashboard's CRM read: only each contact's id, niche and value and each stage change, never the whole
+   * contact. About 100 bytes a lead instead of about 2.7 KB, so 20,000 leads are a few MB. */
+  async crmSlim(orgId) {
+    const select = "action,at,cid:detail->contact->>id,niche:detail->contact->>niche,value:detail->contact->>value,contactId:detail->>contactId,stage:detail->>stage";
+    const actions = encodeURIComponent('"crm.contact","crm.stage","crm.removed"');
+    const rows = await this.allPages((o) => `audit_log?select=${select}&org_id=eq.${orgId}&action=in.(${actions})&order=at.asc,id.asc&limit=1000&offset=${o}`);
+    return rows.map((r) => ({ action: String(r.action), at: String(r.at), id: r.cid ?? null, niche: r.niche ?? null, value: r.value ?? null, contactId: r.contactId ?? null, stage: r.stage ?? null }));
+  }
+  /** Events of these kinds across every business, oldest first (the live dashboard's light events). */
+  async listAuditAcrossOrgs(actions, maxPages = 30) {
+    const list4 = encodeURIComponent(actions.map((a) => `"${a.replace(/[^a-z_.]/gi, "")}"`).join(","));
+    const rows = await this.allPages((o) => `audit_log?action=in.(${list4})&order=at.asc,id.asc&limit=1000&offset=${o}`, maxPages);
+    return rows.map((r) => fromRow(r));
+  }
+  /** The live dashboard: contacts in the CRM table added or changed since `sinceIso` (line and times only). */
+  async crmRecentRows(orgId, sinceIso) {
+    const rows = await this.allPages((o) => `sixxab_crm_contacts?select=line,created_at,updated_at&org_id=eq.${orgId}&updated_at=gte.${encodeURIComponent(sinceIso)}&order=id.asc&limit=1000&offset=${o}`);
+    return rows.map((r) => {
+      const createdAt = Date.parse(String(r.created_at));
+      const updatedAt = Date.parse(String(r.updated_at));
+      return { line: String(r.line), createdAt, movedAt: updatedAt > createdAt ? updatedAt : 0 };
+    });
   }
 };
 async function verifyUser(url2, anonKey, accessToken, fetchImpl = fetch) {
@@ -3908,8 +3931,8 @@ function computePublishing(events, now = /* @__PURE__ */ new Date()) {
       Object.assign(p, { status: "failed", error: `We couldn't confirm this post went out. Check your ${NETWORKS[p.network].label} before trying again.` });
     }
   }
-  const count2 = (s) => posts.filter((p) => p.status === s).length;
-  return { posts, drafts: count2("draft"), scheduled: count2("scheduled"), sent: count2("sent"), failed: count2("failed") };
+  const count3 = (s) => posts.filter((p) => p.status === s).length;
+  return { posts, drafts: count3("draft"), scheduled: count3("scheduled"), sent: count3("sent"), failed: count3("failed") };
 }
 async function loadPublishing(store2, orgId, now = /* @__PURE__ */ new Date()) {
   return computePublishing(await store2.listAuditByActions(orgId, POST_EVENTS), now);
@@ -3964,9 +3987,9 @@ function scheduleTime(raw, now = /* @__PURE__ */ new Date()) {
   if (raw === void 0 || raw === null || raw === "" || raw === "now") return null;
   const t = new Date(String(raw));
   if (Number.isNaN(t.getTime())) throw new Error("Pick a valid time");
-  const ms = t.getTime() - now.getTime();
-  if (ms < 10 * 6e4) throw new Error("Pick a time at least 10 minutes from now, or post now");
-  if (ms > 90 * 864e5) throw new Error("Pick a time within 90 days");
+  const ms2 = t.getTime() - now.getTime();
+  if (ms2 < 10 * 6e4) throw new Error("Pick a time at least 10 minutes from now, or post now");
+  if (ms2 > 90 * 864e5) throw new Error("Pick a time within 90 days");
   return t.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 async function sendAyrshare(env2, link, p, fetchImpl) {
@@ -4366,14 +4389,14 @@ async function captureInbound(store2, orgId, state, lead, opts = {}) {
   return { ...r, duplicate: false };
 }
 function weeklyLeads(leads, wonIds, now, weeks = 8) {
-  const DAY7 = 864e5;
+  const DAY8 = 864e5;
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const monday = today - (now.getUTCDay() + 6) % 7 * DAY7;
-  const rows = Array.from({ length: weeks }, (_, i) => ({ start: new Date(monday - (weeks - 1 - i) * 7 * DAY7).toISOString().slice(0, 10), leads: 0, won: 0 }));
-  const first3 = monday - (weeks - 1) * 7 * DAY7;
+  const monday = today - (now.getUTCDay() + 6) % 7 * DAY8;
+  const rows = Array.from({ length: weeks }, (_, i) => ({ start: new Date(monday - (weeks - 1 - i) * 7 * DAY8).toISOString().slice(0, 10), leads: 0, won: 0 }));
+  const first3 = monday - (weeks - 1) * 7 * DAY8;
   for (const l of leads) {
     if (l.repeat) continue;
-    const i = Math.floor((Date.parse(l.at) - first3) / (7 * DAY7));
+    const i = Math.floor((Date.parse(l.at) - first3) / (7 * DAY8));
     if (i < 0 || i >= weeks) continue;
     rows[i].leads++;
     if (wonIds.has(l.contactId)) rows[i].won++;
@@ -4384,12 +4407,12 @@ var REACHED = ["qualified", "proposal", "won"];
 function computeDashboard(o) {
   const now = o.now ?? /* @__PURE__ */ new Date();
   const t = now.getTime();
-  const DAY7 = 864e5;
+  const DAY8 = 864e5;
   const fresh = o.leads.leads.filter((l) => !l.repeat);
-  const in30 = fresh.filter((l) => t - Date.parse(l.at) < 30 * DAY7);
+  const in30 = fresh.filter((l) => t - Date.parse(l.at) < 30 * DAY8);
   const prev30 = fresh.filter((l) => {
     const a = t - Date.parse(l.at);
-    return a >= 30 * DAY7 && a < 60 * DAY7;
+    return a >= 30 * DAY8 && a < 60 * DAY8;
   });
   const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
   const byId = new Map(o.crm.contacts.map((c) => [c.id, c]));
@@ -5053,7 +5076,7 @@ async function recordReminder(store2, orgId, a, kind, sent, detail, by = REMINDE
 }
 var REMINDER_LABEL = { confirm: "Booking confirmation", "day-before": "Day-before reminder", final: "Final reminder", rebook: "Rebooking email" };
 function icsFor(a, title, description, origin) {
-  const fmt2 = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const fmt3 = (ms2) => new Date(ms2).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const esc4 = (s) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
   const start = Date.parse(a.at);
   const host = (() => {
@@ -5070,9 +5093,9 @@ function icsFor(a, title, description, origin) {
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
     `UID:${a.id}@${host}`,
-    `DTSTAMP:${fmt2(Date.now())}`,
-    `DTSTART:${fmt2(start)}`,
-    `DTEND:${fmt2(start + a.minutes * 6e4)}`,
+    `DTSTAMP:${fmt3(Date.now())}`,
+    `DTSTART:${fmt3(start)}`,
+    `DTEND:${fmt3(start + a.minutes * 6e4)}`,
     `SUMMARY:${esc4(title)}`,
     `DESCRIPTION:${esc4(description)}`,
     "END:VEVENT",
@@ -5081,9 +5104,9 @@ function icsFor(a, title, description, origin) {
   ].join("\r\n");
 }
 function googleCalendarLink(a, title, details) {
-  const fmt2 = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const fmt3 = (ms2) => new Date(ms2).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const start = Date.parse(a.at);
-  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${fmt2(start)}/${fmt2(start + a.minutes * 6e4)}`, details }).toString()}`;
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${fmt3(start)}/${fmt3(start + a.minutes * 6e4)}`, details }).toString()}`;
 }
 var base64 = (s) => {
   let bin = "";
@@ -9021,11 +9044,11 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-19T10:10:38.855Z",
-  "files": 221,
-  "lines": 43495,
-  "tests": 411,
-  "e2e": 16,
+  "builtAt": "2026-12-19T10:24:30.322Z",
+  "files": 225,
+  "lines": 44456,
+  "tests": 422,
+  "e2e": 17,
   "rlsTables": 11,
   "cspHeader": true,
   "apiRoutes": 12
@@ -10087,8 +10110,8 @@ function cleanRoles(v) {
   for (const r of Array.isArray(v) ? v.slice(0, 6) : []) {
     const o = r ?? {};
     const role = pick2(o.role, ROLES, "specialist");
-    const count2 = Math.round(num4(o.count, 0, 10, 1));
-    if (count2 > 0) out.push({ role, count: count2, hoursPerWeek: Math.round(num4(o.hoursPerWeek, 1, 60, 10)) });
+    const count3 = Math.round(num4(o.count, 0, 10, 1));
+    if (count3 > 0) out.push({ role, count: count3, hoursPerWeek: Math.round(num4(o.hoursPerWeek, 1, 60, 10)) });
   }
   return out.length ? out : [{ role: "lead", count: 1, hoursPerWeek: 10 }, { role: "associate", count: 1, hoursPerWeek: 20 }];
 }
@@ -10846,8 +10869,8 @@ function formatter(tz) {
   }
   return f;
 }
-function isBusinessTime(ms, tz) {
-  const parts = formatter(tz).formatToParts(new Date(ms));
+function isBusinessTime(ms2, tz) {
+  const parts = formatter(tz).formatToParts(new Date(ms2));
   const day = parts.find((p) => p.type === "weekday")?.value ?? "";
   const hour = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
   return day !== "Sat" && day !== "Sun" && hour >= BUSINESS_DAY.start && hour < BUSINESS_DAY.end;
@@ -12691,13 +12714,13 @@ function podRequests(net, pod) {
   }
   return ids;
 }
-function qaFactor(ms, from, to) {
-  const reviewed = ms.filter((m) => m.qa && within(m.qa.at, from, to));
+function qaFactor(ms2, from, to) {
+  const reviewed = ms2.filter((m) => m.qa && within(m.qa.at, from, to));
   const first3 = reviewed.filter((m) => m.work === "accepted" && m.reworks === 0).length;
   return { key: "qa", label: "Accepted at QA first time", weight: 0, value: reviewed.length ? first3 / reviewed.length : null, detail: reviewed.length ? `${first3} of ${reviewed.length} milestones` : "No milestone reviewed yet" };
 }
-function onTimeFactor(ms, from, to) {
-  const done = ms.filter((m) => m.kind !== "outcome" && m.deliveredAt && within(m.deliveredAt, from, to));
+function onTimeFactor(ms2, from, to) {
+  const done = ms2.filter((m) => m.kind !== "outcome" && m.deliveredAt && within(m.deliveredAt, from, to));
   const onTime = done.filter((m) => m.deliveredAt.slice(0, 10) <= m.dueBy).length;
   return { key: "onTime", label: "Milestones on time", weight: 0, value: done.length ? onTime / done.length : null, detail: done.length ? `${onTime} of ${done.length} on or before the due date` : "Nothing delivered yet" };
 }
@@ -12732,22 +12755,22 @@ function podScore(e, podId, now = Date.now(), from = now - WINDOW_DAYS * DAY_MS3
   const pod = net.pods.find((p) => p.id === podId);
   if (!pod) return { score: null, tier: null, factors: [], qaRate: null };
   const reqs = podRequests(net, pod);
-  const ms = engine.milestones.filter((m) => reqs.has(m.requestId));
-  const reviews = ms.filter((m) => m.client?.accept && within(m.client.at, from, now)).map((m) => m.client.score / 5);
-  const outcomes = ms.filter((m) => m.kind === "outcome" && m.outcomeMet !== null && within(m.acceptedAt, from, now)).map((m) => m.outcomeMet ? 1 : 0);
+  const ms2 = engine.milestones.filter((m) => reqs.has(m.requestId));
+  const reviews = ms2.filter((m) => m.client?.accept && within(m.client.at, from, now)).map((m) => m.client.score / 5);
+  const outcomes = ms2.filter((m) => m.kind === "outcome" && m.outcomeMet !== null && within(m.acceptedAt, from, now)).map((m) => m.outcomeMet ? 1 : 0);
   const parts = [mean(reviews), mean(outcomes)].filter((x) => x !== null);
   const outcome = mean(parts);
-  const signedOff = ms.filter((m) => m.qa?.accept && within(m.qa.at, from, now));
+  const signedOff = ms2.filter((m) => m.qa?.accept && within(m.qa.at, from, now));
   const cost = mean(signedOff.map((m) => Math.max(0, 1 - (m.qa.overrunPct ?? 0) / 50)));
   const won = engine.proposals.filter((p) => p.status === "countersigned" && p.requestId && reqs.has(p.requestId) && within(p.countersignedAt, from, now));
   const retainers = won.filter((p) => p.signature?.retainer).length;
   const referred = net.requests.filter((r) => r.source === "member" && r.sourcedBy && pod.memberIds.includes(r.sourcedBy) && within(r.createdAt, from, now)).length;
-  const qa = qaFactor(ms, from, now);
+  const qa = qaFactor(ms2, from, now);
   const W = POD_WEIGHTS;
   const card = combine([
     { key: "outcome", label: "Client outcome", weight: W.outcome, value: outcome, detail: outcome === null ? "No client review or measured outcome yet" : `${reviews.length} client review${reviews.length === 1 ? "" : "s"}${outcomes.length ? `, ${outcomes.filter(Boolean).length} of ${outcomes.length} outcomes met` : ""}` },
     { ...qa, weight: W.qa, label: "Quality at QA" },
-    { ...onTimeFactor(ms, from, now), weight: W.onTime },
+    { ...onTimeFactor(ms2, from, now), weight: W.onTime },
     { key: "cost", label: "Cost against budget", weight: W.cost, value: cost, detail: cost === null ? "Nothing signed off yet" : `Average overrun ${Math.round(mean(signedOff.map((m) => m.qa.overrunPct ?? 0)) ?? 0)}%` },
     { key: "renewals", label: "Renewals and referrals", weight: W.renewals, value: won.length || referred ? Math.min(1, (retainers + referred) / Math.max(1, won.length)) : null, detail: won.length || referred ? `${retainers} Run retainer${retainers === 1 ? "" : "s"} on ${won.length} project${won.length === 1 ? "" : "s"}, ${referred} client${referred === 1 ? "" : "s"} brought in` : "No project won yet" }
   ]);
@@ -15447,9 +15470,9 @@ function retellSetup(env2) {
   return { key: key3, from, agent: !!envOf(env2, "RETELL_AGENT_ID"), ready: key3 && from };
 }
 var RETELL_API = "https://api.retellai.com";
-async function withTimeout(ms, run) {
+async function withTimeout(ms2, run) {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), ms);
+  const timer = setTimeout(() => ctl.abort(), ms2);
   try {
     return await run(ctl.signal);
   } finally {
@@ -15624,11 +15647,11 @@ function justcallCsv(state, crm, which, now = Date.now()) {
   const head = ["First Name", "Last Name", "Phone Number", "Email", "Company", "City", "Niche", "Next step", "SIXXAB deal id"];
   return { csv: [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n", count: rows.length, skipped };
 }
-async function recordExport(store2, orgId, count2, which, by) {
+async function recordExport(store2, orgId, count3, which, by) {
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: EXPORT_EVENT, taskId: null, detail: {
-    count: count2,
+    count: count3,
     which,
-    summary: `JustCall list exported: ${count2} deal${count2 === 1 ? "" : "s"} (${which === "outreach" ? "ready for outreach" : "all open deals"})`
+    summary: `JustCall list exported: ${count3} deal${count3 === 1 ? "" : "s"} (${which === "outreach" ? "ready for outreach" : "all open deals"})`
   } });
 }
 var hex2 = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -29207,8 +29230,524 @@ var POST21 = handle(async (request) => {
   }
 });
 
+// server/routes/pulse.ts
+var pulse_exports = {};
+__export(pulse_exports, {
+  GET: () => GET21,
+  buildPulse: () => buildPulse,
+  readPulseCrm: () => readPulseCrm
+});
+
+// core/pulse.ts
+var DAY7 = 864e5;
+var PULSE_DAYS = 14;
+var PROPERTIES = [
+  { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "Other"] },
+  { id: "brands", name: "SIXXAB Brands", site: "brands.sixxab.ai", lines: ["SIXXAB Brands"] },
+  { id: "money", name: "SIXXAB Money", site: "money.sixxab.com", lines: ["SIXXAB Money"] },
+  { id: "school", name: "SIXXAB School", site: "school.sixxab.com", lines: ["SIXXAB School"] },
+  { id: "library", name: "Sunil Kattikar Library", site: "sunilkattikar.com", lines: [] }
+];
+var REACH = { lead: 0, contacted: 1, qualified: 2, proposal: 3, won: 4 };
+var num8 = (v) => {
+  const n = typeof v === "number" ? v : Number(String(v ?? "").replace(/[,$₹\s]/g, ""));
+  return Number.isFinite(n) ? n : 0;
+};
+var ms = (iso2) => {
+  const t = Date.parse(String(iso2 ?? ""));
+  return Number.isFinite(t) ? t : 0;
+};
+var plural2 = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+var fmt2 = (n) => n.toLocaleString("en-US");
+function moneyText(m) {
+  const parts = [m.usd ? `$${fmt2(Math.round(m.usd))}` : "", m.inr ? `\u20B9${fmt2(Math.round(m.inr))}` : ""].filter(Boolean);
+  return parts.length ? parts.join(" + ") : "$0";
+}
+var addMoney = (m, amount, currency) => {
+  if (String(currency ?? "USD").toUpperCase() === "INR") m.inr += amount;
+  else m.usd += amount;
+};
+var zeroMoney = () => ({ usd: 0, inr: 0 });
+var dayKey = (t) => new Date(t).toISOString().slice(0, 10);
+function trackerOf(action) {
+  if (/\.(payment|subscription|checkout)$|^revenue\.|^invoice\.|^appt\.(paid|spend)$|^network\.(payout|milestone_paid|school_paid)|^brands\.order$|^billing\./.test(action)) return "finance";
+  if (/^(lead\.captured|org\.created|brands\.signup|appt\.(qualified|booked|outcome|cancelled)|network\.(member|school_enroll)|support\.ticket|crm\.)/.test(action)) return "customer";
+  if (/^(post\.|creative\.|marketing\.|adbrief\.|brands\.(store|milestone)|network\.(request|match|school_cohort))/.test(action)) return "business";
+  return "workflow";
+}
+function propertyOf(action) {
+  if (action.startsWith("brands.") || action.startsWith("brandstart.")) return "brands";
+  if (action.startsWith("network.school_")) return "school";
+  return "platform";
+}
+function slimContacts(events) {
+  const map = /* @__PURE__ */ new Map();
+  const sorted = [...events].sort((a, b) => a.at.localeCompare(b.at));
+  for (const e of sorted) {
+    if (e.action === "crm.contact" && e.id) {
+      const prev = map.get(e.id);
+      map.set(e.id, { line: businessLineOf(e.niche), stage: prev?.stage ?? "lead", value: num8(e.value), createdAt: prev?.createdAt ?? ms(e.at), movedAt: prev?.movedAt ?? 0 });
+    } else if (e.action === "crm.stage" && e.contactId && map.has(e.contactId) && e.stage) {
+      const c = map.get(e.contactId);
+      map.set(e.contactId, { ...c, stage: e.stage, movedAt: ms(e.at) });
+    } else if (e.action === "crm.removed" && e.contactId) map.delete(e.contactId);
+  }
+  return [...map.values()];
+}
+function crmFromEvents(events, now) {
+  const contacts = slimContacts(events);
+  const lines = {};
+  for (const c of contacts) {
+    const l = lines[c.line] ??= {};
+    l[c.stage] = (l[c.stage] ?? 0) + 1;
+  }
+  const since = now - PULSE_DAYS * DAY7;
+  return {
+    source: "events",
+    total: contacts.length,
+    openValue: contacts.filter((c) => REACH[c.stage] !== void 0 && c.stage !== "won").reduce((a, c) => a + c.value, 0),
+    lines,
+    recent: contacts.filter((c) => Math.max(c.createdAt, c.movedAt) >= since).map((c) => ({ line: c.line, createdAt: c.createdAt, movedAt: c.movedAt }))
+  };
+}
+var sumCounts = (list4) => {
+  const o = {};
+  for (const c of list4) for (const [k, v] of Object.entries(c)) o[k] = (o[k] ?? 0) + v;
+  return o;
+};
+var openOf = (c) => (c.lead ?? 0) + (c.contacted ?? 0) + (c.qualified ?? 0) + (c.proposal ?? 0);
+var totalOf = (c) => Object.values(c).reduce((a, b) => a + b, 0);
+function funnelOf(c, paying, note) {
+  const at = (from) => Object.entries(REACH).filter(([, r]) => r >= from).reduce((a, [st]) => a + (c[st] ?? 0), 0);
+  const lost = c.lost ?? 0;
+  return { stages: [at(0) + lost, at(1), at(2), at(3), at(4), paying], lost, note };
+}
+function computePulse(input) {
+  const { now } = input;
+  const since7 = now - 7 * DAY7;
+  const since24 = now - DAY7;
+  const days = Array.from({ length: PULSE_DAYS }, (_, i) => dayKey(now - (PULSE_DAYS - 1 - i) * DAY7));
+  const dayIndex = new Map(days.map((d, i) => [d, i]));
+  const monthKey = new Date(now).toISOString().slice(0, 7);
+  const events = [...input.events].sort((a, b) => a.at.localeCompare(b.at));
+  const recent = (e, since = since7) => ms(e.at) >= since;
+  const crm = input.crm;
+  const linesOf = (p) => PROPERTIES.find((x) => x.id === p).lines;
+  const countsOf = (p) => sumCounts(linesOf(p).map((l) => crm.lines[l] ?? {}));
+  const recentOf = (p) => crm.recent.filter((r) => linesOf(p).includes(r.line));
+  const newPerDay = (list4) => {
+    const a = days.map(() => 0);
+    for (const c of list4) {
+      const i = dayIndex.get(dayKey(c.createdAt));
+      if (i !== void 0) a[i] += 1;
+    }
+    return a;
+  };
+  const allCounts = sumCounts(Object.values(crm.lines));
+  const live = zeroMoney();
+  const test = { count: 0, ...zeroMoney() };
+  const byProperty = Object.fromEntries(PROPERTIES.map((p) => [p.id, zeroMoney()]));
+  const payingOrgs = { platform: /* @__PURE__ */ new Set(), brands: /* @__PURE__ */ new Set(), money: /* @__PURE__ */ new Set(), school: /* @__PURE__ */ new Set(), library: /* @__PURE__ */ new Set() };
+  for (const e of events) {
+    if (e.action !== "marketing.payment" && e.action !== "brands.payment") continue;
+    const amount = num8(e.detail.amount);
+    const p = e.action === "brands.payment" ? "brands" : "platform";
+    if (e.detail.mode === "live") {
+      addMoney(live, amount, e.detail.currency);
+      addMoney(byProperty[p], amount, e.detail.currency);
+      payingOrgs[p].add(e.orgId);
+    } else {
+      test.count += 1;
+      addMoney(test, amount, e.detail.currency);
+    }
+  }
+  const appt = input.appt;
+  if (appt) for (const pmt of appt.payments) {
+    addMoney(live, pmt.amount, appt.funnel?.currency ?? "USD");
+    addMoney(byProperty.platform, pmt.amount, appt.funnel?.currency ?? "USD");
+  }
+  const apptPayers = appt ? new Set(appt.payments.map((x) => x.contactId)).size : 0;
+  const posts = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    if (!e.action.startsWith("post.")) continue;
+    const id2 = String(e.detail.id ?? "");
+    const st = e.action === "post.drafted" ? "drafted" : e.action === "post.scheduled" ? "scheduled" : e.action === "post.unscheduled" ? "drafted" : e.action === "post.sent" ? "sent" : e.action === "post.failed" ? "failed" : e.action === "post.discarded" ? "discarded" : posts.get(id2)?.status ?? "drafted";
+    posts.set(id2, { status: st, at: ms(e.at) });
+  }
+  const postList = [...posts.values()];
+  const postStats = {
+    sent7: postList.filter((p) => p.status === "sent" && p.at >= since7).length,
+    scheduled: postList.filter((p) => p.status === "scheduled").length,
+    drafted: postList.filter((p) => p.status === "drafted").length,
+    failed7: postList.filter((p) => p.status === "failed" && p.at >= since7).length
+  };
+  const leadForms7 = events.filter((e) => e.action === "lead.captured" && recent(e)).length;
+  const leadForms30 = events.filter((e) => e.action === "lead.captured" && recent(e, now - 30 * DAY7)).length;
+  const tasks = {
+    running: input.tasks.filter((t) => t.status === "running" || t.status === "planned").length,
+    waiting: input.tasks.filter((t) => t.status === "awaiting_approval" || t.status === "draft_for_human").length,
+    done24: input.tasks.filter((t) => t.status === "done" && ms(t.updatedAt) >= since24).length,
+    failed24: input.tasks.filter((t) => t.status === "failed" && ms(t.updatedAt) >= since24).length
+  };
+  const autopilot7 = events.filter((e) => (e.action === "autopilot.ran" || e.action === "autofind.ran") && recent(e)).length;
+  const brandFounders = new Set(events.filter((e) => e.action === "brands.signup").map((e) => e.orgId));
+  const brandFounders7 = new Set(events.filter((e) => e.action === "brands.signup" && recent(e)).map((e) => e.orgId));
+  const stores = new Set(events.filter((e) => e.action === "brands.store.saved").map((e) => e.orgId));
+  const firstSales = new Set(events.filter((e) => e.action === "brands.milestone" && e.detail.milestone === "first-sale").map((e) => e.orgId));
+  const orders = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    if (e.action === "brands.order") orders.set(`${e.orgId}:${String(e.detail.orderId ?? "")}`, { status: "new", total: num8(e.detail.total) });
+    if (e.action === "brands.order.status") {
+      const k = `${e.orgId}:${String(e.detail.orderId ?? "")}`;
+      const o = orders.get(k);
+      if (o) orders.set(k, { ...o, status: String(e.detail.status ?? o.status) });
+    }
+  }
+  const brandOrders = {};
+  let brandStoreSales = 0;
+  for (const o of orders.values()) {
+    brandOrders[o.status] = (brandOrders[o.status] ?? 0) + 1;
+    if (o.status !== "cancelled") brandStoreSales += o.total;
+  }
+  const brandOrdersOpen = [...orders.values()].filter((o) => !["delivered", "cancelled"].includes(o.status)).length;
+  const brandActivity7 = events.filter((e) => propertyOf(e.action) === "brands" && recent(e)).length;
+  const net = input.network;
+  const cxo = net ? {
+    applied: net.members.filter((m) => m.status === "applied").length,
+    active: net.members.filter((m) => m.status === "active").length,
+    openRequests: net.requests.filter((r) => ["open", "proposed", "offered"].includes(r.status)).length,
+    staffed: net.requests.filter((r) => ["staffed", "active"].includes(r.status)).length,
+    offersWaiting: net.offers.filter((o) => o.status === "sent").length,
+    payoutsWaiting: net.payouts.filter((p) => p.status === "prepared" || p.status === "approved").length
+  } : null;
+  const enr = input.league?.enrollments ?? [];
+  const school = input.league ? {
+    enrolled: enr.filter((e) => e.status !== "cancelled").length,
+    waitingPayment: enr.filter((e) => e.status === "enrolled" && e.cashDue > 0).length,
+    waitingResult: enr.filter((e) => e.status === "paid" || e.status === "enrolled" && e.cashDue <= 0).length,
+    passed: enr.filter((e) => e.status === "passed").length
+  } : null;
+  const schoolFees = zeroMoney();
+  for (const e of enr) if (e.paidAt && e.status !== "cancelled") addMoney(schoolFees, e.cashDue, e.currency);
+  const schoolEnrolled7 = enr.filter((e) => ms(e.enrolledAt) >= since7).length;
+  const supportOpen = (() => {
+    const t = /* @__PURE__ */ new Map();
+    for (const e of events) {
+      const key3 = `${e.orgId}:${String(e.detail.ticket?.id ?? e.detail.ticketId ?? "")}`;
+      if (e.action === "support.ticket") t.set(key3, "open");
+      if (e.action === "support.status" && t.has(key3)) t.set(key3, String(e.detail.status ?? "open"));
+    }
+    return [...t.values()].filter((s) => s !== "closed" && s !== "resolved" && s !== "done").length;
+  })();
+  const providers = ["stripe", "razorpay", "paypal"].map((k) => {
+    const s = input.pay[k];
+    return { name: k === "stripe" ? "Stripe (cards)" : k === "razorpay" ? "Razorpay (UPI, India)" : "PayPal", state: s.connected ? s.mode === "live" ? "live" : "test" : "off", note: s.note };
+  });
+  const anyLive = providers.some((p) => p.state === "live");
+  const payNote = anyLive ? "" : providers.some((p) => p.state === "test") ? "Payments are in test mode, so no real money moves yet." : "No payment provider is connected yet.";
+  const money5 = input.money;
+  const apptStats = appt ? {
+    qualified: appt.quals.filter((q2) => q2.qualified).length,
+    booked: appt.appts.filter((a) => a.status === "booked").length,
+    showed: appt.appts.filter((a) => a.outcome === "showed").length,
+    noShow: appt.appts.filter((a) => a.outcome === "no-show").length,
+    clients: Object.values(appt.clients).filter((c) => !c.churnedAt).length,
+    spendMonth: num8(appt.spend[monthKey])
+  } : null;
+  const signOf = (good, warn, bad) => bad ? "bad" : warn ? "warn" : good ? "good" : "quiet";
+  const crmSign = (p) => {
+    const c = countsOf(p);
+    const fresh = recentOf(p).filter((r) => r.createdAt >= since7 || r.movedAt >= since7).length;
+    return { state: fresh ? "good" : "quiet", value: plural2(openOf(c), "open deal"), detail: `${plural2(c.won ?? 0, "customer")} won, ${fresh} new or moved this week` };
+  };
+  const financeSign = (m, testNote) => ({
+    state: m.usd || m.inr ? "good" : anyLive ? "quiet" : "warn",
+    value: `${moneyText(m)} live`,
+    detail: m.usd || m.inr ? "Real payments recorded." : payNote || testNote
+  });
+  const platformCounts = countsOf("platform");
+  const brandsCounts = countsOf("brands");
+  const moneyCounts = countsOf("money");
+  const schoolCounts = countsOf("school");
+  const platform = {
+    id: "platform",
+    name: "SIXXAB AI platform",
+    site: "sixxab.ai",
+    note: "Includes the CxO Network on cxo.sixxab.com.",
+    signs: {
+      customer: crmSign("platform"),
+      business: {
+        state: signOf(postStats.sent7 + leadForms7 + (apptStats?.booked ?? 0) > 0, false, postStats.failed7 > 0),
+        value: `${plural2(postStats.sent7, "post")} out this week`,
+        detail: `${postStats.failed7 ? `${plural2(postStats.failed7, "post")} failed. ` : ""}${plural2(postStats.scheduled, "post")} scheduled, ${plural2(leadForms7, "lead form")} this week${apptStats ? `, ${plural2(apptStats.booked, "call")} booked` : ""}.`
+      },
+      finance: financeSign(byProperty.platform, `${test.count} test payments so far.`),
+      workflow: {
+        state: signOf(tasks.done24 > 0 || autopilot7 > 0, input.approvalsPending > 0 || (cxo?.payoutsWaiting ?? 0) > 0 || (cxo?.applied ?? 0) > 0, tasks.failed24 > 0),
+        value: plural2(input.approvalsPending, "approval") + " waiting",
+        detail: `${tasks.failed24 ? `${plural2(tasks.failed24, "agent task")} stopped today. ` : ""}${tasks.done24} agent tasks done today, ${tasks.running} running${cxo ? `. CxO: ${plural2(cxo.applied, "application")} to review, ${plural2(cxo.payoutsWaiting, "payout")} waiting` : ""}.`
+      }
+    },
+    kpis: [
+      { label: "Workspaces", value: fmt2(input.workspaces), tracker: "customer" },
+      { label: "Prospects in CRM", value: fmt2(totalOf(platformCounts)), tracker: "customer" },
+      ...cxo ? [{ label: "CxO members active", value: fmt2(cxo.active), tracker: "customer" }] : [],
+      { label: "Posts scheduled", value: fmt2(postStats.scheduled), tracker: "business" },
+      { label: "Test payments", value: fmt2(test.count), tracker: "finance" },
+      { label: "Agent tasks running", value: fmt2(tasks.running), tracker: "workflow" }
+    ],
+    journey: funnelOf(platformCounts, payingOrgs.platform.size + apptPayers, "Paying counts businesses with a live marketing payment and appointment clients who paid."),
+    newProspects: newPerDay(recentOf("platform"))
+  };
+  const brands = {
+    id: "brands",
+    name: "SIXXAB Brands",
+    site: "brands.sixxab.ai",
+    note: "Brand founders sign up and run their own stores here.",
+    signs: {
+      customer: { state: brandFounders7.size || crmSign("brands").state === "good" ? "good" : "quiet", value: `${plural2(brandFounders.size, "founder")}`, detail: `${brandFounders7.size} signed up this week. CRM: ${plural2(openOf(brandsCounts), "open deal")}.` },
+      business: { state: brandActivity7 ? "good" : "quiet", value: `${plural2(stores.size, "store")} set up`, detail: `${plural2(firstSales.size, "founder")} marked a first sale.` },
+      finance: { ...financeSign(byProperty.brands, ""), detail: `${byProperty.brands.usd || byProperty.brands.inr ? "Real plan payments recorded." : payNote || "No plan payments yet."} Founders' own store sales: \u20B9${fmt2(brandStoreSales)}.` },
+      workflow: { state: brandOrdersOpen ? "warn" : orders.size ? "good" : "quiet", value: `${plural2(brandOrdersOpen, "order")} open`, detail: brandOrdersOpen ? "Store orders the founders still have to confirm, ship or deliver." : "No store orders waiting." }
+    },
+    kpis: [
+      { label: "Founders signed up", value: fmt2(brandFounders.size), tracker: "customer" },
+      { label: "Prospects in CRM", value: fmt2(totalOf(brandsCounts)), tracker: "customer" },
+      { label: "Stores set up", value: fmt2(stores.size), tracker: "business" },
+      { label: "Store orders", value: fmt2(orders.size), tracker: "workflow" }
+    ],
+    journey: funnelOf(brandsCounts, payingOrgs.brands.size, "Paying counts brand founders with a live plan payment."),
+    newProspects: newPerDay(recentOf("brands"))
+  };
+  const moneyCard = {
+    id: "money",
+    name: "SIXXAB Money",
+    site: "money.sixxab.com",
+    note: money5 ? "Members and join requests come from the Money app's own database." : "The Money app has its own database, which isn't connected to this dashboard yet.",
+    signs: {
+      customer: money5 ? { state: money5.newMembers7 ? "good" : "quiet", value: plural2(money5.members, "member"), detail: `${money5.newMembers7} joined this week, ${money5.founding} founding members. CRM: ${plural2(openOf(moneyCounts), "open deal")}.` } : { ...crmSign("money"), detail: `${crmSign("money").detail}. Members aren't counted until the Money database is connected.` },
+      business: money5 ? { state: money5.briefs7 ? "good" : "quiet", value: `${plural2(money5.briefs7, "daily brief")} this week`, detail: `${plural2(money5.joinRequests, "join request")} in all.` } : { state: "none", value: "No data source", detail: "Connect the Money database to count briefs and join requests." },
+      finance: { state: "none", value: "No payment source", detail: "Money takes no payments yet (the founding offer is free)." },
+      workflow: money5 ? { state: money5.waiting ? "warn" : "good", value: `${plural2(money5.waiting, "join request")} waiting`, detail: `${money5.joined} joined from a request.` } : { state: "none", value: "No data source", detail: "Connect the Money database to see join requests waiting." }
+    },
+    kpis: [
+      { label: "Prospects in CRM", value: fmt2(totalOf(moneyCounts)), tracker: "customer" },
+      ...money5 ? [{ label: "Members", value: fmt2(money5.members), tracker: "customer" }, { label: "Join requests waiting", value: fmt2(money5.waiting), tracker: "workflow" }] : []
+    ],
+    journey: funnelOf(moneyCounts, null, "Money takes no payments yet, so Paying has no source."),
+    newProspects: newPerDay(recentOf("money"))
+  };
+  const schoolCard = {
+    id: "school",
+    name: "SIXXAB School",
+    site: "school.sixxab.com",
+    note: "Enrolments come from the CxO Academy. The school.sixxab.com assessment stays in each visitor's browser, so its sign-ups aren't counted.",
+    signs: {
+      customer: school ? { state: schoolEnrolled7 || crmSign("school").state === "good" ? "good" : "quiet", value: plural2(school.enrolled, "enrolment"), detail: `${schoolEnrolled7} this week. CRM: ${plural2(openOf(schoolCounts), "open deal")}.` } : crmSign("school"),
+      business: input.league ? { state: input.league.cohorts.some((c) => ms(c.at) >= since7) ? "good" : "quiet", value: plural2(input.league.cohorts.length, "cohort"), detail: "Group cohorts sold to organizations." } : { state: "none", value: "No data source", detail: "The CxO Network workspace isn't set up yet." },
+      finance: input.league ? { state: schoolFees.usd || schoolFees.inr ? "good" : "quiet", value: `${moneyText(schoolFees)} fees`, detail: "Course fees recorded by hand in CxO admin." } : { state: "none", value: "No data source", detail: "" },
+      workflow: school ? { state: school.waitingPayment + school.waitingResult ? "warn" : school.enrolled ? "good" : "quiet", value: `${plural2(school.waitingResult, "result")} to record`, detail: `${plural2(school.waitingPayment, "fee")} not yet paid, ${school.passed} passed.` } : { state: "none", value: "No data source", detail: "" }
+    },
+    kpis: [
+      { label: "Prospects in CRM", value: fmt2(totalOf(schoolCounts)), tracker: "customer" },
+      ...school ? [{ label: "Enrolments", value: fmt2(school.enrolled), tracker: "customer" }, { label: "Passed", value: fmt2(school.passed), tracker: "workflow" }] : []
+    ],
+    journey: funnelOf(schoolCounts, null, "School fees are recorded by hand, so Paying has no CRM link yet."),
+    newProspects: newPerDay(recentOf("school"))
+  };
+  const none = (detail) => ({ state: "none", value: "No data source", detail });
+  const library = {
+    id: "library",
+    name: "Sunil Kattikar Library",
+    site: "sunilkattikar.com",
+    note: "A static site with no server records: no sign-ups, sales or visits are stored anywhere this dashboard can read.",
+    signs: {
+      customer: none("Turn on Vercel Web Analytics for the site, or send its forms to sixxab.ai, to count visitors and sign-ups."),
+      business: none("No posts or campaigns are recorded for the library yet."),
+      finance: none("Book sales aren't connected to any payment record yet."),
+      workflow: none("No workflows run for the library yet.")
+    },
+    kpis: [],
+    journey: { stages: [null, null, null, null, null, null], lost: 0, note: "No CRM line for the library yet." },
+    newProspects: days.map(() => 0)
+  };
+  const properties = [platform, brands, moneyCard, schoolCard, library];
+  const allJourney = funnelOf(allCounts, payingOrgs.platform.size + apptPayers + payingOrgs.brands.size, "Across every line in the CRM. Paying counts live payments only.");
+  const activity = days.map((day) => ({ day, counts: { customer: 0, business: 0, finance: 0, workflow: 0 } }));
+  const bump2 = (t, tr) => {
+    const i = dayIndex.get(dayKey(t));
+    if (i !== void 0) activity[i].counts[tr] += 1;
+  };
+  for (const c of crm.recent) {
+    bump2(c.createdAt, "customer");
+    if (c.movedAt && dayKey(c.movedAt) !== dayKey(c.createdAt)) bump2(c.movedAt, "customer");
+  }
+  for (const e of events) bump2(ms(e.at), trackerOf(e.action));
+  for (const t of input.tasks) bump2(ms(t.updatedAt), "workflow");
+  const feed = events.filter((e) => typeof e.detail.summary === "string" && e.detail.summary).slice(-30).reverse().map((e) => ({ at: e.at, tracker: trackerOf(e.action), property: propertyOf(e.action), text: String(e.detail.summary).slice(0, 160) }));
+  const sources = [
+    { name: "sixxab.ai CRM (every business line)", state: "live", note: `${fmt2(crm.total)} contacts${crm.source === "table" ? ", from the CRM contacts table" : ""}.` },
+    { name: "Appointments, posts, lead forms, agent tasks, approvals", state: "live", note: "Read from the platform as they happen." },
+    { name: "CxO Network and CxO Academy enrolments", state: net ? "live" : "none", note: net ? "From the network's home workspace." : "The network has no home workspace yet." },
+    { name: "SIXXAB Brands founders, stores and orders", state: "live", note: "Across every brand workspace." },
+    { name: "Payments", state: anyLive ? "live" : "partial", note: anyLive ? "Live payments count as revenue; test payments are shown apart." : payNote },
+    { name: "Money app members and join requests", state: money5 ? "live" : "none", note: money5 ? "From the Money app's database." : "Add MONEY_SUPABASE_URL and MONEY_SUPABASE_SERVICE_ROLE_KEY in Vercel to count them." },
+    { name: "sunilkattikar.com and school.sixxab.com visits and sign-ups", state: "none", note: "Static pages with no server records; Web Analytics is off for that Vercel project." },
+    { name: "Website visitors (all sites)", state: "none", note: "Vercel Web Analytics shows no page views for sixxab.ai and is off for Money and the library." }
+  ];
+  return {
+    generatedAt: new Date(now).toISOString(),
+    days,
+    properties,
+    journeyAll: allJourney,
+    sales: {
+      openDeals: openOf(allCounts),
+      openValue: crm.openValue,
+      wonDeals: allCounts.won ?? 0,
+      newProspects7: crm.recent.filter((c) => c.createdAt >= since7).length,
+      posts: postStats,
+      leadForms7,
+      leadForms30,
+      appts: apptStats
+    },
+    workflows: { approvalsPending: input.approvalsPending, tasks, autopilot7, cxo, brandOrders, school, moneyJoin: money5 ? { waiting: money5.waiting, joined: money5.joined, total: money5.joinRequests } : null, supportOpen },
+    finance: {
+      providers,
+      live,
+      test,
+      byProperty,
+      brandStoreSales,
+      adSpendMonth: apptStats ? apptStats.spendMonth : null,
+      cxo: net ? { gmvUsd: net.metrics.gmvUsd, takeUsd: net.metrics.takeUsd, paidUsd: net.metrics.paidUsd } : null,
+      schoolFeesRecorded: schoolFees
+    },
+    activity,
+    feed,
+    sources
+  };
+}
+var PULSE_ACTIONS = [
+  "lead.captured",
+  "post.drafted",
+  "post.discarded",
+  "post.scheduled",
+  "post.unscheduled",
+  "post.sent",
+  "post.failed",
+  "marketing.payment",
+  "marketing.subscription",
+  "marketing.checkout",
+  "marketing.assessment",
+  "marketing.plan",
+  "brands.signup",
+  "brands.store.saved",
+  "brands.order",
+  "brands.order.status",
+  "brands.payment",
+  "brands.subscription",
+  "brands.milestone",
+  "brandstart.saved",
+  "revenue.recorded",
+  "invoice.drafted",
+  "invoice.paid",
+  "invoice.status",
+  "support.ticket",
+  "support.status",
+  "autopilot.ran",
+  "autofind.ran",
+  "creative.made",
+  "creative.failed",
+  "adbrief.approved"
+];
+
+// server/money-stats.ts
+async function count2(url2, key3, path, fetchImpl) {
+  const res = await fetchImpl(`${url2}/rest/v1/${path}${path.includes("?") ? "&" : "?"}select=*&limit=1`, {
+    method: "HEAD",
+    headers: { apikey: key3, ...isLegacyJwt(key3) ? { authorization: `Bearer ${key3}` } : {}, prefer: "count=exact" }
+  });
+  if (!res.ok) return null;
+  const n = Number((res.headers.get("content-range") ?? "").split("/")[1]);
+  return Number.isFinite(n) ? n : null;
+}
+async function moneyStats(env2, now = Date.now(), fetchImpl = fetch) {
+  const own = env2.MONEY_SUPABASE_URL?.trim() && env2.MONEY_SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const url2 = (own ? env2.MONEY_SUPABASE_URL : env2.SUPABASE_URL)?.trim().replace(/\/$/, "");
+  const key3 = (own ? env2.MONEY_SUPABASE_SERVICE_ROLE_KEY : env2.SUPABASE_SERVICE_ROLE_KEY)?.trim();
+  if (!url2 || !key3) return null;
+  try {
+    const joinRequests = await count2(url2, key3, "join_requests", fetchImpl);
+    if (joinRequests === null) return null;
+    const week = encodeURIComponent(new Date(now - 7 * 864e5).toISOString());
+    const [members, newMembers7, founding, waiting, joined, briefs7] = await Promise.all([
+      count2(url2, key3, "profiles", fetchImpl),
+      count2(url2, key3, `profiles?created_at=gte.${week}`, fetchImpl),
+      count2(url2, key3, "profiles?founding_number=not.is.null", fetchImpl),
+      count2(url2, key3, "join_requests?status=eq.requested", fetchImpl),
+      count2(url2, key3, "join_requests?status=eq.joined", fetchImpl),
+      count2(url2, key3, `briefs?created_at=gte.${week}`, fetchImpl)
+    ]);
+    return { members: members ?? 0, newMembers7: newMembers7 ?? 0, founding: founding ?? 0, joinRequests, waiting: waiting ?? 0, joined: joined ?? 0, briefs7: briefs7 ?? 0 };
+  } catch {
+    return null;
+  }
+}
+
+// server/routes/pulse.ts
+var CACHE_MS = 3e4;
+var cached = null;
+async function readPulseCrm(store2, orgId, now = Date.now()) {
+  const up = await upToDate(store2, orgId, now).catch(() => null);
+  if (up?.ready) {
+    const summary = await ensureSummary(up.t, orgId, up.state, now);
+    const lines = Object.fromEntries(Object.entries(summary.counts).filter(([l]) => l !== ALL_LINES).map(([l, c]) => [l, { ...c.stages }]));
+    const recent = await store2.crmRecentRows(orgId, new Date(now - PULSE_DAYS * 864e5).toISOString());
+    return { source: "table", total: summary.total, openValue: summary.rest.totals.openValue, lines, recent };
+  }
+  return crmFromEvents(await store2.crmSlim(orgId), now);
+}
+async function buildPulse(store2, readCrm2, orgId, home, env2, now = Date.now(), fetchImpl = fetch) {
+  const [crm, light, apptEvents, homeEvents, tasks, pending, orgIds, money5] = await Promise.all([
+    readCrm2(orgId),
+    store2.listAuditAcrossOrgs(PULSE_ACTIONS),
+    store2.listAuditByActions(orgId, APPT_EVENTS),
+    home ? store2.listAuditByActions(home, [...NETWORK_EVENTS, ...LEAGUE_EVENTS]) : Promise.resolve([]),
+    store2.listTasks(orgId, new Date(now - 14 * 864e5).toISOString()),
+    store2.listApprovals(orgId, "pending"),
+    store2.listOrgIds(),
+    moneyStats(env2, now, fetchImpl)
+  ]);
+  const netEvents = homeEvents.filter((e) => NETWORK_EVENTS.includes(e.action));
+  const leagueEvents = homeEvents.filter((e) => LEAGUE_EVENTS.includes(e.action));
+  const seen = /* @__PURE__ */ new Set();
+  const events = [...light, ...apptEvents, ...homeEvents].filter((e) => seen.has(e.id) ? false : (seen.add(e.id), true));
+  return computePulse({
+    now,
+    crm,
+    events,
+    network: home ? computeNetwork(netEvents) : null,
+    league: home ? computeLeague(leagueEvents) : null,
+    appt: apptEvents.length ? computeAppt(apptEvents) : null,
+    tasks,
+    approvalsPending: pending.length,
+    workspaces: orgIds.length,
+    pay: paymentSetup(env2),
+    money: money5
+  });
+}
+var GET21 = handle(async (request) => {
+  const { orgId, label: label5, store: store2 } = await requireUser(request);
+  if (!isAdmin(label5, process.env.ADMIN_EMAILS)) throw new HttpError(403, "Admins only");
+  const now = Date.now();
+  if (cached && cached.orgId === orgId && now - cached.at < CACHE_MS) return json(cached.view);
+  const home = await findHome(store2).catch(() => null);
+  const view5 = await buildPulse(store2, (o) => readPulseCrm(store2, o, now), orgId, home, process.env, now);
+  cached = { orgId, at: now, view: view5 };
+  return json(view5);
+});
+
 // server/api/platform.ts
-var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, practice: practice_exports, signals: signals_exports };
+var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, practice: practice_exports, signals: signals_exports, pulse: pulse_exports };
 function dispatch(method) {
   return async (request) => {
     const url2 = new URL(request.url);
@@ -29220,9 +29759,9 @@ function dispatch(method) {
     return handler(request);
   };
 }
-var GET21 = dispatch("GET");
+var GET22 = dispatch("GET");
 var POST22 = dispatch("POST");
 export {
-  GET21 as GET,
+  GET22 as GET,
   POST22 as POST
 };

@@ -1416,6 +1416,29 @@ var SupabaseStore = class _SupabaseStore {
     const rows = await this.req(`audit_log?select=org_id&action=eq.${encodeURIComponent(action)}&order=at.asc,id.asc&limit=1`);
     return rows[0] ? String(rows[0].org_id) : null;
   }
+  /** The live dashboard's CRM read: only each contact's id, niche and value and each stage change, never the whole
+   * contact. About 100 bytes a lead instead of about 2.7 KB, so 20,000 leads are a few MB. */
+  async crmSlim(orgId) {
+    const select = "action,at,cid:detail->contact->>id,niche:detail->contact->>niche,value:detail->contact->>value,contactId:detail->>contactId,stage:detail->>stage";
+    const actions = encodeURIComponent('"crm.contact","crm.stage","crm.removed"');
+    const rows = await this.allPages((o) => `audit_log?select=${select}&org_id=eq.${orgId}&action=in.(${actions})&order=at.asc,id.asc&limit=1000&offset=${o}`);
+    return rows.map((r) => ({ action: String(r.action), at: String(r.at), id: r.cid ?? null, niche: r.niche ?? null, value: r.value ?? null, contactId: r.contactId ?? null, stage: r.stage ?? null }));
+  }
+  /** Events of these kinds across every business, oldest first (the live dashboard's light events). */
+  async listAuditAcrossOrgs(actions, maxPages = 30) {
+    const list2 = encodeURIComponent(actions.map((a) => `"${a.replace(/[^a-z_.]/gi, "")}"`).join(","));
+    const rows = await this.allPages((o) => `audit_log?action=in.(${list2})&order=at.asc,id.asc&limit=1000&offset=${o}`, maxPages);
+    return rows.map((r) => fromRow(r));
+  }
+  /** The live dashboard: contacts in the CRM table added or changed since `sinceIso` (line and times only). */
+  async crmRecentRows(orgId, sinceIso) {
+    const rows = await this.allPages((o) => `sixxab_crm_contacts?select=line,created_at,updated_at&org_id=eq.${orgId}&updated_at=gte.${encodeURIComponent(sinceIso)}&order=id.asc&limit=1000&offset=${o}`);
+    return rows.map((r) => {
+      const createdAt = Date.parse(String(r.created_at));
+      const updatedAt = Date.parse(String(r.updated_at));
+      return { line: String(r.line), createdAt, movedAt: updatedAt > createdAt ? updatedAt : 0 };
+    });
+  }
 };
 async function verifyUser(url2, anonKey, accessToken, fetchImpl = fetch) {
   if (!accessToken) return null;
