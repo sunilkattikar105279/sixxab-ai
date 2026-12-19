@@ -23,6 +23,8 @@ export interface LinePreset {
   maxCostPerLeadUsd: number;
   /** Starting daily budget in US dollars. */
   dailyUsd: number;
+  /** The line's own site, where its ads send people. */
+  landing: string;
 }
 
 export const LINE_PRESETS: LinePreset[] = [
@@ -36,7 +38,7 @@ export const LINE_PRESETS: LinePreset[] = [
     voice: 'Plain and confident, founder to founder. Use the One founder, ten jobs poster frame: navy top band with the gold SIXXAB AI logo and a gold two-line headline, FREE STRATEGY CALL band at the bottom',
     avoid: 'No income promises, no made-up results, no red arrows',
     presenter: 'A small-business founder in their 40s at a desk in a small office',
-    split: { meta: 55, google: 30, linkedin: 15 }, maxCostPerLeadUsd: 45, dailyUsd: 30,
+    split: { meta: 55, google: 30, linkedin: 15 }, maxCostPerLeadUsd: 45, dailyUsd: 30, landing: 'https://sixxab.ai/',
   },
   {
     line: 'SIXXAB CxO', short: 'CxO Network',
@@ -48,7 +50,7 @@ export const LINE_PRESETS: LinePreset[] = [
     voice: 'Professional and direct, peer to peer',
     avoid: 'No income guarantees, no job promises',
     presenter: 'A senior executive in their 50s in a bright home office',
-    split: { linkedin: 60, meta: 25, google: 15 }, maxCostPerLeadUsd: 30, dailyUsd: 20,
+    split: { linkedin: 60, meta: 25, google: 15 }, maxCostPerLeadUsd: 30, dailyUsd: 20, landing: 'https://cxo.sixxab.com/apply',
   },
   {
     line: 'SIXXAB Money', short: 'Money',
@@ -60,7 +62,7 @@ export const LINE_PRESETS: LinePreset[] = [
     voice: 'Calm, plain words a 15-year-old can follow',
     avoid: 'No buy or sell calls, no promised returns; education only, not investment advice',
     presenter: 'A parent in their 30s at a kitchen table with a phone',
-    split: { meta: 60, google: 25, youtube: 15 }, maxCostPerLeadUsd: 8, dailyUsd: 15,
+    split: { meta: 60, google: 25, youtube: 15 }, maxCostPerLeadUsd: 8, dailyUsd: 15, landing: 'https://money.sixxab.com/join',
   },
   {
     line: 'SIXXAB School', short: 'School',
@@ -72,7 +74,7 @@ export const LINE_PRESETS: LinePreset[] = [
     voice: 'Warm and encouraging, like a good teacher',
     avoid: 'No job or income guarantees',
     presenter: 'A young professional in their 20s on a college campus',
-    split: { meta: 65, youtube: 20, google: 15 }, maxCostPerLeadUsd: 6, dailyUsd: 10,
+    split: { meta: 65, youtube: 20, google: 15 }, maxCostPerLeadUsd: 6, dailyUsd: 10, landing: 'https://school.sixxab.com/',
   },
   {
     line: 'SIXXAB Brands', short: 'Brands',
@@ -84,7 +86,7 @@ export const LINE_PRESETS: LinePreset[] = [
     voice: 'Friendly and practical, in simple words',
     avoid: 'No earnings promises, no made-up reviews',
     presenter: 'A home-business founder in their 30s with product jars on a table',
-    split: { meta: 70, google: 30 }, maxCostPerLeadUsd: 5, dailyUsd: 10,
+    split: { meta: 70, google: 30 }, maxCostPerLeadUsd: 5, dailyUsd: 10, landing: 'https://brands.sixxab.ai/brands',
   },
 ];
 
@@ -136,8 +138,18 @@ export function oneClickBrief(line: string, dailyBudget: number, goal: AdGoal | 
   return {
     offer: p.offer, price: p.price, audience: p.audience, area: p.area, goal: goal ?? p.goal,
     dailyBudget: clampBudget(dailyBudget, currency), currency, channels: ['instagram', 'facebook'],
-    painPoints: p.painPoints, voice: p.voice, avoid: p.avoid, proof: '', presenter: p.presenter, images: 3, ugc: 1,
+    painPoints: p.painPoints, voice: `${p.voice}. The ads send people to ${new URL(p.landing).host}${new URL(p.landing).pathname.replace(/\/$/, '')}`, avoid: p.avoid, proof: '', presenter: p.presenter, images: 3, ugc: 1,
   };
+}
+
+/** The link a line's paid ads use: its own site, tagged so each visit shows it came from one-click ads. */
+export function landingLink(line: string, platform = 'meta'): string {
+  const p = presetFor(line);
+  const u = new URL(p.landing);
+  u.searchParams.set('utm_source', platform);
+  u.searchParams.set('utm_medium', 'paid');
+  u.searchParams.set('utm_campaign', `oneclick-${p.short.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`);
+  return u.toString();
 }
 
 /** One line for the workspace history. */

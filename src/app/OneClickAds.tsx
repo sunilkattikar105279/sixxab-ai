@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { api } from '../lib/auth';
 import type { AdGoal } from '../../core/adbrief';
-import { budgetLimits, budgetSplit, clampBudget, LINE_PRESETS, maxCostPerLead, presetFor, startingBudget } from '../../core/oneclick';
+import { budgetLimits, budgetSplit, clampBudget, landingLink, LINE_PRESETS, maxCostPerLead, presetFor, startingBudget } from '../../core/oneclick';
 import type { AdsView } from './AdsFlow';
 import { Fold } from './Fold';
 import { Spinner } from './ui';
@@ -24,7 +24,10 @@ export function OneClickAds({ a, currency, reload }: { a: AdsView; currency: 'US
   const [goal, setGoal] = useState<AdGoal>(start.offer === a.brief.offer ? a.brief.goal : start.goal);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [copied, setCopied] = useState(false);
   const p = presetFor(line);
+  const site = p.landing.replace(/^https:\/\//, '').replace(/\/$/, '');
+  const copyLink = async () => { try { await navigator.clipboard.writeText(landingLink(line)); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* clipboard blocked */ } };
   const { step, min, max } = budgetLimits(currency);
   const split = budgetSplit(budget, p.split);
   const cap = maxCostPerLead(p, currency);
@@ -89,6 +92,8 @@ export function OneClickAds({ a, currency, reload }: { a: AdsView; currency: 'US
             ))}
           </ul>
         </div>
+
+        <p className="oc-site small">Ads send people to <b>{site}</b>, {p.short}'s own site. <button type="button" className="btn-ghost small" onClick={copyLink}>{copied ? 'Copied' : 'Copy tagged link for Ads Manager'}</button></p>
 
         <p className="oc-guard">Pauses any campaign once a lead costs more than {cash(cap, currency)}, and tells you. Raising a budget always waits for you.</p>
 

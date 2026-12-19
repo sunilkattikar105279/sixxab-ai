@@ -743,3 +743,4 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 .oc-guard { margin: 0; font-size: 13px; padding: 10px 12px; border-left: 3px solid var(--gold-mark); background: rgba(201,162,39,.08); border-radius: 0 10px 10px 0; color: var(--ink); }
 .oc-go { width: 100%; min-height: 48px; justify-content: center; }
 @media (max-width: 520px) { .oc-split li { grid-template-columns: minmax(0, 1fr) 40px auto; } .oc-bar { display: none; } }
+.oc-site { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--ink); }

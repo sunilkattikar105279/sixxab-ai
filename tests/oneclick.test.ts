@@ -47,3 +47,10 @@ test('sixxab.ai one-click ads ask for the poster frame and never a red arrow', (
   assert.match(p.voice, /One founder, ten jobs poster frame/);
   assert.match(p.avoid, /no red arrows/);
 });
+
+test('each line sends its ads to its own site, CxO to cxo.sixxab.com and Money to money.sixxab.com', async () => {
+  const { landingLink } = await import('../core/oneclick.js');
+  assert.match(landingLink('SIXXAB CxO'), /^https:\/\/cxo\.sixxab\.com\/apply\?utm_source=meta&utm_medium=paid&utm_campaign=oneclick-cxo-network$/);
+  assert.match(landingLink('SIXXAB Money', 'google'), /^https:\/\/money\.sixxab\.com\/join\?utm_source=google/);
+  assert.match(String(oneClickBrief('SIXXAB CxO', 20, undefined, 'USD').voice), /send people to cxo\.sixxab\.com\/apply$/);
+});

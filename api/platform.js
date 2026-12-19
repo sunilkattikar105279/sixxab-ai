@@ -9044,10 +9044,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-19T11:55:34.305Z",
+  "builtAt": "2026-12-19T11:57:05.283Z",
   "files": 227,
-  "lines": 44732,
-  "tests": 428,
+  "lines": 44749,
+  "tests": 429,
   "e2e": 17,
   "rlsTables": 11,
   "cspHeader": true,
@@ -15933,7 +15933,8 @@ var LINE_PRESETS = [
     presenter: "A small-business founder in their 40s at a desk in a small office",
     split: { meta: 55, google: 30, linkedin: 15 },
     maxCostPerLeadUsd: 45,
-    dailyUsd: 30
+    dailyUsd: 30,
+    landing: "https://sixxab.ai/"
   },
   {
     line: "SIXXAB CxO",
@@ -15949,7 +15950,8 @@ var LINE_PRESETS = [
     presenter: "A senior executive in their 50s in a bright home office",
     split: { linkedin: 60, meta: 25, google: 15 },
     maxCostPerLeadUsd: 30,
-    dailyUsd: 20
+    dailyUsd: 20,
+    landing: "https://cxo.sixxab.com/apply"
   },
   {
     line: "SIXXAB Money",
@@ -15965,7 +15967,8 @@ var LINE_PRESETS = [
     presenter: "A parent in their 30s at a kitchen table with a phone",
     split: { meta: 60, google: 25, youtube: 15 },
     maxCostPerLeadUsd: 8,
-    dailyUsd: 15
+    dailyUsd: 15,
+    landing: "https://money.sixxab.com/join"
   },
   {
     line: "SIXXAB School",
@@ -15981,7 +15984,8 @@ var LINE_PRESETS = [
     presenter: "A young professional in their 20s on a college campus",
     split: { meta: 65, youtube: 20, google: 15 },
     maxCostPerLeadUsd: 6,
-    dailyUsd: 10
+    dailyUsd: 10,
+    landing: "https://school.sixxab.com/"
   },
   {
     line: "SIXXAB Brands",
@@ -15997,7 +16001,8 @@ var LINE_PRESETS = [
     presenter: "A home-business founder in their 30s with product jars on a table",
     split: { meta: 70, google: 30 },
     maxCostPerLeadUsd: 5,
-    dailyUsd: 10
+    dailyUsd: 10,
+    landing: "https://brands.sixxab.ai/brands"
   }
 ];
 var INR_PER_USD = 80;
@@ -16039,7 +16044,7 @@ function oneClickBrief(line5, dailyBudget, goal, currency) {
     currency,
     channels: ["instagram", "facebook"],
     painPoints: p.painPoints,
-    voice: p.voice,
+    voice: `${p.voice}. The ads send people to ${new URL(p.landing).host}${new URL(p.landing).pathname.replace(/\/$/, "")}`,
     avoid: p.avoid,
     proof: "",
     presenter: p.presenter,
