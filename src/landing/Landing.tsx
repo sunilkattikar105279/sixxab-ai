@@ -47,8 +47,8 @@ export default function Landing(props) {
 <div style={{"position": "relative", "zIndex": "1", "flex": "1", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "0 clamp(22px, 8vw, 120px)"}}>
 <div className="split" style={{"width": "100%", "maxWidth": "1200px", "margin": "0 auto", "display": "grid", "gridTemplateColumns": "minmax(0,1.25fr) minmax(0,1fr)", "gap": "clamp(24px, 4vw, 56px)", "alignItems": "center"}}>
 <div style={{"display": "flex", "flexDirection": "column", "gap": "22px"}}>
-<p style={{"margin": "0", "fontSize": "14px", "letterSpacing": "3px", "textTransform": "uppercase", "color": "#8A6A0F", "fontVariationSettings": "'wght' 534"}}>SIXXAB AI · AI agent teams for business growth</p>
-<h1 className="h1" style={{"margin": "0", "fontSize": "clamp(32px, 3.9vw, 56px)", "lineHeight": "1.12", "fontWeight": "400", "fontVariationSettings": "'wght' 424", "letterSpacing": "-.01em"}}>Your AI executive team.<span style={{"display": "block", "color": "#8A6A0F"}}>You approve every move.</span></h1>
+<p style={{"margin": "0", "fontSize": "14px", "letterSpacing": "3px", "textTransform": "uppercase", "color": "#8A6A0F", "fontVariationSettings": "'wght' 534"}}>SIXXAB AI · AI agents for business and revenue growth</p>
+<h1 className="h1" style={{"margin": "0", "fontSize": "clamp(32px, 3.9vw, 56px)", "lineHeight": "1.12", "fontWeight": "400", "fontVariationSettings": "'wght' 424", "letterSpacing": "-.01em"}}>Grow your revenue with AI agents.<span style={{"display": "block", "color": "#8A6A0F"}}>You approve every move.</span></h1>
 <p style={{"margin": "0", "maxWidth": "54ch", "fontSize": "clamp(17px, 1.45vw, 21px)", "lineHeight": "1.55", "color": "#14213D"}}>SIXXAB AI gives founders and business owners a team of AI agents that plan and run marketing, sales, operations and finance every day.</p>
 <p style={{"margin": "0", "maxWidth": "54ch", "fontSize": "clamp(15px, 1.2vw, 17px)", "lineHeight": "1.6", "color": "#4B5563"}}>Nothing reaches a customer or spends money without your approval.</p>
 <div style={{"display": "flex", "flexWrap": "wrap", "gap": "12px", "marginTop": "6px"}}>

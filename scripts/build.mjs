@@ -10,8 +10,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const apiOut = path.join(root, 'api');
 const SITE = 'https://sixxab.ai';
-const TITLE = 'SIXXAB AI | AI that starts, scales and runs your business';
-const DESC = 'Your first employee and your whole team: Founder, CXO and department AI agents that plan, build, market and sell around the clock, with you in command.';
+const TITLE = 'SIXXAB AI | Grow your business and revenue with AI agents';
+const DESC = 'AI agents that win customers and grow revenue for founders and small businesses: marketing, sales, operations and finance, run every day. You approve every move.';
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.rmSync(apiOut, { recursive: true, force: true });
@@ -101,7 +101,7 @@ ${script ? `<script type="module" src="${script}"></script>` : ''}
 </html>
 `;
 
-const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'SIXXAB AI', url: SITE, logo: `${SITE}/icons/icon-512.png`, email: 'support@sunilkattikar.com', founder: { '@type': 'Person', name: 'Sunil Kattikar' } });
+const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'SIXXAB AI', url: SITE, slogan: 'Grow your revenue with AI agents. You approve every move.', description: DESC, logo: `${SITE}/icons/icon-512.png`, email: 'support@sunilkattikar.com', founder: { '@type': 'Person', name: 'Sunil Kattikar' } });
 fs.writeFileSync(path.join(dist, 'index.html'), page({ body: landingHtml, script: asset('src/entries/landing.tsx'), css: lcName }).replace('</head>', `<script type="application/ld+json">${ld}</script>\n</head>`));
 fs.writeFileSync(path.join(dist, 'login.html'), page({ title: 'Sign in | SIXXAB AI', pathName: '/login', body: '', script: asset('src/entries/login.tsx'), css: acName }));
 fs.mkdirSync(path.join(dist, 'app'), { recursive: true });
@@ -169,7 +169,7 @@ fs.writeFileSync(path.join(dist, '404.html'), page({ title: 'Not found | SIXXAB 
 const markSvg = (size, pad) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#071426"/><defs>${SX_GRAD}<radialGradient id="g" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#E7C766" stop-opacity=".25"/><stop offset="1" stop-color="#071426" stop-opacity="0"/></radialGradient></defs><rect width="${size}" height="${size}" fill="url(#g)"/><g transform="translate(${pad} ${(size - (size - 2 * pad) * 42 / 50) / 2}) scale(${(size - 2 * pad) / 50})"><path fill="url(#sx)" d="${SX_PATH}"/></g></svg>`;
 const icons = [['icon-192.png', 192, 36], ['icon-512.png', 512, 96], ['maskable-512.png', 512, 140], ['apple-touch-icon.png', 180, 34], ['favicon-32.png', 32, 4]];
 for (const [name, size, pad] of icons) await sharp(Buffer.from(markSvg(size, pad))).png().toFile(path.join(dist, 'icons', name));
-const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#071426"/><defs>${SX_GRAD}<radialGradient id="g" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#E7C766" stop-opacity=".22"/><stop offset=".35" stop-color="#0f2747" stop-opacity=".6"/><stop offset="1" stop-color="#071426" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="630" fill="url(#g)"/><g transform="translate(80 72) scale(1.3)"><path fill="url(#sx)" d="${SX_PATH}"/></g><text x="160" y="122" font-family="DejaVu Sans, Arial, sans-serif" font-size="40" font-weight="bold" letter-spacing="8" fill="#E7C766">SIXXAB <tspan fill="#C9A227">AI</tspan></text><text x="80" y="330" font-family="DejaVu Serif, Georgia, serif" font-size="72" fill="#F3EBD8">Start it. Scale it. Run it.</text><text x="80" y="420" font-family="DejaVu Sans, Arial, sans-serif" font-size="44" fill="#E7C766">AI that runs your company.</text><text x="80" y="540" font-family="DejaVu Sans, Arial, sans-serif" font-size="28" fill="#9fb0c8">The solo founder's standing army · sixxab.ai</text></svg>`;
+const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#071426"/><defs>${SX_GRAD}<radialGradient id="g" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#E7C766" stop-opacity=".22"/><stop offset=".35" stop-color="#0f2747" stop-opacity=".6"/><stop offset="1" stop-color="#071426" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="630" fill="url(#g)"/><g transform="translate(80 72) scale(1.3)"><path fill="url(#sx)" d="${SX_PATH}"/></g><text x="160" y="122" font-family="DejaVu Sans, Arial, sans-serif" font-size="40" font-weight="bold" letter-spacing="8" fill="#E7C766">SIXXAB <tspan fill="#C9A227">AI</tspan></text><text x="80" y="330" font-family="DejaVu Serif, Georgia, serif" font-size="66" fill="#F3EBD8">Grow your revenue with AI.</text><text x="80" y="420" font-family="DejaVu Sans, Arial, sans-serif" font-size="36" fill="#E7C766">AI agents for marketing, sales, operations, finance.</text><text x="80" y="540" font-family="DejaVu Sans, Arial, sans-serif" font-size="28" fill="#9fb0c8">You approve every move · sixxab.ai</text></svg>`;
 await sharp(Buffer.from(og)).png().toFile(path.join(dist, 'og.png'));
 
 fs.writeFileSync(path.join(dist, 'manifest.webmanifest'), JSON.stringify({
