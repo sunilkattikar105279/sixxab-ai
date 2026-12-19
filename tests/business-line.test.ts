@@ -1,0 +1,48 @@
+// The CRM's business-line filter: each lead's niche starts with its SIXXAB line, older prefixes map to the same lines,
+// and a lead with no line prefix shows under Other. Counts stay right on a board of thousands of leads.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ALL_LINES, BUSINESS_LINES, OTHER_LINE, businessLineCounts, businessLineOf, inBusinessLine } from '../core/business-line.js';
+
+test('reads the line from the niche prefix', () => {
+  assert.equal(businessLineOf('SIXXAB Money: Financial coaching'), 'SIXXAB Money');
+  assert.equal(businessLineOf('SIXXAB Brands: skincare and beauty'), 'SIXXAB Brands');
+  assert.equal(businessLineOf('SIXXAB School: tutoring and test prep'), 'SIXXAB School');
+  assert.equal(businessLineOf('SIXXAB AI: Hiring a dental front office'), 'SIXXAB AI');
+  assert.equal(businessLineOf('SIXXAB CxO: New management consulting services'), 'SIXXAB CxO');
+});
+
+test('older prefixes and odd spacing or case land in the right line', () => {
+  assert.equal(businessLineOf('AI agency: Dental'), 'SIXXAB AI');
+  assert.equal(businessLineOf('CxO Network: Small consultancy'), 'SIXXAB CxO');
+  assert.equal(businessLineOf('  sixxab   cxo : x'), 'SIXXAB CxO');
+  assert.equal(businessLineOf('SIXXAB MONEY:Wealth'), 'SIXXAB Money');
+});
+
+test('a lead with no line prefix is Other', () => {
+  for (const n of ['Roofing', 'Med spa', '', null, undefined, ': no prefix', 'Dental: implants', 'SIXXAB Moneyish: x']) {
+    assert.equal(businessLineOf(n), OTHER_LINE, String(n));
+  }
+});
+
+test('filters and counts a large board', () => {
+  const contacts = [
+    ...Array.from({ length: 500 }, (_, i) => ({ niche: `SIXXAB Money: firm ${i}` })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'AI agency: Dental' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Brands: food' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB School: tutoring' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'CxO Network: consultancy' })),
+    ...Array.from({ length: 136 }, () => ({ niche: 'Roofing' })),
+  ];
+  const counts = businessLineCounts(contacts);
+  assert.deepEqual(counts.map((r) => r.line), [...BUSINESS_LINES, OTHER_LINE]);
+  assert.ok(counts.filter((r) => r.line !== OTHER_LINE).every((r) => r.count === 500));
+  assert.equal(counts.at(-1)!.count, 136);
+  assert.equal(contacts.filter((c) => inBusinessLine(c, 'SIXXAB CxO')).length, 500);
+  assert.equal(contacts.filter((c) => inBusinessLine(c, OTHER_LINE)).length, 136);
+  assert.equal(contacts.filter((c) => inBusinessLine(c, ALL_LINES)).length, contacts.length);
+});
+
+test('Other is left out of the counts when every lead has a line', () => {
+  assert.deepEqual(businessLineCounts([{ niche: 'SIXXAB AI: x' }]).map((r) => r.line), [...BUSINESS_LINES]);
+});

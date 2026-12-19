@@ -503,6 +503,49 @@ await check('business tabs: add a CRM contact, open a support ticket, record inc
   await ctx.close();
 });
 
+await check('CRM board: the business-line filter shows one SIXXAB line at a time', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const state = { otp: [], decisions: [], pending: [], profile: { name: 'SIXXAB AI', offer: 'Agents' }, admin: [] };
+  await mockServices(ctx, state);
+  const lead = (id, company, niche) => ({ id, name: company, company, niche, value: 0, stage: 'lead', lastTouch: null, createdAt: new Date().toISOString(), notes: '' });
+  const contacts = [
+    lead('m1', 'Oak Wealth', 'SIXXAB Money: Wealth management firm'),
+    lead('m2', 'Pine Coaching', 'SIXXAB Money: Financial coaching'),
+    lead('a1', 'Smile Dental', 'AI agency: Dental'),
+    lead('x1', 'Fern Consulting', 'CxO Network: Small consultancy'),
+    lead('o1', 'Old Roofing Co', 'Roofing'),
+  ];
+  const crm = { contacts, pipeline: { lead: 5 }, totals: { open: 5, openValue: 0, won: 0, wonValue: 0, winRate: null, followUps: 0 }, followUpGoal: '' };
+  await ctx.route(/\/api\/crm$/, (route) => route.fulfill({ json: { crm } }));
+  await ctx.addInitScript(() => localStorage.setItem('sixxab.session', JSON.stringify({ accessToken: 'at', refreshToken: 'rt', expiresAt: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'founder@example.com' } })));
+  const page = await ctx.newPage();
+  await page.goto(BASE + '/app');
+  await page.getByRole('button', { name: 'CRM', exact: true }).click();
+  await openFold(page, 'board');
+  const board = page.locator('#board');
+  await board.getByRole('button', { name: 'Open Old Roofing Co' }).waitFor();
+  assert.equal(await board.locator('.board-card').count(), 5);
+  const pick = board.getByLabel('Business line');
+  await pick.selectOption('SIXXAB Money');
+  await board.getByText('SIXXAB Money · 2 open deals').waitFor();
+  assert.equal(await board.locator('.board-card').count(), 2);
+  assert.equal(await board.getByRole('button', { name: 'Open Smile Dental' }).count(), 0);
+  await pick.selectOption('SIXXAB AI');
+  await board.getByRole('button', { name: 'Open Smile Dental' }).waitFor();
+  assert.equal(await board.locator('.board-card').count(), 1);
+  await pick.selectOption('Other');
+  await board.getByRole('button', { name: 'Open Old Roofing Co' }).waitFor();
+  assert.equal(await board.locator('.board-card').count(), 1);
+  // The Contacts list follows the same pick.
+  await openFold(page, 'contacts');
+  await page.locator('#contacts').getByText('1 in Other').waitFor();
+  await page.locator('#contacts').getByLabel('Business line').selectOption('all');
+  assert.equal(await board.locator('.board-card').count(), 5);
+  const options = await pick.locator('option').allTextContents();
+  assert.deepEqual(options, ['All lines (5)', 'SIXXAB AI (1)', 'SIXXAB Money (2)', 'SIXXAB Brands (0)', 'SIXXAB School (0)', 'SIXXAB CxO (1)', 'Other (1)']);
+  await ctx.close();
+});
+
 await check('marketing tab: save the assessment, open card checkout, record the payment on return, approve an ad, publish a post and share the lead form', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const state = { otp: [], decisions: [], pending: [], profile: { name: 'Lone Star Dental' }, admin: [] };

@@ -18,6 +18,7 @@ import { Appointments } from './Appointments';
 import { Calling } from './Calling';
 import { researchImpact, RESEARCH_SCORER } from '../../core/research-score';
 import { researchGoal } from '../../core/research';
+import { ALL_LINES, businessLineCounts, inBusinessLine } from '../../core/business-line';
 import type { FlowOrg, FlowStage, NextAction } from '../../core/salesflow-state';
 import type { ResearchImportSummary } from '../../core/research-state';
 
@@ -145,6 +146,7 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
   const [f, setF] = useState(EMPTY);
   const [csv, setCsv] = useState('');
   const [filter, setFilter] = useState('open');
+  const [line, setLine] = useState(ALL_LINES);
   const [openId, setOpenId] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -206,7 +208,18 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
     if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   };
   if (customer) return <CustomerPage key={customer.id} c={customer} busy={!!busy} msg={msg} post={post} back={() => setCustomerId(null)} goApprovals={goApprovals} reload={reload} admin={!!data.admin} actions={(crm.nextActions ?? []).filter((a) => a.contactId === customer.id)} />;
-  const shown = crm.contacts.filter((c) => (filter === 'open' ? !['won', 'lost'].includes(c.stage) : filter === 'all' ? true : filter === 'researched' ? !!c.researchReport : c.stage === filter));
+  const lineCounts = businessLineCounts(crm.contacts);
+  const inLine = line === ALL_LINES ? crm.contacts : crm.contacts.filter((c) => inBusinessLine(c, line));
+  const lineOpen = inLine.filter((c) => !['won', 'lost'].includes(c.stage)).length;
+  const linePick = (
+    <label className="field line-filter"><span>Business line</span>
+      <select aria-label="Business line" value={line} onChange={(e) => setLine(e.target.value)}>
+        <option value={ALL_LINES}>All lines ({crm.contacts.length})</option>
+        {lineCounts.map((r) => <option key={r.line} value={r.line}>{r.line} ({r.count})</option>)}
+      </select>
+    </label>
+  );
+  const shown = inLine.filter((c) => (filter === 'open' ? !['won', 'lost'].includes(c.stage) : filter === 'all' ? true : filter === 'researched' ? !!c.researchReport : c.stage === filter));
   const impact = researchImpact(crm.contacts);
 
   return (
@@ -302,15 +315,17 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
         </details>
       </Fold>
 
-      <Fold id="board" title="Deals by stage" eyebrow="Pipeline board" hint={`${t.open} open deal${t.open === 1 ? '' : 's'}`}>
+      <Fold id="board" title="Deals by stage" eyebrow="Pipeline board" hint={line === ALL_LINES ? `${t.open} open deal${t.open === 1 ? '' : 's'}` : `${line} · ${lineOpen} open deal${lineOpen === 1 ? '' : 's'}`}>
+        <div className="row-end">{linePick}</div>
         <p className="muted small">Tap a card to open the customer's full record. "Research this business" on a card runs the Business Research agent on public pages and saves the report on the deal.</p>
-        <Board contacts={crm.contacts} busy={!!busy} move={(c, stage) => post(c.id, { action: 'stage', contactId: c.id, stage })} open={openCustomer} reload={reload} />
+        <Board contacts={inLine} busy={!!busy} move={(c, stage) => post(c.id, { action: 'stage', contactId: c.id, stage })} open={openCustomer} reload={reload} />
       </Fold>
 
-      <Fold id="contacts" title="Contacts" hint={`${crm.contacts.length} in the CRM`}>
+      <Fold id="contacts" title="Contacts" hint={line === ALL_LINES ? `${crm.contacts.length} in the CRM` : `${inLine.length} in ${line}`}>
         <div className="row-end">
+          {linePick}
           <select aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="open">Open deals</option><option value="all">All</option><option value="researched">Researched ({impact.researched})</option>{STAGES.map((s) => <option key={s} value={s}>{stageName(s)} ({crm.pipeline[s] ?? 0})</option>)}
+            <option value="open">Open deals</option><option value="all">All</option><option value="researched">Researched ({line === ALL_LINES ? impact.researched : inLine.filter((c) => !!c.researchReport).length})</option>{STAGES.map((s) => <option key={s} value={s}>{stageName(s)} ({line === ALL_LINES ? crm.pipeline[s] ?? 0 : inLine.filter((c) => c.stage === s).length})</option>)}
           </select>
         </div>
         <details className="head-group">

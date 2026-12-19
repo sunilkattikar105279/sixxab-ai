@@ -1,0 +1,41 @@
+// Business lines in the CRM: every SIXXAB lead sits on one board, and its niche starts with the line it was found for,
+// like "SIXXAB Money: Financial coaching". The filter reads that prefix so the owner can work one line at a time.
+// Two older prefixes from the December prospect files mean the same lines: "AI agency:" is SIXXAB AI and
+// "CxO Network:" is SIXXAB CxO. A lead with no line prefix (older leads, enquiries, contacts added by hand) is "Other".
+
+export const BUSINESS_LINES = ['SIXXAB AI', 'SIXXAB Money', 'SIXXAB Brands', 'SIXXAB School', 'SIXXAB CxO'] as const;
+export const OTHER_LINE = 'Other';
+export const ALL_LINES = 'all';
+export type BusinessLine = (typeof BUSINESS_LINES)[number] | typeof OTHER_LINE;
+
+const ALIASES: Record<string, BusinessLine> = {
+  'ai agency': 'SIXXAB AI',
+  'cxo network': 'SIXXAB CxO',
+};
+for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
+
+/** The business line a lead belongs to, from the prefix of its niche ("SIXXAB Money: …"). */
+export function businessLineOf(niche: string | null | undefined): BusinessLine {
+  const s = (niche ?? '').trim();
+  const colon = s.indexOf(':');
+  if (colon < 1) return OTHER_LINE;
+  const prefix = s.slice(0, colon).trim().replace(/\s+/g, ' ').toLowerCase();
+  return ALIASES[prefix] ?? OTHER_LINE;
+}
+
+/** True when a lead is in the chosen line; ALL_LINES keeps every lead. */
+export function inBusinessLine(c: { niche?: string | null }, line: string): boolean {
+  return line === ALL_LINES || businessLineOf(c.niche) === line;
+}
+
+/** How many leads each line holds, in the order the filter lists them; Other only when it has leads. */
+export function businessLineCounts(contacts: { niche?: string | null }[]): { line: BusinessLine; count: number }[] {
+  const n = new Map<BusinessLine, number>();
+  for (const c of contacts) {
+    const l = businessLineOf(c.niche);
+    n.set(l, (n.get(l) ?? 0) + 1);
+  }
+  const rows: { line: BusinessLine; count: number }[] = BUSINESS_LINES.map((line) => ({ line, count: n.get(line) ?? 0 }));
+  if (n.get(OTHER_LINE)) rows.push({ line: OTHER_LINE, count: n.get(OTHER_LINE)! });
+  return rows;
+}

@@ -8294,11 +8294,11 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-18T15:32:30.917Z",
-  "files": 217,
-  "lines": 42323,
-  "tests": 386,
-  "e2e": 14,
+  "builtAt": "2026-12-19T07:30:29.027Z",
+  "files": 218,
+  "lines": 42380,
+  "tests": 392,
+  "e2e": 15,
   "rlsTables": 9,
   "cspHeader": true,
   "apiRoutes": 12
