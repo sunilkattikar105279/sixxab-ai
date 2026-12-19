@@ -81,7 +81,7 @@ function Signed({ session }: { session: Session }) {
   const workWaiting = (data.work?.assessments.filter((a) => !a.assessment).length ?? 0) + (data.work?.milestones.filter((m) => m.work === 'pending' || m.work === 'rework').length ?? 0);
   const plansWaiting = data.league?.plans.filter((p) => p.status === 'draft').length ?? 0;
   const count = (n: number) => (n ? ` (${n})` : '');
-  const LABEL: Record<Tab, string> = { offers: 'Offers', leads: 'Leads', practice: 'Practice', academy: 'Academy', work: 'Work', scores: 'Scores', school: 'School', money: 'Money', profile: 'Profile', business: 'Your business', admin: 'Network admin' };
+  const LABEL: Record<Tab, string> = { offers: 'Offers', leads: 'Leads', practice: 'Practice', academy: 'Academy', work: 'Work', scores: 'Scores', school: 'School', money: 'SIXXAB Money', profile: 'Profile', business: 'Your business', admin: 'Network admin' };
   const show: Tab = tabs.includes(tab) ? tab : member ? 'offers' : data.admin ? 'admin' : 'profile';
   const label = (t: Tab) => LABEL[t] + (t === 'offers' ? count(me?.offers.filter((o) => o.status === 'sent').length ?? 0) : t === 'leads' ? count(leadsWaiting) : t === 'work' ? count(workWaiting) : t === 'scores' ? count(plansWaiting) : '');
 

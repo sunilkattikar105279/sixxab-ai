@@ -781,3 +781,32 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 .oc-preview pre { white-space: pre-wrap; font: 400 13px/1.5 Inter, system-ui, sans-serif; color: var(--ink); margin: 4px 0 0; }
 .cxl-hero .cxl-chips { margin: 22px 0 24px; }
 .cxl-proof { margin: 16px 0 0; font-size: 14px; color: var(--sub); }
+
+/* SIXXAB Money earnings view inside the CxO member app (Money's look: sky white, navy, blue, yellow) */
+.sxm { display: flex; flex-direction: column; gap: 16px; }
+.sxm-band { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; padding: 22px 24px; border-radius: 22px; background: #F3F7FD; border: 1px solid #D6E2F5; color: #0B1F44; }
+.sxm-band h2 { margin: 4px 0 6px; color: #0B1F44; }
+.sxm-band p { color: #475569; margin: 0; }
+.sxm-brand { font-weight: 700; letter-spacing: .18em; font-size: 12px; text-transform: uppercase; color: #0B1F44 !important; }
+.sxm-brand b { color: #1D4ED8; }
+.sxm-totals { display: flex; gap: 10px; flex-wrap: wrap; }
+.sxm-totals div { display: flex; flex-direction: column; gap: 2px; min-width: 120px; padding: 10px 14px; border-radius: 14px; background: #FFFFFF; border: 1px solid #D6E2F5; }
+.sxm-totals span { font-size: 12px; color: #475569; }
+.sxm-totals strong { font-size: 18px; color: #0B1F44; }
+.sxm-card { border-radius: 22px; border: 1px solid #D6E2F5; background: #FFFFFF; }
+.sxm-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: end; margin-top: 12px; }
+.sxm-bar { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: #475569; }
+.sxm-bar b { font-size: 12px; color: #0B1F44; }
+.sxm-col { position: relative; width: 100%; max-width: 44px; height: 120px; display: flex; flex-direction: column-reverse; border-radius: 8px; background: #F3F7FD; overflow: hidden; }
+.sxm-col i, .sxm-key i { display: block; }
+.sxm-col i.paid, .sxm-key i.paid { background: #1D4ED8; }
+.sxm-col i.coming, .sxm-key i.coming { background: #F5B800; }
+.sxm-key { display: flex; align-items: center; gap: 6px; color: #475569; }
+.sxm-key i { width: 10px; height: 10px; border-radius: 3px; margin-left: 8px; }
+.sxm-plan { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sxm-plan li { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: #F3F7FD; }
+.sxm-plan li span { font-size: 12px; color: #475569; }
+.sxm-plan li strong { color: #0B1F44; font-size: 17px; }
+.sxm-plan li:nth-child(3) { background: #FFF6D6; }
+.sxm a { color: #1D4ED8; }
+@media (max-width: 700px) { .sxm-plan { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sxm-col { height: 90px; } }

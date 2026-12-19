@@ -15,6 +15,7 @@
 //   A person approves each one (network_venture, never above L2). Clients a member met through SIXXAB stay SIXXAB's
 //   for NON_SOLICIT_MONTHS (the non-solicit rule): they can't be booked as the member's own work here or added to the
 //   member's own workspace CRM.
+import { monthlyTotals, type MonthTotal } from './earnings.js';
 import { newId, nowIso, type Store } from './store.js';
 import { cleanStreak, effectiveGate } from './policy.js';
 import type { AuditEvent, AutonomyLevel, Feedback, PromotionProposal, TaskType } from './types.js';
@@ -1060,11 +1061,11 @@ export interface MemberView {
   offers: MemberOffer[];
   venture: MemberVenture;
   credits: { balance: number; entries: LedgerEntry[]; monthlyCap: number };
-  earnings: { pendingUsd: number; approvedUsd: number; paidUsd: number; lines: { title: string; usd: number; currency: string; localAmount: number; status: PayoutBatch['status'] }[] };
+  earnings: { pendingUsd: number; approvedUsd: number; paidUsd: number; lines: { title: string; usd: number; currency: string; localAmount: number; status: PayoutBatch['status']; role: PayoutLine['role']; at: string }[]; months: MonthTotal[] };
 }
 
 /** Everything one member may see, and nothing about anyone else. The client's name shows once the engagement is running. */
-export function memberView(net: NetworkState, memberId: string): MemberView {
+export function memberView(net: NetworkState, memberId: string, now = Date.now()): MemberView {
   const member = net.members.find((m) => m.id === memberId) ?? null;
   const reqs = new Map(net.requests.map((r) => [r.id, r]));
   const offers: MemberOffer[] = net.offers.filter((o) => o.memberId === memberId).map((o) => {
@@ -1082,7 +1083,7 @@ export function memberView(net: NetworkState, memberId: string): MemberView {
     for (const l of b.lines.filter((x) => x.memberId === memberId)) {
       const usd = l.cents / 100;
       const title = reqs.get(b.requestId)?.title ?? 'Engagement';
-      lines.push({ title: b.label ? `${title}: ${b.label}` : title, usd, currency: l.currency, localAmount: l.localAmount, status: b.status });
+      lines.push({ title: b.label ? `${title}: ${b.label}` : title, usd, currency: l.currency, localAmount: l.localAmount, status: b.status, role: l.role, at: b.preparedAt });
       if (b.status === 'paid') sum.paidUsd += usd;
       else if (b.status === 'approved') sum.approvedUsd += usd;
       else sum.pendingUsd += usd;
@@ -1096,6 +1097,6 @@ export function memberView(net: NetworkState, memberId: string): MemberView {
       terms: PARTNER_TERMS, termsVersion: PARTNER_TERMS_VERSION, nonSolicitMonths: NON_SOLICIT_MONTHS,
     },
     credits: { balance: creditBalance(net.ledger, memberId), entries, monthlyCap: MONTHLY_CREDIT_CAP },
-    earnings: { ...sum, lines: lines.reverse() },
+    earnings: { ...sum, months: monthlyTotals(lines, now), lines: lines.reverse() },
   };
 }

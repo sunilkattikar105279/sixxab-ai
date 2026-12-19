@@ -6,6 +6,7 @@ import { money, usePost } from './AgentRun';
 import { AssessmentForm, Scorecard } from './CxoEngine';
 import { day, nice, pct, type Vocab } from './cxoShared';
 import type { MemberView } from '../../core/network';
+import { payPlan } from '../../core/earnings';
 import type { MemberWork } from '../../core/engine';
 import type { memberLeague } from '../../core/league';
 
@@ -201,26 +202,84 @@ export function SchoolTab({ league, vocab, reload, credits, currency }: { league
   );
 }
 
-// ---------- Money: earnings, set-aside, Credits ----------
+// ---------- SIXXAB Money: earnings, pay plan, set-aside, Credits ----------
+// The member's earnings app, in SIXXAB Money's look: each job and milestone with their seat and share, what each month
+// brought in, and a plain pay plan (tax first, steady pay, a buffer). Education only: SIXXAB pays the full share and
+// withholds nothing. Credits stay closed-loop: no cash value, no cash-out, no transfers.
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthLabel = (k: string) => `${MONTHS[Number(k.slice(5, 7)) - 1] ?? ''} ${k.slice(2, 4)}`;
+const SEAT: Record<string, string> = { lead: 'Pod lead', specialist: 'Specialist', associate: 'Associate', pod: 'Pod owner' };
 
 export function MoneyTab({ league, me, reload }: { league: MemberLeague; me: MemberView; reload: () => void }) {
   const { busy, msg, post } = usePost('/api/network', reload);
   const m = league.money;
   const [p, setP] = useState(String(m.setAsidePct));
   const e = me.earnings;
+  const months = e.months ?? [];
+  const plan = payPlan(months, m.setAsidePct);
+  const top = Math.max(1, ...months.map((x) => x.paidUsd + x.comingUsd));
   return (
-    <>
+    <div className="sxm">
       {msg && <p className="error">{msg}</p>}
-      <section className="panel glass-card">
-        <p className="eyebrow">Your money</p>
-        <div className="grid3">
-          <div><p className="eyebrow">Being prepared</p><strong>{money(m.preparedUsd)}</strong></div>
-          <div><p className="eyebrow">Approved</p><strong>{money(m.approvedUsd)}</strong></div>
-          <div><p className="eyebrow">Paid</p><strong>{money(m.paidUsd)}</strong></div>
+      <section className="sxm-band">
+        <div>
+          <p className="sxm-brand">SIXXAB <b>Money</b></p>
+          <h2>Your earnings</h2>
+          <p className="small">Every job you're paid for, your share and when it's paid, in one place.</p>
         </div>
-        <p className="small muted">This quarter so far: {money(m.quarterUsd)}. Payouts are approved by a person at SIXXAB, milestone by milestone.</p>
+        <div className="sxm-totals">
+          <div><span>Being prepared</span><strong>{money(m.preparedUsd)}</strong></div>
+          <div><span>Approved</span><strong>{money(m.approvedUsd)}</strong></div>
+          <div><span>Paid</span><strong>{money(m.paidUsd)}</strong></div>
+        </div>
       </section>
-      <section className="panel glass-card">
+
+      <section className="panel sxm-card">
+        <h2>By month</h2>
+        <p className="muted small">This quarter so far: {money(m.quarterUsd)}. A person at SIXXAB approves each payout, milestone by milestone.</p>
+        <div className="sxm-bars" role="list" aria-label="Earnings by month">
+          {months.map((x) => (
+            <div key={x.month} className="sxm-bar" role="listitem" aria-label={`${monthLabel(x.month)}: ${money(x.paidUsd)} paid, ${money(x.comingUsd)} coming`}>
+              <div className="sxm-col">
+                <i className="coming" style={{ height: `${(x.comingUsd / top) * 100}%` }} />
+                <i className="paid" style={{ height: `${(x.paidUsd / top) * 100}%` }} />
+              </div>
+              <b>{x.paidUsd + x.comingUsd ? money(x.paidUsd + x.comingUsd) : '–'}</b>
+              <span>{monthLabel(x.month)}</span>
+            </div>
+          ))}
+        </div>
+        <p className="small sxm-key"><i className="paid" /> Paid <i className="coming" /> Approved or being prepared</p>
+      </section>
+
+      <section className="panel sxm-card">
+        <h2>Jobs and payouts</h2>
+        {e.lines.length ? (
+          <div className="table-wrap"><table><thead><tr><th>Job</th><th>Your seat</th><th>Your share</th><th>Status</th></tr></thead><tbody>
+            {e.lines.map((l, i) => <tr key={i}><td>{l.title}{l.at ? <span className="muted small"> · {day(l.at)}</span> : null}</td><td>{SEAT[l.role] ?? nice(String(l.role ?? ''))}</td><td>{money(l.localAmount, l.currency)}{l.currency !== 'USD' ? <span className="muted small"> ({money(l.usd)})</span> : null}</td><td>{nice(l.status)}</td></tr>)}
+          </tbody></table></div>
+        ) : <p className="muted small">Your jobs show here once a milestone you worked on is accepted. Your share is set by your seat on the pod.</p>}
+      </section>
+
+      <section className="panel sxm-card">
+        <h2>Your pay plan</h2>
+        {plan.monthsCounted ? (
+          <>
+            <p className="muted small">Project income comes in uneven amounts. This plan, from your last {plan.monthsCounted} month{plan.monthsCounted === 1 ? '' : 's'} of payouts, turns it into steady pay. It's education, not tax or financial advice.</p>
+            <ol className="sxm-plan">
+              <li><span>Average paid a month</span><strong>{money(plan.avgMonthlyUsd)}</strong></li>
+              <li><span>Set aside for tax ({plan.setAsidePct}%)</span><strong>{money(plan.taxMonthlyUsd)}</strong></li>
+              <li><span>Steady pay to yourself</span><strong>{money(plan.steadyPayUsd)}</strong></li>
+              <li><span>Into your buffer</span><strong>{money(plan.toBufferUsd)}</strong></li>
+            </ol>
+            <p className="small">Keep the buffer growing until it holds {money(plan.bufferGoalUsd)}, three months of steady pay, so a quiet month doesn't change what you pay yourself.</p>
+          </>
+        ) : <p className="muted small">Your pay plan appears after your first payout: tax set aside first, steady pay to yourself, and the rest into a buffer.</p>}
+        <p className="small"><a href="https://money.sixxab.com/join" target="_blank" rel="noopener noreferrer">Get the free SIXXAB Money coach</a> for a 90-day plan, debt and savings goals.</p>
+      </section>
+
+      <section className="panel sxm-card">
         <h2>Tax set-aside</h2>
         <p className="muted small">A reminder only: SIXXAB pays you the full amount and doesn't withhold tax. Pick a share of what you're paid to set aside yourself.</p>
         <p>{m.setAsidePct}% of {money(m.paidUsd)} paid is <strong>{money(m.setAsideUsd)}</strong> to set aside.</p>
@@ -229,24 +288,17 @@ export function MoneyTab({ league, me, reload }: { league: MemberLeague; me: Mem
           <button className="btn-mini" disabled={!!busy}>Save</button>
         </form>
       </section>
-      <section className="panel glass-card">
-        <h2>Payouts</h2>
-        {e.lines.length ? (
-          <div className="table-wrap"><table><thead><tr><th>Engagement</th><th>Amount</th><th>Status</th></tr></thead><tbody>
-            {e.lines.map((l, i) => <tr key={i}><td>{l.title}</td><td>{money(l.localAmount, l.currency)}{l.currency !== 'USD' ? <span className="muted small"> ({money(l.usd)})</span> : null}</td><td>{nice(l.status)}</td></tr>)}
-          </tbody></table></div>
-        ) : <p className="muted small">Payouts show here once a milestone you worked on is accepted and paid.</p>}
-      </section>
-      <section className="panel glass-card">
+
+      <section className="panel sxm-card">
         <p className="eyebrow">SIXXAB Credits</p>
         <h2>{m.credits.toLocaleString('en-US')} Credits</h2>
-        <p className="muted small">{m.creditsThisMonth} of {m.creditCap} earned this month. Credits pay for school courses and tools inside SIXXAB. They have no cash value, can't be cashed out and can't be sent to another member.</p>
+        <p className="muted small">{m.creditsThisMonth} of {m.creditCap} earned this month, for top ratings, referrals and certifications. Credits pay for school courses and tools inside SIXXAB. They have no cash value, can't be cashed out and can't be sent to another member.</p>
         {m.ledger.length ? (
           <div className="table-wrap"><table><thead><tr><th>Date</th><th>What</th><th>Credits</th></tr></thead><tbody>
             {m.ledger.map((x) => <tr key={x.id}><td>{day(x.at)}</td><td>{nice(x.kind)}{x.note ? `: ${x.note}` : ''}</td><td>{x.credit.startsWith('member:') ? '+' : '-'}{x.amount}</td></tr>)}
           </tbody></table></div>
         ) : <p className="muted small">No Credits yet.</p>}
       </section>
-    </>
+    </div>
   );
 }

@@ -9048,10 +9048,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-19T13:49:38.129Z",
-  "files": 231,
-  "lines": 45387,
-  "tests": 439,
+  "builtAt": "2026-12-19T14:39:58.501Z",
+  "files": 232,
+  "lines": 45504,
+  "tests": 442,
   "e2e": 17,
   "rlsTables": 11,
   "cspHeader": true,
@@ -10296,6 +10296,30 @@ __export(network_exports, {
   ventureGuard: () => ventureGuard
 });
 
+// core/earnings.ts
+var PLAN_MONTHS = 6;
+var monthKey = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+function monthlyTotals(lines, now = Date.now(), count3 = PLAN_MONTHS) {
+  const end = new Date(now);
+  const months = [];
+  for (let i = count3 - 1; i >= 0; i--) months.push({ month: monthKey(new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - i, 1))), paidUsd: 0, comingUsd: 0 });
+  const byKey = new Map(months.map((m) => [m.month, m]));
+  for (const l of lines) {
+    if (l.status === "rejected" || !Number.isFinite(l.usd)) continue;
+    const t = Date.parse(l.at);
+    if (!Number.isFinite(t)) continue;
+    const m = byKey.get(monthKey(new Date(t)));
+    if (!m) continue;
+    if (l.status === "paid") m.paidUsd += l.usd;
+    else m.comingUsd += l.usd;
+  }
+  for (const m of months) {
+    m.paidUsd = Math.round(m.paidUsd * 100) / 100;
+    m.comingUsd = Math.round(m.comingUsd * 100) / 100;
+  }
+  return months;
+}
+
 // core/network.ts
 var NetworkError = class extends Error {
 };
@@ -11128,7 +11152,7 @@ async function setGateLevel(store2, orgId, key3, level, by) {
   if (level > g.maxLevel) throw new NetworkError(`${g.label} can go no higher than L${g.maxLevel}`);
   await record7(store2, orgId, by, "network.gate", { key: key3, level, summary: `${g.label}: L${level}` });
 }
-function memberView(net, memberId) {
+function memberView(net, memberId, now = Date.now()) {
   const member = net.members.find((m) => m.id === memberId) ?? null;
   const reqs = new Map(net.requests.map((r) => [r.id, r]));
   const offers = net.offers.filter((o) => o.memberId === memberId).map((o) => {
@@ -11146,7 +11170,7 @@ function memberView(net, memberId) {
     for (const l of b.lines.filter((x) => x.memberId === memberId)) {
       const usd = l.cents / 100;
       const title = reqs.get(b.requestId)?.title ?? "Engagement";
-      lines.push({ title: b.label ? `${title}: ${b.label}` : title, usd, currency: l.currency, localAmount: l.localAmount, status: b.status });
+      lines.push({ title: b.label ? `${title}: ${b.label}` : title, usd, currency: l.currency, localAmount: l.localAmount, status: b.status, role: l.role, at: b.preparedAt });
       if (b.status === "paid") sum.paidUsd += usd;
       else if (b.status === "approved") sum.approvedUsd += usd;
       else sum.pendingUsd += usd;
@@ -11164,7 +11188,7 @@ function memberView(net, memberId) {
       nonSolicitMonths: NON_SOLICIT_MONTHS
     },
     credits: { balance: creditBalance(net.ledger, memberId), entries, monthlyCap: MONTHLY_CREDIT_CAP },
-    earnings: { ...sum, lines: lines.reverse() }
+    earnings: { ...sum, months: monthlyTotals(lines, now), lines: lines.reverse() }
   };
 }
 
@@ -29880,7 +29904,7 @@ function computePulse(input) {
   const since24 = now - DAY7;
   const days = Array.from({ length: PULSE_DAYS }, (_, i) => dayKey(now - (PULSE_DAYS - 1 - i) * DAY7));
   const dayIndex = new Map(days.map((d, i) => [d, i]));
-  const monthKey = new Date(now).toISOString().slice(0, 7);
+  const monthKey2 = new Date(now).toISOString().slice(0, 7);
   const events = [...input.events].sort((a, b) => a.at.localeCompare(b.at));
   const recent = (e, since = since7) => ms(e.at) >= since;
   const crm = input.crm;
@@ -30004,7 +30028,7 @@ function computePulse(input) {
     showed: appt.appts.filter((a) => a.outcome === "showed").length,
     noShow: appt.appts.filter((a) => a.outcome === "no-show").length,
     clients: Object.values(appt.clients).filter((c) => !c.churnedAt).length,
-    spendMonth: num8(appt.spend[monthKey])
+    spendMonth: num8(appt.spend[monthKey2])
   } : null;
   const signOf = (good, warn, bad) => bad ? "bad" : warn ? "warn" : good ? "good" : "quiet";
   const crmSign = (p) => {
