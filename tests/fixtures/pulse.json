@@ -1,0 +1,673 @@
+{
+ "generatedAt": "2026-12-19T10:30:00.000Z",
+ "days": [
+  "2026-12-06",
+  "2026-12-07",
+  "2026-12-08",
+  "2026-12-09",
+  "2026-12-10",
+  "2026-12-11",
+  "2026-12-12",
+  "2026-12-13",
+  "2026-12-14",
+  "2026-12-15",
+  "2026-12-16",
+  "2026-12-17",
+  "2026-12-18",
+  "2026-12-19"
+ ],
+ "properties": [
+  {
+   "id": "platform",
+   "name": "SIXXAB AI platform",
+   "site": "sixxab.ai",
+   "note": "Includes the CxO Network on cxo.sixxab.com.",
+   "signs": {
+    "customer": {
+     "state": "good",
+     "value": "5,894 open deals",
+     "detail": "0 customers won, 5894 new or moved this week"
+    },
+    "business": {
+     "state": "quiet",
+     "value": "0 posts out this week",
+     "detail": "0 posts scheduled, 0 lead forms this week, 0 calls booked."
+    },
+    "finance": {
+     "state": "warn",
+     "value": "$0 live",
+     "detail": "No payment provider is connected yet."
+    },
+    "workflow": {
+     "state": "quiet",
+     "value": "0 approvals waiting",
+     "detail": "0 agent tasks done today, 0 running. CxO: 0 applications to review, 0 payouts waiting."
+    }
+   },
+   "kpis": [
+    {
+     "label": "Workspaces",
+     "value": "1",
+     "tracker": "customer"
+    },
+    {
+     "label": "Prospects in CRM",
+     "value": "5,894",
+     "tracker": "customer"
+    },
+    {
+     "label": "CxO members active",
+     "value": "0",
+     "tracker": "customer"
+    },
+    {
+     "label": "Posts scheduled",
+     "value": "0",
+     "tracker": "business"
+    },
+    {
+     "label": "Test payments",
+     "value": "0",
+     "tracker": "finance"
+    },
+    {
+     "label": "Agent tasks running",
+     "value": "0",
+     "tracker": "workflow"
+    }
+   ],
+   "journey": {
+    "stages": [
+     5894,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lost": 0,
+    "note": "Paying counts businesses with a live marketing payment and appointment clients who paid."
+   },
+   "newProspects": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    5894
+   ]
+  },
+  {
+   "id": "brands",
+   "name": "SIXXAB Brands",
+   "site": "brands.sixxab.ai",
+   "note": "Brand founders sign up and run their own stores here.",
+   "signs": {
+    "customer": {
+     "state": "good",
+     "value": "0 founders",
+     "detail": "0 signed up this week. CRM: 4,881 open deals."
+    },
+    "business": {
+     "state": "quiet",
+     "value": "0 stores set up",
+     "detail": "0 founders marked a first sale."
+    },
+    "finance": {
+     "state": "warn",
+     "value": "$0 live",
+     "detail": "No payment provider is connected yet. Founders' own store sales: ₹0."
+    },
+    "workflow": {
+     "state": "quiet",
+     "value": "0 orders open",
+     "detail": "No store orders waiting."
+    }
+   },
+   "kpis": [
+    {
+     "label": "Founders signed up",
+     "value": "0",
+     "tracker": "customer"
+    },
+    {
+     "label": "Prospects in CRM",
+     "value": "4,881",
+     "tracker": "customer"
+    },
+    {
+     "label": "Stores set up",
+     "value": "0",
+     "tracker": "business"
+    },
+    {
+     "label": "Store orders",
+     "value": "0",
+     "tracker": "workflow"
+    }
+   ],
+   "journey": {
+    "stages": [
+     4881,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lost": 0,
+    "note": "Paying counts brand founders with a live plan payment."
+   },
+   "newProspects": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    4881
+   ]
+  },
+  {
+   "id": "money",
+   "name": "SIXXAB Money",
+   "site": "money.sixxab.com",
+   "note": "The Money app has its own database, which isn't connected to this dashboard yet.",
+   "signs": {
+    "customer": {
+     "state": "good",
+     "value": "4,895 open deals",
+     "detail": "0 customers won, 4895 new or moved this week. Members aren't counted until the Money database is connected."
+    },
+    "business": {
+     "state": "none",
+     "value": "No data source",
+     "detail": "Connect the Money database to count briefs and join requests."
+    },
+    "finance": {
+     "state": "none",
+     "value": "No payment source",
+     "detail": "Money takes no payments yet (the founding offer is free)."
+    },
+    "workflow": {
+     "state": "none",
+     "value": "No data source",
+     "detail": "Connect the Money database to see join requests waiting."
+    }
+   },
+   "kpis": [
+    {
+     "label": "Prospects in CRM",
+     "value": "4,895",
+     "tracker": "customer"
+    }
+   ],
+   "journey": {
+    "stages": [
+     4895,
+     0,
+     0,
+     0,
+     0,
+     null
+    ],
+    "lost": 0,
+    "note": "Money takes no payments yet, so Paying has no source."
+   },
+   "newProspects": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    4895
+   ]
+  },
+  {
+   "id": "school",
+   "name": "SIXXAB School",
+   "site": "school.sixxab.com",
+   "note": "Enrolments come from the CxO Academy. The school.sixxab.com assessment stays in each visitor's browser, so its sign-ups aren't counted.",
+   "signs": {
+    "customer": {
+     "state": "good",
+     "value": "0 enrolments",
+     "detail": "0 this week. CRM: 4,296 open deals."
+    },
+    "business": {
+     "state": "quiet",
+     "value": "0 cohorts",
+     "detail": "Group cohorts sold to organizations."
+    },
+    "finance": {
+     "state": "quiet",
+     "value": "$0 fees",
+     "detail": "Course fees recorded by hand in CxO admin."
+    },
+    "workflow": {
+     "state": "quiet",
+     "value": "0 results to record",
+     "detail": "0 fees not yet paid, 0 passed."
+    }
+   },
+   "kpis": [
+    {
+     "label": "Prospects in CRM",
+     "value": "4,296",
+     "tracker": "customer"
+    },
+    {
+     "label": "Enrolments",
+     "value": "0",
+     "tracker": "customer"
+    },
+    {
+     "label": "Passed",
+     "value": "0",
+     "tracker": "workflow"
+    }
+   ],
+   "journey": {
+    "stages": [
+     4296,
+     0,
+     0,
+     0,
+     0,
+     null
+    ],
+    "lost": 0,
+    "note": "School fees are recorded by hand, so Paying has no CRM link yet."
+   },
+   "newProspects": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    4296
+   ]
+  },
+  {
+   "id": "library",
+   "name": "Sunil Kattikar Library",
+   "site": "sunilkattikar.com",
+   "note": "A static site with no server records: no sign-ups, sales or visits are stored anywhere this dashboard can read.",
+   "signs": {
+    "customer": {
+     "state": "none",
+     "value": "No data source",
+     "detail": "Turn on Vercel Web Analytics for the site, or send its forms to sixxab.ai, to count visitors and sign-ups."
+    },
+    "business": {
+     "state": "none",
+     "value": "No data source",
+     "detail": "No posts or campaigns are recorded for the library yet."
+    },
+    "finance": {
+     "state": "none",
+     "value": "No data source",
+     "detail": "Book sales aren't connected to any payment record yet."
+    },
+    "workflow": {
+     "state": "none",
+     "value": "No data source",
+     "detail": "No workflows run for the library yet."
+    }
+   },
+   "kpis": [],
+   "journey": {
+    "stages": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "lost": 0,
+    "note": "No CRM line for the library yet."
+   },
+   "newProspects": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "journeyAll": {
+  "stages": [
+   19966,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "lost": 0,
+  "note": "Across every line in the CRM. Paying counts live payments only."
+ },
+ "sales": {
+  "openDeals": 19966,
+  "openValue": 0,
+  "wonDeals": 0,
+  "newProspects7": 19966,
+  "posts": {
+   "sent7": 0,
+   "scheduled": 0,
+   "drafted": 0,
+   "failed7": 0
+  },
+  "leadForms7": 0,
+  "leadForms30": 0,
+  "appts": {
+   "qualified": 0,
+   "booked": 0,
+   "showed": 0,
+   "noShow": 0,
+   "clients": 0,
+   "spendMonth": 0
+  }
+ },
+ "workflows": {
+  "approvalsPending": 0,
+  "tasks": {
+   "running": 0,
+   "waiting": 0,
+   "done24": 0,
+   "failed24": 0
+  },
+  "autopilot7": 0,
+  "cxo": {
+   "applied": 0,
+   "active": 0,
+   "openRequests": 0,
+   "staffed": 0,
+   "offersWaiting": 0,
+   "payoutsWaiting": 0
+  },
+  "brandOrders": {},
+  "school": {
+   "enrolled": 0,
+   "waitingPayment": 0,
+   "waitingResult": 0,
+   "passed": 0
+  },
+  "moneyJoin": null,
+  "supportOpen": 0
+ },
+ "finance": {
+  "providers": [
+   {
+    "name": "Stripe (cards)",
+    "state": "off",
+    "note": "Card payments aren't connected yet."
+   },
+   {
+    "name": "Razorpay (UPI, India)",
+    "state": "off",
+    "note": "UPI and Indian card payments (Razorpay) aren't connected yet."
+   },
+   {
+    "name": "PayPal",
+    "state": "off",
+    "note": "PayPal isn't connected yet."
+   }
+  ],
+  "live": {
+   "usd": 0,
+   "inr": 0
+  },
+  "test": {
+   "count": 0,
+   "usd": 0,
+   "inr": 0
+  },
+  "byProperty": {
+   "platform": {
+    "usd": 0,
+    "inr": 0
+   },
+   "brands": {
+    "usd": 0,
+    "inr": 0
+   },
+   "money": {
+    "usd": 0,
+    "inr": 0
+   },
+   "school": {
+    "usd": 0,
+    "inr": 0
+   },
+   "library": {
+    "usd": 0,
+    "inr": 0
+   }
+  },
+  "brandStoreSales": 0,
+  "adSpendMonth": 0,
+  "cxo": {
+   "gmvUsd": 0,
+   "takeUsd": 0,
+   "paidUsd": 0
+  },
+  "schoolFeesRecorded": {
+   "usd": 0,
+   "inr": 0
+  }
+ },
+ "activity": [
+  {
+   "day": "2026-12-06",
+   "counts": {
+    "customer": 0,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  },
+  {
+   "day": "2026-12-07",
+   "counts": {
+    "customer": 0,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  },
+  {
+   "day": "2026-12-08",
+   "counts": {
+    "customer": 0,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  },
+  {
+   "day": "2026-12-09",
+   "counts": {
+    "customer": 0,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  },
+  {
+   "day": "2026-12-10",
+   "counts": {
+    "customer": 0,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  },
+  {
+   "day": "2026-12-11",
+   "counts": {
+    "customer": 0,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  },
+  {
+   "day": "2026-12-12",
+   "counts": {
+    "customer": 0,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  },
+  {
+   "day": "2026-12-13",
+   "counts": {
+    "customer": 0,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  },
+  {
+   "day": "2026-12-14",
+   "counts": {
+    "customer": 0,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  },
+  {
+   "day": "2026-12-15",
+   "counts": {
+    "customer": 0,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  },
+  {
+   "day": "2026-12-16",
+   "counts": {
+    "customer": 0,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  },
+  {
+   "day": "2026-12-17",
+   "counts": {
+    "customer": 0,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  },
+  {
+   "day": "2026-12-18",
+   "counts": {
+    "customer": 0,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  },
+  {
+   "day": "2026-12-19",
+   "counts": {
+    "customer": 19966,
+    "business": 0,
+    "finance": 0,
+    "workflow": 0
+   }
+  }
+ ],
+ "feed": [],
+ "sources": [
+  {
+   "name": "sixxab.ai CRM (every business line)",
+   "state": "live",
+   "note": "19,966 contacts."
+  },
+  {
+   "name": "Appointments, posts, lead forms, agent tasks, approvals",
+   "state": "live",
+   "note": "Read from the platform as they happen."
+  },
+  {
+   "name": "CxO Network and CxO Academy enrolments",
+   "state": "live",
+   "note": "From the network's home workspace."
+  },
+  {
+   "name": "SIXXAB Brands founders, stores and orders",
+   "state": "live",
+   "note": "Across every brand workspace."
+  },
+  {
+   "name": "Payments",
+   "state": "partial",
+   "note": "No payment provider is connected yet."
+  },
+  {
+   "name": "Money app members and join requests",
+   "state": "none",
+   "note": "Add MONEY_SUPABASE_URL and MONEY_SUPABASE_SERVICE_ROLE_KEY in Vercel to count them."
+  },
+  {
+   "name": "sunilkattikar.com and school.sixxab.com visits and sign-ups",
+   "state": "none",
+   "note": "Static pages with no server records; Web Analytics is off for that Vercel project."
+  },
+  {
+   "name": "Website visitors (all sites)",
+   "state": "none",
+   "note": "Vercel Web Analytics shows no page views for sixxab.ai and is off for Money and the library."
+  }
+ ]
+}

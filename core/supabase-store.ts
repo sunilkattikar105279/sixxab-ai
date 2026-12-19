@@ -4,6 +4,7 @@ import { DEFAULT_TASK_TYPES } from './policy.js';
 import type { Approval, AuditEvent, Briefing, Feedback, Memory, Task, TaskType } from './types.js';
 import { CrmTableMissing, type CrmTableStore, type StatePart, type TableFilter, type TableRow, type TableState } from './crm-table.js';
 import { DEAL_STAGES, type Contact } from './crm.js';
+import type { SlimCrmEvent } from './pulse.js';
 
 type Row = Record<string, unknown>;
 
@@ -345,6 +346,32 @@ export class SupabaseStore implements Store, CrmTableStore {
     if (!/^[a-z_.]+$/.test(action)) throw new Error('Invalid action');
     const rows = await this.req(`audit_log?select=org_id&action=eq.${encodeURIComponent(action)}&order=at.asc,id.asc&limit=1`);
     return rows[0] ? String(rows[0].org_id) : null;
+  }
+
+  /** The live dashboard's CRM read: only each contact's id, niche and value and each stage change, never the whole
+   * contact. About 100 bytes a lead instead of about 2.7 KB, so 20,000 leads are a few MB. */
+  async crmSlim(orgId: string): Promise<SlimCrmEvent[]> {
+    const select = 'action,at,cid:detail->contact->>id,niche:detail->contact->>niche,value:detail->contact->>value,contactId:detail->>contactId,stage:detail->>stage';
+    const actions = encodeURIComponent('"crm.contact","crm.stage","crm.removed"');
+    const rows = await this.allPages((o) => `audit_log?select=${select}&org_id=eq.${orgId}&action=in.(${actions})&order=at.asc,id.asc&limit=1000&offset=${o}`);
+    return rows.map((r) => ({ action: String(r.action), at: String(r.at), id: (r.cid as string | null) ?? null, niche: (r.niche as string | null) ?? null, value: (r.value as string | null) ?? null, contactId: (r.contactId as string | null) ?? null, stage: (r.stage as string | null) ?? null }));
+  }
+
+  /** Events of these kinds across every business, oldest first (the live dashboard's light events). */
+  async listAuditAcrossOrgs(actions: string[], maxPages = 30): Promise<AuditEvent[]> {
+    const list = encodeURIComponent(actions.map((a) => `"${a.replace(/[^a-z_.]/gi, '')}"`).join(','));
+    const rows = await this.allPages((o) => `audit_log?action=in.(${list})&order=at.asc,id.asc&limit=1000&offset=${o}`, maxPages);
+    return rows.map((r) => fromRow<AuditEvent>(r));
+  }
+
+  /** The live dashboard: contacts in the CRM table added or changed since `sinceIso` (line and times only). */
+  async crmRecentRows(orgId: string, sinceIso: string): Promise<{ line: string; createdAt: number; movedAt: number }[]> {
+    const rows = await this.allPages((o) => `sixxab_crm_contacts?select=line,created_at,updated_at&org_id=eq.${orgId}&updated_at=gte.${encodeURIComponent(sinceIso)}&order=id.asc&limit=1000&offset=${o}`);
+    return rows.map((r) => {
+      const createdAt = Date.parse(String(r.created_at));
+      const updatedAt = Date.parse(String(r.updated_at));
+      return { line: String(r.line), createdAt, movedAt: updatedAt > createdAt ? updatedAt : 0 };
+    });
   }
 }
 

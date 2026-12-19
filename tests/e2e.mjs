@@ -95,6 +95,7 @@ await check('landing works on a phone, menu opens', async () => {
 
 // ---------- login + app with mocked services ----------
 const MOCK = 'https://mock-project.supabase.co';
+const PULSE = JSON.parse(fs.readFileSync(new URL('./fixtures/pulse.json', import.meta.url), 'utf8'));
 // A plan card by its own heading: "Everything in Growth" on the Agency card also contains the word Growth.
 // The CRM and Marketing tabs fold their panels; open one the way an owner would, by its title, unless it is open.
 const openFold = async (page, id) => {
@@ -210,6 +211,12 @@ async function mockServices(ctx, state) {
     if (!state.admin) return r.fulfill({ status: 403, json: { error: 'Admins only' } });
     if (r.request().method() === 'POST') { (state.adminPosts = state.adminPosts ?? []).push(r.request().postDataJSON()); return r.fulfill({ json: { ok: true } }); }
     return r.fulfill({ json: { orgs: state.admin } });
+  });
+  // The live dashboard: built from the 42 prospect import files with nothing else recorded (tests/fixtures/pulse.json).
+  await ctx.route('**/api/pulse', (r) => {
+    if (!state.admin) return r.fulfill({ status: 403, json: { error: 'Admins only' } });
+    state.pulseCalls = (state.pulseCalls ?? 0) + 1;
+    return r.fulfill({ json: state.pulse ?? PULSE });
   });
   await ctx.route('**/api/feedback', async (r) => { (state.feedback = state.feedback ?? []).push(r.request().postDataJSON()); return r.fulfill({ json: { ok: true } }); });
   await ctx.route('**/api/journey', async (r) => {
@@ -388,6 +395,65 @@ await check('signed-out visitor is sent from /app to /login', async () => {
   await page.goto(BASE + '/app');
   await page.waitForURL('**/login');
   await ctx.close();
+});
+
+await check('Live dashboard: admins see every property with four color-coded trackers, the journey per property, and honest gaps', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  // One failing post and a waiting approval on top of the import-file fixture, so the red and amber signs show too.
+  const pulse = structuredClone(PULSE);
+  const plat = pulse.properties.find((p) => p.id === 'platform');
+  plat.signs.business = { state: 'bad', value: '1 post out this week', detail: '1 post failed. 0 posts scheduled, 0 lead forms this week.' };
+  plat.signs.workflow = { state: 'warn', value: '2 approvals waiting', detail: '0 agent tasks done today, 0 running.' };
+  pulse.workflows.approvalsPending = 2;
+  pulse.feed = [{ at: pulse.generatedAt, tracker: 'business', property: 'platform', text: 'The LinkedIn post did not go out: token expired' }];
+  const state = { otp: [], decisions: [], pending: [], profile: { name: 'SIXXAB AI', offer: 'Agents' }, admin: [], pulse };
+  await mockServices(ctx, state);
+  await ctx.addInitScript(() => localStorage.setItem('sixxab.session', JSON.stringify({ accessToken: 'at', refreshToken: 'rt', expiresAt: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'sunil.kattikar@gmail.com' } })));
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(BASE + '/app?tab=live');
+  await page.getByRole('heading', { name: 'Live business dashboard' }).waitFor();
+  const props = page.locator('.pl-prop');
+  assert.equal(await props.count(), 5, 'five properties');
+  for (const site of ['sixxab.ai', 'brands.sixxab.ai', 'money.sixxab.com', 'school.sixxab.com', 'sunilkattikar.com']) await props.filter({ hasText: site }).first().waitFor();
+  // Every property card has the four trackers, each with a sign that has a word, not color alone
+  for (let i = 0; i < 5; i += 1) {
+    const card = props.nth(i);
+    for (const t of ['Customer', 'Business', 'Finance', 'Workflow']) assert.equal(await card.locator('.trk', { hasText: t }).count(), 1, `${t} tracker on card ${i}`);
+    assert.equal(await card.locator('.sign').count(), 4);
+  }
+  const lib = props.filter({ hasText: 'sunilkattikar.com' });
+  assert.equal(await lib.locator('.sign-none').count(), 4, 'the library has no data source on any tracker');
+  assert.equal(await props.filter({ hasText: 'sixxab.ai' }).first().locator('.sign-bad', { hasText: 'Failing' }).count(), 1);
+  assert.equal(await props.filter({ hasText: 'sixxab.ai' }).first().locator('.sign-warn', { hasText: 'Needs you' }).count(), 1);
+  // Journey: all properties first, then one property's own funnel
+  const prospects = page.locator('.pl-frow', { hasText: 'Prospects' }).locator('.pl-fval');
+  assert.match(await prospects.innerText(), /^19,966/);
+  await page.getByRole('group', { name: 'Property' }).getByRole('button', { name: 'money.sixxab.com' }).click();
+  assert.match(await prospects.innerText(), /^4,895/);
+  assert.equal(await page.locator('.pl-frow', { hasText: 'Paying' }).locator('.pl-fnone').count(), 1, 'Money has no payment source, so Paying says so');
+  await page.getByText('The LinkedIn post did not go out: token expired').waitFor();
+  await page.getByText('Where the numbers come from').waitFor();
+  assert.ok(await page.locator('.src-none').count() >= 2, 'sources with no data are listed as such');
+  assert.equal(await page.locator('.pl-multiple').count(), 4, 'new prospects per day for the four properties with CRM lines');
+  await page.getByRole('button', { name: 'Refresh now' }).click();
+  await page.waitForFunction(() => document.querySelector('.pl-live')?.textContent?.includes('Live'));
+  assert.ok(state.pulseCalls >= 2, 'Refresh now asks again');
+  await page.screenshot({ path: `${SHOTS}/live-dashboard.png`, fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: `${SHOTS}/live-dashboard-phone.png`, fullPage: true });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+  // Not an admin: no Live tab
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await mockServices(ctx2, { otp: [], decisions: [], pending: [], profile: { name: 'Acme' } });
+  await ctx2.addInitScript(() => localStorage.setItem('sixxab.session', JSON.stringify({ accessToken: 'at', refreshToken: 'rt', expiresAt: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'founder@acme.com' } })));
+  const p2 = await ctx2.newPage();
+  await p2.goto(BASE + '/app');
+  await p2.getByRole('button', { name: 'Journey', exact: true }).waitFor();
+  assert.equal(await p2.getByRole('button', { name: 'Live', exact: true }).count(), 0, 'Live tab hidden for non-admins');
+  await ctx2.close();
 });
 
 await check('admin assigns each business its own n8n workflow', async () => {

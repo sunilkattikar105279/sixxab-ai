@@ -2,7 +2,7 @@
 // vercel.json rewrites /api/me, /api/admin, /api/governance, /api/billing, /api/raise, /api/crm, /api/support, /api/accounts,
 // /api/marketing, /api/payments (provider webhooks), /api/inbound (calls, WhatsApp and email from the attendant) and /api/network
 // (the CxO Network), /api/appointments (qualified appointments) and /api/calls (calling: consent, do not call, AI call-backs,
-// JustCall) here with
+// JustCall), /api/pulse (the admins' live dashboard) here with
 // ?route=<name>, the public lead forms /l/<id> with ?route=leads, and the qualification funnels /q/<id> and
 // /appointments/book (sixxab.ai's own Book a call) with ?route=funnel.
 // Each route module keeps its own auth checks (requireUser / requireAdmin).
@@ -28,10 +28,11 @@ import * as brandplans from '../routes/brandplans.js';
 import * as brandhub from '../routes/brandhub.js';
 import * as brandstore from '../routes/brandstore.js';
 import * as signals from '../routes/signals.js';
+import * as pulse from '../routes/pulse.js';
 import { json } from '../context.js';
 
 type Handler = (request: Request) => Promise<Response>;
-const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, brandhub, brandstore, practice, signals };
+const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, brandhub, brandstore, practice, signals, pulse };
 
 function dispatch(method: 'GET' | 'POST'): Handler {
   return async (request) => {

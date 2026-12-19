@@ -12,13 +12,14 @@ import { Accounts } from './Accounts';
 import { Rate } from './Rate';
 import { AdminPanel } from './AdminPanel';
 import { Governance } from './Governance';
+import { Pulse } from './Pulse';
 import { Billing } from './Billing';
 import { Marketing } from './Marketing';
 import { useLoad } from './useLoad';
 import { AgentRun } from './AgentRun';
 import { UpdateBanner } from './UpdateBanner';
 
-type Tab = 'journey' | 'today' | 'approvals' | 'crm' | 'marketing' | 'support' | 'accounts' | 'raise' | 'agents' | 'activity' | 'governance' | 'billing';
+type Tab = 'journey' | 'today' | 'approvals' | 'crm' | 'marketing' | 'support' | 'accounts' | 'raise' | 'agents' | 'activity' | 'live' | 'governance' | 'billing';
 type AgentInfo = Omit<RoleCard, 'instructions'>;
 interface TaskRow { id: string; agentId: string; goal: string; status: string; output: string | null; updatedAt: string; createdAt: string; parentTaskId: string | null }
 
@@ -31,11 +32,11 @@ export default function Dashboard() {
   const [session, setSession] = useState<Session | null>(null);
   const [checked, setChecked] = useState(false);
   // Coming back from a marketing checkout (?marketing=…) opens the Marketing tab, which records the payment. The
-  // marketing app sends ?tab=approvals or ?tab=crm to open those tabs here; the fundraising guide sends ?tab=raise.
+  // marketing app sends ?tab=approvals or ?tab=crm to open those tabs here; the fundraising guide sends ?tab=raise; ?tab=live opens the admins' live dashboard.
   const [tab, setTab] = useState<Tab>(() => {
     const q = new URLSearchParams(location.search);
     const t = q.get('tab');
-    return q.has('marketing') ? 'marketing' : t === 'approvals' ? 'approvals' : t === 'crm' ? 'crm' : t === 'marketing' ? 'marketing' : t === 'raise' ? 'raise' : 'journey';
+    return q.has('marketing') ? 'marketing' : t === 'approvals' ? 'approvals' : t === 'crm' ? 'crm' : t === 'marketing' ? 'marketing' : t === 'raise' ? 'raise' : t === 'live' ? 'live' : 'journey';
   });
   const [pendingCount, setPendingCount] = useState(0);
   const [admin, setAdmin] = useState(false);
@@ -73,9 +74,9 @@ export default function Dashboard() {
       </header>
       <UpdateBanner />
       <nav className="app-tabs" aria-label="Workspace">
-        {([...(['journey', 'today', 'approvals', 'crm', 'marketing', 'support', 'accounts', 'raise', 'agents', 'activity'] as Tab[]), ...(admin ? (['governance', 'billing'] as Tab[]) : [])]).map((t) => (
+        {([...(['journey', 'today', 'approvals', 'crm', 'marketing', 'support', 'accounts', 'raise', 'agents', 'activity'] as Tab[]), ...(admin ? (['live', 'governance', 'billing'] as Tab[]) : [])]).map((t) => (
           <button key={t} type="button" className={tab === t ? 'app-tab on' : 'app-tab'} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
-            {t === 'journey' ? 'Journey' : t === 'today' ? 'Today' : t === 'approvals' ? `Approvals${pendingCount ? ` (${pendingCount})` : ''}` : t === 'crm' ? 'CRM' : t === 'marketing' ? 'Marketing' : t === 'support' ? 'Support' : t === 'accounts' ? 'Accounts' : t === 'raise' ? 'Fundraising' : t === 'agents' ? 'Agents' : t === 'activity' ? 'Activity' : t === 'governance' ? 'Governance' : 'Billing'}
+            {t === 'journey' ? 'Journey' : t === 'today' ? 'Today' : t === 'approvals' ? `Approvals${pendingCount ? ` (${pendingCount})` : ''}` : t === 'crm' ? 'CRM' : t === 'marketing' ? 'Marketing' : t === 'support' ? 'Support' : t === 'accounts' ? 'Accounts' : t === 'raise' ? 'Fundraising' : t === 'agents' ? 'Agents' : t === 'activity' ? 'Activity' : t === 'live' ? 'Live' : t === 'governance' ? 'Governance' : 'Billing'}
           </button>
         ))}
       </nav>
@@ -90,6 +91,7 @@ export default function Dashboard() {
         {tab === 'approvals' && <Approvals onCount={setPendingCount} />}
         {tab === 'agents' && <Agents />}
         {tab === 'activity' && <Activity />}
+        {tab === 'live' && admin && <Pulse />}
         {tab === 'governance' && admin && <Governance />}
         {tab === 'billing' && admin && <Billing />}
       </main>
