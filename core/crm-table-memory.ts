@@ -1,5 +1,5 @@
-// The CRM contacts table in memory, for tests and local runs: a MemoryStore that also keeps crm_contacts and
-// crm_table_state the way SupabaseStore does over PostgREST. `missing` acts as if the migration had not run yet.
+// The CRM contacts table in memory, for tests and local runs: a MemoryStore that also keeps sixxab_crm_contacts and
+// sixxab_crm_state the way SupabaseStore does over PostgREST. `missing` acts as if the migration had not run yet.
 import { MemoryStore } from './store.js';
 import { compareRows, CrmTableMissing, type CrmTableStore, type StatePart, type TableFilter, type TableRow, type TableState } from './crm-table.js';
 import type { Contact } from './crm.js';

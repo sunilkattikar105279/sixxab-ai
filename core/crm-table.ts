@@ -1,8 +1,8 @@
 // CRM contacts in their own table, so a CRM page reads only the contacts it shows.
 //
 // audit_log stays the record: every change to a contact is still a crm.* event, written by the same code as before. The
-// crm_contacts table (supabase/migrations/0002_crm_contacts.sql) holds each contact as those events leave it, and
-// crm_table_state holds how far the table has read the events and a summary of the whole CRM (totals, counts per line
+// sixxab_crm_contacts table (supabase/migrations/0002_sixxab_crm_contacts.sql) holds each contact as those events leave it, and
+// sixxab_crm_state holds how far the table has read the events and a summary of the whole CRM (totals, counts per line
 // and stage, the next actions). On each CRM request the server applies only the events written since its last read,
 // then reads one row per card it shows. Before the migration runs, or if the table cannot be read, the CRM works the
 // old way (every event, every time), so nothing breaks while the table is missing.
@@ -90,7 +90,7 @@ export interface CrmTableStore {
 }
 
 export class CrmTableMissing extends Error {
-  constructor() { super('The crm_contacts table is not there yet (run supabase/migrations/0002_crm_contacts.sql)'); }
+  constructor() { super('The sixxab_crm_contacts table is not there yet (run supabase/migrations/0002_sixxab_crm_contacts.sql)'); }
 }
 
 export const hasCrmTable = (s: Store): s is Store & CrmTableStore => typeof (s as Partial<CrmTableStore>).crmTableState === 'function';

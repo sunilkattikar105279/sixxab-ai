@@ -1029,7 +1029,7 @@ var ORG_EVENTS = [...LEADGEN_ORG_EVENTS, ...FLOW_ORG_EVENTS];
 var STAGE_ORDER = Object.fromEntries(DEAL_STAGES.map((s, i) => [s, i]));
 var CrmTableMissing = class extends Error {
   constructor() {
-    super("The crm_contacts table is not there yet (run supabase/migrations/0002_crm_contacts.sql)");
+    super("The sixxab_crm_contacts table is not there yet (run supabase/migrations/0002_sixxab_crm_contacts.sql)");
   }
 };
 var BLANK = {
@@ -1200,7 +1200,7 @@ var SupabaseStore = class _SupabaseStore {
       headers: { prefer: "resolution=merge-duplicates,return=minimal" }
     });
   }
-  // ---- The CRM contacts table (core/crm-table.ts, supabase/migrations/0002_crm_contacts.sql) ----
+  // ---- The CRM contacts table (core/crm-table.ts, supabase/migrations/0002_sixxab_crm_contacts.sql) ----
   async crmReq(path, init = {}) {
     try {
       return await this.req(path, init);
@@ -1262,7 +1262,7 @@ var SupabaseStore = class _SupabaseStore {
   async crmTableState(orgId, part = "full") {
     const cursor = "org_id,version,upto,seen,changed_at,busy_until";
     const cols = part === "full" ? "*" : part === "page" ? `${cursor},summary,summary_at,summary_until` : cursor;
-    const rows = await this.crmReq(`crm_table_state?org_id=eq.${orgId}&select=${cols}`);
+    const rows = await this.crmReq(`sixxab_crm_state?org_id=eq.${orgId}&select=${cols}`);
     return rows[0] ? _SupabaseStore.stateFrom(rows[0]) : null;
   }
   async crmCountEvents(orgId, actions, sinceIso) {
@@ -1277,12 +1277,12 @@ var SupabaseStore = class _SupabaseStore {
     return n;
   }
   async crmTableClaim(orgId, nowIso2, untilIso) {
-    await this.crmReq("crm_table_state?on_conflict=org_id", { method: "POST", body: JSON.stringify({ org_id: orgId }), headers: { prefer: "resolution=ignore-duplicates,return=minimal" } });
-    const rows = await this.crmReq(`crm_table_state?org_id=eq.${orgId}&or=(busy_until.is.null,busy_until.lt.${encodeURIComponent(nowIso2)})&select=org_id,version,upto,recent,seen,changed_at,busy_until`, { method: "PATCH", body: JSON.stringify({ busy_until: untilIso }) });
+    await this.crmReq("sixxab_crm_state?on_conflict=org_id", { method: "POST", body: JSON.stringify({ org_id: orgId }), headers: { prefer: "resolution=ignore-duplicates,return=minimal" } });
+    const rows = await this.crmReq(`sixxab_crm_state?org_id=eq.${orgId}&or=(busy_until.is.null,busy_until.lt.${encodeURIComponent(nowIso2)})&select=org_id,version,upto,recent,seen,changed_at,busy_until`, { method: "PATCH", body: JSON.stringify({ busy_until: untilIso }) });
     return rows[0] ? _SupabaseStore.stateFrom(rows[0]) : null;
   }
   async crmTableSave(orgId, patch) {
-    await this.crmReq(`crm_table_state?org_id=eq.${orgId}`, { method: "PATCH", body: JSON.stringify(toRow(patch)), headers: { prefer: "return=minimal" } });
+    await this.crmReq(`sixxab_crm_state?org_id=eq.${orgId}`, { method: "PATCH", body: JSON.stringify(toRow(patch)), headers: { prefer: "return=minimal" } });
   }
   async crmEventHeads(orgId, actions, sinceIso) {
     const list2 = actions.map((a) => `"${a.replace(/[^a-z_.]/gi, "")}"`).join(",");
@@ -1313,20 +1313,20 @@ var SupabaseStore = class _SupabaseStore {
     };
   }
   async crmRows(orgId, ids) {
-    const parts = await Promise.all(_SupabaseStore.chunks([...new Set(ids)], 100).map((c) => this.crmReq(`crm_contacts?${_SupabaseStore.ROW_COLS}&org_id=eq.${orgId}&id=in.${_SupabaseStore.inList(c)}`)));
+    const parts = await Promise.all(_SupabaseStore.chunks([...new Set(ids)], 100).map((c) => this.crmReq(`sixxab_crm_contacts?${_SupabaseStore.ROW_COLS}&org_id=eq.${orgId}&id=in.${_SupabaseStore.inList(c)}`)));
     return parts.flat().map(_SupabaseStore.rowFrom);
   }
   async crmRowsByKeys(orgId, keys) {
     const parts = [];
     for (const batch of _SupabaseStore.chunks(_SupabaseStore.chunks([...new Set(keys)], 25), 5)) {
-      parts.push(...await Promise.all(batch.map((c) => this.crmReq(`crm_contacts?select=id,dup_key,card&org_id=eq.${orgId}&dup_key=in.${_SupabaseStore.inList(c)}`))));
+      parts.push(...await Promise.all(batch.map((c) => this.crmReq(`sixxab_crm_contacts?select=id,dup_key,card&org_id=eq.${orgId}&dup_key=in.${_SupabaseStore.inList(c)}`))));
     }
     return parts.flat().map((r) => ({ id: String(r.id), dupKey: String(r.dup_key), card: r.card }));
   }
   async crmUpsertRows(orgId, rows) {
     const batches = _SupabaseStore.chunks(_SupabaseStore.chunks(rows, 250), 4);
     for (const group of batches) {
-      await Promise.all(group.map((b) => this.crmReq("crm_contacts?on_conflict=org_id,id", {
+      await Promise.all(group.map((b) => this.crmReq("sixxab_crm_contacts?on_conflict=org_id,id", {
         method: "POST",
         body: JSON.stringify(b.map((r) => ({ org_id: orgId, ...toRow(r) }))),
         headers: { prefer: "resolution=merge-duplicates,return=minimal" }
@@ -1334,22 +1334,22 @@ var SupabaseStore = class _SupabaseStore {
     }
   }
   async crmDeleteRows(orgId, ids) {
-    for (const c of _SupabaseStore.chunks(ids, 100)) await this.crmReq(`crm_contacts?org_id=eq.${orgId}&id=in.${_SupabaseStore.inList(c)}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
+    for (const c of _SupabaseStore.chunks(ids, 100)) await this.crmReq(`sixxab_crm_contacts?org_id=eq.${orgId}&id=in.${_SupabaseStore.inList(c)}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
   }
   async crmClearRows(orgId) {
-    await this.crmReq(`crm_contacts?org_id=eq.${orgId}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
+    await this.crmReq(`sixxab_crm_contacts?org_id=eq.${orgId}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
   }
   async crmLiteRows(orgId) {
-    const rows = await this.allPages((offset) => `crm_contacts?select=lite&org_id=eq.${orgId}&order=id.asc&limit=1000&offset=${offset}`);
+    const rows = await this.allPages((offset) => `sixxab_crm_contacts?select=lite&org_id=eq.${orgId}&order=id.asc&limit=1000&offset=${offset}`);
     return rows.map((r) => r.lite);
   }
   async crmQueryRows(orgId, filter, offset, limit) {
     if (limit <= 0) return [];
-    const rows = await this.crmReq(`crm_contacts?select=card&${this.crmFilter(orgId, filter)}&${_SupabaseStore.CRM_ORDER}&offset=${offset}&limit=${limit}`);
+    const rows = await this.crmReq(`sixxab_crm_contacts?select=card&${this.crmFilter(orgId, filter)}&${_SupabaseStore.CRM_ORDER}&offset=${offset}&limit=${limit}`);
     return rows.map((r) => r.card);
   }
   async crmCountRows(orgId, filter) {
-    const res = await this.fetchImpl(`${this.url}/rest/v1/crm_contacts?select=id&${this.crmFilter(orgId, filter)}&limit=1`, {
+    const res = await this.fetchImpl(`${this.url}/rest/v1/sixxab_crm_contacts?select=id&${this.crmFilter(orgId, filter)}&limit=1`, {
       method: "HEAD",
       headers: { apikey: this.serviceKey, ...isLegacyJwt(this.serviceKey) ? { authorization: `Bearer ${this.serviceKey}` } : {}, prefer: "count=exact" }
     });

@@ -5,8 +5,12 @@
 -- plus a summary of the whole CRM. Nothing here is moved or deleted from audit_log, and running this file again is safe.
 -- The first time the CRM tab opens after this runs, the server fills the table from the events (about half a minute
 -- for 20,000 leads). Until then, and if this file never runs, the CRM works the old way.
+-- The names start with sixxab_ so they never meet a table of the same name that another tool made in the same database.
+-- It runs as one transaction: if any line fails, nothing is changed.
 
-create table if not exists public.crm_contacts (
+begin;
+
+create table if not exists public.sixxab_crm_contacts (
   org_id uuid not null references public.orgs(id) on delete cascade,
   -- "C" collation: ids sort the same way in the database and in the server's code.
   id text collate "C" not null,
@@ -32,11 +36,11 @@ create table if not exists public.crm_contacts (
 );
 
 -- The board and Contacts order: stage, then contacts with no rank newest first, then by rank (compareContacts in core/crm.ts).
-create index if not exists crm_contacts_order on public.crm_contacts (org_id, stage_order, rank nulls first, updated_at desc, created_at, id);
-create index if not exists crm_contacts_line_order on public.crm_contacts (org_id, line, stage_order, rank nulls first, updated_at desc, created_at, id);
-create index if not exists crm_contacts_dup on public.crm_contacts (org_id, dup_key);
+create index if not exists sixxab_crm_contacts_order on public.sixxab_crm_contacts (org_id, stage_order, rank nulls first, updated_at desc, created_at, id);
+create index if not exists sixxab_crm_contacts_line_order on public.sixxab_crm_contacts (org_id, line, stage_order, rank nulls first, updated_at desc, created_at, id);
+create index if not exists sixxab_crm_contacts_dup on public.sixxab_crm_contacts (org_id, dup_key);
 
-create table if not exists public.crm_table_state (
+create table if not exists public.sixxab_crm_state (
   org_id uuid primary key references public.orgs(id) on delete cascade,
   version integer not null default 0,
   upto timestamptz,
@@ -51,12 +55,14 @@ create table if not exists public.crm_table_state (
 );
 
 -- Only the server (service role) writes these. Signed-in members may read their own business's rows, like audit_log.
-alter table public.crm_contacts enable row level security;
-alter table public.crm_table_state enable row level security;
-drop policy if exists crm_contacts_read on public.crm_contacts;
-create policy crm_contacts_read on public.crm_contacts for select using (public.is_member(org_id));
-drop policy if exists crm_table_state_read on public.crm_table_state;
-create policy crm_table_state_read on public.crm_table_state for select using (public.is_member(org_id));
+alter table public.sixxab_crm_contacts enable row level security;
+alter table public.sixxab_crm_state enable row level security;
+drop policy if exists sixxab_crm_contacts_read on public.sixxab_crm_contacts;
+create policy sixxab_crm_contacts_read on public.sixxab_crm_contacts for select using (public.is_member(org_id));
+drop policy if exists sixxab_crm_state_read on public.sixxab_crm_state;
+create policy sixxab_crm_state_read on public.sixxab_crm_state for select using (public.is_member(org_id));
 
 -- Tell the API about the new tables now rather than in a few seconds.
 notify pgrst, 'reload schema';
+
+commit;

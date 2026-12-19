@@ -443,7 +443,7 @@ export function applyContactEvent(prev: Contact | undefined, e: AuditEvent): Con
 /**
  * The order of the board and the Contacts list: by deal stage, then contacts with no rank (enquiries, contacts added
  * by hand) newest first, then ranked leads by rank, newest first on a tie. A total order, so the contacts table can
- * sort the same way (crm_contacts_order in supabase/migrations/0002_crm_contacts.sql).
+ * sort the same way (sixxab_crm_contacts_order in supabase/migrations/0002_sixxab_crm_contacts.sql).
  */
 export function compareContacts(a: Contact, b: Contact): number {
   const s = DEAL_STAGES.indexOf(a.stage) - DEAL_STAGES.indexOf(b.stage);

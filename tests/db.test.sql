@@ -98,13 +98,13 @@ do $$ begin assert (select count(*) from orgs) = 0, 'stranger sees no orgs'; end
 do $$ begin assert (select count(*) from approvals) = 0, 'stranger sees no approvals'; end $$;
 reset role;
 
--- The CRM contacts table and its state (0002_crm_contacts.sql): row-level secured like audit_log, and a contact's id
+-- The CRM contacts table and its state (0002_sixxab_crm_contacts.sql): row-level secured like audit_log, and a contact's id
 -- sorts the same way in the database as in the server's code (collation "C").
 do $$
 begin
-  assert (select relrowsecurity from pg_class where oid = 'public.crm_contacts'::regclass), 'crm_contacts has RLS';
-  assert (select relrowsecurity from pg_class where oid = 'public.crm_table_state'::regclass), 'crm_table_state has RLS';
-  assert (select collation_name from information_schema.columns where table_name = 'crm_contacts' and column_name = 'id') = 'C', 'ids sort byte by byte';
+  assert (select relrowsecurity from pg_class where oid = 'public.sixxab_crm_contacts'::regclass), 'sixxab_crm_contacts has RLS';
+  assert (select relrowsecurity from pg_class where oid = 'public.sixxab_crm_state'::regclass), 'sixxab_crm_state has RLS';
+  assert (select collation_name from information_schema.columns where table_name = 'sixxab_crm_contacts' and column_name = 'id') = 'C', 'ids sort byte by byte';
 end $$;
 
 rollback;
