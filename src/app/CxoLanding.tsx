@@ -431,57 +431,57 @@ function PodArt() {
   const person = (x: number, y: number, r: number, fill: string) => (
     <g transform={`translate(${x} ${y})`}>
       <circle r={r * 1.55} fill="url(#cxl-halo)" />
-      <circle r={r} fill="#0f2747" stroke={fill} strokeWidth={2} />
+      <circle r={r} fill="#FFFFFF" stroke={fill} strokeWidth={2} />
       <circle cy={-r * 0.28} r={r * 0.3} fill={fill} />
       <path d={`M ${-r * 0.55} ${r * 0.55} Q 0 ${-r * 0.05} ${r * 0.55} ${r * 0.55} Z`} fill={fill} />
     </g>
   );
   const nodes: { x: number; y: number; r: number; label: string; c: string }[] = [
-    { x: 300, y: 70, r: 34, label: 'Engagement lead', c: '#F3D27A' },
-    { x: 120, y: 170, r: 26, label: 'Specialist', c: '#E7C766' },
-    { x: 480, y: 170, r: 26, label: 'Specialist', c: '#E7C766' },
-    { x: 170, y: 330, r: 22, label: 'Associate', c: '#C9A227' },
-    { x: 430, y: 330, r: 22, label: 'Associate', c: '#C9A227' },
+    { x: 300, y: 70, r: 34, label: 'Engagement lead', c: '#3730A3' },
+    { x: 120, y: 170, r: 26, label: 'Specialist', c: '#4F46E5' },
+    { x: 480, y: 170, r: 26, label: 'Specialist', c: '#4F46E5' },
+    { x: 170, y: 330, r: 22, label: 'Associate', c: '#6366F1' },
+    { x: 430, y: 330, r: 22, label: 'Associate', c: '#6366F1' },
   ];
   return (
     <svg viewBox="0 0 600 430" role="img" aria-label="A hybrid team around SIXXAB's AI agents">
       <defs>
-        <radialGradient id="cxl-core" cx="50%" cy="45%" r="55%"><stop offset="0" stopColor="#C9A227" /><stop offset=".55" stopColor="#7A5A17" /><stop offset="1" stopColor="#7a5a17" /></radialGradient>
-        <radialGradient id="cxl-halo" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#E7C766" stopOpacity=".28" /><stop offset="1" stopColor="#E7C766" stopOpacity="0" /></radialGradient>
-        <radialGradient id="cxl-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#E7C766" stopOpacity=".35" /><stop offset="1" stopColor="#071426" stopOpacity="0" /></radialGradient>
+        <radialGradient id="cxl-core" cx="50%" cy="45%" r="55%"><stop offset="0" stopColor="#6366F1" /><stop offset=".55" stopColor="#3730A3" /><stop offset="1" stopColor="#312E81" /></radialGradient>
+        <radialGradient id="cxl-halo" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#818CF8" stopOpacity=".28" /><stop offset="1" stopColor="#818CF8" stopOpacity="0" /></radialGradient>
+        <radialGradient id="cxl-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#818CF8" stopOpacity=".35" /><stop offset="1" stopColor="#F5F6FB" stopOpacity="0" /></radialGradient>
       </defs>
       <circle cx="300" cy="215" r="190" fill="url(#cxl-glow)" />
-      <ellipse cx="300" cy="215" rx="200" ry="150" fill="none" stroke="#C9A227" strokeOpacity=".25" strokeDasharray="3 7" />
-      <ellipse cx="300" cy="215" rx="130" ry="96" fill="none" stroke="#C9A227" strokeOpacity=".18" />
-      {nodes.map((n, i) => <line key={i} x1={300} y1={215} x2={n.x} y2={n.y} stroke="#E7C766" strokeOpacity={0.5} strokeWidth={1.6} />)}
-      <line x1={300} y1={215} x2={545} y2={330} stroke="#E7C766" strokeOpacity={0.5} strokeWidth={1.6} strokeDasharray="5 5" />
-      <line x1={300} y1={215} x2={78} y2={322} stroke="#E7C766" strokeOpacity={0.5} strokeWidth={1.6} strokeDasharray="5 5" />
+      <ellipse cx="300" cy="215" rx="200" ry="150" fill="none" stroke="#4F46E5" strokeOpacity=".25" strokeDasharray="3 7" />
+      <ellipse cx="300" cy="215" rx="130" ry="96" fill="none" stroke="#4F46E5" strokeOpacity=".18" />
+      {nodes.map((n, i) => <line key={i} x1={300} y1={215} x2={n.x} y2={n.y} stroke="#6366F1" strokeOpacity={0.5} strokeWidth={1.6} />)}
+      <line x1={300} y1={215} x2={545} y2={330} stroke="#6366F1" strokeOpacity={0.5} strokeWidth={1.6} strokeDasharray="5 5" />
+      <line x1={300} y1={215} x2={78} y2={322} stroke="#6366F1" strokeOpacity={0.5} strokeWidth={1.6} strokeDasharray="5 5" />
       <g transform="translate(300 215)">
         <circle r="62" fill="url(#cxl-halo)" />
-        <polygon points="0,-46 40,-23 40,23 0,46 -40,23 -40,-23" fill="url(#cxl-core)" stroke="#FFF1C8" strokeOpacity=".6" />
-        <text y="-4" textAnchor="middle" fontFamily="Montserrat, Manrope, sans-serif" fontWeight="700" fontSize="15" fill="#1a1405" letterSpacing="1.5">AI</text>
-        <text y="14" textAnchor="middle" fontFamily="Manrope, sans-serif" fontWeight="700" fontSize="10" fill="#1a1405" letterSpacing="1">AGENTS</text>
+        <polygon points="0,-46 40,-23 40,23 0,46 -40,23 -40,-23" fill="url(#cxl-core)" stroke="#C7D2FE" strokeOpacity=".6" />
+        <text y="-4" textAnchor="middle" fontFamily="Montserrat, Manrope, sans-serif" fontWeight="700" fontSize="15" fill="#FFFFFF" letterSpacing="1.5">AI</text>
+        <text y="14" textAnchor="middle" fontFamily="Manrope, sans-serif" fontWeight="700" fontSize="10" fill="#FFFFFF" letterSpacing="1">AGENTS</text>
         {[0, 72, 144, 216, 288].map((a) => (
-          <circle key={a} cx={Math.cos((a * Math.PI) / 180) * 74} cy={Math.sin((a * Math.PI) / 180) * 56} r="4" fill="#F3D27A" />
+          <circle key={a} cx={Math.cos((a * Math.PI) / 180) * 74} cy={Math.sin((a * Math.PI) / 180) * 56} r="4" fill="#4F46E5" />
         ))}
       </g>
       {nodes.map((n, i) => (
         <g key={i}>
           {person(n.x, n.y, n.r, n.c)}
-          <text x={n.x} y={i === 0 ? n.y - n.r - 14 : n.y + n.r + 20} textAnchor="middle" fontFamily="Manrope, sans-serif" fontSize="13" fill="#F3EBD8">{n.label}</text>
+          <text x={n.x} y={i === 0 ? n.y - n.r - 14 : n.y + n.r + 20} textAnchor="middle" fontFamily="Manrope, sans-serif" fontSize="13" fill="#1B1F3B">{n.label}</text>
         </g>
       ))}
       <g transform="translate(545 330)">
         <circle r="44" fill="url(#cxl-halo)" />
-        <path d="M -24 18 V -6 L 0 -22 L 24 -6 V 18 Z" fill="#0f2747" stroke="#E7C766" strokeWidth="2" />
-        <rect x="-7" y="2" width="14" height="16" fill="#E7C766" />
-        <text y="42" textAnchor="middle" fontFamily="Manrope, sans-serif" fontSize="13" fill="#F3EBD8">Client</text>
+        <path d="M -24 18 V -6 L 0 -22 L 24 -6 V 18 Z" fill="#FFFFFF" stroke="#6366F1" strokeWidth="2" />
+        <rect x="-7" y="2" width="14" height="16" fill="#4F46E5" />
+        <text y="42" textAnchor="middle" fontFamily="Manrope, sans-serif" fontSize="13" fill="#1B1F3B">Client</text>
       </g>
       <g transform="translate(55 330)">
         <circle r="40" fill="url(#cxl-halo)" />
-        <circle r="22" fill="#0f2747" stroke="#F3D27A" strokeWidth="2" strokeDasharray="4 3" />
-        <path d="M -9 -2 L -2 6 L 10 -8" fill="none" stroke="#F3D27A" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        <text y="42" textAnchor="middle" fontFamily="Manrope, sans-serif" fontSize="13" fill="#F3EBD8">Pod partner</text>
+        <circle r="22" fill="#FFFFFF" stroke="#3730A3" strokeWidth="2" strokeDasharray="4 3" />
+        <path d="M -9 -2 L -2 6 L 10 -8" fill="none" stroke="#3730A3" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <text y="42" textAnchor="middle" fontFamily="Manrope, sans-serif" fontSize="13" fill="#1B1F3B">Pod partner</text>
       </g>
     </svg>
   );
