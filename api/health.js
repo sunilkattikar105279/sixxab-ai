@@ -668,67 +668,103 @@ function cleanProfile(i) {
     address: text3(i.address, 200)
   };
 }
-async function upsertContact(store, orgId, input, by, summary) {
-  const prev = input.id ? (await loadCrm(store, orgId)).contacts.find((x) => x.id === input.id) : void 0;
+var findIn = (store, orgId, find) => find ?? (async (id) => (await loadCrm(store, orgId)).contacts.find((x) => x.id === id));
+async function saveContact(store, orgId, input, by, summary, find) {
+  const prev = input.id ? await findIn(store, orgId, find)(input.id) : void 0;
   const c = clean(prev ? { ...prev, ...input } : input);
   await record(store, orgId, by, "crm.contact", { contact: c, summary: summary ?? (prev ? `Contact updated: ${c.name}` : `Contact saved: ${c.name}`) });
+}
+async function upsertContact(store, orgId, input, by, summary) {
+  await saveContact(store, orgId, input, by, summary);
   return loadCrm(store, orgId);
 }
 async function loadCrm(store, orgId, now = Date.now()) {
   return computeCrm(await store.listAuditByActions(orgId, CRM_EVENTS), now);
 }
 var addHistory = (h, item) => [item, ...h].slice(0, HISTORY_MAX);
+function contactIdOf(e) {
+  if (e.action === "crm.contact") return String(e.detail.contact?.id ?? "") || null;
+  if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) return null;
+  return e.detail.contactId === void 0 || e.detail.contactId === null ? null : String(e.detail.contactId);
+}
+function applyContactEvent(prev, e) {
+  const d = e.detail;
+  if (e.action === "crm.contact") {
+    const c = d.contact;
+    const summary = String(d.summary ?? "");
+    const what = !prev ? summary.startsWith("Contact imported") ? "Imported from a list" : summary.startsWith("Lead from") ? summary.split(":")[0] : "Added to the CRM" : summary.endsWith(" filled from the research") ? `${summary.slice(summary.lastIndexOf(": ") + 2, summary.lastIndexOf(": ") + 3).toUpperCase()}${summary.slice(summary.lastIndexOf(": ") + 3)}` : summary.startsWith("Contact updated from a list") ? "Details filled in from a list" : summary.startsWith("Contact updated by CRM Sync") ? "Details filled in by CRM Sync" : "Details updated";
+    const history = addHistory(prev?.history ?? [], { at: e.at, by: e.actor, kind: "update", text: what });
+    const lg = prev ? { leadScore: prev.leadScore, sequence: prev.sequence, objections: prev.objections, syncSuggestion: prev.syncSuggestion } : EMPTY_DEAL_LEADGEN;
+    const dr = prev ? { researchReport: prev.researchReport, proposal: prev.proposal } : EMPTY_DEAL_RESEARCH;
+    return { ...EMPTY_PROFILE, ...c, ...lg, ...dr, customer: prev?.customer ?? EMPTY_CUSTOMER, stage: prev?.stage ?? "lead", createdAt: prev?.createdAt ?? e.at, updatedAt: e.at, lastTouch: prev?.lastTouch ?? null, meddic: prev?.meddic ?? null, callNotes: prev?.callNotes ?? "", score: prev?.score ?? null, history };
+  }
+  if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) return void 0;
+  if (!prev) return void 0;
+  const log = (kind, t) => addHistory(prev.history, { at: e.at, by: e.actor, kind, text: t });
+  if (e.action === "crm.stage") {
+    const won = d.stage === "won";
+    const customer = won ? prev.stage === "won" ? prev.customer : { ...prev.customer, wonAt: e.at } : { ...prev.customer, wonAt: null };
+    return { ...prev, stage: d.stage, syncSuggestion: null, customer, updatedAt: e.at, lastTouch: e.at, history: log("stage", String(d.stage)) };
+  }
+  if (FLOW_DEAL_EVENTS.includes(e.action)) {
+    const r = applyFlowEvent(prev.customer, e);
+    return { ...prev, customer: r.cf, ...r.touch ? { lastTouch: e.at, updatedAt: e.at } : {}, history: r.history ? log(r.history.kind, r.history.text) : prev.history };
+  }
+  if (RESEARCH_DEAL_EVENTS.includes(e.action)) {
+    const r = applyResearchEvent({ researchReport: prev.researchReport, proposal: prev.proposal }, e);
+    return { ...prev, ...r.dr, ...r.touch ? { lastTouch: e.at, updatedAt: e.at } : {}, history: r.history ? log(r.history.kind, r.history.text) : prev.history };
+  }
+  if (LEADGEN_DEAL_EVENTS.includes(e.action)) {
+    const r = applyDealEvent(prev, e, prev.stage);
+    return { ...prev, ...r.lg, history: r.history ? log(r.history.kind, r.history.text) : prev.history };
+  }
+  if (e.action === "crm.touch") return { ...prev, updatedAt: e.at, lastTouch: e.at, history: log(String(d.kind ?? "touch"), String(d.note ?? "") || "Touched base") };
+  if (e.action === "crm.note") return { ...prev, updatedAt: e.at, history: log(String(d.kind ?? "note"), String(d.note ?? "")) };
+  if (e.action === "crm.qualify") {
+    const m = cleanMeddic(d.meddic);
+    const score = scoreMeddic(m).score;
+    return { ...prev, meddic: m, callNotes: String(d.callNotes ?? ""), score, updatedAt: e.at, lastTouch: e.at, history: log("qualify", `Qualified: MEDDIC ${score}%${d.callNotes ? `. ${String(d.callNotes).slice(0, 300)}` : ""}`) };
+  }
+  if (e.action === "crm.removed") return null;
+  return void 0;
+}
+function compareContacts(a, b) {
+  const s = DEAL_STAGES.indexOf(a.stage) - DEAL_STAGES.indexOf(b.stage);
+  if (s) return s;
+  if (a.rank !== b.rank) {
+    if (a.rank == null) return -1;
+    if (b.rank == null) return 1;
+    return a.rank - b.rank;
+  }
+  if (a.updatedAt !== b.updatedAt) return a.updatedAt < b.updatedAt ? 1 : -1;
+  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
 function computeCrm(events, now = Date.now()) {
   const map = /* @__PURE__ */ new Map();
+  const orgEvents = [];
   for (const e of events) {
-    const d = e.detail;
-    if (e.action === "crm.contact") {
-      const c = d.contact;
-      const prev = map.get(c.id);
-      const summary = String(d.summary ?? "");
-      const what = !prev ? summary.startsWith("Contact imported") ? "Imported from a list" : summary.startsWith("Lead from") ? summary.split(":")[0] : "Added to the CRM" : summary.endsWith(" filled from the research") ? `${summary.slice(summary.lastIndexOf(": ") + 2, summary.lastIndexOf(": ") + 3).toUpperCase()}${summary.slice(summary.lastIndexOf(": ") + 3)}` : summary.startsWith("Contact updated from a list") ? "Details filled in from a list" : summary.startsWith("Contact updated by CRM Sync") ? "Details filled in by CRM Sync" : "Details updated";
-      const history = addHistory(prev?.history ?? [], { at: e.at, by: e.actor, kind: "update", text: what });
-      const lg = prev ? { leadScore: prev.leadScore, sequence: prev.sequence, objections: prev.objections, syncSuggestion: prev.syncSuggestion } : EMPTY_DEAL_LEADGEN;
-      const dr = prev ? { researchReport: prev.researchReport, proposal: prev.proposal } : EMPTY_DEAL_RESEARCH;
-      map.set(c.id, { ...EMPTY_PROFILE, ...c, ...lg, ...dr, customer: prev?.customer ?? EMPTY_CUSTOMER, stage: prev?.stage ?? "lead", createdAt: prev?.createdAt ?? e.at, updatedAt: e.at, lastTouch: prev?.lastTouch ?? null, meddic: prev?.meddic ?? null, callNotes: prev?.callNotes ?? "", score: prev?.score ?? null, history });
-    } else if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) {
+    const id = contactIdOf(e);
+    if (id === null) {
+      if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) orgEvents.push(e);
       continue;
-    } else {
-      const prev = map.get(String(d.contactId));
-      if (!prev) continue;
-      const log = (kind, t) => addHistory(prev.history, { at: e.at, by: e.actor, kind, text: t });
-      if (e.action === "crm.stage") {
-        const won2 = d.stage === "won";
-        const customer = won2 ? prev.stage === "won" ? prev.customer : { ...prev.customer, wonAt: e.at } : { ...prev.customer, wonAt: null };
-        map.set(prev.id, { ...prev, stage: d.stage, syncSuggestion: null, customer, updatedAt: e.at, lastTouch: e.at, history: log("stage", String(d.stage)) });
-      } else if (FLOW_DEAL_EVENTS.includes(e.action)) {
-        const r = applyFlowEvent(prev.customer, e);
-        map.set(prev.id, { ...prev, customer: r.cf, ...r.touch ? { lastTouch: e.at, updatedAt: e.at } : {}, history: r.history ? log(r.history.kind, r.history.text) : prev.history });
-      } else if (RESEARCH_DEAL_EVENTS.includes(e.action)) {
-        const r = applyResearchEvent({ researchReport: prev.researchReport, proposal: prev.proposal }, e);
-        map.set(prev.id, { ...prev, ...r.dr, ...r.touch ? { lastTouch: e.at, updatedAt: e.at } : {}, history: r.history ? log(r.history.kind, r.history.text) : prev.history });
-      } else if (LEADGEN_DEAL_EVENTS.includes(e.action)) {
-        const r = applyDealEvent(prev, e, prev.stage);
-        map.set(prev.id, { ...prev, ...r.lg, history: r.history ? log(r.history.kind, r.history.text) : prev.history });
-      } else if (e.action === "crm.touch") map.set(prev.id, { ...prev, updatedAt: e.at, lastTouch: e.at, history: log(String(d.kind ?? "touch"), String(d.note ?? "") || "Touched base") });
-      else if (e.action === "crm.note") map.set(prev.id, { ...prev, updatedAt: e.at, history: log(String(d.kind ?? "note"), String(d.note ?? "")) });
-      else if (e.action === "crm.qualify") {
-        const m = cleanMeddic(d.meddic);
-        const score = scoreMeddic(m).score;
-        map.set(prev.id, { ...prev, meddic: m, callNotes: String(d.callNotes ?? ""), score, updatedAt: e.at, lastTouch: e.at, history: log("qualify", `Qualified: MEDDIC ${score}%${d.callNotes ? `. ${String(d.callNotes).slice(0, 300)}` : ""}`) });
-      } else if (e.action === "crm.removed") map.delete(prev.id);
     }
+    const next = applyContactEvent(map.get(id), e);
+    if (next === null) map.delete(id);
+    else if (next) map.set(next.id, next);
   }
-  const byRank = (a, b) => a.rank != null && b.rank != null ? a.rank - b.rank : 0;
-  const contacts = [...map.values()].sort((a, b) => DEAL_STAGES.indexOf(a.stage) - DEAL_STAGES.indexOf(b.stage) || byRank(a, b) || b.updatedAt.localeCompare(a.updatedAt));
+  return crmFromContacts([...map.values()], orgEvents, now);
+}
+function crmFromContacts(list2, orgEvents, now = Date.now()) {
+  const contacts = [...list2].sort(compareContacts);
   const pipeline = Object.fromEntries(DEAL_STAGES.map((s) => [s, contacts.filter((c) => c.stage === s).length]));
   const open = contacts.filter((c) => OPEN.includes(c.stage));
   const won = contacts.filter((c) => c.stage === "won");
   const closed = won.length + pipeline.lost;
   const fresh = contacts.filter((c) => c.stage === "lead" && c.email && !c.lastTouch && now - Date.parse(c.createdAt) <= NEW_LEAD_HOURS * 36e5);
   const stale = open.filter((c) => c.email && now - Date.parse(c.lastTouch ?? c.createdAt) >= STALE_DAYS2 * 864e5);
-  const leadgen = computeLeadgen(events);
-  const flowOrg = computeFlowOrg(events);
+  const leadgen = computeLeadgen(orgEvents);
+  const flowOrg = computeFlowOrg(orgEvents);
   const flow = { contacts, icps: leadgen.icps, prospectBatches: leadgen.prospectBatches, lastProspectSearch: leadgen.lastProspectSearch, flowOrg };
   return {
     contacts,
@@ -761,6 +797,16 @@ function followUpGoal(list2) {
   return `Draft a short, personal follow-up email to each contact below and queue each with send_message (channel "email"). Mention where we left off, offer one clear next step, and keep it under 120 words. Each email waits for the owner's approval.
 ${list2.map((c) => `- ${c.name}${c.company ? ` (${c.company})` : ""} <${c.email}>, stage ${c.stage}${c.nextStep ? `, next step: ${c.nextStep}` : ""}${c.notes ? `, notes: ${c.notes.slice(0, 200)}` : ""}`).join("\n")}`;
 }
+
+// core/business-line.ts
+var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO"];
+var OTHER_LINE = "Other";
+var ALL_LINES = "all";
+var ALIASES = {
+  "ai agency": "SIXXAB AI",
+  "cxo network": "SIXXAB CxO"
+};
+for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
 
 // core/leadgen.ts
 var record2 = (store, orgId, by, action, detail) => store.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
@@ -957,6 +1003,36 @@ ${crm.contacts.slice(0, 80).map(dealRow).join("\n") || "No deals yet."}`;
   }
   return out.slice(0, READ_MAX);
 }
+
+// core/crm-view.ts
+var ACTIONS_PER_STAGE = 15;
+var SHOW = ["open", "all", "researched", ...DEAL_STAGES];
+var LINES = [ALL_LINES, ...BUSINESS_LINES, OTHER_LINE];
+var ACTIONS_KEPT = ACTIONS_PER_STAGE + 1;
+
+// core/crm-table.ts
+var LAG_MS = 6 * 6e4;
+var SUMMARY_TTL_MS = 60 * 6e4;
+var SUMMARY_FRESH_TTL_MS = 5 * 6e4;
+var ORG_EVENTS = [...LEADGEN_ORG_EVENTS, ...FLOW_ORG_EVENTS];
+var STAGE_ORDER = Object.fromEntries(DEAL_STAGES.map((s, i) => [s, i]));
+var BLANK = {
+  ...EMPTY_PROFILE,
+  ...EMPTY_DEAL_LEADGEN,
+  ...EMPTY_DEAL_RESEARCH,
+  company: "",
+  email: "",
+  phone: "",
+  value: 0,
+  nextStep: "",
+  notes: "",
+  lastTouch: null,
+  meddic: null,
+  callNotes: "",
+  score: null,
+  customer: EMPTY_CUSTOMER,
+  history: []
+};
 
 // core/leadgen-tools.ts
 var str = { type: "string" };

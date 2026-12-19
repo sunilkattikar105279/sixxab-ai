@@ -2048,67 +2048,103 @@ function cleanProfile(i) {
     address: text3(i.address, 200)
   };
 }
-async function upsertContact(store2, orgId, input, by, summary) {
-  const prev = input.id ? (await loadCrm(store2, orgId)).contacts.find((x) => x.id === input.id) : void 0;
+var findIn = (store2, orgId, find) => find ?? (async (id) => (await loadCrm(store2, orgId)).contacts.find((x) => x.id === id));
+async function saveContact(store2, orgId, input, by, summary, find) {
+  const prev = input.id ? await findIn(store2, orgId, find)(input.id) : void 0;
   const c = clean(prev ? { ...prev, ...input } : input);
   await record(store2, orgId, by, "crm.contact", { contact: c, summary: summary ?? (prev ? `Contact updated: ${c.name}` : `Contact saved: ${c.name}`) });
+}
+async function upsertContact(store2, orgId, input, by, summary) {
+  await saveContact(store2, orgId, input, by, summary);
   return loadCrm(store2, orgId);
 }
 async function loadCrm(store2, orgId, now = Date.now()) {
   return computeCrm(await store2.listAuditByActions(orgId, CRM_EVENTS), now);
 }
 var addHistory = (h, item) => [item, ...h].slice(0, HISTORY_MAX);
+function contactIdOf(e) {
+  if (e.action === "crm.contact") return String(e.detail.contact?.id ?? "") || null;
+  if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) return null;
+  return e.detail.contactId === void 0 || e.detail.contactId === null ? null : String(e.detail.contactId);
+}
+function applyContactEvent(prev, e) {
+  const d = e.detail;
+  if (e.action === "crm.contact") {
+    const c = d.contact;
+    const summary = String(d.summary ?? "");
+    const what = !prev ? summary.startsWith("Contact imported") ? "Imported from a list" : summary.startsWith("Lead from") ? summary.split(":")[0] : "Added to the CRM" : summary.endsWith(" filled from the research") ? `${summary.slice(summary.lastIndexOf(": ") + 2, summary.lastIndexOf(": ") + 3).toUpperCase()}${summary.slice(summary.lastIndexOf(": ") + 3)}` : summary.startsWith("Contact updated from a list") ? "Details filled in from a list" : summary.startsWith("Contact updated by CRM Sync") ? "Details filled in by CRM Sync" : "Details updated";
+    const history = addHistory(prev?.history ?? [], { at: e.at, by: e.actor, kind: "update", text: what });
+    const lg = prev ? { leadScore: prev.leadScore, sequence: prev.sequence, objections: prev.objections, syncSuggestion: prev.syncSuggestion } : EMPTY_DEAL_LEADGEN;
+    const dr = prev ? { researchReport: prev.researchReport, proposal: prev.proposal } : EMPTY_DEAL_RESEARCH;
+    return { ...EMPTY_PROFILE, ...c, ...lg, ...dr, customer: prev?.customer ?? EMPTY_CUSTOMER, stage: prev?.stage ?? "lead", createdAt: prev?.createdAt ?? e.at, updatedAt: e.at, lastTouch: prev?.lastTouch ?? null, meddic: prev?.meddic ?? null, callNotes: prev?.callNotes ?? "", score: prev?.score ?? null, history };
+  }
+  if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) return void 0;
+  if (!prev) return void 0;
+  const log = (kind, t) => addHistory(prev.history, { at: e.at, by: e.actor, kind, text: t });
+  if (e.action === "crm.stage") {
+    const won = d.stage === "won";
+    const customer = won ? prev.stage === "won" ? prev.customer : { ...prev.customer, wonAt: e.at } : { ...prev.customer, wonAt: null };
+    return { ...prev, stage: d.stage, syncSuggestion: null, customer, updatedAt: e.at, lastTouch: e.at, history: log("stage", String(d.stage)) };
+  }
+  if (FLOW_DEAL_EVENTS.includes(e.action)) {
+    const r = applyFlowEvent(prev.customer, e);
+    return { ...prev, customer: r.cf, ...r.touch ? { lastTouch: e.at, updatedAt: e.at } : {}, history: r.history ? log(r.history.kind, r.history.text) : prev.history };
+  }
+  if (RESEARCH_DEAL_EVENTS.includes(e.action)) {
+    const r = applyResearchEvent({ researchReport: prev.researchReport, proposal: prev.proposal }, e);
+    return { ...prev, ...r.dr, ...r.touch ? { lastTouch: e.at, updatedAt: e.at } : {}, history: r.history ? log(r.history.kind, r.history.text) : prev.history };
+  }
+  if (LEADGEN_DEAL_EVENTS.includes(e.action)) {
+    const r = applyDealEvent(prev, e, prev.stage);
+    return { ...prev, ...r.lg, history: r.history ? log(r.history.kind, r.history.text) : prev.history };
+  }
+  if (e.action === "crm.touch") return { ...prev, updatedAt: e.at, lastTouch: e.at, history: log(String(d.kind ?? "touch"), String(d.note ?? "") || "Touched base") };
+  if (e.action === "crm.note") return { ...prev, updatedAt: e.at, history: log(String(d.kind ?? "note"), String(d.note ?? "")) };
+  if (e.action === "crm.qualify") {
+    const m = cleanMeddic(d.meddic);
+    const score = scoreMeddic(m).score;
+    return { ...prev, meddic: m, callNotes: String(d.callNotes ?? ""), score, updatedAt: e.at, lastTouch: e.at, history: log("qualify", `Qualified: MEDDIC ${score}%${d.callNotes ? `. ${String(d.callNotes).slice(0, 300)}` : ""}`) };
+  }
+  if (e.action === "crm.removed") return null;
+  return void 0;
+}
+function compareContacts(a, b) {
+  const s = DEAL_STAGES.indexOf(a.stage) - DEAL_STAGES.indexOf(b.stage);
+  if (s) return s;
+  if (a.rank !== b.rank) {
+    if (a.rank == null) return -1;
+    if (b.rank == null) return 1;
+    return a.rank - b.rank;
+  }
+  if (a.updatedAt !== b.updatedAt) return a.updatedAt < b.updatedAt ? 1 : -1;
+  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
 function computeCrm(events, now = Date.now()) {
   const map = /* @__PURE__ */ new Map();
+  const orgEvents = [];
   for (const e of events) {
-    const d = e.detail;
-    if (e.action === "crm.contact") {
-      const c = d.contact;
-      const prev = map.get(c.id);
-      const summary = String(d.summary ?? "");
-      const what = !prev ? summary.startsWith("Contact imported") ? "Imported from a list" : summary.startsWith("Lead from") ? summary.split(":")[0] : "Added to the CRM" : summary.endsWith(" filled from the research") ? `${summary.slice(summary.lastIndexOf(": ") + 2, summary.lastIndexOf(": ") + 3).toUpperCase()}${summary.slice(summary.lastIndexOf(": ") + 3)}` : summary.startsWith("Contact updated from a list") ? "Details filled in from a list" : summary.startsWith("Contact updated by CRM Sync") ? "Details filled in by CRM Sync" : "Details updated";
-      const history = addHistory(prev?.history ?? [], { at: e.at, by: e.actor, kind: "update", text: what });
-      const lg = prev ? { leadScore: prev.leadScore, sequence: prev.sequence, objections: prev.objections, syncSuggestion: prev.syncSuggestion } : EMPTY_DEAL_LEADGEN;
-      const dr = prev ? { researchReport: prev.researchReport, proposal: prev.proposal } : EMPTY_DEAL_RESEARCH;
-      map.set(c.id, { ...EMPTY_PROFILE, ...c, ...lg, ...dr, customer: prev?.customer ?? EMPTY_CUSTOMER, stage: prev?.stage ?? "lead", createdAt: prev?.createdAt ?? e.at, updatedAt: e.at, lastTouch: prev?.lastTouch ?? null, meddic: prev?.meddic ?? null, callNotes: prev?.callNotes ?? "", score: prev?.score ?? null, history });
-    } else if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) {
+    const id = contactIdOf(e);
+    if (id === null) {
+      if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) orgEvents.push(e);
       continue;
-    } else {
-      const prev = map.get(String(d.contactId));
-      if (!prev) continue;
-      const log = (kind, t) => addHistory(prev.history, { at: e.at, by: e.actor, kind, text: t });
-      if (e.action === "crm.stage") {
-        const won2 = d.stage === "won";
-        const customer = won2 ? prev.stage === "won" ? prev.customer : { ...prev.customer, wonAt: e.at } : { ...prev.customer, wonAt: null };
-        map.set(prev.id, { ...prev, stage: d.stage, syncSuggestion: null, customer, updatedAt: e.at, lastTouch: e.at, history: log("stage", String(d.stage)) });
-      } else if (FLOW_DEAL_EVENTS.includes(e.action)) {
-        const r = applyFlowEvent(prev.customer, e);
-        map.set(prev.id, { ...prev, customer: r.cf, ...r.touch ? { lastTouch: e.at, updatedAt: e.at } : {}, history: r.history ? log(r.history.kind, r.history.text) : prev.history });
-      } else if (RESEARCH_DEAL_EVENTS.includes(e.action)) {
-        const r = applyResearchEvent({ researchReport: prev.researchReport, proposal: prev.proposal }, e);
-        map.set(prev.id, { ...prev, ...r.dr, ...r.touch ? { lastTouch: e.at, updatedAt: e.at } : {}, history: r.history ? log(r.history.kind, r.history.text) : prev.history });
-      } else if (LEADGEN_DEAL_EVENTS.includes(e.action)) {
-        const r = applyDealEvent(prev, e, prev.stage);
-        map.set(prev.id, { ...prev, ...r.lg, history: r.history ? log(r.history.kind, r.history.text) : prev.history });
-      } else if (e.action === "crm.touch") map.set(prev.id, { ...prev, updatedAt: e.at, lastTouch: e.at, history: log(String(d.kind ?? "touch"), String(d.note ?? "") || "Touched base") });
-      else if (e.action === "crm.note") map.set(prev.id, { ...prev, updatedAt: e.at, history: log(String(d.kind ?? "note"), String(d.note ?? "")) });
-      else if (e.action === "crm.qualify") {
-        const m = cleanMeddic(d.meddic);
-        const score = scoreMeddic(m).score;
-        map.set(prev.id, { ...prev, meddic: m, callNotes: String(d.callNotes ?? ""), score, updatedAt: e.at, lastTouch: e.at, history: log("qualify", `Qualified: MEDDIC ${score}%${d.callNotes ? `. ${String(d.callNotes).slice(0, 300)}` : ""}`) });
-      } else if (e.action === "crm.removed") map.delete(prev.id);
     }
+    const next = applyContactEvent(map.get(id), e);
+    if (next === null) map.delete(id);
+    else if (next) map.set(next.id, next);
   }
-  const byRank = (a, b) => a.rank != null && b.rank != null ? a.rank - b.rank : 0;
-  const contacts = [...map.values()].sort((a, b) => DEAL_STAGES.indexOf(a.stage) - DEAL_STAGES.indexOf(b.stage) || byRank(a, b) || b.updatedAt.localeCompare(a.updatedAt));
+  return crmFromContacts([...map.values()], orgEvents, now);
+}
+function crmFromContacts(list2, orgEvents, now = Date.now()) {
+  const contacts = [...list2].sort(compareContacts);
   const pipeline = Object.fromEntries(DEAL_STAGES.map((s) => [s, contacts.filter((c) => c.stage === s).length]));
   const open = contacts.filter((c) => OPEN.includes(c.stage));
   const won = contacts.filter((c) => c.stage === "won");
   const closed = won.length + pipeline.lost;
   const fresh = contacts.filter((c) => c.stage === "lead" && c.email && !c.lastTouch && now - Date.parse(c.createdAt) <= NEW_LEAD_HOURS * 36e5);
   const stale = open.filter((c) => c.email && now - Date.parse(c.lastTouch ?? c.createdAt) >= STALE_DAYS2 * 864e5);
-  const leadgen = computeLeadgen(events);
-  const flowOrg = computeFlowOrg(events);
+  const leadgen = computeLeadgen(orgEvents);
+  const flowOrg = computeFlowOrg(orgEvents);
   const flow = { contacts, icps: leadgen.icps, prospectBatches: leadgen.prospectBatches, lastProspectSearch: leadgen.lastProspectSearch, flowOrg };
   return {
     contacts,
@@ -4986,6 +5022,51 @@ function modelsFromEnv(env2) {
   return out;
 }
 
+// core/business-line.ts
+var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO"];
+var OTHER_LINE = "Other";
+var ALL_LINES = "all";
+var ALIASES = {
+  "ai agency": "SIXXAB AI",
+  "cxo network": "SIXXAB CxO"
+};
+for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
+
+// core/crm-view.ts
+var ACTIONS_PER_STAGE = 15;
+var SHOW = ["open", "all", "researched", ...DEAL_STAGES];
+var LINES = [ALL_LINES, ...BUSINESS_LINES, OTHER_LINE];
+var ACTIONS_KEPT = ACTIONS_PER_STAGE + 1;
+
+// core/crm-table.ts
+var LAG_MS = 6 * 6e4;
+var SUMMARY_TTL_MS = 60 * 6e4;
+var SUMMARY_FRESH_TTL_MS = 5 * 6e4;
+var ORG_EVENTS = [...LEADGEN_ORG_EVENTS, ...FLOW_ORG_EVENTS];
+var STAGE_ORDER = Object.fromEntries(DEAL_STAGES.map((s, i) => [s, i]));
+var CrmTableMissing = class extends Error {
+  constructor() {
+    super("The crm_contacts table is not there yet (run supabase/migrations/0002_crm_contacts.sql)");
+  }
+};
+var BLANK = {
+  ...EMPTY_PROFILE,
+  ...EMPTY_DEAL_LEADGEN,
+  ...EMPTY_DEAL_RESEARCH,
+  company: "",
+  email: "",
+  phone: "",
+  value: 0,
+  nextStep: "",
+  notes: "",
+  lastTouch: null,
+  meddic: null,
+  callNotes: "",
+  score: null,
+  customer: EMPTY_CUSTOMER,
+  history: []
+};
+
 // core/supabase-store.ts
 function toOrQuery(query) {
   const words = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && w !== "and" && w !== "the" && w !== "for").slice(0, 12);
@@ -4996,7 +5077,7 @@ var snake = (s) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 var camel = (s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 var toRow = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== void 0).map(([k, v]) => [snake(k), v]));
 var fromRow = (r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "tsv").map(([k, v]) => [camel(k), v]));
-var SupabaseStore = class {
+var SupabaseStore = class _SupabaseStore {
   constructor(url2, serviceKey, fetchImpl = fetch) {
     this.url = url2;
     this.serviceKey = serviceKey;
@@ -5135,6 +5216,163 @@ var SupabaseStore = class {
       body: JSON.stringify(toRow(b)),
       headers: { prefer: "resolution=merge-duplicates,return=minimal" }
     });
+  }
+  // ---- The CRM contacts table (core/crm-table.ts, supabase/migrations/0002_crm_contacts.sql) ----
+  async crmReq(path, init = {}) {
+    try {
+      return await this.req(path, init);
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "";
+      if (/^Supabase 404/.test(m) && /PGRST205|42P01|schema cache|does not exist/.test(m)) throw new CrmTableMissing();
+      throw e;
+    }
+  }
+  /** Reads every page of a query (the API answers at most 1,000 rows at a time), four pages at a time. */
+  async allPages(path, max = 200) {
+    const PAGE = 1e3;
+    const rows = [];
+    for (let first2 = 0; first2 < max; first2 += 4) {
+      const pages = await Promise.all(Array.from({ length: 4 }, (_, i) => this.crmReq(path((first2 + i) * PAGE))));
+      let done = false;
+      for (const page of pages) {
+        rows.push(...page);
+        if (page.length < PAGE) {
+          done = true;
+          break;
+        }
+      }
+      if (done) break;
+    }
+    return rows;
+  }
+  crmFilter(orgId, f) {
+    const parts = [`org_id=eq.${orgId}`];
+    if (f.line) parts.push(`line=eq.${encodeURIComponent(f.line)}`);
+    if (f.stages) parts.push(`stage_order=in.(${f.stages.map((st) => DEAL_STAGES.indexOf(st)).join(",")})`);
+    if (f.researched) parts.push("researched=is.true");
+    if (f.search) parts.push(`search=like.${encodeURIComponent(`*${f.search.replace(/[\\%_]/g, "\\$&")}*`)}`);
+    return parts.join("&");
+  }
+  static CRM_ORDER = "order=stage_order.asc,rank.asc.nullsfirst,updated_at.desc,created_at.asc,id.asc";
+  static ROW_COLS = "select=id,line,stage,stage_order,rank,updated_at,created_at,researched,search,dup_key,last_at,recent,card,history,lite";
+  static inList(ids) {
+    return encodeURIComponent(`(${ids.map((id) => `"${id.replace(/["\\]/g, "\\$&")}"`).join(",")})`);
+  }
+  static chunks(list2, n) {
+    const out = [];
+    for (let i = 0; i < list2.length; i += n) out.push(list2.slice(i, i + n));
+    return out;
+  }
+  static stateFrom(r) {
+    return {
+      version: Number(r.version ?? 0),
+      upto: r.upto ?? null,
+      recent: r.recent ?? [],
+      seen: Number(r.seen ?? 0),
+      changedAt: r.changed_at ?? null,
+      summary: r.summary ?? null,
+      summaryAt: r.summary_at ?? null,
+      summaryUntil: r.summary_until ?? null,
+      busyUntil: r.busy_until ?? null
+    };
+  }
+  async crmTableState(orgId, part = "full") {
+    const cursor = "org_id,version,upto,seen,changed_at,busy_until";
+    const cols = part === "full" ? "*" : part === "page" ? `${cursor},summary,summary_at,summary_until` : cursor;
+    const rows = await this.crmReq(`crm_table_state?org_id=eq.${orgId}&select=${cols}`);
+    return rows[0] ? _SupabaseStore.stateFrom(rows[0]) : null;
+  }
+  async crmCountEvents(orgId, actions, sinceIso) {
+    const list2 = actions.map((a) => `"${a.replace(/[^a-z_.]/gi, "")}"`).join(",");
+    const res = await this.fetchImpl(`${this.url}/rest/v1/audit_log?select=id&org_id=eq.${orgId}&action=in.(${encodeURIComponent(list2)})&at=gte.${encodeURIComponent(sinceIso)}&limit=1`, {
+      method: "HEAD",
+      headers: { apikey: this.serviceKey, ...isLegacyJwt(this.serviceKey) ? { authorization: `Bearer ${this.serviceKey}` } : {}, prefer: "count=exact" }
+    });
+    if (!res.ok) throw new Error(`Supabase ${res.status} counting CRM events`);
+    const n = Number((res.headers.get("content-range") ?? "").split("/")[1]);
+    if (!Number.isFinite(n)) throw new Error("Supabase gave no count of CRM events");
+    return n;
+  }
+  async crmTableClaim(orgId, nowIso2, untilIso) {
+    await this.crmReq("crm_table_state?on_conflict=org_id", { method: "POST", body: JSON.stringify({ org_id: orgId }), headers: { prefer: "resolution=ignore-duplicates,return=minimal" } });
+    const rows = await this.crmReq(`crm_table_state?org_id=eq.${orgId}&or=(busy_until.is.null,busy_until.lt.${encodeURIComponent(nowIso2)})&select=org_id,version,upto,recent,seen,changed_at,busy_until`, { method: "PATCH", body: JSON.stringify({ busy_until: untilIso }) });
+    return rows[0] ? _SupabaseStore.stateFrom(rows[0]) : null;
+  }
+  async crmTableSave(orgId, patch) {
+    await this.crmReq(`crm_table_state?org_id=eq.${orgId}`, { method: "PATCH", body: JSON.stringify(toRow(patch)), headers: { prefer: "return=minimal" } });
+  }
+  async crmEventHeads(orgId, actions, sinceIso) {
+    const list2 = actions.map((a) => `"${a.replace(/[^a-z_.]/gi, "")}"`).join(",");
+    const rows = await this.allPages((offset) => `audit_log?select=id,at&org_id=eq.${orgId}&action=in.(${encodeURIComponent(list2)})&at=gte.${encodeURIComponent(sinceIso)}&order=at.asc,id.asc&limit=1000&offset=${offset}`);
+    return rows.map((r) => ({ id: String(r.id), at: String(r.at) }));
+  }
+  async crmEventsByIds(orgId, ids) {
+    const parts = await Promise.all(_SupabaseStore.chunks(ids, 100).map((c) => this.crmReq(`audit_log?org_id=eq.${orgId}&id=in.${_SupabaseStore.inList(c)}`)));
+    return parts.flat().map((r) => fromRow(r));
+  }
+  static rowFrom(r) {
+    return {
+      id: String(r.id),
+      line: String(r.line),
+      stage: r.stage,
+      stageOrder: Number(r.stage_order),
+      rank: r.rank === null || r.rank === void 0 ? null : Number(r.rank),
+      updatedAt: String(r.updated_at),
+      createdAt: String(r.created_at),
+      researched: Boolean(r.researched),
+      search: String(r.search ?? ""),
+      dupKey: String(r.dup_key ?? ""),
+      lastAt: String(r.last_at),
+      recent: r.recent ?? [],
+      card: r.card,
+      history: r.history ?? [],
+      lite: r.lite ?? {}
+    };
+  }
+  async crmRows(orgId, ids) {
+    const parts = await Promise.all(_SupabaseStore.chunks([...new Set(ids)], 100).map((c) => this.crmReq(`crm_contacts?${_SupabaseStore.ROW_COLS}&org_id=eq.${orgId}&id=in.${_SupabaseStore.inList(c)}`)));
+    return parts.flat().map(_SupabaseStore.rowFrom);
+  }
+  async crmRowsByKeys(orgId, keys) {
+    const parts = [];
+    for (const batch of _SupabaseStore.chunks(_SupabaseStore.chunks([...new Set(keys)], 25), 5)) {
+      parts.push(...await Promise.all(batch.map((c) => this.crmReq(`crm_contacts?select=id,dup_key,card&org_id=eq.${orgId}&dup_key=in.${_SupabaseStore.inList(c)}`))));
+    }
+    return parts.flat().map((r) => ({ id: String(r.id), dupKey: String(r.dup_key), card: r.card }));
+  }
+  async crmUpsertRows(orgId, rows) {
+    const batches = _SupabaseStore.chunks(_SupabaseStore.chunks(rows, 250), 4);
+    for (const group of batches) {
+      await Promise.all(group.map((b) => this.crmReq("crm_contacts?on_conflict=org_id,id", {
+        method: "POST",
+        body: JSON.stringify(b.map((r) => ({ org_id: orgId, ...toRow(r) }))),
+        headers: { prefer: "resolution=merge-duplicates,return=minimal" }
+      })));
+    }
+  }
+  async crmDeleteRows(orgId, ids) {
+    for (const c of _SupabaseStore.chunks(ids, 100)) await this.crmReq(`crm_contacts?org_id=eq.${orgId}&id=in.${_SupabaseStore.inList(c)}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
+  }
+  async crmClearRows(orgId) {
+    await this.crmReq(`crm_contacts?org_id=eq.${orgId}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
+  }
+  async crmLiteRows(orgId) {
+    const rows = await this.allPages((offset) => `crm_contacts?select=lite&org_id=eq.${orgId}&order=id.asc&limit=1000&offset=${offset}`);
+    return rows.map((r) => r.lite);
+  }
+  async crmQueryRows(orgId, filter, offset, limit) {
+    if (limit <= 0) return [];
+    const rows = await this.crmReq(`crm_contacts?select=card&${this.crmFilter(orgId, filter)}&${_SupabaseStore.CRM_ORDER}&offset=${offset}&limit=${limit}`);
+    return rows.map((r) => r.card);
+  }
+  async crmCountRows(orgId, filter) {
+    const res = await this.fetchImpl(`${this.url}/rest/v1/crm_contacts?select=id&${this.crmFilter(orgId, filter)}&limit=1`, {
+      method: "HEAD",
+      headers: { apikey: this.serviceKey, ...isLegacyJwt(this.serviceKey) ? { authorization: `Bearer ${this.serviceKey}` } : {}, prefer: "count=exact" }
+    });
+    if (!res.ok) throw new Error(`Supabase ${res.status} counting CRM contacts`);
+    const n = Number((res.headers.get("content-range") ?? "").split("/")[1]);
+    return Number.isFinite(n) ? n : 0;
   }
   /** Returns the org a signed-in user belongs to (first one), or null. */
   async orgForUser(userId) {
