@@ -9046,7 +9046,7 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-19T12:47:45.609Z",
+  "builtAt": "2026-12-19T12:54:14.495Z",
   "files": 231,
   "lines": 45355,
   "tests": 435,
@@ -10023,7 +10023,7 @@ var OUTREACH_PRESETS = [
   {
     line: "Sunil Kattikar",
     short: "sunilkattikar.com",
-    landing: "https://sunilkattikar.com/write",
+    landing: "https://sunilkattikar.com/publish.html",
     who: "a done-for-you book service: we interview you, write and design your book, and publish it on Amazon, in your own store and in the SIXXAB Library",
     value: "Founders and experts use a book to open doors with clients, speakers' stages and partners.",
     pain: "your expertise lives in your head and your talks, not yet in a book",

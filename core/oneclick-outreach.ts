@@ -77,7 +77,7 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     inboundNext: 'the right kit for where you are, with an instant PDF download and a 7-day money-back promise',
   },
   {
-    line: 'Sunil Kattikar', short: 'sunilkattikar.com', landing: 'https://sunilkattikar.com/write',
+    line: 'Sunil Kattikar', short: 'sunilkattikar.com', landing: 'https://sunilkattikar.com/publish.html',
     who: 'a done-for-you book service: we interview you, write and design your book, and publish it on Amazon, in your own store and in the SIXXAB Library',
     value: 'Founders and experts use a book to open doors with clients, speakers\' stages and partners.',
     pain: 'your expertise lives in your head and your talks, not yet in a book',
