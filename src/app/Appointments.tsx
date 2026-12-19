@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { api } from '../lib/auth';
 import { money } from './AgentRun';
 import { AdsFlow, type AdsView } from './AdsFlow';
+import { OneClickAds } from './OneClickAds';
 import { Fold, reveal } from './Fold';
 import { useLoad } from './useLoad';
 import { Spinner } from './ui';
@@ -60,6 +61,7 @@ export function Appointments({ goApprovals }: { goApprovals: () => void }) {
   return (
     <>
       <Overview v={data} busy={busy} post={post} note={note} />
+      <OneClickAds a={data.ads} currency={m.currency === 'INR' ? 'INR' : 'USD'} reload={reload} />
       <AdsFlow key={data.ads.brief.savedAt ?? 'new'} a={data.ads} currency={m.currency} busy={busy} post={post} reload={reload} goApprovals={goApprovals} />
       <ApptBoard v={data} busy={busy} post={post} />
       <FunnelSettings v={data} busy={busy} post={post} />

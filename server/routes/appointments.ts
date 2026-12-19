@@ -9,13 +9,16 @@
 //   client { contactId, model, manager?, monthly? } | churn { contactId, reason?, back? }
 //   Ads: brief_save { brief } | brief_approve (the owner's yes to the ads brief; the Ads Agent works only from it)
 //   decide_ad { id, decision: approved|rejected } (the owner's yes or no to one ad the studio made; nothing is posted)
+//   oneclick { line, dailyBudget, goal? } (one press: saves the line's ready-made brief and approves it; nothing is spent)
 // Nothing reaches a prospect unless the owner switched reminders or follow-up on, or presses Send on one email here.
 // Payments are records of money the owner received elsewhere; nothing here moves money.
 import {
   balanceFor, board, cancelAppt, churnClient, computeMetrics, dueNurture, ensureFunnel, funnelUrl, loadAppt, logBooking, logPayment, moveAppt, openSlots, prevMonth,
   qualifyByOwner, saveFunnel, saveSpend, setClient, setHome, setOutcome, setTerms, thisMonth, apptActions, REMINDER_LABEL, TRACK_LABEL, type ApptState, type ReminderKind,
 } from '../../core/appointments.js';
-import { adResults, adsAgentGoal, approveBrief, briefGaps, loadBrief, saveBrief } from '../../core/adbrief.js';
+import { adResults, adsAgentGoal, approveBrief, briefGaps, loadBrief, saveBrief, AD_GOALS, type AdGoal } from '../../core/adbrief.js';
+import { oneClickBrief, oneClickSummary } from '../../core/oneclick.js';
+import { newId, nowIso } from '../../core/store.js';
 import { isAdmin } from '../../core/automation.js';
 import { adLink, decideCreative, loadCreatives, markAdminStudio } from '../../core/creatives.js';
 import { loadMarketing } from '../../core/marketing.js';
@@ -99,7 +102,7 @@ interface Body {
   action?: string; funnel?: Record<string, unknown>; change?: string; month?: string; amount?: unknown; on?: boolean;
   contactId?: string; metaLeadId?: string; local?: string; minutes?: unknown; apptId?: string; slot?: string; showed?: boolean; kind?: string; value?: unknown;
   total?: unknown; installments?: unknown; paidOn?: string; note?: string; model?: string; manager?: string; monthly?: unknown; reason?: string; back?: boolean;
-  brief?: Record<string, unknown>; id?: string; decision?: string;
+  brief?: Record<string, unknown>; id?: string; decision?: string; line?: string; dailyBudget?: unknown; goal?: string;
 }
 
 const findAppt = (state: ApptState, id: unknown) => {
@@ -135,6 +138,21 @@ export const POST = handle(async (request) => {
         let brief = await loadBrief(store, orgId, marketing.answers, currency);
         if (b.action === 'brief_save' || b.brief) brief = await saveBrief(store, orgId, b.brief ?? {}, brief, label);
         if (b.action === 'brief_approve') await approveBrief(store, orgId, brief, label);
+        return done();
+      }
+      case 'oneclick': {
+        // One press on One-click ads: the line's ready-made brief with the owner's budget and goal, saved and approved.
+        // The button says it approves the brief. The Ads Agent then writes into the studio queue; nothing is spent.
+        const profile = await loadBusinessProfile(store, orgId);
+        const marketing = await loadMarketing(store, orgId, profile);
+        const currency = profile?.currency === 'INR' ? 'INR' : 'USD';
+        const goal = AD_GOALS.some(([g]) => g === b.goal) ? b.goal as AdGoal : undefined;
+        let input: Record<string, unknown>;
+        try { input = oneClickBrief(String(b.line ?? ''), Number(b.dailyBudget), goal, currency); } catch (e) { throw new HttpError(400, e instanceof Error ? e.message : 'Pick a business line'); }
+        const current = await loadBrief(store, orgId, marketing.answers, currency);
+        const saved = await saveBrief(store, orgId, input, current, label);
+        await approveBrief(store, orgId, saved, label);
+        await store.audit({ id: newId(), orgId, at: nowIso(), actor: label, action: 'oneclick.planned', taskId: null, detail: { line: b.line, dailyBudget: saved.dailyBudget, currency, summary: oneClickSummary(String(b.line), saved.dailyBudget, currency) } });
         return done();
       }
       case 'decide_ad':
