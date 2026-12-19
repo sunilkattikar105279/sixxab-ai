@@ -173,7 +173,7 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><r
 await sharp(Buffer.from(og)).png().toFile(path.join(dist, 'og.png'));
 
 fs.writeFileSync(path.join(dist, 'manifest.webmanifest'), JSON.stringify({
-  name: 'SIXXAB AI', short_name: 'SIXXAB', description: DESC, start_url: '/app', scope: '/', display: 'standalone', orientation: 'portrait',
+  name: 'SIXXAB AI', short_name: 'SIXXAB', description: DESC, start_url: '/app?tab=home', scope: '/', display: 'standalone', orientation: 'portrait',
   background_color: '#FAF7F0', theme_color: '#FAF7F0',
   icons: [
     { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },

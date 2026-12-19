@@ -2,7 +2,7 @@
   "name": "SIXXAB AI",
   "short_name": "SIXXAB",
   "description": "AI agents that win customers and grow revenue for founders and small businesses: marketing, sales, operations and finance, run every day. You approve every move.",
-  "start_url": "/app",
+  "start_url": "/app?tab=home",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

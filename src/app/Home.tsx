@@ -1,0 +1,91 @@
+// Workspace > Home (SIXXAB admins): the phone home screen. One card per business line, each with one number from the
+// live dashboard and one-tap actions: make ads for that line, open its leads, see what waits for a yes, open its site.
+// A banner on top counts what waits for the owner. Nothing here sends, posts or spends; every button only opens a page.
+import React, { useEffect, useState } from 'react';
+import { api } from '../lib/auth';
+import type { PulseView } from '../../core/pulse';
+import { Spinner } from './ui';
+
+export const ONECLICK_LINE_KEY = 'sixxab.oneclick.line';
+
+type Go = 'crm' | 'approvals' | 'marketing';
+interface Line {
+  line: string; name: string; site: string; href: string;
+  stat: (p: PulseView) => string;
+  extra?: { label: string; href: string };
+}
+
+const kpi = (p: PulseView, id: string, label: string) => p.properties.find((x) => x.id === id)?.kpis.find((k) => k.label === label)?.value;
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+
+const LINES: Line[] = [
+  { line: 'SIXXAB AI', name: 'sixxab.ai', site: 'sixxab.ai', href: 'https://sixxab.ai/', stat: (p) => `${kpi(p, 'platform', 'Prospects in CRM') ?? '0'} prospects · ${plural(p.sales.openDeals, 'open deal')}` },
+  {
+    line: 'SIXXAB CxO', name: 'CxO Network', site: 'cxo.sixxab.com', href: 'https://cxo.sixxab.com/',
+    stat: (p) => (p.workflows.cxo ? `${plural(p.workflows.cxo.applied, 'application')} · ${plural(p.workflows.cxo.active, 'active member')}` : 'No member data yet'),
+    extra: { label: 'Members', href: '/cxo' },
+  },
+  {
+    line: 'SIXXAB Money', name: 'SIXXAB Money', site: 'money.sixxab.com', href: 'https://money.sixxab.com/',
+    stat: (p) => (p.workflows.moneyJoin ? `${plural(p.workflows.moneyJoin.total, 'join request')} · ${p.workflows.moneyJoin.waiting} waiting` : `${kpi(p, 'money', 'Prospects in CRM') ?? '0'} prospects`),
+  },
+  {
+    line: 'SIXXAB School', name: 'SIXXAB School', site: 'school.sixxab.com', href: 'https://school.sixxab.com/',
+    stat: (p) => (p.workflows.school ? `${plural(p.workflows.school.enrolled, 'enrolment')} · ${p.workflows.school.passed} passed` : `${kpi(p, 'school', 'Prospects in CRM') ?? '0'} prospects`),
+  },
+  {
+    line: 'SIXXAB Brands', name: 'SIXXAB Brands', site: 'brands.sixxab.ai', href: 'https://brands.sixxab.ai/brands',
+    stat: (p) => `${kpi(p, 'brands', 'Founders signed up') ?? '0'} founders · ${kpi(p, 'brands', 'Store orders') ?? '0'} store orders`,
+    extra: { label: 'Brands app', href: '/brands/app' },
+  },
+];
+
+function greeting(d = new Date()) {
+  const h = d.getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+export function Home({ pending, onPending, go }: { pending: number; onPending: (n: number) => void; go: (t: Go) => void }) {
+  useEffect(() => { api<{ approvals: unknown[] }>('/api/approvals').then((r) => onPending(r.approvals.length)).catch(() => undefined); }, [onPending]);
+  const [pulse, setPulse] = useState<PulseView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { api<PulseView>('/api/pulse').then(setPulse).catch((e) => setError(e instanceof Error ? e.message : 'Could not load the numbers.')); }, []);
+
+  const ads = (line: string) => {
+    try { sessionStorage.setItem(ONECLICK_LINE_KEY, line); } catch { /* private window */ }
+    go('crm');
+    setTimeout(() => document.getElementById('oneclick-ads')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 600);
+  };
+
+  return (
+    <section className="ph">
+      <p className="ph-hello">{greeting()}</p>
+      <h1 className="ph-title">Your businesses</h1>
+
+      <button type="button" className={`ph-wait${pending ? '' : ' none'}`} onClick={() => go('approvals')}>
+        <span><b>{pending ? `${plural(pending, 'thing')} ${pending === 1 ? 'waits' : 'wait'} for your yes` : 'Nothing waits for you'}</b>
+          <span className="small">{pending ? 'Drafts, ads and replies your agents made' : 'Your agents will put drafts here'}</span></span>
+        <span className="ph-open">Open</span>
+      </button>
+
+      {error && <p className="error small">{error}</p>}
+      <div className="ph-lines">
+        {LINES.map((l) => (
+          <article key={l.line} className="ph-line">
+            <div className="ph-head">
+              <div><b>{l.name}</b><span className="small muted">{l.site}</span></div>
+              <span className="ph-stat small">{pulse ? l.stat(pulse) : <Spinner label="" />}</span>
+            </div>
+            <div className="ph-acts">
+              <button type="button" className="ph-act main" onClick={() => ads(l.line)}>Ads</button>
+              <button type="button" className="ph-act" onClick={() => go('crm')}>Leads</button>
+              {l.extra ? <a className="ph-act" href={l.extra.href}>{l.extra.label}</a> : <button type="button" className="ph-act" onClick={() => go('approvals')}>Inbox</button>}
+              <a className="ph-act" href={l.href} target="_blank" rel="noopener noreferrer">Site</a>
+            </div>
+          </article>
+        ))}
+      </div>
+      <p className="muted small">Ads opens one-click ads for that line on the CRM tab. Nothing here posts, sends or spends.</p>
+    </section>
+  );
+}

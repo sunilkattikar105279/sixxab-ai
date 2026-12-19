@@ -18,7 +18,8 @@ const cash = (n: number, c: string, digits = 0) => {
 };
 
 export function OneClickAds({ a, currency, reload }: { a: AdsView; currency: 'USD' | 'INR'; reload: () => void }) {
-  const start = LINE_PRESETS.find((p) => p.offer === a.brief.offer) ?? LINE_PRESETS[0];
+  const asked = (() => { try { const l = sessionStorage.getItem('sixxab.oneclick.line'); sessionStorage.removeItem('sixxab.oneclick.line'); return LINE_PRESETS.find((p) => p.line === l); } catch { return undefined; } })();
+  const start = asked ?? LINE_PRESETS.find((p) => p.offer === a.brief.offer) ?? LINE_PRESETS[0];
   const [line, setLine] = useState(start.line);
   const [budget, setBudget] = useState(() => (start.offer === a.brief.offer ? clampBudget(a.brief.dailyBudget, currency) : startingBudget(start, currency)));
   const [goal, setGoal] = useState<AdGoal>(start.offer === a.brief.offer ? a.brief.goal : start.goal);
