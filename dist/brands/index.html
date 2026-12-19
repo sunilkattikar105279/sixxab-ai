@@ -61,6 +61,11 @@ nav a:hover{color:var(--gold2)}
 .hero h1{font-size:clamp(40px,5.6vw,68px);color:#14213D}
 .hero h1 span{color:var(--gold2)}
 .lede{font-size:18px;color:#44403C;max-width:34em;margin-top:20px}
+.offers{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:34em}
+.offers li{border:1px solid rgba(43,179,138,.35);background:#FFFFFF;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.offers b{font-size:15px;color:#14213D}
+.offers span{font-size:13px;color:#57534E}
+@media (max-width:520px){.offers{grid-template-columns:1fr}}
 .start{display:flex;gap:10px;margin-top:28px;flex-wrap:wrap;max-width:560px}
 .start input{flex:1 1 220px;font:16px Manrope,sans-serif;background:var(--paper2);border:1px solid var(--line);color:#14213D;border-radius:999px;padding:12px 20px;min-height:48px}
 .start input::placeholder{color:#7f90aa}
@@ -233,9 +238,13 @@ footer a{display:block;text-decoration:none;padding:2px 0}
 
 <section class="band hero" id="top"><div class="wrap">
   <div>
-    <span class="pill"><b>6 stages</b>The SIXXAB model, from first batch to global brand</span>
     <h1>Made in India.<br><span>Sold everywhere.</span></h1>
-    <p class="lede">One stop to start, scale and run your ghee, snack, skincare or perfume brand: an AI brand co-founder, verified Indian makers, your own website and stores, operations run for you, and customers who come back.</p>
+    <ul class="offers" aria-label="What SIXXAB Brands gives you">
+      <li><b>AI brand co-founder</b><span>Plans your launch with you</span></li>
+      <li><b>Verified makers</b><span>Checked Indian factories</span></li>
+      <li><b>Your own store</b><span>Website, WhatsApp and Instagram</span></li>
+      <li><b>Run for you</b><span>Orders, stock and repeat buyers</span></li>
+    </ul>
     <form class="start" id="heroForm">
       <input id="heroIdea" placeholder="What do you want to make? e.g. A2 ghee" aria-label="Your brand idea">
       <button class="btn gold" type="submit">Start my brand</button>

@@ -75,22 +75,18 @@ function Hero() {
   return (
     <section className="cxl-hero">
       <div className="cxl-hero-copy">
-        <p className="cxl-eyebrow">SIXXAB CxO Network · Pilot now open · Free to join</p>
         <h1 className="cxl-h1">Leadership on demand, <em>powered by AI agents</em></h1>
-        <p className="cxl-sub">
-          Join a network of experienced leaders and emerging talent who deliver AI projects for small and mid-sized businesses.
-          SIXXAB brings the clients and the agents. You bring the judgment, and your team keeps most of what the work earns.
-        </p>
+        <ul className="cxl-chips" aria-label="What the network offers">
+          <li><strong>Fractional CxO work</strong> matched to your skills</li>
+          <li><strong>17 role courses</strong> and certification</li>
+          <li><strong>Up to 85%</strong> of every fee to the team</li>
+          <li><strong>USD or INR</strong> payouts</li>
+        </ul>
         <div className="cxl-actions">
           <a className="btn-primary" href={APPLY}>Apply to join free</a>
           <a className="btn-ghost cxl-ghost" href="#free">See the founding offer</a>
         </div>
-        <ul className="cxl-chips" aria-label="At a glance">
-          <li><strong>Free</strong> to apply and join</li>
-          <li><strong>Up to 85%</strong> of every fee to the team</li>
-          <li><strong>USD or INR</strong> payouts</li>
-          <li><strong>AI agents</strong> on every project</li>
-        </ul>
+        <p className="cxl-proof">Pilot now open · Free to join · AI agents on every project</p>
       </div>
       <figure className="cxl-hero-vis">
         <img src="/media/partner-certification.webp" alt="SIXXAB leaders connected across a glowing globe, with a gold certification seal" width="1400" height="781" loading="eager" decoding="async" />

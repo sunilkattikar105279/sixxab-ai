@@ -9,6 +9,15 @@ try{var q=new URLSearchParams(location.search).get('lang');if(LANGS.indexOf(q)>=
 /* [English, Hindi, Marathi] */
 var E=[
 // header and footer
+// hero offers
+['AI brand co-founder','AI ब्रांड को-फ़ाउंडर','AI ब्रँड को-फाउंडर'],
+['Plans your launch with you','आपके साथ लॉन्च की योजना बनाता है','तुमच्यासोबत लॉन्चची योजना आखतो'],
+['Verified makers','जाँचे हुए निर्माता','तपासलेले उत्पादक'],
+['Checked Indian factories','जाँची हुई भारतीय फ़ैक्ट्रियाँ','तपासलेले भारतीय कारखाने'],
+['Your own store','आपका अपना स्टोर','तुमचे स्वतःचे स्टोअर'],
+['Website, WhatsApp and Instagram','वेबसाइट, WhatsApp और Instagram','वेबसाइट, WhatsApp आणि Instagram'],
+['Run for you','आपके लिए चलाया जाता है','तुमच्यासाठी चालवले जाते'],
+['Orders, stock and repeat buyers','ऑर्डर, स्टॉक और दोबारा खरीदने वाले ग्राहक','ऑर्डर, स्टॉक आणि पुन्हा खरेदी करणारे ग्राहक'],
 ['Six stages','छह चरण','सहा टप्पे'],
 ['How it works','यह कैसे काम करता है','हे कसे काम करते'],
 ['Categories','श्रेणियाँ','श्रेणी'],

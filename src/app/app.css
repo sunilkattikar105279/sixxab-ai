@@ -779,3 +779,5 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 .oc-preview summary { cursor: pointer; font-weight: 600; color: var(--ink); min-height: 32px; display: flex; align-items: center; }
 .oc-preview ol { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 10px; }
 .oc-preview pre { white-space: pre-wrap; font: 400 13px/1.5 Inter, system-ui, sans-serif; color: var(--ink); margin: 4px 0 0; }
+.cxl-hero .cxl-chips { margin: 22px 0 24px; }
+.cxl-proof { margin: 16px 0 0; font-size: 14px; color: var(--sub); }
