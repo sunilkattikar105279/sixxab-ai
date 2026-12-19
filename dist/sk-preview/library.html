@@ -88,6 +88,16 @@ footer a{text-decoration:none;margin-right:1rem}
 footer a:hover{color:var(--gold2)}
 </style>
 <link rel="stylesheet" href="/sk-preview/brand/light.css">
+<style>
+/* Dec 19: hero picture */
+.hero{padding:36px 0 24px}
+.libimg{position:relative;margin:0;border-radius:24px;overflow:hidden;aspect-ratio:4/3;box-shadow:0 18px 40px rgba(42,16,24,.14);background:var(--panel2)}
+.libimg img{display:block;width:100%;height:100%;object-fit:cover}
+.libimg .stats{position:absolute;left:12px;right:12px;bottom:12px;gap:8px}
+.libimg .stat{padding:10px 8px;background:rgba(255,255,255,.9);backdrop-filter:blur(4px)}
+.libimg .stat b{font-size:1.6rem}.libimg .stat span{font-size:.75rem}
+.bandimg{margin:0 0 16px}.bandimg img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:18px}
+</style>
 </head>
 <body>
 <header><nav class="nav" aria-label="Main">
@@ -102,12 +112,13 @@ footer a:hover{color:var(--gold2)}
 <li><a href="#books"><b>AI Layoff Comeback</b><small>15 books on careers and income</small></a></li>
 <li><a href="#books"><b>Market Crash</b><small>21 books on money in a downturn</small></a></li>
 <li><a href="#books"><b>SIXXAB School shelf</b><small>15 books for every part of life</small></a></li>
-<li><a href="https://sunilkattikar.com/publish.html"><b>Write your book</b><small>Done for you, published in the Library</small></a></li>
+<li><a href="https://sunilkattikar.com/publish.html"><b>Write your book</b><small>Your story, published in the Library</small></a></li>
 </ul>
 <div class="cta"><a class="btn btn-gold" href="https://payhip.com/b/ztCGA">All books · founding member $97 →</a><a class="btn btn-ghost" href="/sk-preview/school">Find your books: free assessment</a></div>
 <p class="sub" style="font-size:.82rem;margin-top:1rem">Instant PDF download · 7-day money-back · Education only, not financial, medical or legal advice</p>
 </div>
-<div class="stats"><div class="stat"><b id="nBooks">51</b><span>books</span></div><div class="stat"><b>3</b><span>shelves</span></div><div class="stat"><b>12</b><span>life areas</span></div></div>
+<figure class="libimg"><img src="https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/754a752d-f92e-4165-9e0b-bb5ebcbed3d3.jpg" alt="A sunny reading nook with shelves of books and a cup of chai" width="1400" height="1050">
+<div class="stats"><div class="stat"><b id="nBooks">51</b><span>books</span></div><div class="stat"><b>3</b><span>shelves</span></div><div class="stat"><b>12</b><span>life areas</span></div></div></figure>
 </div>
 
 <section id="kits"><div class="wrap">
@@ -134,7 +145,7 @@ footer a:hover{color:var(--gold2)}
 </div></section>
 
 <section id="publish"><div class="wrap"><div class="band">
-<div><div class="eyebrow">◆ The Library grows with every story</div><h2 class="h2">Your story belongs on this shelf.</h2><p class="sub">The SIXXAB Library is written by people who have lived it. Founders and professionals publish their journeys here and teach in the School. Every SIXXAB School graduate leaves with a legacy book of their own.</p></div>
+<div><figure class="bandimg"><img src="https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/3652133c-2f7d-41f3-84b6-660f9f3b217d.jpg" alt="A reader with a cup of tea and a stack of books on a balcony in the evening" loading="lazy"></figure><div class="eyebrow">◆ The Library grows with every story</div><h2 class="h2">Your story belongs on this shelf.</h2><p class="sub">The SIXXAB Library is written by people who have lived it. Founders and professionals publish their journeys here and teach in the School. Every SIXXAB School graduate leaves with a legacy book of their own.</p></div>
 <div style="display:flex;flex-direction:column;gap:14px">
 <div class="opt"><h3>Founders &amp; experts</h3><p>We interview you, write and design your book, and publish it in the Library, on Amazon and in your own store.</p><a class="btn btn-gold btn-sm" href="https://sunilkattikar.com/write">Start with the Book Writer agent</a> <a class="btn btn-ghost btn-sm" href="https://sunilkattikar.com/publish.html">Packages</a></div>
 <div class="opt"><h3>SIXXAB School students</h3><p>Finish your journey and your projects become a legacy book that teaches the next learner.</p><a class="btn btn-ghost btn-sm" href="https://school.sixxab.com/write?type=legacy">Start my legacy book</a></div>
@@ -173,7 +184,7 @@ Object.entries(AREA).forEach(([k,v])=>{const o=document.createElement("option");
 let shelf="all";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function cover(b){const s=SHELF[b[0][0]];const parts=b[1].split(":");const t=parts[0],sub=parts[1]?`<span style="display:block;color:${s[2]};font-size:.8em;margin-top:.2em">${esc(parts[1].trim())}</span>`:"";
-return `<div class="cv" style="--cbg:${s[1]};--cac:${s[2]}" role="img" aria-label="Cover of ${esc(b[1])}"><span class="sxm" data-sx-mark="14"></span><span class="lib">${b[0]}</span><div class="t">${esc(t)}${sub}</div><img src="https://sunilkattikar.com/sunil_cutout.webp" alt=""><div class="a">SUNIL KATTIKAR</div></div>`;}
+return `<div class="cv" style="--cbg:${s[1]};--cac:${s[2]}" role="img" aria-label="Cover of ${esc(b[1])}"><span class="sxm" data-sx-mark="14"></span><span class="lib">${b[0]}</span><div class="t">${esc(t)}${sub}</div><img src="/sunil_cutout.webp" alt=""><div class="a">SUNIL KATTIKAR</div></div>`;}
 function render(){
 const a=sel.value; const list=BOOKS.filter(b=>(shelf==="all"||b[0][0]===shelf)&&(a==="all"||b[3].includes(a)));
 document.getElementById("count").textContent=list.length+" book"+(list.length===1?"":"s");

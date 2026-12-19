@@ -267,6 +267,22 @@ footer a:hover{color:var(--gold2)}
 .modal .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:1rem}
 </style>
 <link rel="stylesheet" href="/sk-preview/brand/light.css">
+<style>
+/* Dec 19: compact hero with rotating pictures */
+.hero{padding:28px 0 24px}
+.hc2{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;gap:32px!important;padding:36px 40px!important;align-items:center}
+.hc2 h1{font-size:clamp(2.1rem,4.4vw,3.5rem)!important;margin:0 0 .4rem!important}
+.hc2 .offers{max-width:520px}
+.rot{position:relative;margin:0;border-radius:22px;overflow:hidden;aspect-ratio:1/1;max-height:min(560px,calc(100vh - 230px));width:100%;justify-self:end;background:var(--panel2);box-shadow:0 18px 40px rgba(11,31,58,.14)}
+.rot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.04);transition:opacity 1s ease,transform 6s ease}
+.rot img.on{opacity:1;transform:scale(1)}
+.rot figcaption{position:absolute;left:14px;right:14px;bottom:14px;padding:.55rem .8rem;border-radius:12px;background:rgba(11,31,58,.62);color:#fff;font-size:.85rem;font-weight:700;backdrop-filter:blur(4px)}
+.rdots{position:absolute;top:12px;right:12px;display:flex;gap:6px}
+.rdots button{width:22px;height:5px;border-radius:5px;border:0;padding:0;background:rgba(255,255,255,.55);cursor:pointer}
+.rdots button.on{background:#C9A227}
+@media (max-width:900px){.hc2{grid-template-columns:1fr!important;padding:24px 18px!important;gap:18px!important}.rot{aspect-ratio:4/3;max-height:none;order:-1}}
+@media (prefers-reduced-motion:reduce){.rot img{transition:none;transform:none}}
+</style>
 </head>
 <body>
 
@@ -287,43 +303,30 @@ footer a:hover{color:var(--gold2)}
 
 <main id="top">
 <section class="hero"><div class="wrap">
-<div class="slides" id="slides" aria-roledescription="carousel">
-<div class="slide on" aria-label="AI Layoff Comeback">
-<div class="herocard">
-<div>
+<div class="herocard hc2">
+<div class="hc2txt">
 <h1>Practical books for uncertain years.<em>Read tonight. Build tomorrow.</em></h1>
 <ul class="offers" aria-label="What you'll find here">
-<li><a href="#kit"><b>Layoff Survival Kit</b><small>5 books for your next career move</small></a></li>
+<li><a href="#kit"><b>Layoff Survival Kit</b><small>5 books for your next move</small></a></li>
 <li><a href="https://sunilkattikar.com/recession"><b>Recession Survival Kit</b><small>21 books, from $19</small></a></li>
 <li><a href="/sk-preview/library"><b>SIXXAB Library</b><small>All 51 books, one membership</small></a></li>
-<li><a href="https://sunilkattikar.com/publish.html"><b>Write your book</b><small>Done for you, start to finish</small></a></li>
+<li><a href="https://sunilkattikar.com/publish.html"><b>Write your book</b><small>Turn your story into a book</small></a></li>
 </ul>
-<div class="cta-row" style="margin-top:1.2rem">
+<div class="cta-row" style="margin-top:1.1rem">
 <button class="btn btn-gold" data-buy="kit">Get the Survival Kit · <span data-price="kit"></span> →</button>
 <a class="btn btn-ghost" href="#library">Browse the books</a>
 </div>
-<div class="trustline">Instant PDF download · 7-day money-back · Education only, not financial or legal advice</div>
+<div class="trustline">Instant PDF · 7-day money-back · Education only</div>
 </div>
-<div class="stage3d" aria-label="The AI Layoff Comeback books, rotating"><div class="spin3d" id="ringD"></div></div>
-</div></div>
-<div class="slide slide-r" aria-label="Market Crash Survival and Growth">
-<div class="herocard">
-<div>
-<h1>Ready for the next <span class="rotw" id="rotw">market crash</span>.<em>21 short books to prepare.</em></h1>
-<ul class="offers" aria-label="The three ways to start">
-<li><a href="https://sunilkattikar.com/recession#paths"><b>Survive it</b><small>5 books for the first 30 days</small></a></li>
-<li><a href="https://sunilkattikar.com/recession#paths"><b>Start it</b><small>Start a business in a downturn</small></a></li>
-</ul>
-<div class="cta-row" style="margin-top:1.2rem">
-<a class="btn btn-gold" href="https://sunilkattikar.com/recession">See the Recession Survival Kit →</a>
-<a class="btn btn-ghost" href="https://sunilkattikar.com/recession#paths">Compare the 3 paths</a>
+<figure class="rot" id="rot" aria-roledescription="carousel" aria-label="Pictures from the founder's story">
+<img class="on" src="https://sunilkattikar.com/sunil_portrait2.webp" alt="Sunil Kattikar, founder of SIXXAB" data-cap="Sunil Kattikar · founder, author, coach" style="object-position:50% 18%">
+<img src="https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/5c91afbf-eb7d-4e72-a548-9dff3aa76c8f.jpg" alt="A writer's desk at sunrise with a stack of practical books" data-cap="Short, practical books you can use tonight" loading="lazy">
+<img src="https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/4a37f90b-2b3b-4c36-ab78-991ce96c50f2.jpg" alt="Sunrise over a village road in Sangli leading toward a city skyline" data-cap="From Kongnoli village to the world" loading="lazy">
+<img src="https://sunilkattikar.com/sunil_portrait.webp" alt="Sunil Kattikar" data-cap="26 years in business, finance and technology" style="object-position:50% 18%" loading="lazy">
+<figcaption id="rotcap">Sunil Kattikar · founder, author, coach</figcaption>
+<div class="rdots" id="rdots" role="tablist" aria-label="Choose a picture"></div>
+</figure>
 </div>
-<div class="trustline">Instant PDF download · 7-day money-back · Education only, not financial or legal advice</div>
-</div>
-<div class="stage3d" aria-label="The Market Crash books, rotating"><div class="spin3d" id="ringE"></div></div>
-</div></div>
-</div>
-<div class="dots" id="dots" role="tablist"><button class="on" aria-label="Show AI Layoff Comeback"></button><button aria-label="Show Market Crash Survival"></button></div>
 </div></section>
 
 <section class="block" id="story"><div class="wrap story">
@@ -637,16 +640,11 @@ liveForm("listform","listmsg","You're in. We'll email the samplers to you shortl
 liveForm("modalform","modalmsg","Thanks. We'll be in touch within 2 business days.",()=>({_subject:modalKind==="agent"?"New agent inquiry":"New launch notification",form:modalKind==="agent"?"Agent inquiry":"Launch notification",email:document.getElementById("memail").value}));
 liveForm("donateform","donatemsg","Thank you. We'll reply within a few days.",()=>({_subject:"New donate / contribute interest",form:"Donate a book",name:document.getElementById("dname").value,email:document.getElementById("demail").value,help:document.getElementById("dtype").value}));
 prices(); render();
-document.getElementById("ringD").innerHTML=BOOKS.map((b,i)=>cover(b).replace('style="--cbg:',`style="--i:${i};--cbg:`)).join("");
-const EB=[["E1","Market Crash","Survival Guide"],["E2","Inflation &","Interest Rates"],["E3","Debt, EMIs &","Cash Flow"],["E4","Housing in a","High-Rate Market"],["E5","Booms, Busts","& Cycles"],["E6","Investing Through","a Downturn"],["E7","Starting a Business","in a Recession"],["E8","Small Business","Survival Playbook"],["E9","Economics in","Plain English"],["E10","Money and","Politics"],["E11","Gold, Bonds,","Cash & Real Estate"],["E12","The AI Bubble","Question"],["E13","Retirement Accounts","in a Crash"],["E14","NRI Money","Across Borders"],["E15","Family Financial","Resilience Plan"]];
-document.getElementById("ringE").innerHTML=EB.map((b,i)=>cover(b).replace('style="--cbg:',`style="--i:${i};--cbg:`)).join("");
-(function(){const sl=[...document.querySelectorAll("#slides .slide")],dt=[...document.querySelectorAll("#dots button")];let k=0,t;const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
-function go(n){sl[k].classList.remove("on");dt[k].classList.remove("on");k=n%sl.length;sl[k].classList.add("on");dt[k].classList.add("on");}
-function start(){if(!rm){clearInterval(t);t=setInterval(()=>go(k+1),7000);}}
-dt.forEach((d,i)=>d.onclick=()=>{go(i);start();});
-const box=document.getElementById("slides");box.addEventListener("mouseenter",()=>clearInterval(t));box.addEventListener("mouseleave",start);start();
-const w=["market crash","rate hike","recession","housing slump","bear market"];let wi=0;const rw=document.getElementById("rotw");
-if(!rm)setInterval(()=>{rw.classList.add("out");setTimeout(()=>{wi=(wi+1)%w.length;rw.textContent=w[wi];rw.classList.remove("out");},400);},2600);})();
+(function(){const f=document.getElementById("rot");if(!f)return;const im=[...f.querySelectorAll("img")],cap=document.getElementById("rotcap"),dw=document.getElementById("rdots");let k=0,t;const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+dw.innerHTML=im.map((x,n)=>`<button aria-label="Show picture ${n+1}"${n?"":' class="on"'}></button>`).join("");const dt=[...dw.children];
+function go(n){im[k].classList.remove("on");dt[k].classList.remove("on");k=(n+im.length)%im.length;im[k].classList.add("on");dt[k].classList.add("on");cap.textContent=im[k].dataset.cap||"";}
+function start(){if(!rm){clearInterval(t);t=setInterval(()=>go(k+1),4500);}}
+dt.forEach((d,n)=>d.onclick=()=>{go(n);start();});f.addEventListener("mouseenter",()=>clearInterval(t));f.addEventListener("mouseleave",start);start();})();
 </script>
 <script src="/sk-preview/brand/brand.js"></script>
 </body>

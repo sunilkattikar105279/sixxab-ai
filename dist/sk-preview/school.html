@@ -175,6 +175,23 @@ input[type=number],input[type=url],input[type=date]{background:var(--ink);border
 
 </style>
 <link rel="stylesheet" href="/sk-preview/brand/light.css">
+<style>
+/* Dec 19: hero picture and a smaller sign-up box */
+.heros{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+.heroside{position:relative;display:flex;flex-direction:column;align-items:flex-end}
+.heroimg{position:relative;margin:0;width:100%;border-radius:22px;overflow:hidden;aspect-ratio:4/3;box-shadow:0 18px 40px rgba(15,42,34,.14);background:var(--panel2)}
+.heroimg img{display:block;width:100%;height:100%;object-fit:cover}
+.heroimg figcaption{position:absolute;left:14px;top:14px;padding:.35rem .7rem;border-radius:999px;background:rgba(15,42,34,.66);color:#fff;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.authcard{position:relative;width:min(360px,92%);margin-top:-72px;margin-right:16px;padding:16px 18px!important;box-shadow:0 14px 34px rgba(15,42,34,.16)}
+.authcard .tabs{margin-bottom:.6rem}.authcard .tabs button{padding:.35rem .8rem;font-size:.85rem}
+.authcard form .row{margin-bottom:.55rem;gap:.2rem}.authcard label{font-size:.8rem}
+.authcard input[type=text],.authcard input[type=email],.authcard input[type=password]{padding:.5rem .7rem;border-radius:10px}
+.authcard .check{font-size:.76rem}.authcard .btn{padding:.6rem 1rem;margin-top:.6rem!important}
+.authcard p.small{font-size:.74rem!important;margin-top:.4rem!important}
+.heros .ladder{margin:1rem 0 0}
+.pubimg{margin:0 0 16px}.pubimg img{display:block;width:100%;aspect-ratio:21/8;object-fit:cover;border-radius:20px}
+@media (max-width:860px){.heros{grid-template-columns:1fr}.heroside{align-items:center}.authcard{margin-right:0;margin-top:-48px}.pubimg img{aspect-ratio:16/9}}
+</style>
 </head>
 <body>
 <header>
@@ -332,7 +349,7 @@ function ladder(cur){ return `<div class="ladder" role="list">${STAGES.map((s,i)
 function header(){ const w=$("#who"); w.innerHTML = me() ? `<span class="muted">${esc(me().name)}</span> <button class="btn btn-ghost btn-sm" id="out">Sign out</button>` : ""; const o=$("#out"); if(o) o.onclick=()=>{ mem.session=null; save(); route(); }; }
 
 function viewAuth(mode="up"){
-app.innerHTML=`<div class="grid2 hero">
+app.innerHTML=`<div class="grid2 hero heros">
 <div>
 <h1>The School of Real Life.<em>Grow in every part of life.</em></h1>
 <ul class="offers" aria-label="What you get">
@@ -343,7 +360,9 @@ app.innerHTML=`<div class="grid2 hero">
 </ul>
 ${ladder(-1)}
 </div>
-<div class="card">
+<div class="heroside">
+<figure class="heroimg"><img src="https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/f383d557-12b6-47b5-8212-91086fca05fc.jpg" alt="Learners of every age working together with a friendly AI assistant in a bright classroom" width="1400" height="1050"><figcaption>AI school for real life</figcaption></figure>
+<div class="card authcard">
 <div class="tabs" role="tablist"><button role="tab" id="t-up" aria-selected="${mode==="up"}">Start my journey</button><button role="tab" id="t-in" aria-selected="${mode==="in"}">Sign in</button></div>
 <form id="authf" novalidate>
 ${mode==="up"?`<div class="row"><label for="an">Your name</label><input id="an" type="text" autocomplete="name" required></div>`:""}
@@ -353,8 +372,8 @@ ${mode==="up"?`<label class="check"><input id="a18" type="checkbox"> I am 18 or 
 <button class="btn btn-gold" type="submit" style="width:100%;margin-top:1rem">${mode==="up"?"Create my journey →":"Sign in →"}</button>
 <div class="msg" id="am" role="status"></div>
 </form>
-<p class="small muted" style="margin-top:.6rem">Your journey is saved privately on this device. Cloud accounts that sync across devices are coming soon; until then you can export your journey from your dashboard.</p>
-</div></div>${publicPages()}`;
+<p class="small muted" style="margin-top:.6rem">Saved privately on this device. You can export it any time.</p>
+</div></div></div>${publicPages()}`;
 $("#t-up").onclick=()=>viewAuth("up"); $("#t-in").onclick=()=>viewAuth("in");
 $("#authf").onsubmit=async e=>{ e.preventDefault(); const m=$("#am"); m.className="msg err";
 const email=$("#ae").value.trim().toLowerCase(), pass=$("#ap").value;
@@ -598,6 +617,7 @@ return `<div class="pub">
 <div class="pc"><h3>6 · Celebrate</h3><p>Milestones, stage-ups and, at the end, your legacy book.</p></div>
 </div></section>
 <section id="companies"><div class="eyebrow">◆ Real companies, real projects</div><h2>Students don't simulate. They build.</h2>
+<figure class="pubimg"><img src="https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/55b71f3a-923e-47c9-a87b-907e84e4c24f.jpg" alt="A mentor and a learner working on a real project together" loading="lazy"></figure>
 <div class="g2">
 <div class="pc"><h3><a href="https://sixxab.ai">SIXXAB.ai</a></h3><p>AI marketing and growth for founders: campaigns, AI agents, customer research.</p></div>
 <div class="pc"><h3><a href="https://money.sixxab.com">SIXXAB Money</a></h3><p>Financial education for the US and India: research briefs, content, tools.</p></div>
