@@ -370,3 +370,16 @@ test('cxo.sixxab.com short links rewrite to real pages (with cleanUrls, a destin
     assert.ok(fs.existsSync(new URL(`../dist${r.destination}/index.html`, import.meta.url)), `${r.destination} is a built page`);
   }
 });
+
+test('vercel.json: with clean URLs on, no rewrite points at an .html file (Vercel answers those with Not found)', async () => {
+  const fs = await import('node:fs');
+  const cfg = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.equal(cfg.cleanUrls, true);
+  const html = cfg.rewrites.filter((r: { destination: string }) => /\.html(\?|$)/.test(r.destination));
+  assert.deepEqual(html, []);
+  const by = Object.fromEntries(cfg.rewrites.map((r: { source: string; destination: string }) => [r.source, r.destination]));
+  assert.equal(by['/app/:path*'], '/app');
+  assert.equal(by['/marketing/:path*'], '/marketing');
+  assert.equal(by['/brands/app/:path*'], '/brands/app');
+  assert.equal(by['/brands/s/:slug([a-z0-9-]{3,40})'], '/brands/shop');
+});
