@@ -197,13 +197,13 @@ html.skl .authcard input[type=text],html.skl .authcard input[type=email],html.sk
 <header>
 <nav class="nav" aria-label="Main">
 <a class="brand" href="/" data-sx-logo="SCHOOL" aria-label="SIXXAB School home"></a>
-<div class="navr"><a href="#about">About</a><a href="#leadership">Leadership</a><a href="/sk-preview/library">Library</a><a href="https://sunilkattikar.com/write?type=legacy">Write your book</a><a href="https://sunilkattikar.com/">Founder</a><span id="who"></span></div>
+<div class="navr"><a href="/sk-preview/pathways">Pathways</a><a href="/sk-preview/circle">Free Circle</a><a href="/sk-preview/read">Free chapters</a><a href="/sk-preview/library">Library</a><a href="https://sunilkattikar.com/write?type=legacy">Write your book</a><a href="https://sunilkattikar.com/">Founder</a><span id="who"></span></div>
 </nav>
 </header>
 <main><div class="wrap" id="app" aria-live="polite"></div></main>
 <footer><div class="wrap">
 <span>SIXXAB School · founded by Sunil Kattikar · © 2026 SIXXAB LLC · Humanity first · Education only, not financial, medical, legal or tax advice.</span>
-<span><a href="/sk-preview/library">SIXXAB Library</a> · <a href="https://sunilkattikar.com/">Founder</a> · <a href="https://sixxab.ai">SIXXAB.ai</a> · <a href="https://money.sixxab.com">SIXXAB Money</a> · <a href="https://sunilkattikar.com/policies.html#privacy">Privacy</a> · <a href="mailto:support@sunilkattikar.com">support@sunilkattikar.com</a></span>
+<span><a href="/sk-preview/pathways">Pathways</a> · <a href="/sk-preview/circle">Free Circle</a> · <a href="/sk-preview/library">SIXXAB Library</a> · <a href="https://sunilkattikar.com/">Founder</a> · <a href="https://sixxab.ai">SIXXAB.ai</a> · <a href="https://money.sixxab.com">SIXXAB Money</a> · <a href="https://sunilkattikar.com/policies.html#privacy">Privacy</a> · <a href="mailto:support@sunilkattikar.com">support@sunilkattikar.com</a></span>
 </div></footer>
 
 <div class="modal" id="cel" role="dialog" aria-modal="true" aria-labelledby="celt"><div class="confetti" id="conf"></div><div class="box"><div class="ic" id="celi">🎉</div><h3 id="celt">Milestone</h3><p id="celp" class="muted"></p><button class="btn btn-gold" id="celx">Keep going</button></div></div>
@@ -276,7 +276,7 @@ const BOOKS=[
 ["F10","Ask AI Safely: Money, Health and Career Advice",null,["tech"],12],["F11","Science for Everyday Life",null,["science"],12],["F12","How Government Really Works: US and India",null,["politics"],12],
 ["F13","India and America: Two Democracies, One Story",null,["history","politics"],12],["F14","Raising Resilient Kids in the AI Age",null,["family"],12],["F15","Serve and Lead: Community, Service and Legacy",null,["society"],12]];
 const SHELFNAME={D:"AI Layoff Comeback",E:"Market Crash Survival & Growth",F:"SIXXAB School: Whole-Life Growth"};
-const bookUrl=b=>b[2]?"https://payhip.com/b/"+b[2]:"https://library.sixxab.com/";
+const bookUrl=b=>b[2]?"https://payhip.com/b/"+b[2]:"/sk-preview/library";
 function booksFor(area,n){ return BOOKS.filter(b=>b[3].includes(area)).sort((x,y)=>(x[3].indexOf(area)-y[3].indexOf(area))||((y[2]?1:0)-(x[2]?1:0))).slice(0,n||99); }
 const bookLi=b=>`<li><a href="${bookUrl(b)}">${b[1]}</a> <span class="muted small">· ${b[0]} · $${b[4]}${b[2]?"":" · coming to store"}</span></li>`;
 const SECTORS=["Technology & AI","Finance & banking","Healthcare","Education","Government & public policy","Manufacturing & energy","Agriculture & rural enterprise","Startups & small business","Non-profit & social impact","Media, arts & culture"];
@@ -294,7 +294,8 @@ const MILESTONES=[
 ["welcome","🌱","Welcome","First assessment completed"],["firststep","👣","First step","First weekly action done"],["streak7","🔥","7-day streak","Daily 1% action 7 days in a row"],["streak30","🏅","30-day streak","30 days in a row"],
 ["firstkr","🎯","First key result","A key result reached 100%"],["index10","📈","Index +10","An index rose 10 points"],["cycle","🔄","Cycle complete","A 90-day cycle re-assessed"],["stageup","⭐","Stage up","Reached the next SIXXAB stage"],
 ["helper","🤝","Helper","Coached or helped another member"],["legacy","🏛️","Legacy maker","Published, mentored 10 people or launched a venture"],
-["session1","📘","First session","First session logged and assessed"],["proof","🧾","Proof of work","First evidence added to a real project"]];
+["session1","📘","First session","First session logged and assessed"],["proof","🧾","Proof of work","First evidence added to a real project"],
+["circle","◎","Circle member","Joined the free SIXXAB Circle"],["chapter","📖","First chapter","Read a free first chapter"],["table","🪑","Founder Table","Joined a live Founder Table"]];
 
 // ===== Storage: this device (cloud accounts come next) =====
 const KEY="sixxab.school.v1";
@@ -574,6 +575,9 @@ let armed=false; $("#del").onclick=()=>{ if(!armed){ armed=true; $("#del").textC
 // ===== Public pages: about, strategy, framework, leadership, procedures, companies =====
 function publicPages(){
 return `<div class="pub">
+<section id="pathways"><div class="eyebrow">◆ Pathways · free to start</div><h2>Seven ways to grow. Start free today.</h2>
+<div class="g3"><div class="pc"><h3><a href="/sk-preview/circle">SIXXAB Circle</a> <span class="tagx">Free</span></h3><p>Your Growth Map, badges you earn by doing, and a live Founder Table every month.</p></div><div class="pc"><h3><a href="/sk-preview/pathways#foundations">Real Life Foundations</a></h3><p>Six weeks to a one-year plan across all 12 life areas. The first two weeks are free.</p></div><div class="pc"><h3><a href="/sk-preview/pathways#comeback">Career Comeback</a></h3><p>Eight weeks to a new role, a freelance offer or a first paid client.</p></div></div>
+<p style="margin-top:1rem"><a class="btn btn-gold btn-sm" href="/sk-preview/pathways">See all seven pathways</a> <a class="btn btn-ghost btn-sm" href="/sk-preview/read">Read a free chapter</a></p></section>
 <section id="about"><div class="eyebrow">◆ Vision · mission · goals</div><h2>Every life is a story. Every story can teach.</h2>
 <div class="g3">
 <div class="pc"><h3>Vision</h3><p>A world where every person learns from real lives, builds a real one, and leaves a story that teaches the next generation.</p></div>

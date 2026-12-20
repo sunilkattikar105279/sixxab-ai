@@ -9,7 +9,7 @@
 <meta property="og:title" content="SIXXAB Library | Books from real life">
 <meta property="og:description" content="51 practical books, kits and the founding membership. Read tonight, build tomorrow.">
 <meta property="og:image" content="https://sunilkattikar.com/og.jpg">
-<meta property="og:url" content="https://library.sixxab.com/">
+<meta property="og:url" content="/sk-preview/library">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="/sk-preview/library">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -179,7 +179,7 @@ const BOOKS=[
 
 const AREA={health:"Health & Body",mind:"Mind & Self",family:"Family",money:"Money & Wealth",job:"Job & Career",biz:"Business",tech:"Technology & AI",science:"Sciences",econ:"Economics",politics:"Politics",history:"History & Culture",society:"Society & Humanity"};
 const SHELF={D:["AI Layoff Comeback","#0B1F3A","#C9A227"],E:["Market Crash","#5E1424","#E7C766"],F:["SIXXAB School","#1E6B52","#E7C766"]};
-const SCHOOL="https://school.sixxab.com/";
+const SCHOOL="/sk-preview/school",FREECH=["F1", "F2", "F3", "F4", "F5", "F6"],READ="/sk-preview/read?b=";
 const sel=document.getElementById("area");
 Object.entries(AREA).forEach(([k,v])=>{const o=document.createElement("option");o.value=k;o.textContent=v;sel.appendChild(o);});
 let shelf="all";
@@ -190,7 +190,7 @@ function render(){
 const a=sel.value; const list=BOOKS.filter(b=>(shelf==="all"||b[0][0]===shelf)&&(a==="all"||b[3].includes(a)));
 document.getElementById("count").textContent=list.length+" book"+(list.length===1?"":"s");
 document.getElementById("grid").innerHTML=list.map(b=>{const buy=b[2]?`<a class="btn btn-gold btn-sm" href="https://payhip.com/b/${b[2]}">Buy · Instant PDF</a>`:`<a class="btn btn-ghost btn-sm" href="https://sunilkattikar.com/sixxab">Coming to store · join waitlist</a>`;
-return `<article class="card">${cover(b)}<div class="tags">${b[0]} · ${SHELF[b[0][0]][0]}</div><h3>${esc(b[1])}</h3><div class="meta"><span>${b[3].map(x=>AREA[x]).join(" · ")}</span><b>$${b[4]}</b></div>${buy}<a class="path" href="${SCHOOL}"><span data-sx-mark="18"></span> School path: ${AREA[b[3][0]]}</a></article>`;}).join("");
+return `<article class="card">${cover(b)}<div class="tags">${b[0]} · ${SHELF[b[0][0]][0]}</div><h3>${esc(b[1])}</h3><div class="meta"><span>${b[3].map(x=>AREA[x]).join(" · ")}</span><b>$${b[4]}</b></div>${buy}${FREECH.includes(b[0])?`<a class="path" href="${READ}${b[0]}">Read the first chapter free</a>`:""}<a class="path" href="${SCHOOL}"><span data-sx-mark="18"></span> School path: ${AREA[b[3][0]]}</a></article>`;}).join("");
 if(window.SXRender) SXRender();
 }
 document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed","false"));c.setAttribute("aria-pressed","true");shelf=c.dataset.s;render();});
