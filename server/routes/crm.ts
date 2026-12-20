@@ -50,7 +50,7 @@ const apolloFor = (label: string) => (isAdmin(label, process.env.ADMIN_EMAILS) &
 /** The action that leads the queue while agents' messages wait in Approvals (none when the owner skipped it). */
 function approvalsAction(n: number, skipped: Record<string, string>): NextAction | null {
   if (!n || skipped.approvals) return null;
-  return { key: 'approvals', rule: 'approvals', stage: 'outreach', kind: 'open', title: `${n} message${n === 1 ? '' : 's'} wait for your approval`, why: 'Agents drafted these; nothing goes out until you approve each one in Approvals.', priority: 0, due: nowIso(), count: n };
+  return { key: 'approvals', rule: 'approvals', stage: 'outreach', kind: 'open', title: `${n} message${n === 1 ? ' waits' : 's wait'} for your approval`, why: 'Agents drafted these; nothing goes out until you approve each one in Approvals.', priority: 0, due: nowIso(), count: n };
 }
 
 /**

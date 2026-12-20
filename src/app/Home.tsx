@@ -19,7 +19,7 @@ const kpi = (p: PulseView, id: string, label: string) => p.properties.find((x) =
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
 const LINES: Line[] = [
-  { line: 'SIXXAB AI', name: 'sixxab.ai', site: 'sixxab.ai', href: 'https://sixxab.ai/', stat: (p) => `${kpi(p, 'platform', 'Prospects in CRM') ?? '0'} prospects · ${plural(p.sales.openDeals, 'open deal')}` },
+  { line: 'SIXXAB AI', name: 'sixxab.ai', site: 'sixxab.ai', href: 'https://sixxab.ai/', stat: (p) => `${kpi(p, 'platform', 'Prospects in CRM') ?? '0'} prospects · ${p.sales.openDeals.toLocaleString('en-US')} in the CRM across all lines` },
   {
     line: 'SIXXAB CxO', name: 'CxO Network', site: 'cxo.sixxab.com', href: 'https://cxo.sixxab.com/',
     stat: (p) => (p.workflows.cxo ? `${plural(p.workflows.cxo.applied, 'application')} · ${plural(p.workflows.cxo.active, 'active member')}` : 'No member data yet'),
@@ -35,7 +35,7 @@ const LINES: Line[] = [
   },
   {
     line: 'SIXXAB Brands', name: 'SIXXAB Brands', site: 'brands.sixxab.ai', href: 'https://brands.sixxab.ai/brands',
-    stat: (p) => `${kpi(p, 'brands', 'Founders signed up') ?? '0'} founders · ${kpi(p, 'brands', 'Store orders') ?? '0'} store orders`,
+    stat: (p) => { const f = kpi(p, 'brands', 'Founders signed up') ?? '0'; const o = kpi(p, 'brands', 'Store orders') ?? '0'; return `${f} founder${f === '1' ? '' : 's'} · ${o} store order${o === '1' ? '' : 's'}`; },
     extra: { label: 'Brands app', href: '/brands/app' },
   },
   { line: 'SIXXAB Library', name: 'SIXXAB Library', site: 'library.sixxab.com', href: 'https://library.sixxab.com/', stat: (p) => `${kpi(p, 'library', 'Prospects in CRM') ?? '0'} prospects · sales on Payhip` },

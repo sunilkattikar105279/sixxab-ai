@@ -390,7 +390,7 @@ export async function draftPosts(store: Store, orgId: string, input: { creativeI
   for (const [i, network] of networks.entries()) {
     const id = ids[i];
     const comment = commentFor(network, id);
-    await store.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: 'post.drafted', taskId: null, detail: { id, creativeId: creative.id, network, text: withLink(network, id), ...(comment ? { comment } : {}), kind: creative.kind, mediaUrl: creative.mediaUrl, headline: creative.headline, summary: `Drafted a ${NETWORKS[network].label} post for the ad "${creative.headline || creative.brief.slice(0, 40)}"; waiting for the owner's yes` } });
+    await store.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: 'post.drafted', taskId: null, detail: { id, creativeId: creative.id, network, text: withLink(network, id), ...(comment ? { comment } : {}), kind: creative.kind, mediaUrl: creative.mediaUrl, headline: creative.headline, summary: `Drafted ${/^[AEIOU]/i.test(NETWORKS[network].label) ? 'an' : 'a'} ${NETWORKS[network].label} post for the ad "${creative.headline || creative.brief.slice(0, 40)}"; waiting for the owner's yes` } });
   }
   return ids;
 }

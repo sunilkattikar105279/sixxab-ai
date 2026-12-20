@@ -368,7 +368,7 @@ function Suppliers({ hub, onSaved }: { hub: Hub; onSaved: (h: Hub) => void }) {
           <div className="ba-output">
             <p className="eyebrow">Supplier Scout · {scout.status}</p>
             <p className="ba-pre">{scout.output || 'No shortlist came back. Try again in a minute.'}</p>
-            {scout.queued > 0 && <p className="notice">{scout.queued} message{scout.queued === 1 ? '' : 's'} wait for your approval in the <a href="/app?tab=approvals">workspace</a>.</p>}
+            {scout.queued > 0 && <p className="notice">{scout.queued} message{scout.queued === 1 ? ' waits' : 's wait'} for your approval in the <a href="/app?tab=approvals">workspace</a>.</p>}
           </div>
         )}
       </section>
@@ -471,7 +471,7 @@ function Workspace({ hub, go }: { hub: Hub; go: (t: Tab) => void }) {
                 <div className="ba-output">
                   <p className="eyebrow">{a.name} · {out.status}</p>
                   <p className="ba-pre">{out.output || 'Saved to your workspace.'}</p>
-                  {out.queued > 0 && <p className="notice">{out.queued} item{out.queued === 1 ? '' : 's'} wait for your approval in the <a href="/app?tab=approvals">workspace</a>.</p>}
+                  {out.queued > 0 && <p className="notice">{out.queued} item{out.queued === 1 ? ' waits' : 's wait'} for your approval in the <a href="/app?tab=approvals">workspace</a>.</p>}
                 </div>
               )}
             </div>

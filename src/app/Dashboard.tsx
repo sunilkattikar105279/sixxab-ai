@@ -57,7 +57,7 @@ export default function Dashboard() {
       }
       setSession(s);
       setChecked(true);
-      api<{ admin: boolean }>('/api/me').then((m) => { setAdmin(m.admin); if (!m.admin) setTab((t) => (t === 'home' ? 'journey' : t)); }).catch(() => { setAdmin(false); setTab((t) => (t === 'home' ? 'journey' : t)); });
+      api<{ admin: boolean }>('/api/me').then((m) => { setAdmin(m.admin); const q = new URLSearchParams(location.search); if (!m.admin) setTab((t) => (t === 'home' ? 'journey' : t)); else if (!q.get('tab') && !q.has('marketing')) setTab((t) => (t === 'journey' ? 'home' : t)); }).catch(() => { setAdmin(false); setTab((t) => (t === 'home' ? 'journey' : t)); });
     })();
   }, []);
 

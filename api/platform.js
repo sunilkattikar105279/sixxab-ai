@@ -989,7 +989,7 @@ function nextActions(q2, now = Date.now()) {
   const iso2 = (t) => new Date(t).toISOString();
   const today = iso2(now);
   const add = (a) => out.push({ due: today, ...a });
-  if (q2.pendingApprovals) add({ key: "approvals", rule: "approvals", stage: "outreach", kind: "open", title: `${q2.pendingApprovals} message${q2.pendingApprovals === 1 ? "" : "s"} wait for your approval`, why: "Agents drafted these emails; nothing goes out until you approve each one.", priority: 0, count: q2.pendingApprovals });
+  if (q2.pendingApprovals) add({ key: "approvals", rule: "approvals", stage: "outreach", kind: "open", title: `${q2.pendingApprovals} message${q2.pendingApprovals === 1 ? " waits" : "s wait"} for your approval`, why: "Agents drafted these emails; nothing goes out until you approve each one.", priority: 0, count: q2.pendingApprovals });
   if (!q2.icps.length) add({ key: "icp", rule: "icp", stage: "find", kind: "open", agentId: "icp-builder", title: "Define who you sell to", why: "Every agent scores, writes and searches from your ICP. Upload your lead workbook or paste notes, then build it.", priority: 5 });
   const pending = q2.prospectBatches.reduce((n, b) => n + b.items.filter((p) => p.status === "pending").length, 0);
   if (pending) add({ key: "prospects", rule: "prospects", stage: "find", kind: "open", title: `Review ${pending} new prospect${pending === 1 ? "" : "s"}`, why: "The Prospect Generator found them on public pages. Tick the ones to add to New lead.", priority: 18, count: pending });
@@ -3978,7 +3978,7 @@ ${linkFor(n, id2)}` : text22;
   for (const [i, network] of networks.entries()) {
     const id2 = ids[i];
     const comment = commentFor(network, id2);
-    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.drafted", taskId: null, detail: { id: id2, creativeId: creative.id, network, text: withLink(network, id2), ...comment ? { comment } : {}, kind: creative.kind, mediaUrl: creative.mediaUrl, headline: creative.headline, summary: `Drafted a ${NETWORKS[network].label} post for the ad "${creative.headline || creative.brief.slice(0, 40)}"; waiting for the owner's yes` } });
+    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.drafted", taskId: null, detail: { id: id2, creativeId: creative.id, network, text: withLink(network, id2), ...comment ? { comment } : {}, kind: creative.kind, mediaUrl: creative.mediaUrl, headline: creative.headline, summary: `Drafted ${/^[AEIOU]/i.test(NETWORKS[network].label) ? "an" : "a"} ${NETWORKS[network].label} post for the ad "${creative.headline || creative.brief.slice(0, 40)}"; waiting for the owner's yes` } });
   }
   return ids;
 }
@@ -9048,7 +9048,7 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-19T16:51:37.726Z",
+  "builtAt": "2026-12-20T11:59:49.762Z",
   "files": 232,
   "lines": 45504,
   "tests": 442,
@@ -14302,7 +14302,7 @@ async function checkNonSolicit(store2, orgId, contact) {
 var apolloFor = (label5) => isAdmin(label5, process.env.ADMIN_EMAILS) && process.env.APOLLO_API_KEY?.trim() || "";
 function approvalsAction(n, skipped) {
   if (!n || skipped.approvals) return null;
-  return { key: "approvals", rule: "approvals", stage: "outreach", kind: "open", title: `${n} message${n === 1 ? "" : "s"} wait for your approval`, why: "Agents drafted these; nothing goes out until you approve each one in Approvals.", priority: 0, due: nowIso(), count: n };
+  return { key: "approvals", rule: "approvals", stage: "outreach", kind: "open", title: `${n} message${n === 1 ? " waits" : "s wait"} for your approval`, why: "Agents drafted these; nothing goes out until you approve each one in Approvals.", priority: 0, due: nowIso(), count: n };
 }
 async function pageFromTable(store2, orgId, params) {
   const up = await upToDate(store2, orgId);
