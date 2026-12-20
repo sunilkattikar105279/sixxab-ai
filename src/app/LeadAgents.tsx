@@ -83,7 +83,8 @@ function ProspectBatchCard({ b, busy, post }: { b: ProspectBatch; busy: boolean;
   );
 }
 
-export function LeadAgents({ crm, busy, post, reload, goApprovals }: { crm: LeadgenState; busy: boolean; post: Post; reload: () => void; goApprovals: () => void }) {
+export function LeadAgents({ crm, busy, post, reload, goApprovals, part = 'all' }: { crm: LeadgenState; busy: boolean; post: Post; reload: () => void; goApprovals: () => void; part?: 'all' | 'find' | 'score' | 'sync' }) {
+  const show = (p: 'find' | 'score' | 'sync') => part === 'all' || part === p;
   const icps = crm.icps ?? [];
   const batches = crm.prospectBatches ?? [];
   const issues = crm.issues ?? [];
@@ -103,7 +104,7 @@ export function LeadAgents({ crm, busy, post, reload, goApprovals }: { crm: Lead
 
   return (
     <>
-      <Fold id="who-you-sell-to" title="Who you sell to" eyebrow="Lead generation · ICP Builder" hint={icps.length ? `${icps.length} ICP${icps.length === 1 ? '' : 's'}` : 'No ICP yet'}>
+      {show('find') && (<Fold id="who-you-sell-to" title="Who you sell to" eyebrow="Lead generation · ICP Builder" hint={icps.length ? `${icps.length} ICP${icps.length === 1 ? '' : 's'}` : 'No ICP yet'}>
         <p className="muted small">Add what you know about your ideal customers: paste notes, or upload your lead workbook (every sheet is read, the ICP and outreach sheets first). The ICP Builder turns it and your pipeline into profiles the other agents work from.</p>
         <label className="field"><span>Upload a workbook or text file</span>
           <input type="file" accept=".xlsx,.csv,.tsv,.txt,.md,text/plain,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={async (e) => {
@@ -127,9 +128,9 @@ export function LeadAgents({ crm, busy, post, reload, goApprovals }: { crm: Lead
         {notesMsg && <p className={notesMsg.ok ? 'muted small' : 'error'} role={notesMsg.ok ? 'status' : 'alert'}>{notesMsg.text}</p>}
         {icps.length > 0 && <div className="stack-sm">{icps.map((i) => <IcpCard key={i.id} icp={i} busy={busy} post={post} />)}</div>}
         <AgentRun agentId="icp-builder" goal={crm.icpNotes || crm.total ? icpGoal({ icps, deals: crm.total }) : ''} label={icps.length ? 'Update the ICPs' : 'Build the ICPs'} emptyText="Save notes about your ideal customers, or add some deals, to build an ICP." {...run} />
-      </Fold>
+      </Fold>)}
 
-      <Fold id="find-prospects" title="Find new prospects" eyebrow="Lead generation · Prospect Generator" hint={pendingProspects ? `${pendingProspects} waiting for your tick` : 'Search public pages'}>
+      {show('find') && (<Fold id="find-prospects" title="Find new prospects" eyebrow="Lead generation · Prospect Generator" hint={pendingProspects ? `${pendingProspects} waiting for your tick` : 'Search public pages'}>
         <p className="muted small">The agent searches public business pages for companies that match. Nothing is added or contacted until you tick who to add. To run it every week on your first ICP, turn on Weekly prospect search in the Sales flow above.</p>
         <div className="grid3">
           <label className="field"><span>Match this ICP</span>
@@ -147,9 +148,9 @@ export function LeadAgents({ crm, busy, post, reload, goApprovals }: { crm: Lead
         </label>
         <AgentRun agentId="lead-finder" goal={prospectAsk} label="Find prospects" emptyText="Pick an ICP or describe the businesses to find." {...run} />
         {batches.map((b) => <ProspectBatchCard key={b.id} b={b} busy={busy} post={post} />)}
-      </Fold>
+      </Fold>)}
 
-      <Fold id="score-outreach" title="Score and reach out" eyebrow="Lead generation · Lead Scorer and Outreach Sequencer" hint={unscored.length ? `${unscored.length}${unscored.length === 10 ? '+' : ''} to score` : 'All scored'}>
+      {show('score') && (<Fold id="score-outreach" title="Score and reach out" eyebrow="Lead generation · Lead Scorer and Outreach Sequencer" hint={unscored.length ? `${unscored.length}${unscored.length === 10 ? '+' : ''} to score` : 'All scored'}>
         <div className="grid2">
           <div className="stack-sm">
             <span className="muted small">Scores 0 to 100 against your ICP, with the reasons, on each customer page. Best first.</span>
@@ -160,9 +161,9 @@ export function LeadAgents({ crm, busy, post, reload, goApprovals }: { crm: Lead
             <AgentRun agentId="outreach-sequencer" goal={toSequence.length ? sequenceGoal(toSequence) : ''} label={`Draft sequences for ${toSequence.length} lead${toSequence.length === 1 ? '' : 's'}`} emptyText="Every new lead has a sequence. Redraft one from its customer page." {...run} />
           </div>
         </div>
-      </Fold>
+      </Fold>)}
 
-      <Fold id="crm-sync" title="Keep the CRM consistent" eyebrow="Lead generation · CRM Sync" hint={issueCount ? `${issueCount} to tidy` : 'Nothing to tidy'}>
+      {show('sync') && (<Fold id="crm-sync" title="Keep the CRM consistent" eyebrow="Lead generation · CRM Sync" hint={issueCount ? `${issueCount} to tidy` : 'Nothing to tidy'}>
         {issueCount === 0 ? <p className="muted small">No records disagree with themselves right now. Every agent run on a deal is logged in its history.</p> : (
           <>
             <p className="small">{issueCount} thing{issueCount === 1 ? '' : 's'} to tidy:</p>
@@ -172,7 +173,7 @@ export function LeadAgents({ crm, busy, post, reload, goApprovals }: { crm: Lead
         )}
         <AgentRun agentId="crm-sync" goal={issueCount ? syncGoal(issueCount) : ''} label="Fix what the records answer" emptyText="" {...run} />
         <p className="muted small">CRM Sync fills fields a record already states and suggests stages; it never deletes, merges or moves a deal. Suggestions wait on each customer page.</p>
-      </Fold>
+      </Fold>)}
     </>
   );
 }

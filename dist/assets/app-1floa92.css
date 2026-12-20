@@ -811,3 +811,8 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 .sxm-plan li:nth-child(3) { background: #FFF6D6; }
 .sxm a { color: #1D4ED8; }
 @media (max-width: 700px) { .sxm-plan { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sxm-col { height: 90px; } }
+
+/* Dec 20: CRM sections grouped by workflow step */
+.crm-step { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 18px 2px 0; font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+.crm-step span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: var(--ink); color: #fff; font-size: .82rem; flex: none; }
+.crm-step small { flex-basis: 100%; padding-left: 36px; font-weight: 500; font-size: .8rem; color: var(--sub); }

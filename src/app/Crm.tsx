@@ -268,11 +268,9 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
     <div className="stack">
       <SalesFlow crm={flow} busy={!!busy} post={post} reload={reload} goApprovals={goApprovals} open={openCustomer} admin={data.admin} />
       {msg && <p className="error" role="alert">{msg}</p>}
-      {data.admin && <OneClickOutreach reload={reload} showLine={setLine} />}
-      <Appointments goApprovals={goApprovals} />
-      <Calling />
-      <LogEnquiry busy={!!busy} post={post} />
-
+      <h2 className="crm-step"><span>1</span>Find and research leads<small>Who to sell to, new prospects, imports and research</small></h2>
+      <LeadAgents part="find" crm={crm} busy={!!busy} post={post} reload={reload} goApprovals={goApprovals} />
+      {data.apollo && <ApolloSearch onImported={reload} />}
       <Fold id="import" title="Import leads and research" hint={impact.researched ? `${impact.researched} researched · ${impact.workNow} moved on to Outreach` : 'Excel, CSV or a research file'}>
         {impact.researched > 0 && (
           <div className="research-impact" id="research-impact">
@@ -344,7 +342,18 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
         </div>
         {researchFile && <ResearchMapper key={researchFile.json.length + researchFile.name} fileName={researchFile.name} reports={researchFile.reports} matches={researchFile.matches} importing={importingResearch} onImport={importResearchFile} onCancel={() => { setResearchFile(null); setResearchMsg(null); }} />}
       </Fold>
-
+      <h2 className="crm-step"><span>2</span>Score leads<small>Best leads first</small></h2>
+      <LeadAgents part="score" crm={crm} busy={!!busy} post={post} reload={reload} goApprovals={goApprovals} />
+      <h2 className="crm-step"><span>3</span>Reach out and answer<small>Outreach, new enquiries and calls</small></h2>
+      {data.admin && <OneClickOutreach reload={reload} showLine={setLine} />}
+      <Fold id="new-leads" title="Answer new leads" eyebrow="New business · Speed-to-Lead" hint={crm.newLeads ? `${crm.newLeads} new` : 'None waiting'}>
+        <AgentRun agentId="speed-to-lead" goal={crm.speedGoal ?? ''} label={`Reply to ${crm.newLeads ?? 0} new lead${crm.newLeads === 1 ? '' : 's'}`} emptyText="No new leads from the last 48 hours are waiting for a first reply." goApprovals={goApprovals} />
+      </Fold>
+      <LogEnquiry busy={!!busy} post={post} />
+      <Calling />
+      <h2 className="crm-step"><span>4</span>Discovery calls<small>Qualified appointments</small></h2>
+      <Appointments goApprovals={goApprovals} />
+      <h2 className="crm-step"><span>5</span>Proposals and deals<small>Pipeline and deal stages</small></h2>
       <Fold id="pipeline" title="Pipeline" eyebrow="CRM · Sales CRM agent" hint={`${t.open} open · ${money(t.openValue)}${t.followUps ? ` · ${t.followUps} need a follow-up` : ''}`}>
         <div className="cost-tiles">
           <div><span className="muted small">Open deals</span><strong>{t.open}</strong><span className="muted small">{money(t.openValue)} in play</span></div>
@@ -359,7 +368,6 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
           <AgentRun agentId="head-of-gtm" goal={crm.reviewGoal} label="Run the weekly review" emptyText="Add an open deal to review the pipeline." goApprovals={goApprovals} />
         </details>
       </Fold>
-
       <Fold id="board" title="Deals by stage" eyebrow="Pipeline board" hint={crm.view.line === ALL_LINES ? `${t.open.toLocaleString()} open deal${t.open === 1 ? '' : 's'}` : `${crm.view.line} · ${lineOpen} open deal${lineOpen === 1 ? '' : 's'}`}>
         <div className="row-end">{linePick}</div>
         <p className="muted small">Tap a card to open the customer's full record. "Research this business" on a card runs the Business Research agent on public pages and saves the report on the deal.</p>
@@ -367,7 +375,7 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
         {moreCards && <div className="row-end"><button type="button" className="btn-ghost" onClick={() => setCards(Math.min(CARDS_MAX, cards + CARDS_STEP))}>Show {CARDS_STEP} more in each column</button></div>}
         {!moreCards && crm.board.some((b) => b.count > b.cards.length) && <p className="muted small">Each column shows its first {cards}. Use the Contacts list below to page through the rest or search for a business.</p>}
       </Fold>
-
+      <h2 className="crm-step"><span>6</span>Records<small>Contacts and data quality</small></h2>
       <Fold id="contacts" title="Contacts" hint={crm.view.line === ALL_LINES ? `${crm.total.toLocaleString()} in the CRM` : `${counts.all.toLocaleString()} in ${crm.view.line}`}>
         <div className="row-end">
           {linePick}
@@ -433,14 +441,7 @@ export function Crm({ goApprovals }: { goApprovals: () => void }) {
           </div>
         )}
       </Fold>
-
-      <LeadAgents crm={crm} busy={!!busy} post={post} reload={reload} goApprovals={goApprovals} />
-
-      <Fold id="new-leads" title="Answer new leads" eyebrow="New business · Speed-to-Lead" hint={crm.newLeads ? `${crm.newLeads} new` : 'None waiting'}>
-        <AgentRun agentId="speed-to-lead" goal={crm.speedGoal ?? ''} label={`Reply to ${crm.newLeads ?? 0} new lead${crm.newLeads === 1 ? '' : 's'}`} emptyText="No new leads from the last 48 hours are waiting for a first reply." goApprovals={goApprovals} />
-      </Fold>
-
-      {data.apollo && <ApolloSearch onImported={reload} />}
+      <LeadAgents part="sync" crm={crm} busy={!!busy} post={post} reload={reload} goApprovals={goApprovals} />
     </div>
   );
 }
