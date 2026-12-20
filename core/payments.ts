@@ -81,7 +81,7 @@ const PAID_EVENTS = ['marketing.payment', 'brands.payment'];
 
 const STRIPE = 'https://api.stripe.com/v1';
 
-async function stripeCall<T>(key: string, path: string, init: { method?: string; form?: Record<string, string> }, fetchImpl: typeof fetch): Promise<T> {
+export async function stripeCall<T>(key: string, path: string, init: { method?: string; form?: Record<string, string> }, fetchImpl: typeof fetch): Promise<T> {
   const res = await fetchImpl(`${STRIPE}${path}`, {
     method: init.method ?? (init.form ? 'POST' : 'GET'),
     headers: { authorization: `Bearer ${key}`, ...(init.form ? { 'content-type': 'application/x-www-form-urlencoded' } : {}) },
@@ -360,7 +360,7 @@ export const RAZORPAY_TOTAL_COUNT = 120;
 export const RAZORPAY_YEARLY_COUNT = 10;
 const RZP_PAGE = /^https:\/\/(rzp\.io|([a-z0-9-]+\.)?razorpay\.com)\//;
 
-async function razorpayCall<T>(env: PayEnv, path: string, init: { method?: string; json?: unknown }, fetchImpl: typeof fetch): Promise<T> {
+export async function razorpayCall<T>(env: PayEnv, path: string, init: { method?: string; json?: unknown }, fetchImpl: typeof fetch): Promise<T> {
   const basic = btoa(`${val(env.RAZORPAY_KEY_ID)}:${val(env.RAZORPAY_KEY_SECRET)}`);
   const res = await fetchImpl(`${RAZORPAY}${path}`, {
     method: init.method ?? (init.json ? 'POST' : 'GET'),

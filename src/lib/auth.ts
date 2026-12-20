@@ -177,7 +177,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 const JOURNEY_HEADS = ['start', 'scale', 'run'] as const;
 
-/** Where to go after sign-in. Only the three journey heads, the marketing app and the CxO Network are honoured, so
+/** Where to go after sign-in. Only the three journey heads, the marketing app, the CxO Network and SIXXAB School are honoured, so
  * ?next can never redirect off-site. */
 export function afterSignInPath(search: string): string {
   const q = new URLSearchParams(search);
@@ -186,6 +186,7 @@ export function afterSignInPath(search: string): string {
   if (next === 'brands' || q.get('from') === 'brands') return '/brands/app';
   if (next === 'marketing') return '/marketing';
   if (next === 'cxo') return '/cxo';
+  if (next === 'school') return '/school';
   return next && (JOURNEY_HEADS as readonly string[]).includes(next) ? `/app?journey=${next}` : '/app';
 }
 
@@ -193,5 +194,5 @@ export function afterSignInPath(search: string): string {
  * workspace then forwards ?go=marketing, ?go=cxo and ?go=brands to their apps. */
 export function magicLinkPath(search: string): string {
   const path = afterSignInPath(search);
-  return path === '/marketing' ? '/app?go=marketing' : path === '/cxo' ? '/app?go=cxo' : path === '/brands/app' ? '/app?go=brands' : path;
+  return path === '/marketing' ? '/app?go=marketing' : path === '/cxo' ? '/app?go=cxo' : path === '/school' ? '/app?go=school' : path === '/brands/app' ? '/app?go=brands' : path;
 }

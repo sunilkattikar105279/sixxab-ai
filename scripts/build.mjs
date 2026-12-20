@@ -27,7 +27,7 @@ const common = { bundle: true, minify: true, sourcemap: false, target: ['es2020'
 // 1. Client bundles
 await esbuild.build({
   ...common,
-  entryPoints: { landing: 'src/entries/landing.tsx', login: 'src/entries/login.tsx', app: 'src/entries/app.tsx', marketing: 'src/entries/marketing.tsx', brandsapp: 'src/entries/brandsapp.tsx', cxo: 'src/entries/cxo.tsx', fundraising: 'src/entries/fundraising.ts' },
+  entryPoints: { landing: 'src/entries/landing.tsx', login: 'src/entries/login.tsx', app: 'src/entries/app.tsx', marketing: 'src/entries/marketing.tsx', brandsapp: 'src/entries/brandsapp.tsx', cxo: 'src/entries/cxo.tsx', school: 'src/entries/school.tsx', fundraising: 'src/entries/fundraising.ts' },
   outdir: path.join(dist, 'assets'),
   format: 'esm',
   splitting: true,
@@ -166,6 +166,9 @@ fs.writeFileSync(path.join(dist, 'investors.html'), page({ title: 'Investors | S
 fs.writeFileSync(path.join(dist, 'automation.html'), page({ title: 'AI Automation projects | SIXXAB AI', desc: 'Your busiest process, automated in weeks by a certified pod of fractional leaders and AI agents. You approve every step.', pathName: '/automation', body: fs.readFileSync('content/automation.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 // Qualified appointments offer page (static). Kept out of search until it goes live.
 fs.writeFileSync(path.join(dist, 'appointments.html'), page({ title: 'Qualified sales appointments | SIXXAB AI', desc: 'AI-powered Meta advertising, pre-qualified VSL funnels and sales optimization that deliver qualified bookings, month after month.', pathName: '/appointments', body: fs.readFileSync('content/appointments.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
+// SIXXAB School cohorts (sixxab.ai/school): Real Life Foundations cohort 1. Kept out of search until it launches publicly.
+fs.mkdirSync(path.join(dist, 'school'), { recursive: true });
+fs.writeFileSync(path.join(dist, 'school', 'index.html'), page({ title: 'Real Life Foundations, cohort 1 | SIXXAB School', desc: 'Six weeks to a one-year plan for your whole life, taught live by Sunil Kattikar from February 1, 2027. Weeks 1 and 2 are free.', pathName: '/school', body: '', script: asset('src/entries/school.tsx'), css: acName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 fs.writeFileSync(path.join(dist, '404.html'), page({ title: 'Not found | SIXXAB AI', body: '<main class="legal"><h1>Page not found</h1><p><a href="/">Go to the SIXXAB AI home page</a></p></main>', css: acName }));
 
 // 5. PWA: icons, manifest, service worker, OG image, robots, sitemap

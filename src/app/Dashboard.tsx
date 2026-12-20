@@ -49,9 +49,9 @@ export default function Dashboard() {
         location.replace('/login');
         return;
       }
-      // An emailed sign-in link from the marketing app, the CxO Network or SIXXAB Brands lands here first (?go=marketing|cxo|brands): carry on there.
+      // An emailed sign-in link from the marketing app, the CxO Network, SIXXAB Brands or SIXXAB School lands here first (?go=marketing|cxo|brands|school): carry on there.
       const go = new URLSearchParams(location.search).get('go');
-      if (go === 'marketing' || go === 'cxo' || go === 'brands') {
+      if (go === 'marketing' || go === 'cxo' || go === 'brands' || go === 'school') {
         location.replace(go === 'brands' ? '/brands/app' : `/${go}`);
         return;
       }

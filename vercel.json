@@ -7,7 +7,7 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/api/:route(me|admin|governance|billing|raise|crm|support|accounts|marketing|payments|inbound|network|appointments|calls|brandchat|brandplans|brandhub|brandstore|practice|signals|pulse)", "destination": "/api/platform?route=:route" },
+    { "source": "/api/:route(me|admin|governance|billing|raise|crm|support|accounts|marketing|payments|inbound|network|appointments|calls|brandchat|brandplans|brandhub|brandstore|practice|signals|pulse|school)", "destination": "/api/platform?route=:route" },
     { "source": "/l/:form([A-Za-z0-9_-]+)", "destination": "/api/platform?route=leads&form=:form" },
     { "source": "/q/:f([A-Za-z0-9_-]+)", "destination": "/api/platform?route=funnel&f=:f" },
     { "source": "/appointments/book", "destination": "/api/platform?route=funnel&home=1" },
@@ -19,7 +19,8 @@
     { "source": "/apply", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo/apply" },
     { "source": "/partners", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo/partners" },
     { "source": "/p/:token([0-9a-f]{32})", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo" },
-    { "source": "/cxo/:path*", "destination": "/cxo" }
+    { "source": "/cxo/:path*", "destination": "/cxo" },
+    { "source": "/school/:path*", "destination": "/school" }
   ],
   "redirects": [
     { "source": "/", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo", "permanent": false },
