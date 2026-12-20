@@ -1,5 +1,29 @@
 [
  {
+  "id": "weekend-1220",
+  "type": "weekend",
+  "date": "2026-12-20",
+  "title": "Weekend Brief: S&P +3.3%, Nifty −0.7%, Christmas week ahead",
+  "url": "https://www.instagram.com/reel/DhLLQFSywkZ/",
+  "account": "sixxab_money",
+  "topics": [
+   "weekend-brief",
+   "markets",
+   "us",
+   "india"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/c71838ca-32f6-49e8-902e-fe07557e28fb.jpg",
+  "story": "weekend-brief/wk-1220/story.json",
+  "stage": "Bottom fishing",
+  "links": {
+   "instagram": "https://www.instagram.com/reel/DhLLQFSywkZ/",
+   "instagram_personal": "https://www.instagram.com/reel/DhLLZbuTTFT/",
+   "youtube": "https://youtube.com/shorts/uA5r1CJvpgk",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7540431851916607490/",
+   "x": "https://x.com/i/status/2134666406171979870"
+  }
+ },
+ {
   "id": "brief-1216pm",
   "type": "india",
   "date": "2026-12-16",
