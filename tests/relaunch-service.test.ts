@@ -42,3 +42,9 @@ test('the Business Audit and Relaunch agent drafts only: no tool that sends, pos
   assert.match(a!.instructions, /You never change a website/);
   assert.match(a!.instructions, /80%/);
 });
+
+test('the relaunch page and agent name the search terms the service works on', () => {
+  for (const t of ['SEO', 'GEO', 'AEO', 'E-E-A-T', 'Local SEO', 'Entity SEO', 'CRO']) assert.ok(html.includes(`<dt>${t}</dt>`), t);
+  const a = AGENTS.find((x) => x.id === 'relaunch-auditor')!;
+  for (const t of ['GEO', 'AEO', 'local SEO', 'E-E-A-T', 'entity SEO', 'CRO', 'video SEO']) assert.ok(a.instructions.includes(t), t);
+});

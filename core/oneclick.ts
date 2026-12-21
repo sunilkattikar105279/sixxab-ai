@@ -126,7 +126,7 @@ export const LINE_PRESETS: LinePreset[] = [
   },
   {
     line: 'SIXXAB Relaunch', short: 'Audit and relaunch',
-    offer: 'SIXXAB Relaunch: AI agents audit how customers find an existing business on Google, in AI answers and on its website, then we relaunch it in about 30 days. The owner approves every change',
+    offer: 'SIXXAB Relaunch: AI agents audit how customers find an existing business on Google, in AI answers and on its website (SEO, GEO, AEO, local SEO and conversion), then we relaunch it in about 30 days. The owner approves every change',
     price: 'Business Audit $299, credited toward a Relaunch Sprint from $1,499',
     audience: 'Owners of existing US and Indian small businesses (contractors, clinics, law firms, local services, D2C brands) whose sales have stalled and whose website brings few calls',
     area: 'United States and India', goal: 'calls',

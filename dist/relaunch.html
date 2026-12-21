@@ -99,6 +99,9 @@ html{scrollbar-color:var(--color-accent-strong) var(--color-background)}
 .rl dt{font-weight:600;color:var(--color-text)}
 .rl dd{margin:var(--spacing-2) 0 0;color:var(--color-text-secondary);font-size:.9375rem}
 .rl .rules-title{font-size:.9375rem;color:var(--color-text-secondary);margin-bottom:var(--spacing-3)}
+.rl dl.terms{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gap-columns);border-top:1px solid var(--color-border-strong)}
+.rl dl.terms div{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:var(--spacing-4);padding:var(--spacing-4) 0;border-bottom:1px solid var(--color-border)}
+.rl dl.terms dd{margin:0}
 .rl table{width:100%;border-collapse:collapse;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-container);overflow:hidden;font-variant-numeric:tabular-nums}
 .rl th,.rl td{padding:var(--spacing-4) var(--spacing-6);text-align:left;border-bottom:1px solid var(--color-border);vertical-align:top;color:var(--color-text)}
 .rl th{font-size:.875rem;font-weight:500;color:var(--color-text-secondary)}
@@ -117,14 +120,14 @@ html{scrollbar-color:var(--color-accent-strong) var(--color-background)}
 .rl footer a{text-decoration:none}
 .rl footer a:hover{color:var(--color-text)}
 @media (max-width:960px){.rl .hero,.rl .head,.rl .split,.rl .close{grid-template-columns:minmax(0,1fr)}.rl ol.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.rl ol.steps li:nth-child(3){padding-left:0;border-left:0}}
-@media (max-width:640px){.rl ol.steps,.rl ul.covers{grid-template-columns:minmax(0,1fr)}.rl ol.steps li+li{padding-left:0;border-left:0}.rl .links a:not(.btn){display:none}.rl th:nth-child(3),.rl td:nth-child(3){display:none}}
+@media (max-width:640px){.rl dl.terms{grid-template-columns:minmax(0,1fr)}.rl dl.terms div{grid-template-columns:minmax(0,1fr);gap:var(--spacing-2)}.rl ol.steps,.rl ul.covers{grid-template-columns:minmax(0,1fr)}.rl ol.steps li+li{padding-left:0;border-left:0}.rl .links a:not(.btn){display:none}.rl th:nth-child(3),.rl td:nth-child(3){display:none}}
 @media (prefers-reduced-motion:reduce){.rl .btn{transition:none}.rl .btn.primary:active{transform:none}}
 </style>
 <div class="rl">
 <div class="wrap">
 <nav aria-label="Main">
 <a href="/" class="brand" aria-label="SIXXAB AI home"><svg viewBox="0 0 50 42" width="46" height="39" aria-hidden="true"><defs><linearGradient id="sxu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9A227"/><stop offset="1" stop-color="#7A5A17"/></linearGradient></defs><path fill="url(#sxu)" d="M16,0 L49.4,0 L49,1.6 L36.4,19.6 L48.8,40.3 Q49.2,41.8 47.7,41.8 L32.8,41.8 Q30.6,41.7 31.4,40.4 L33.4,37.7 Q34,37.1 35,37.1 L38.3,37.1 L28.2,19.8 L21.8,11.2 Q21.1,9.2 23,9.1 L27,9.2 L32,15.9 L38.9,8.2 L40.3,5.8 Q40.5,5 39.4,5 L16.4,5 Q13.6,5.4 13.9,8.4 L14.3,10.3 L22.4,20.1 C28.5,26 29.5,31 27.6,35.8 C26.1,39.4 23.5,41.6 20.2,41.7 L1.4,41.8 Q0,41.7 0.4,40.2 L1.6,37.6 L6.4,30.9 L10.3,30.9 Q11.2,31.3 10.8,32.2 L9.2,35.4 Q9,36.8 10.3,36.8 L19.8,36.6 C22.8,35.5 23.6,32 21.9,29 L9.3,14.4 C7.6,12 7.4,6.5 9.5,3.5 C11,1.5 13,0.3 16,0 Z"/></svg><svg class="wordmark" viewBox="0 0 132 40" width="132" height="40" aria-hidden="true"><defs><linearGradient id="sxw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9A227"/><stop offset="1" stop-color="#7A5A17"/></linearGradient></defs><text x="2" y="20" fill="url(#sxw)" font-family="Montserrat, Manrope, sans-serif" font-weight="700" font-size="20" letter-spacing="4">SIXXAB</text><line x1="4" y1="32" x2="46" y2="32" stroke="#C8962F" stroke-width="1.5"/><text x="56" y="36" fill="#8A6A0F" font-family="Montserrat, Manrope, sans-serif" font-weight="600" font-size="10" letter-spacing="3.4">AI</text><line x1="76" y1="32" x2="118" y2="32" stroke="#C8962F" stroke-width="1.5"/></svg></a>
-<span class="links"><a href="#how">How it works</a><a href="#audit">The audit</a><a href="#pricing">Pricing</a><a class="btn primary" href="/appointments/book">Book a free call</a></span>
+<span class="links"><a href="#how">How it works</a><a href="#audit">The audit</a><a href="#terms">What we optimise</a><a href="#pricing">Pricing</a><a class="btn primary" href="/appointments/book">Book a free call</a></span>
 </nav>
 
 <header class="hero">
@@ -171,6 +174,25 @@ html{scrollbar-color:var(--color-accent-strong) var(--color-background)}
 <div><dt>Nothing changes without you</dt><dd>The agents draft; you publish</dd></div>
 </dl>
 </div>
+</div>
+</section>
+
+<section id="terms">
+<div class="wrap">
+<div class="head">
+<h2>What we optimise, in plain words</h2>
+<p>Every audit and relaunch covers these. We name each one in your plan, so you can see what changed and why.</p>
+</div>
+<dl class="terms">
+<div><dt>SEO</dt><dd>Ranking in Google and Bing: sitemaps, titles, page text and links.</dd></div>
+<div><dt>GEO</dt><dd>Being quoted in ChatGPT, Gemini, Perplexity and Google AI Overviews. Also called AIO or LLMO.</dd></div>
+<div><dt>AEO</dt><dd>Pages that answer the questions your customers ask, for snippets, voice and AI answers.</dd></div>
+<div><dt>Technical SEO</dt><dd>Search engines can read every page, with structured data that says who you are.</dd></div>
+<div><dt>E-E-A-T</dt><dd>Experience, expertise, authority and trust: real people, credentials and reviews.</dd></div>
+<div><dt>Local SEO</dt><dd>Your Google Business Profile, maps and reviews.</dd></div>
+<div><dt>Entity SEO</dt><dd>Search engines and AI connect your name to your business.</dd></div>
+<div><dt>CRO</dt><dd>Turning visitors into calls, bookings and sales.</dd></div>
+</dl>
 </div>
 </section>
 
