@@ -44,6 +44,7 @@ const LINES: Line[] = [
     stat: (p) => `${p.workflows.cxo ? plural(p.workflows.cxo.active, 'pod member') : 'No pod members yet'} · audits from $500`,
     extra: { label: 'Pods', href: '/cxo' },
   },
+  { line: 'SIXXAB Relaunch', name: 'Audit and Relaunch', site: 'sixxab.ai/relaunch', href: 'https://sixxab.ai/relaunch', stat: () => 'Business audits from $299 · relaunch in 30 days' },
   { line: 'Sunil Kattikar', name: 'Sunil Kattikar', site: 'sunilkattikar.com', href: 'https://sunilkattikar.com/', stat: () => 'Survival Kits and the book writing service' },
 ];
 

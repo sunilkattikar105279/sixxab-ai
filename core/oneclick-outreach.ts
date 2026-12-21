@@ -92,6 +92,14 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     ask: 'a 20-minute call be worth it to see which process at {company} is worth automating first',
     inboundNext: 'a free 20-minute call to pick the process to automate first, then the $500 Automation Audit if it fits',
   },
+  {
+    line: 'SIXXAB Relaunch', short: 'Audit and relaunch', landing: 'https://sixxab.ai/relaunch',
+    who: 'SIXXAB Relaunch, where AI agents audit how customers find an existing business on Google, in AI answers and on its website, and we relaunch what is holding it back',
+    value: 'We start with a one-week Business Audit that ranks the fixes most likely to bring customers soonest, and the audit fee counts toward the relaunch.',
+    pain: 'sales have flattened and the website brings few calls from Google or AI answers',
+    ask: 'a 20-minute call be worth it to see what is holding {company} back online',
+    inboundNext: 'a free 20-minute call to check how customers find you today, then the $299 Business Audit if it fits',
+  },
 ];
 
 export function outreachPreset(line: string): OutreachPreset {
@@ -280,6 +288,7 @@ export function sampleLead(line: string): Lead {
     'SIXXAB Brands': { company: 'Ember Candle Co', niche: 'SIXXAB Brands: Candle and home fragrance brand', city: 'Charleston', painPoints: 'Sales are seasonal; content needed for every drop' },
     'SIXXAB Library': { company: 'Career Bridge Coaching', niche: 'SIXXAB Library: Career coaching', city: 'Dallas', painPoints: 'Clients need practical reading between sessions' },
     'Sunil Kattikar': { company: 'Summit Advisory', niche: 'Sunil Kattikar: Executive coach', city: 'Mumbai', painPoints: 'Twenty years of expertise, no book yet' },
+    'SIXXAB Relaunch': { company: 'Cedar Creek Plumbing', niche: 'SIXXAB Relaunch: Plumbing contractor', city: 'Arlington', painPoints: 'Website gets few calls from Google; competitors show in AI answers' },
     'SIXXAB Automation': { company: 'Ridgeline Roofing', niche: 'SIXXAB Automation: Roofing contractor', city: 'Fort Worth', painPoints: 'Quotes chased by hand; storm-season calls go to voicemail' },
   };
   return {

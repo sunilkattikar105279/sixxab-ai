@@ -148,7 +148,7 @@ fs.writeFileSync(path.join(dist, 'marketing', 'index.html'), page({ title: 'Mark
 const legalSrc = JSON.parse(fs.readFileSync('content/legal.json', 'utf8'));
 for (const [slug, doc] of Object.entries(legalSrc)) {
   const body = `<main class="legal"><p style="margin:0 0 28px"><a href="/" class="brand" aria-label="SIXXAB AI home"><svg viewBox="0 0 50 42" width="40" height="34" aria-hidden="true" style="display:block"><defs>${SX_GRAD}</defs><path fill="url(#sx)" d="${SX_PATH}"/></svg><span class="brand-wm"><span class="brand-word">SIXXAB</span><span class="brand-ai"><i></i>AI<i></i></span></span></a></p><h1>${doc.title}</h1><p class="muted">Effective ${doc.effective}</p>${doc.sections.map((s) => `<h2>${s.h}</h2>${s.p.map((x) => `<p>${x}</p>`).join('')}`).join('')}</main>`;
-  fs.writeFileSync(path.join(dist, `${slug}.html`), page({ title: `${doc.title} | SIXXAB AI`, desc: doc.title, pathName: `/${slug}`, body, css: acName }));
+  fs.writeFileSync(path.join(dist, `${slug}.html`), page({ title: `${doc.title} | SIXXAB AI`, desc: slug === 'privacy' ? 'How SIXXAB LLC collects, uses and protects your data when you use sixxab.ai and its AI agents.' : 'The terms for using sixxab.ai and its AI agents, run by SIXXAB LLC.', pathName: `/${slug}`, body, css: acName }));
 }
 // Investor relations page (static; describes the business only, no offering terms).
 fs.writeFileSync(path.join(dist, 'investors.html'), page({ title: 'Investors | SIXXAB AI', desc: 'SIXXAB AI investor relations: the autonomous business platform for founders.', pathName: '/investors', body: fs.readFileSync('content/investors.html', 'utf8'), css: lcName }));
@@ -164,12 +164,16 @@ fs.writeFileSync(path.join(dist, 'investors.html'), page({ title: 'Investors | S
 // AI Automation service page (static): fixed-scope AI automation projects delivered by CxO Network pods.
 // Kept out of search (noindex, not in the sitemap) until it goes live.
 fs.writeFileSync(path.join(dist, 'automation.html'), page({ title: 'AI Automation projects | SIXXAB AI', desc: 'Your busiest process, automated in weeks by a certified pod of fractional leaders and AI agents. You approve every step.', pathName: '/automation', body: fs.readFileSync('content/automation.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
+// SIXXAB Relaunch service page (static): audit an existing business (search, AI answers, website, offer, reviews) and relaunch it.
+// Kept out of search (noindex, not in the sitemap) until it goes live.
+fs.writeFileSync(path.join(dist, 'relaunch.html'), page({ title: 'Relaunch your business: audit, fix and get found again | SIXXAB AI', desc: 'AI agents audit how customers find your business on Google, in AI answers and on your website, then we relaunch it in about 30 days. You approve every change.', pathName: '/relaunch', body: fs.readFileSync('content/relaunch.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 // Qualified appointments offer page (static). Kept out of search until it goes live.
 fs.writeFileSync(path.join(dist, 'appointments.html'), page({ title: 'Qualified sales appointments | SIXXAB AI', desc: 'AI-powered Meta advertising, pre-qualified VSL funnels and sales optimization that deliver qualified bookings, month after month.', pathName: '/appointments', body: fs.readFileSync('content/appointments.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 // SIXXAB School cohorts (sixxab.ai/school): Real Life Foundations cohort 1. Kept out of search until it launches publicly.
 fs.mkdirSync(path.join(dist, 'school'), { recursive: true });
 fs.writeFileSync(path.join(dist, 'school', 'index.html'), page({ title: 'Real Life Foundations, cohort 1 | SIXXAB School', desc: 'Six weeks to a one-year plan for your whole life, taught live by Sunil Kattikar from February 1, 2027. Weeks 1 and 2 are free.', pathName: '/school', body: '', script: asset('src/entries/school.tsx'), css: acName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
-fs.writeFileSync(path.join(dist, '404.html'), page({ title: 'Not found | SIXXAB AI', body: '<main class="legal"><h1>Page not found</h1><p><a href="/">Go to the SIXXAB AI home page</a></p></main>', css: acName }));
+// The not-found page must not claim to be the home page: no canonical, and kept out of search.
+fs.writeFileSync(path.join(dist, '404.html'), page({ title: 'Not found | SIXXAB AI', body: '<main class="legal"><h1>Page not found</h1><p><a href="/">Go to the SIXXAB AI home page</a></p></main>', css: acName }).replace(/<link rel="canonical"[^>]*>\n/, '<meta name="robots" content="noindex">\n'));
 
 // 5. PWA: icons, manifest, service worker, OG image, robots, sitemap
 const markSvg = (size, pad) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#071426"/><defs>${SX_GRAD}<radialGradient id="g" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#E7C766" stop-opacity=".25"/><stop offset="1" stop-color="#071426" stop-opacity="0"/></radialGradient></defs><rect width="${size}" height="${size}" fill="url(#g)"/><g transform="translate(${pad} ${(size - (size - 2 * pad) * 42 / 50) / 2}) scale(${(size - 2 * pad) / 50})"><path fill="url(#sx)" d="${SX_PATH}"/></g></svg>`;
@@ -217,8 +221,12 @@ self.addEventListener('fetch', (e) => {
 `);
 // Search engines stay out of the CxO Network until launch; link-preview bots may read its pages so shared links unfurl.
 const PREVIEW_BOTS = ['LinkedInBot', 'Twitterbot', 'facebookexternalhit', 'Facebot', 'WhatsApp', 'Slackbot-LinksExpanding', 'TelegramBot', 'Discordbot'];
-fs.writeFileSync(path.join(dist, 'robots.txt'), `${PREVIEW_BOTS.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /cxo\nAllow: /apply\nAllow: /partners\nAllow: /og/\nAllow: /media/\nDisallow: /cxo/p/\nDisallow: /p/\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\n\nUser-agent: *\nAllow: /\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\nDisallow: /cxo\nDisallow: /p/\nDisallow: /apply\nDisallow: /partners\nSitemap: ${SITE}/sitemap.xml\n`);
-fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/investors', '/login', '/privacy', '/terms'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
+fs.writeFileSync(path.join(dist, 'robots.txt'), `${PREVIEW_BOTS.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /cxo\nAllow: /apply\nAllow: /partners\nAllow: /og/\nAllow: /media/\nDisallow: /cxo/p/\nDisallow: /p/\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\n\nUser-agent: *\nAllow: /\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\nDisallow: /cxo\nDisallow: /p/\nDisallow: /apply\nDisallow: /partners\nSitemap: ${SITE}/sitemap.xml\nSitemap: https://brands.sixxab.ai/brands-sitemap.xml\n`);
+fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/investors', '/privacy', '/terms'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
+// SIXXAB Brands lives on its own host (brands.sixxab.ai), so it gets its own sitemap; robots.txt points to it.
+fs.writeFileSync(path.join(dist, 'brands-sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://brands.sixxab.ai/brands</loc></url></urlset>\n`);
+// llms.txt: a plain-text guide for AI assistants to what SIXXAB AI offers (only public, indexable pages).
+fs.writeFileSync(path.join(dist, 'llms.txt'), fs.readFileSync('content/llms.txt', 'utf8'));
 
 // 5b. Build info for the admin Governance tab: code size, tests, security config (no secrets).
 {

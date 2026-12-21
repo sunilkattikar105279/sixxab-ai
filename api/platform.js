@@ -1542,7 +1542,7 @@ ${list4.map((c) => `- ${c.name}${c.company ? ` (${c.company})` : ""} <${c.email}
 }
 
 // core/business-line.ts
-var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO", "SIXXAB Library", "Sunil Kattikar", "SIXXAB Automation"];
+var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO", "SIXXAB Library", "Sunil Kattikar", "SIXXAB Automation", "SIXXAB Relaunch"];
 var OTHER_LINE = "Other";
 var ALL_LINES = "all";
 var ALIASES = {
@@ -1551,7 +1551,10 @@ var ALIASES = {
   library: "SIXXAB Library",
   "sunilkattikar.com": "Sunil Kattikar",
   "ai automation": "SIXXAB Automation",
-  automation: "SIXXAB Automation"
+  automation: "SIXXAB Automation",
+  relaunch: "SIXXAB Relaunch",
+  seo: "SIXXAB Relaunch",
+  "ai search": "SIXXAB Relaunch"
 };
 for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
 function businessLineOf(niche) {
@@ -6480,6 +6483,20 @@ var AGENTS = [
 Engage with the commenter's actual point: agree, add one concrete detail or example from the company profile, or ask one thoughtful question back. Address them by first name. Two to four sentences, no hashtags, no links unless asked, no sales pitch.
 Call reply_comment once per comment with the "Copy link to comment" URL the founder gave you. If no such link was given, say so in your summary and do not call the tool. ${SHARED_RULES}`
   },
+  {
+    id: "relaunch-auditor",
+    name: "Business Audit and Relaunch",
+    layer: "department",
+    stage: 2,
+    reportsTo: "cmo",
+    job: "Audits an existing business the way a new customer finds it (Google, AI answers, website, offer, reviews) and drafts a ranked relaunch plan with SEO and AI-search fixes. Never changes a site, a listing, a sitemap or Search Console.",
+    modelTier: "worker",
+    tools: ["recall", "web_search", "write_note"],
+    usesModel: true,
+    maxTurns: 10,
+    starter: "Audit how a new customer finds our business today on Google, in AI answers and on our website, and draft a ranked 30-day relaunch plan.",
+    instructions: `You are the Business Audit and Relaunch agent for an existing small business whose growth has stalled. Audit it the way a new customer finds it, then draft a relaunch plan ranked by what brings customers soonest. Audit: (a) search and AI answers, (b) the website: does it say plainly who it serves, what it offers and how to buy, and can a visitor call or book in one step, (c) the offer and price as the company profile states them, (d) reviews and the Google Business Profile, if the task gives them, (e) how fast enquiries get an answer. For search you follow the search-seo-skills method. Work from the owner's Search Console exports or numbers when the task gives them, and from the business's public pages; say which you used. Rules: (1) Data: use only settled data, which means leave out the last 3 days, compare equal numbers of days, take totals from a date-only table and never by adding up query rows, and never call a 48-hour drop a ranking loss. (2) New or relaunched sites: in the first 8 weeks report indexing progress and first impressions only, never a ranking verdict. (3) Titles: a new title keeps the words behind at least 80% of the page's current clicks; lead with the main term, add one detail people search for, keep the brand at the end, and treat about 60 characters as a guide, not a rule. (4) AI answers: say plainly that likely follow-up questions are inferred from real queries, not seen; add each one as a section or FAQ on the page that already ranks, never as a thin new page. (5) Technical: check that each sitemap lists only main, indexable addresses, that pages carry a title, a description, a canonical link and structured data, that the main text is in the page without JavaScript, and whether an llms.txt guide exists. (6) Never promise a ranking or invent traffic, rankings, reviews or results; where a number is needed and you don't have it, write [NUMBER] for the owner. (7) You only draft: save the audit, the ranked relaunch plan (week by week for about 30 days), rewritten titles and descriptions, and section outlines with write_note. You never change a website or listing, submit or delete a sitemap, change Search Console, message customers or ask for passwords. ${SHARED_RULES}`
+  },
   // ---- Scale and Run the business: executive agents (plan and record only) ----
   {
     id: "cro",
@@ -9048,10 +9065,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-21T03:02:58.390Z",
+  "builtAt": "2026-12-21T03:30:18.147Z",
   "files": 237,
-  "lines": 46234,
-  "tests": 450,
+  "lines": 46276,
+  "tests": 455,
   "e2e": 17,
   "rlsTables": 11,
   "cspHeader": true,
@@ -10041,6 +10058,16 @@ var OUTREACH_PRESETS = [
     pain: "hours go into calls, quotes, intake and follow-up done by hand",
     ask: "a 20-minute call be worth it to see which process at {company} is worth automating first",
     inboundNext: "a free 20-minute call to pick the process to automate first, then the $500 Automation Audit if it fits"
+  },
+  {
+    line: "SIXXAB Relaunch",
+    short: "Audit and relaunch",
+    landing: "https://sixxab.ai/relaunch",
+    who: "SIXXAB Relaunch, where AI agents audit how customers find an existing business on Google, in AI answers and on its website, and we relaunch what is holding it back",
+    value: "We start with a one-week Business Audit that ranks the fixes most likely to bring customers soonest, and the audit fee counts toward the relaunch.",
+    pain: "sales have flattened and the website brings few calls from Google or AI answers",
+    ask: "a 20-minute call be worth it to see what is holding {company} back online",
+    inboundNext: "a free 20-minute call to check how customers find you today, then the $299 Business Audit if it fits"
   }
 ];
 function outreachPreset(line5) {
@@ -16700,6 +16727,23 @@ var LINE_PRESETS = [
     maxCostPerLeadUsd: 60,
     dailyUsd: 25,
     landing: "https://sixxab.ai/automation"
+  },
+  {
+    line: "SIXXAB Relaunch",
+    short: "Audit and relaunch",
+    offer: "SIXXAB Relaunch: AI agents audit how customers find an existing business on Google, in AI answers and on its website, then we relaunch it in about 30 days. The owner approves every change",
+    price: "Business Audit $299, credited toward a Relaunch Sprint from $1,499",
+    audience: "Owners of existing US and Indian small businesses (contractors, clinics, law firms, local services, D2C brands) whose sales have stalled and whose website brings few calls",
+    area: "United States and India",
+    goal: "calls",
+    painPoints: "Sales flat for months, not showing up on Google or in AI answers, a dated website and message, paying for ads to get every customer",
+    voice: "Plain and honest, owner to owner. Show the business before and after the relaunch. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
+    avoid: 'No ranking guarantees, no made-up traffic numbers or client results, no "page one" promises, no red arrows',
+    presenter: "A local business owner in their 40s looking at their own website on a laptop in their shop",
+    split: { google: 45, meta: 35, linkedin: 20 },
+    maxCostPerLeadUsd: 40,
+    dailyUsd: 20,
+    landing: "https://sixxab.ai/relaunch"
   }
 ];
 var INR_PER_USD = 80;
@@ -30100,7 +30144,7 @@ __export(pulse_exports, {
 var DAY7 = 864e5;
 var PULSE_DAYS = 14;
 var PROPERTIES = [
-  { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "SIXXAB Automation", "Other"] },
+  { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "SIXXAB Automation", "SIXXAB Relaunch", "Other"] },
   { id: "brands", name: "SIXXAB Brands", site: "brands.sixxab.ai", lines: ["SIXXAB Brands"] },
   { id: "money", name: "SIXXAB Money", site: "money.sixxab.com", lines: ["SIXXAB Money"] },
   { id: "school", name: "SIXXAB School", site: "school.sixxab.com", lines: ["SIXXAB School"] },

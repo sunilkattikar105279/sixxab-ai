@@ -29,3 +29,4 @@ Disallow: /p/
 Disallow: /apply
 Disallow: /partners
 Sitemap: https://sixxab.ai/sitemap.xml
+Sitemap: https://brands.sixxab.ai/brands-sitemap.xml

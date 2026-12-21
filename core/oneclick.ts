@@ -124,6 +124,18 @@ export const LINE_PRESETS: LinePreset[] = [
     presenter: 'An operations manager in their 40s at a desk with a laptop and a whiteboard of a workflow',
     split: { linkedin: 40, meta: 35, google: 25 }, maxCostPerLeadUsd: 60, dailyUsd: 25, landing: 'https://sixxab.ai/automation',
   },
+  {
+    line: 'SIXXAB Relaunch', short: 'Audit and relaunch',
+    offer: 'SIXXAB Relaunch: AI agents audit how customers find an existing business on Google, in AI answers and on its website, then we relaunch it in about 30 days. The owner approves every change',
+    price: 'Business Audit $299, credited toward a Relaunch Sprint from $1,499',
+    audience: 'Owners of existing US and Indian small businesses (contractors, clinics, law firms, local services, D2C brands) whose sales have stalled and whose website brings few calls',
+    area: 'United States and India', goal: 'calls',
+    painPoints: 'Sales flat for months, not showing up on Google or in AI answers, a dated website and message, paying for ads to get every customer',
+    voice: 'Plain and honest, owner to owner. Show the business before and after the relaunch. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band',
+    avoid: 'No ranking guarantees, no made-up traffic numbers or client results, no "page one" promises, no red arrows',
+    presenter: 'A local business owner in their 40s looking at their own website on a laptop in their shop',
+    split: { google: 45, meta: 35, linkedin: 20 }, maxCostPerLeadUsd: 40, dailyUsd: 20, landing: 'https://sixxab.ai/relaunch',
+  },
 ];
 
 /** Rupees per dollar used only to turn the presets' dollar amounts into a starting rupee budget. */

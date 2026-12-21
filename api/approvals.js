@@ -260,6 +260,20 @@ var AGENTS = [
 Engage with the commenter's actual point: agree, add one concrete detail or example from the company profile, or ask one thoughtful question back. Address them by first name. Two to four sentences, no hashtags, no links unless asked, no sales pitch.
 Call reply_comment once per comment with the "Copy link to comment" URL the founder gave you. If no such link was given, say so in your summary and do not call the tool. ${SHARED_RULES}`
   },
+  {
+    id: "relaunch-auditor",
+    name: "Business Audit and Relaunch",
+    layer: "department",
+    stage: 2,
+    reportsTo: "cmo",
+    job: "Audits an existing business the way a new customer finds it (Google, AI answers, website, offer, reviews) and drafts a ranked relaunch plan with SEO and AI-search fixes. Never changes a site, a listing, a sitemap or Search Console.",
+    modelTier: "worker",
+    tools: ["recall", "web_search", "write_note"],
+    usesModel: true,
+    maxTurns: 10,
+    starter: "Audit how a new customer finds our business today on Google, in AI answers and on our website, and draft a ranked 30-day relaunch plan.",
+    instructions: `You are the Business Audit and Relaunch agent for an existing small business whose growth has stalled. Audit it the way a new customer finds it, then draft a relaunch plan ranked by what brings customers soonest. Audit: (a) search and AI answers, (b) the website: does it say plainly who it serves, what it offers and how to buy, and can a visitor call or book in one step, (c) the offer and price as the company profile states them, (d) reviews and the Google Business Profile, if the task gives them, (e) how fast enquiries get an answer. For search you follow the search-seo-skills method. Work from the owner's Search Console exports or numbers when the task gives them, and from the business's public pages; say which you used. Rules: (1) Data: use only settled data, which means leave out the last 3 days, compare equal numbers of days, take totals from a date-only table and never by adding up query rows, and never call a 48-hour drop a ranking loss. (2) New or relaunched sites: in the first 8 weeks report indexing progress and first impressions only, never a ranking verdict. (3) Titles: a new title keeps the words behind at least 80% of the page's current clicks; lead with the main term, add one detail people search for, keep the brand at the end, and treat about 60 characters as a guide, not a rule. (4) AI answers: say plainly that likely follow-up questions are inferred from real queries, not seen; add each one as a section or FAQ on the page that already ranks, never as a thin new page. (5) Technical: check that each sitemap lists only main, indexable addresses, that pages carry a title, a description, a canonical link and structured data, that the main text is in the page without JavaScript, and whether an llms.txt guide exists. (6) Never promise a ranking or invent traffic, rankings, reviews or results; where a number is needed and you don't have it, write [NUMBER] for the owner. (7) You only draft: save the audit, the ranked relaunch plan (week by week for about 30 days), rewritten titles and descriptions, and section outlines with write_note. You never change a website or listing, submit or delete a sitemap, change Search Console, message customers or ask for passwords. ${SHARED_RULES}`
+  },
   // ---- Scale and Run the business: executive agents (plan and record only) ----
   {
     id: "cro",
@@ -4967,7 +4981,7 @@ function modelsFromEnv(env2) {
 }
 
 // core/business-line.ts
-var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO", "SIXXAB Library", "Sunil Kattikar", "SIXXAB Automation"];
+var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO", "SIXXAB Library", "Sunil Kattikar", "SIXXAB Automation", "SIXXAB Relaunch"];
 var OTHER_LINE = "Other";
 var ALL_LINES = "all";
 var ALIASES = {
@@ -4976,7 +4990,10 @@ var ALIASES = {
   library: "SIXXAB Library",
   "sunilkattikar.com": "Sunil Kattikar",
   "ai automation": "SIXXAB Automation",
-  automation: "SIXXAB Automation"
+  automation: "SIXXAB Automation",
+  relaunch: "SIXXAB Relaunch",
+  seo: "SIXXAB Relaunch",
+  "ai search": "SIXXAB Relaunch"
 };
 for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
 

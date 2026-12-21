@@ -40,6 +40,7 @@ test('filters and counts a large board', () => {
     ...Array.from({ length: 500 }, () => ({ niche: 'Library: career coaching' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Sunil Kattikar: executive coach' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'AI automation: roofing contractor' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'Relaunch: plumbing contractor' })),
     ...Array.from({ length: 136 }, () => ({ niche: 'Roofing' })),
   ];
   const counts = businessLineCounts(contacts);

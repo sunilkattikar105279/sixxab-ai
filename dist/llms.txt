@@ -1,0 +1,26 @@
+# SIXXAB AI
+
+> SIXXAB AI gives founders and small business owners a team of AI agents that plan and run marketing, sales, operations and finance every day. Nothing reaches a customer or spends money without the owner's approval. Tagline: "Grow your revenue with AI agents. You approve every move."
+
+SIXXAB AI is run by SIXXAB LLC and founded by Sunil Kattikar. It serves businesses in the United States and India.
+
+## Main pages
+
+- [SIXXAB AI home](https://sixxab.ai/): what the AI agent team does, how approvals work, and how to book a free strategy call
+- [Investors](https://sixxab.ai/investors): the business and the platform
+- [Privacy Policy](https://sixxab.ai/privacy)
+- [Terms of Service](https://sixxab.ai/terms)
+
+## The SIXXAB family
+
+- [SIXXAB Brands](https://brands.sixxab.ai/brands): start, scale and run a D2C consumer brand from India, with an AI brand co-founder, Indian makers, your own store and the six SIXXAB stages
+- [SIXXAB Money](https://money.sixxab.com/): a free personal money coach for the US and India; education, not investment advice
+- [SIXXAB School](https://school.sixxab.com/): the School of Real Life, with a free life assessment, pathways and the free SIXXAB Circle
+- [SIXXAB Library](https://library.sixxab.com/): practical books from real life
+- [Sunil Kattikar](https://sunilkattikar.com/): the founder's books, and a service to write and publish your own book
+
+## How the agents work
+
+- Every action that reaches a customer or spends money waits for a person's approval.
+- Autonomy is earned per task type and granted only by the owner.
+- Every action is recorded in an audit log.
