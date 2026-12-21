@@ -239,10 +239,17 @@ function HowItWorks() {
     <section id="how" className="cxl-sec cxl-deep" aria-labelledby="how-h">
       <div className="cxl-wrap">
         <p className="cxl-eyebrow">How it works</p>
-        <h2 id="how-h" className="cxl-h2">Free to start, one payment to finish</h2>
-        <ol className="cxl-steps">
-          {steps.map(([h, p], i) => <li key={h}><span className="cxl-step-n" aria-hidden="true">{i + 1}</span><div><h3>{h}</h3><p>{p}</p></div></li>)}
-        </ol>
+        <div className="cxl-split">
+          <div>
+            <h2 id="how-h" className="cxl-h2">Free to start, one payment to finish</h2>
+            <ol className="cxl-steps">
+              {steps.map(([h, p], i) => <li key={h}><span className="cxl-step-n" aria-hidden="true">{i + 1}</span><div><h3>{h}</h3><p>{p}</p></div></li>)}
+            </ol>
+          </div>
+          <figure className="cxl-vis cxl-vis-tall">
+            <img src="https://school.sixxab.com/img/school-mentor.webp?w=960" alt="A mentor and a learner working on a real project together" width="960" height="720" loading="lazy" decoding="async" />
+          </figure>
+        </div>
         <div className="cxl-band"><p><strong>Certificate:</strong> attend or watch at least 80% of sessions, add every proof item and give your week 6 demo. A missed week can be made up from the recording within 7 days.</p></div>
       </div>
     </section>
