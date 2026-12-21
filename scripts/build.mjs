@@ -27,7 +27,7 @@ const common = { bundle: true, minify: true, sourcemap: false, target: ['es2020'
 // 1. Client bundles
 await esbuild.build({
   ...common,
-  entryPoints: { landing: 'src/entries/landing.tsx', login: 'src/entries/login.tsx', app: 'src/entries/app.tsx', marketing: 'src/entries/marketing.tsx', brandsapp: 'src/entries/brandsapp.tsx', cxo: 'src/entries/cxo.tsx', school: 'src/entries/school.tsx', fundraising: 'src/entries/fundraising.ts' },
+  entryPoints: { relaunch: 'src/entries/relaunch.ts', landing: 'src/entries/landing.tsx', login: 'src/entries/login.tsx', app: 'src/entries/app.tsx', marketing: 'src/entries/marketing.tsx', brandsapp: 'src/entries/brandsapp.tsx', cxo: 'src/entries/cxo.tsx', school: 'src/entries/school.tsx', fundraising: 'src/entries/fundraising.ts' },
   outdir: path.join(dist, 'assets'),
   format: 'esm',
   splitting: true,
@@ -166,7 +166,7 @@ fs.writeFileSync(path.join(dist, 'investors.html'), page({ title: 'Investors | S
 fs.writeFileSync(path.join(dist, 'automation.html'), page({ title: 'AI Automation projects | SIXXAB AI', desc: 'Your busiest process, automated in weeks by a certified pod of fractional leaders and AI agents. You approve every step.', pathName: '/automation', body: fs.readFileSync('content/automation.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 // SIXXAB Relaunch service page (static): audit an existing business (search, AI answers, website, offer, reviews) and relaunch it.
 // Kept out of search (noindex, not in the sitemap) until it goes live.
-fs.writeFileSync(path.join(dist, 'relaunch.html'), page({ title: 'Relaunch your business: audit, fix and get found again | SIXXAB AI', desc: 'AI agents audit how customers find your business on Google, in AI answers and on your website, then we relaunch it in about 30 days. You approve every change.', pathName: '/relaunch', body: fs.readFileSync('content/relaunch.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
+fs.writeFileSync(path.join(dist, 'relaunch.html'), page({ title: 'Relaunch your business: audit, fix and get found again | SIXXAB AI', desc: 'AI agents audit how customers find your business on Google, in AI answers and on your website, then we relaunch it in about 30 days. You approve every change.', pathName: '/relaunch', body: fs.readFileSync('content/relaunch.html', 'utf8'), script: asset('src/entries/relaunch.ts'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 // Qualified appointments offer page (static). Kept out of search until it goes live.
 fs.writeFileSync(path.join(dist, 'appointments.html'), page({ title: 'Qualified sales appointments | SIXXAB AI', desc: 'AI-powered Meta advertising, pre-qualified VSL funnels and sales optimization that deliver qualified bookings, month after month.', pathName: '/appointments', body: fs.readFileSync('content/appointments.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 // SIXXAB School cohorts (sixxab.ai/school): Real Life Foundations cohort 1. Kept out of search until it launches publicly.

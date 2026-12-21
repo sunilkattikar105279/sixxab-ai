@@ -34,179 +34,162 @@
 <body>
 <div id="root"><!-- SIXXAB Relaunch service page, prerendered by scripts/build.mjs to /relaunch (noindex until it goes live).
      Audit an existing business (search, AI answers, website, offer, reviews) and relaunch it, run by the Business Audit
-     and Relaunch agent on the search-seo-skills method. Prices are proposals until Sunil confirms them. No ranking promises. -->
+     and Relaunch agent on the search-seo-skills method. Prices are proposals until Sunil confirms them. No ranking promises.
+     Design: Hallmark redesign (full) in the SIXXAB brand, Astryx token vocabulary, Unslop pass, Hairline "format" figure. -->
 <style>
-.aut,.aut *{box-sizing:border-box}
-.aut{background:#FAF7F0;color:#14213D;font-family:'Manrope',system-ui,sans-serif;min-height:100vh}
-.aut a{color:inherit;text-decoration:none}
-.aut .wrap{max-width:1180px;margin:0 auto;padding:0 clamp(20px,6vw,64px)}
-.aut nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:28px 0}
-.aut .brand{display:flex;align-items:center;gap:11px;line-height:1}
-.aut .brand svg{display:block}
-.aut .wm{display:flex;flex-direction:column;align-items:stretch}
-.aut .wm b{font:700 20px Montserrat,'Manrope',sans-serif;letter-spacing:.2em;padding-left:.2em;white-space:nowrap;background:linear-gradient(180deg,#C9A227,#7A5A17);-webkit-background-clip:text;background-clip:text;color:transparent}
-.aut .wm small{display:flex;align-items:center;gap:7px;margin-top:5px;font:600 10px Montserrat,'Manrope',sans-serif;letter-spacing:.34em;padding-left:.34em;color: #8A6A0F;white-space:nowrap}
-.aut .wm small i{flex:1;height:1.5px;min-width:10px;background:#C8962F;display:block}
-.aut .links{display:flex;align-items:center;gap:24px;font-size:14px}
-.aut .links a:not(.pill){color:#374151}.aut .links a:not(.pill):hover{color:#8A6A0F}
-.aut .pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 22px;border-radius:999px;border:1.6px solid rgba(201,162,39,.6);font-size:15px;font-weight:600;color:#14213D;white-space:nowrap}
-.aut .pill.solid{background:linear-gradient(180deg,#E7C766,#C9A227);color:#1a1405;border-color:transparent}
-.aut header{padding:48px 0 72px;text-align:center;background:radial-gradient(60% 80% at 50% 0%,rgba(201,162,39,.14),rgba(20,33,61,0) 70%)}
-.aut .kick{display:inline-flex;align-items:center;gap:10px;margin:0 0 18px;padding:7px 14px;border-radius:999px;border:1px solid rgba(201,162,39,.35);font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#8A6A0F;font-weight:700}
-.aut .kick i{width:7px;height:7px;border-radius:50%;background:#E7C766;display:block}
-.aut h1{margin:0 auto 22px;max-width:20ch;font-family:'Plus Jakarta Sans',Georgia,serif;font-size:clamp(38px,5.4vw,66px);line-height:1.06;font-weight:700}
-.aut h1 em,.aut h2 em{font-style:italic;color:#8A6A0F}
-.aut h2{margin:0 0 14px;font-family:'Plus Jakarta Sans',Georgia,serif;font-size:clamp(30px,3.4vw,46px);line-height:1.12;font-weight:700}
-.aut h3{margin:0;font-size:20px;line-height:1.3;font-weight:700;color:#14213D}
-.aut p{margin:0;font-size:17px;line-height:1.6;color:#4B5563}
-.aut .lead{max-width:62ch;margin:0 auto;font-size:19px;color:#374151}
-.aut .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:30px}
-.aut section{padding:88px 0;border-top:1px solid rgba(201,162,39,.12)}
-.aut .center{text-align:center;max-width:760px;margin:0 auto}
-.aut .steps{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:56px}
-.aut .num{display:flex;justify-content:center;margin-bottom:22px}
-.aut .num span{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(201,162,39,.35);background:#FFFFFF;font-size:22px;color:#14213D}
-.aut .steps::before{content:'';position:absolute;left:8%;right:8%;top:32px;border-top:1px dashed rgba(201,162,39,.3);z-index:0}
-.aut .step{position:relative;z-index:1;display:flex;flex-direction:column}
-.aut .card{flex:1;padding:26px;border-radius:20px;border:1px solid rgba(201,162,39,.2);background:linear-gradient(180deg,#FFFFFF,#FFFFFF);display:flex;flex-direction:column;gap:12px}
-.aut .card.hi{border-color:rgba(201,162,39,.55);background:radial-gradient(120% 90% at 100% 0%,#F1E6C4,#FFFFFF 60%)}
-.aut .card .top{display:flex;justify-content:space-between;align-items:center}
-.aut .icon{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;border:1px solid rgba(201,162,39,.3);color:#8A6A0F;background:rgba(201,162,39,.06)}
-.aut .tag{font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:#4B5563}
-.aut .card p{font-size:15px}
-.aut .card ul{margin:0;padding:0 0 0 18px;color:#14213D;font-size:14px;line-height:1.6}
-.aut .measure{margin-top:auto;padding-top:14px;border-top:1px solid rgba(201,162,39,.15);display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-.aut .measure span{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#4B5563}
-.aut .measure b{font-size:14px;color:#8A6A0F;text-align:right}
-.aut .outcome{margin-top:28px;padding:22px 26px;border-radius:20px;border:1px solid rgba(201,162,39,.25);background:#FFFFFF;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.aut .outcome div{flex:1;min-width:240px}
-.aut .outcome strong{display:block;font-size:16px;color:#14213D}
-.aut .split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:center}
-.aut ul.checks{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}
-.aut ul.checks li{display:flex;gap:12px;align-items:baseline;font-size:16px;line-height:1.5;color:#374151}
-.aut ul.checks li::before{content:'\2713';flex:none;color:#8A6A0F}
-.aut .loop{padding:28px;border-radius:24px;border:1px solid rgba(201,162,39,.3);background:linear-gradient(180deg,#FFFFFF,#FFFFFF);box-shadow:0 18px 40px rgba(20,33,61,.08)}
-.aut .loop-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:#14213D}
-.aut .loop-head span{display:flex;align-items:center;gap:8px}
-.aut .loop-head em{font-style:normal;letter-spacing:1px;text-transform:none;padding:4px 12px;border-radius:999px;background:rgba(201,162,39,.12);color:#8A6A0F}
-.aut .node{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;border:1px solid rgba(201,162,39,.18);background:rgba(250,247,240,0.55)}
-.aut .node div{flex:1}
-.aut .node strong{display:block;font-size:16px;color:#14213D}
-.aut .node small{font-size:13px;color:#4B5563}
-.aut .node b{font-size:12px;font-weight:700;color:#8A6A0F;text-align:right}
-.aut .arrow{display:flex;justify-content:center;color:rgba(201,162,39,.6);padding:5px 0}
-.aut .signal{margin-top:16px;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;background:rgba(201,162,39,.08);border:1px solid rgba(201,162,39,.25)}
-.aut .signal strong{display:block;font-size:15px;color:#14213D}
-.aut .signal small{font-size:13px;color:#14213D}
-.aut .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:40px}
-.aut .stat{padding:26px;border-radius:20px;border:1px solid rgba(201,162,39,.2);background:#FFFFFF}
-.aut .stat i{font-style:normal;font-size:12px;letter-spacing:2px;color:#4B5563}
-.aut .stat b{display:block;margin:10px 0 6px;font-family:'Plus Jakarta Sans',Georgia,serif;font-size:clamp(30px,3vw,40px);line-height:1.1;color:#8A6A0F}
-.aut .stat span{font-size:15px;color:#14213D}
-.aut .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:36px}
-.aut .note{margin-top:18px;font-size:13px;color:#4B5563}
-.aut .cta{padding:44px;border-radius:28px;border:1px solid rgba(201,162,39,.35);background:radial-gradient(100% 140% at 0% 0%,#F1EBDD,#FFFFFF 60%);text-align:center}
-.aut footer{padding:36px 0;border-top:1px solid rgba(201,162,39,.14);font-size:14px;color:#4B5563;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
-.aut footer a:hover{color:#8A6A0F}
-@media (max-width:1000px){.aut .steps,.aut .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.aut .steps::before,.aut .num{display:none}.aut .split{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:700px){.aut .steps,.aut .stats,.aut .grid3,.aut ul.checks{grid-template-columns:minmax(0,1fr)}.aut .links a:not(.solid){display:none}.aut .cta{padding:28px}}
+/* Hallmark v2.0.0 | redesign: full | genre: modern-minimal | theme: custom, the SIXXAB brand (ivory, navy, one gold signal) | tokens: Astryx names | figure: Hairline format | signature: crooked lines snapping square in the hero, the relaunch in one gesture */
+/* the SIXXAB logo SVG keeps its own colour stops so it stays identical to the site's logo */
+/* critique: earlier page leaned on tracked-caps kickers, italic accent words and card grids; now one idea per screen, labels in sentence case, the figure carries the hero */
+:root{
+  --color-background:#FAF7F0; --color-surface:#FFFFFF; --color-text:#14213D; --color-text-secondary:#4B5563;
+  --color-accent:#C9A227; --color-accent-strong:#8A6A0F; --color-brand-deep:#7A5A17; --color-on-accent:#1A1405; --color-accent-ink:#1A1405; --color-accent-hover:#B8921F; --gap-columns:clamp(24px,5vw,64px); --color-border:rgba(20,33,61,.10); --color-border-strong:rgba(20,33,61,.18);
+  --font-display:'Plus Jakarta Sans',Georgia,serif; --font-body:'Manrope',system-ui,sans-serif;
+  --spacing-2:.5rem; --spacing-3:.75rem; --spacing-4:1rem; --spacing-6:1.5rem; --spacing-8:2rem; --spacing-12:3rem;
+  --radius-inner:4px; --radius-element:8px; --radius-container:12px; --radius-full:9999px;
+  --duration-fast:175ms; --ease-standard:cubic-bezier(.24,1,.4,1);
+  --focus-outline-width:2px; --focus-outline-color:var(--color-accent-strong); --focus-outline-offset:3px;
+  --hairline-plate:var(--color-surface); --hairline-hi:var(--color-text); --hairline-edge:var(--color-accent-strong); --hairline-mid:#8B93A1; --hairline-lo:#E6E0D2;
+}
+html,body{overflow-x:clip}
+.rl ::selection{background:var(--color-accent);color:var(--color-accent-ink)}
+html{scrollbar-color:var(--color-accent-strong) var(--color-background)}
+.rl,.rl *{box-sizing:border-box}
+.rl{background:var(--color-background);color:var(--color-text);font-family:var(--font-body);font-size:1rem;line-height:1.6;min-height:100vh}
+.rl a{color:inherit}
+.rl a:focus-visible,.rl summary:focus-visible{outline:var(--focus-outline-width) solid var(--focus-outline-color);outline-offset:var(--focus-outline-offset);border-radius:var(--radius-inner);transition:none}
+.rl .wrap{max-width:1160px;margin:0 auto;padding:0 clamp(20px,5vw,56px)}
+.rl nav{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-4);padding:var(--spacing-6) 0}
+.rl .brand{display:flex;align-items:center;gap:var(--spacing-3);line-height:1;text-decoration:none}
+.rl .brand svg{display:block}
+.rl .links{display:flex;align-items:center;gap:var(--spacing-6);font-size:.9375rem}
+.rl .links a{text-decoration:none;color:var(--color-text-secondary)}
+.rl .links a:hover{color:var(--color-text)}
+.rl .btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:var(--spacing-2);min-height:48px;padding:0 var(--spacing-6);border-radius:var(--radius-full);font-weight:600;font-size:1rem;text-decoration:none;border:1px solid transparent;transition:background-color var(--duration-fast) var(--ease-standard),border-color var(--duration-fast) var(--ease-standard),transform var(--duration-fast) var(--ease-standard)}
+.rl .btn.primary{background:var(--color-accent);color:var(--color-accent-ink)}
+.rl .btn.primary:hover{background:var(--color-accent-hover)}
+.rl .btn.primary:active{transform:translateY(1px)}
+.rl .btn.quiet{border-color:var(--color-border-strong);color:var(--color-text)}
+.rl .btn.quiet:hover{border-color:var(--color-text)}
+.rl .links .btn{color:var(--color-on-accent)}
+.rl h1,.rl h2,.rl h3{font-family:var(--font-display);font-weight:500;color:var(--color-text);margin:0;overflow-wrap:break-word;min-width:0;text-wrap:balance}
+.rl h1{font-size:clamp(2.5rem,5.2vw,4.25rem);line-height:1.04;letter-spacing:-.01em;max-width:12ch}
+.rl h2{font-size:clamp(1.75rem,3vw,2.5rem);line-height:1.12;max-width:20ch}
+.rl h3{font-size:1.125rem;line-height:1.3}
+.rl p{margin:0;color:var(--color-text-secondary)}
+.rl .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:var(--gap-columns);align-items:center;padding:clamp(24px,5vh,56px) 0 clamp(48px,8vh,88px)}
+.rl .hero .lead{margin-top:var(--spacing-6);font-size:1.25rem;line-height:1.5;color:var(--color-text);max-width:30ch}
+.rl .actions{display:flex;flex-wrap:wrap;gap:var(--spacing-3);margin-top:var(--spacing-8)}
+.rl .figure{position:relative;border:1px solid var(--color-border);border-radius:var(--radius-container);background:var(--color-surface);padding:var(--spacing-4)}
+.rl .figure .fig{width:100%;aspect-ratio:5/4}
+.rl .figure figcaption{font-variant-numeric:tabular-nums;margin-top:var(--spacing-3);font-size:.875rem;color:var(--color-text-secondary)}
+.rl section{padding:clamp(56px,9vh,96px) 0;border-top:1px solid var(--color-border)}
+.rl .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap-columns);align-items:end;margin-bottom:var(--spacing-12)}
+.rl .head p{font-size:1.0625rem;max-width:48ch}
+.rl ol.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--color-border-strong)}
+.rl ol.steps li{padding:var(--spacing-6) var(--spacing-6) 0 0;display:flex;flex-direction:column;gap:var(--spacing-3)}
+.rl ol.steps li+li{padding-left:var(--spacing-6);border-left:1px solid var(--color-border)}
+.rl .n{font-family:var(--font-display);font-size:2.5rem;line-height:1;color:var(--color-accent-strong);font-variant-numeric:tabular-nums}
+.rl ol.steps p{font-size:.9375rem}
+.rl .split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:var(--gap-columns);align-items:start}
+.rl ul.covers{list-style:none;margin:var(--spacing-8) 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gap-columns)}
+.rl ul.covers li{padding:var(--spacing-3) 0;border-bottom:1px solid var(--color-border);color:var(--color-text)}
+.rl dl.rules{margin:0;border:1px solid var(--color-border);border-radius:var(--radius-container);background:var(--color-surface);padding:var(--spacing-2) var(--spacing-6)}
+.rl dl.rules div{padding:var(--spacing-4) 0}
+.rl dl.rules div+div{border-top:1px solid var(--color-border)}
+.rl dt{font-weight:600;color:var(--color-text)}
+.rl dd{margin:var(--spacing-2) 0 0;color:var(--color-text-secondary);font-size:.9375rem}
+.rl .rules-title{font-size:.9375rem;color:var(--color-text-secondary);margin-bottom:var(--spacing-3)}
+.rl table{width:100%;border-collapse:collapse;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-container);overflow:hidden;font-variant-numeric:tabular-nums}
+.rl th,.rl td{padding:var(--spacing-4) var(--spacing-6);text-align:left;border-bottom:1px solid var(--color-border);vertical-align:top;color:var(--color-text)}
+.rl th{font-size:.875rem;font-weight:500;color:var(--color-text-secondary)}
+.rl tbody tr:last-child td{border-bottom:0}
+.rl td small{display:block;margin-top:2px;color:var(--color-text-secondary);font-size:.875rem}
+.rl td b{font-weight:600}
+.rl .note{margin-top:var(--spacing-4);font-size:.9375rem}
+.rl .faq{max-width:760px}
+.rl details{border-bottom:1px solid var(--color-border);padding:var(--spacing-4) 0}
+.rl summary{cursor:pointer;font-weight:600;color:var(--color-text);list-style-position:outside}
+.rl details p{margin-top:var(--spacing-3);font-size:.9375rem}
+.rl .close{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--gap-columns);align-items:center}
+.rl .close p{margin-top:var(--spacing-3);font-size:1.0625rem}
+.rl footer{padding:var(--spacing-8) 0;border-top:1px solid var(--color-border);font-size:.9375rem;color:var(--color-text-secondary);display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--spacing-3)}
+.rl footer .fl{display:flex;gap:var(--spacing-6)}
+.rl footer a{text-decoration:none}
+.rl footer a:hover{color:var(--color-text)}
+@media (max-width:960px){.rl .hero,.rl .head,.rl .split,.rl .close{grid-template-columns:minmax(0,1fr)}.rl ol.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.rl ol.steps li:nth-child(3){padding-left:0;border-left:0}}
+@media (max-width:640px){.rl ol.steps,.rl ul.covers{grid-template-columns:minmax(0,1fr)}.rl ol.steps li+li{padding-left:0;border-left:0}.rl .links a:not(.btn){display:none}.rl th:nth-child(3),.rl td:nth-child(3){display:none}}
+@media (prefers-reduced-motion:reduce){.rl .btn{transition:none}.rl .btn.primary:active{transform:none}}
 </style>
-<style>
-.aut .tiles{list-style:none;margin:34px auto 0;padding:0;max-width:860px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;text-align:left}
-.aut .tiles li{padding:14px 16px;border-radius:16px;border:1px solid rgba(201,162,39,.35);background:#FFFFFF;display:flex;flex-direction:column;gap:4px}
-.aut .tiles b{font-size:15px;color:#14213D}
-.aut .tiles span{font-size:13.5px;color:#4B5563;line-height:1.4}
-.aut .tiles em{font-style:normal;font-size:14px;font-weight:700;color:#8A6A0F}
-.aut .seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:28px}
-.aut .seat{padding:18px;border-radius:16px;border:1px solid rgba(201,162,39,.22);background:#FFFFFF}
-.aut .seat strong{display:block;font-size:16px;color:#14213D;margin-bottom:4px}
-.aut .seat p{font-size:14px}
-.aut table{width:100%;border-collapse:collapse;margin-top:32px;background:#FFFFFF;border-radius:18px;overflow:hidden;border:1px solid rgba(201,162,39,.22)}
-.aut th,.aut td{padding:14px 18px;text-align:left;font-size:15px;border-bottom:1px solid rgba(201,162,39,.14);color:#14213D;vertical-align:top}
-.aut th{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#4B5563;font-weight:700}
-.aut td small{display:block;color:#4B5563;font-size:13px;margin-top:2px}
-.aut details{padding:16px 20px;border-radius:16px;border:1px solid rgba(201,162,39,.22);background:#FFFFFF;margin-top:12px}
-.aut summary{cursor:pointer;font-weight:700;color:#14213D;font-size:16px}
-.aut details p{margin-top:10px;font-size:15px}
-@media (max-width:900px){.aut .tiles,.aut .seats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.aut .tiles,.aut .seats{grid-template-columns:minmax(0,1fr)}.aut th:nth-child(3),.aut td:nth-child(3){display:none}}
-</style>
-<div class="aut">
+<div class="rl">
 <div class="wrap">
 <nav aria-label="Main">
-<a href="/" class="brand" aria-label="SIXXAB AI home"><svg viewBox="0 0 50 42" width="46" height="39" aria-hidden="true"><defs><linearGradient id="sxu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9A227"/><stop offset="1" stop-color="#7A5A17"/></linearGradient></defs><path fill="url(#sxu)" d="M16,0 L49.4,0 L49,1.6 L36.4,19.6 L48.8,40.3 Q49.2,41.8 47.7,41.8 L32.8,41.8 Q30.6,41.7 31.4,40.4 L33.4,37.7 Q34,37.1 35,37.1 L38.3,37.1 L28.2,19.8 L21.8,11.2 Q21.1,9.2 23,9.1 L27,9.2 L32,15.9 L38.9,8.2 L40.3,5.8 Q40.5,5 39.4,5 L16.4,5 Q13.6,5.4 13.9,8.4 L14.3,10.3 L22.4,20.1 C28.5,26 29.5,31 27.6,35.8 C26.1,39.4 23.5,41.6 20.2,41.7 L1.4,41.8 Q0,41.7 0.4,40.2 L1.6,37.6 L6.4,30.9 L10.3,30.9 Q11.2,31.3 10.8,32.2 L9.2,35.4 Q9,36.8 10.3,36.8 L19.8,36.6 C22.8,35.5 23.6,32 21.9,29 L9.3,14.4 C7.6,12 7.4,6.5 9.5,3.5 C11,1.5 13,0.3 16,0 Z"/></svg><span class="wm"><b>SIXXAB</b><small><i></i>AI<i></i></small></span></a>
-<span class="links"><a href="#how">How it works</a><a href="#audit">The audit</a><a href="#pricing">Pricing</a><a class="pill solid" href="/appointments/book">Book a free call</a></span>
+<a href="/" class="brand" aria-label="SIXXAB AI home"><svg viewBox="0 0 50 42" width="46" height="39" aria-hidden="true"><defs><linearGradient id="sxu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9A227"/><stop offset="1" stop-color="#7A5A17"/></linearGradient></defs><path fill="url(#sxu)" d="M16,0 L49.4,0 L49,1.6 L36.4,19.6 L48.8,40.3 Q49.2,41.8 47.7,41.8 L32.8,41.8 Q30.6,41.7 31.4,40.4 L33.4,37.7 Q34,37.1 35,37.1 L38.3,37.1 L28.2,19.8 L21.8,11.2 Q21.1,9.2 23,9.1 L27,9.2 L32,15.9 L38.9,8.2 L40.3,5.8 Q40.5,5 39.4,5 L16.4,5 Q13.6,5.4 13.9,8.4 L14.3,10.3 L22.4,20.1 C28.5,26 29.5,31 27.6,35.8 C26.1,39.4 23.5,41.6 20.2,41.7 L1.4,41.8 Q0,41.7 0.4,40.2 L1.6,37.6 L6.4,30.9 L10.3,30.9 Q11.2,31.3 10.8,32.2 L9.2,35.4 Q9,36.8 10.3,36.8 L19.8,36.6 C22.8,35.5 23.6,32 21.9,29 L9.3,14.4 C7.6,12 7.4,6.5 9.5,3.5 C11,1.5 13,0.3 16,0 Z"/></svg><svg class="wordmark" viewBox="0 0 132 40" width="132" height="40" aria-hidden="true"><defs><linearGradient id="sxw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9A227"/><stop offset="1" stop-color="#7A5A17"/></linearGradient></defs><text x="2" y="20" fill="url(#sxw)" font-family="Montserrat, Manrope, sans-serif" font-weight="700" font-size="20" letter-spacing="4">SIXXAB</text><line x1="4" y1="32" x2="46" y2="32" stroke="#C8962F" stroke-width="1.5"/><text x="56" y="36" fill="#8A6A0F" font-family="Montserrat, Manrope, sans-serif" font-weight="600" font-size="10" letter-spacing="3.4">AI</text><line x1="76" y1="32" x2="118" y2="32" stroke="#C8962F" stroke-width="1.5"/></svg></a>
+<span class="links"><a href="#how">How it works</a><a href="#audit">The audit</a><a href="#pricing">Pricing</a><a class="btn primary" href="/appointments/book">Book a free call</a></span>
 </nav>
-</div>
 
-<header>
-<div class="wrap">
-<p class="kick"><i></i>SIXXAB Relaunch</p>
-<h1>Audit your business. Relaunch it to be <em>found and chosen.</em></h1>
-<p class="lead">For businesses that already exist but aren't growing. AI agents audit how customers find you on Google, in AI answers and on your website, then we relaunch what's holding you back. You approve every change.</p>
-<ul class="tiles" aria-label="Packages">
-<li><b>Free first check</b><span>Can Google and AI assistants find you today?</span><em>Free</em></li>
-<li><b>Business Audit</b><span>Search, AI answers, website, offer and reviews, ranked by what brings customers soonest</span><em>$299 · ₹9,999</em></li>
-<li><b>Relaunch Sprint</b><span>30 days to fix, reposition and relaunch with a campaign</span><em>$1,499 · ₹49,999</em></li>
-<li><b>Grow after relaunch</b><span>Monthly search, content and a weekly report</span><em>$499 a month</em></li>
-</ul>
-<div class="row"><a class="pill solid" href="/appointments/book">Book a free 20-minute call <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+<header class="hero">
+<div>
+<h1>Relaunch your business. Get found again.</h1>
+<p class="lead">We audit how customers find you, then relaunch what holds you back.</p>
+<div class="actions"><a class="btn primary" href="/appointments/book">Book a free 20-minute call</a><a class="btn quiet" href="#pricing">See the prices</a></div>
 </div>
+<figure class="figure">
+<div class="fig" id="relaunch-figure" role="img" aria-label="Ten crooked lines that snap square as the pointer moves down them"></div>
+<figcaption>Move across it: crooked lines snap square. That is the relaunch.</figcaption>
+</figure>
 </header>
+</div>
 
 <section id="how">
 <div class="wrap">
-<div class="center">
-<p class="kick"><i></i>How it works</p>
-<h2>From stuck to <em>relaunched</em> in about a month</h2>
-<p>A fixed price, a written plan, and nothing changes on your website, your listings or your accounts without your yes.</p>
+<div class="head">
+<h2>From stuck to relaunched in about a month</h2>
+<p>For businesses that already exist but aren’t growing. A fixed price, a written plan, and nothing changes on your website, your listings or your accounts without your yes.</p>
 </div>
-<div class="steps">
-<div class="step"><div class="num"><span>01</span></div><article class="card"><div class="top"><span class="tag">Step 1</span></div><h3>Connect</h3><p>You add us as a user in your own Google Search Console and Business Profile, so the agents read your real searches, clicks and reviews. No passwords.</p></article></div>
-<div class="step"><div class="num"><span>02</span></div><article class="card"><div class="top"><span class="tag">Step 2</span></div><h3>Audit</h3><p>In one week the agents check how people find you, what your website and offer say, and what customers say about you, and rank every fix by how soon it brings customers.</p></article></div>
-<div class="step"><div class="num"><span>03</span></div><article class="card"><div class="top"><span class="tag">Step 3</span></div><h3>Relaunch</h3><p>You approve the plan. We fix the site and search basics, sharpen the offer and the message, and relaunch with a short campaign to the customers you already have.</p></article></div>
-<div class="step"><div class="num"><span>04</span></div><article class="card hi"><div class="top"><span class="tag">Step 4</span></div><h3>Measure and grow</h3><p>Every change is measured against a saved baseline. In the first eight weeks we report first signals honestly, never early ranking verdicts.</p></article></div>
-</div>
+<ol class="steps">
+<li><span class="n">1</span><h3>Connect</h3><p>You add us as a user in your own Google Search Console and Business Profile, so the agents read your real searches, clicks and reviews. No passwords.</p></li>
+<li><span class="n">2</span><h3>Audit</h3><p>In one week the agents check how people find you, what your website and offer say, and what customers say about you, and rank every fix by how soon it brings customers.</p></li>
+<li><span class="n">3</span><h3>Relaunch</h3><p>You approve the plan. We fix the site and search basics, sharpen the offer and the message, and relaunch with a short campaign to the customers you already have.</p></li>
+<li><span class="n">4</span><h3>Measure and grow</h3><p>Every change is measured against a saved baseline. In the first eight weeks we report first signals honestly, never early ranking verdicts.</p></li>
+</ol>
 </div>
 </section>
 
 <section id="audit">
 <div class="wrap split">
 <div>
-<p class="kick"><i></i>What the audit covers</p>
-<h2>Everything between a customer's question and <em>your phone ringing</em></h2>
-<p>ChatGPT search, Google AI Overviews and Copilot answer from pages they can read and trust. The audit checks whether yours are among them, and what else is losing you customers.</p>
-<ul class="checks"><li>Google Search Console and Bing setup</li><li>Sitemaps, titles and structured data</li><li>Whether AI assistants can read your pages</li><li>Google Business Profile and reviews</li><li>Your offer and how your site explains it</li><li>Calls, forms and how fast you reply</li><li>The questions customers ask before buying</li><li>A ranked relaunch plan in plain English</li></ul>
+<h2>Everything between a customer’s question and your phone ringing</h2>
+<p style="margin-top:var(--spacing-4);max-width:52ch">ChatGPT search, Google AI Overviews and Copilot answer from pages they can read and trust. The audit checks whether yours are among them, and what else is losing you customers.</p>
+<ul class="covers"><li>Google Search Console and Bing setup</li><li>Sitemaps, titles and structured data</li><li>Whether AI assistants can read your pages</li><li>Google Business Profile and reviews</li><li>Your offer and how your site explains it</li><li>Calls, forms and how fast you reply</li><li>The questions customers ask before buying</li><li>A ranked relaunch plan in plain English</li></ul>
 </div>
-<div class="loop" aria-label="The rules the agents follow">
-<div class="loop-head"><span>The agents' rules</span><em>You approve</em></div>
-<div class="node"><div><strong>Real data only</strong><small>Settled Search Console data and your own records, never guesses</small></div></div>
-<div class="arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
-<div class="node"><div><strong>Protect what works</strong><small>A rewrite keeps the words behind most of a page's clicks</small></div></div>
-<div class="arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
-<div class="node"><div><strong>No thin pages</strong><small>New questions become sections on pages that already rank</small></div></div>
-<div class="arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
-<div class="node"><div><strong>Nothing changes without you</strong><small>The agents draft; you publish</small></div></div>
+<div>
+<p class="rules-title">The agents’ rules</p>
+<dl class="rules">
+<div><dt>Real data only</dt><dd>Settled Search Console data and your own records, never guesses</dd></div>
+<div><dt>Protect what works</dt><dd>A rewrite keeps the words behind most of a page’s clicks</dd></div>
+<div><dt>No thin pages</dt><dd>New questions become sections on pages that already rank</dd></div>
+<div><dt>Nothing changes without you</dt><dd>The agents draft; you publish</dd></div>
+</dl>
 </div>
 </div>
 </section>
 
 <section id="pricing">
 <div class="wrap">
-<div class="center">
-<p class="kick"><i></i>Pricing</p>
-<h2>Simple prices, <em>no long contract</em></h2>
-<p>The audit fee counts toward the Relaunch Sprint if you go ahead. Monthly plans stop with 30 days' notice. Ad spend, if any, is yours and billed by the ad platform.</p>
+<div class="head">
+<h2>Simple prices, no long contract</h2>
+<p>The audit fee counts toward the Relaunch Sprint if you go ahead. Monthly plans stop with 30 days’ notice. Ad spend, if any, is yours and billed by the ad platform.</p>
 </div>
 <table>
-<thead><tr><th>Package</th><th>United States</th><th>India</th></tr></thead>
+<thead><tr><th scope="col">Package</th><th scope="col">United States</th><th scope="col">India</th></tr></thead>
 <tbody>
+<tr><td><b>Free first check</b><small>Can Google and AI assistants find you today?</small></td><td>Free</td><td>Free</td></tr>
 <tr><td><b>Business Audit</b><small>One week, credited if you relaunch with us</small></td><td>$299</td><td>₹9,999</td></tr>
 <tr><td><b>Relaunch Sprint</b><small>About 30 days: fixes, new message, relaunch campaign</small></td><td>$1,499</td><td>₹49,999</td></tr>
 <tr><td><b>Grow after relaunch</b><small>Monthly search, content and a weekly report</small></td><td>$499 a month</td><td>₹14,999 a month</td></tr>
 </tbody>
 </table>
-<div style="margin-top:40px">
+<div class="faq" style="margin-top:var(--spacing-12)">
 <details><summary>Do you promise first place on Google?</summary><p>No. Nobody can honestly promise a ranking. We promise the fixes, the measurement and a plain report on what moved.</p></details>
 <details><summary>Do you need my passwords?</summary><p>No. You add us as a user in your own accounts, and you can remove us at any time.</p></details>
 <details><summary>Will the agents change my website or message my customers?</summary><p>Only with your yes. They draft the fixes, pages and messages; you or your team publish and send them.</p></details>
@@ -217,16 +200,15 @@
 
 <section>
 <div class="wrap">
-<div class="cta">
-<h2>Find out what's holding your <em>business back</em></h2>
-<p class="lead">A free 20-minute call, then a one-week Business Audit with your fixes ranked.</p>
-<div class="row"><a class="pill solid" href="/appointments/book">Book a free call <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+<div class="close">
+<div><h2>Find out what’s holding your business back</h2><p>A free 20-minute call, then a one-week Business Audit with your fixes ranked.</p></div>
+<a class="btn primary" href="/appointments/book">Book a free call</a>
 </div>
-<footer><span>© 2026 SIXXAB AI · sixxab.ai</span><span class="row" style="gap:24px;margin:0"><a href="/">Home</a><a href="https://cxo.sixxab.com/">CxO Network</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span></footer>
+<footer><span>© 2026 SIXXAB AI, sixxab.ai</span><span class="fl"><a href="/">Home</a><a href="https://cxo.sixxab.com/">CxO Network</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span></footer>
 </div>
 </section>
 </div>
 </div>
-
+<script type="module" src="/assets/relaunch-GYU3UJHQ.js"></script>
 </body>
 </html>
