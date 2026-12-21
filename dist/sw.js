@@ -1,6 +1,6 @@
 // SIXXAB AI service worker: offline shell, never caches API calls.
-const CACHE = 'sixxab-19m5lhh';
-const PRECACHE = ["/","/login","/app","/marketing","/cxo","/assets/landing-epjgke.css","/assets/app-1floa92.css","/assets/landing-VULSP2K3.js","/assets/login-6CF55TYC.js","/assets/app-EJBSBWXX.js","/assets/marketing-WXE3TUAP.js","/assets/chunk-RHFEA3VL.js","/assets/brandsapp-KI2ENFIQ.js","/assets/chunk-OC7HX6UN.js","/assets/chunk-4HLFK7BR.js","/assets/cxo-PJFPJYCM.js","/assets/chunk-BYXBJQAS.js","/assets/chunk-C6CEM5MY.js","/assets/chunk-5DRXP4TG.js","/assets/chunk-JSALP37K.js","/assets/chunk-5YCWC6FI.js","/assets/fundraising-C7UMDRT6.js"];
+const CACHE = 'sixxab-1yu6bac';
+const PRECACHE = ["/","/login","/app","/marketing","/cxo","/assets/landing-epjgke.css","/assets/app-1floa92.css","/assets/landing-GXSEY2PO.js","/assets/login-OJVZA2JV.js","/assets/app-UP4TVNKA.js","/assets/marketing-HKDEWAKZ.js","/assets/chunk-PC47BKER.js","/assets/brandsapp-HLUPFHFC.js","/assets/chunk-4QIQ5ZQ3.js","/assets/chunk-4HLFK7BR.js","/assets/cxo-XCRXUIHB.js","/assets/chunk-C6CEM5MY.js","/assets/school-JLF232GR.js","/assets/chunk-BYXBJQAS.js","/assets/chunk-LMT2BZIP.js","/assets/chunk-O2Q4EDQ6.js","/assets/chunk-EGAUS5EV.js","/assets/fundraising-C7UMDRT6.js"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
