@@ -1,5 +1,6 @@
 // Generated from the approved design artboard. Edit the design, then re-run scripts/convert-dc.mjs.
 import { DCLogic } from './dc.js';
+import { HOME_FAQ } from './faq.js';
 
 export class Component extends DCLogic {
   constructor(props) {
@@ -12,6 +13,7 @@ export class Component extends DCLogic {
       bookHref: (this.props.bookingUrl || '').trim() || 'https://calendar.app.google/NoUzn3rFzoXdmwSh9',
       menuOpen: this.state.menuOpen,
       toggleMenu: () => this.setState({ menuOpen: !this.state.menuOpen }),
+      faq: HOME_FAQ.map(([q, a]) => ({ q, a })),
       outcomes: [
         { tag: 'More customers', title: 'Marketing and sales that never stop', body: 'Agents write your posts, emails and replies, follow up on leads and track what works. You approve before anything goes out.', color: gold },
         { tag: 'More time', title: 'Operations and admin handled', body: 'A daily briefing, planned tasks and back-office work done for you, so you spend your day on customers and decisions.', color: mid },

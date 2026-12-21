@@ -179,6 +179,18 @@ export default function Landing(props) {
 </div>
 </div>
 </section>
+<section id="faq" className="sec" style={{"padding": "96px clamp(22px, 8vw, 120px)", "borderTop": "1px solid rgba(201,162,39,.1)"}}>
+<div style={{"maxWidth": "860px", "margin": "0 auto"}}>
+<p style={{"margin": "0 0 16px", "fontSize": "13px", "letterSpacing": "3px", "textTransform": "uppercase", "color": "#8A6A0F", "fontVariationSettings": "'wght' 534"}}>Questions</p>
+<h2 className="h2" style={{"margin": "0 0 24px", "fontSize": "40px", "lineHeight": "1.15", "fontWeight": "400", "fontVariationSettings": "'wght' 430", "maxWidth": "26ch"}}>What founders ask before they start.</h2>
+{(v.faq || []).map((f, $index) => (<React.Fragment key={$index}>
+<details style={{"borderBottom": "1px solid rgba(201,162,39,.16)", "padding": "18px 0"}}>
+<summary style={{"cursor": "pointer", "fontSize": "17px", "lineHeight": "1.4", "color": "#14213D", "fontVariationSettings": "'wght' 560"}}>{f.q}</summary>
+<p style={{"margin": "10px 0 0", "maxWidth": "64ch", "fontSize": "15px", "lineHeight": "1.6", "color": "#4B5563"}}>{f.a}</p>
+</details>
+</React.Fragment>))}
+</div>
+</section>
 <section id="begin" className="sec" style={{"padding": "96px clamp(22px, 8vw, 120px)", "borderTop": "1px solid rgba(201,162,39,.1)"}}>
 <div style={{"maxWidth": "1120px", "margin": "0 auto"}}>
 <div className="call-card" style={{"padding": "28px", "borderRadius": "22px", "border": "1px solid rgba(201,162,39,.16)", "background": "rgba(20,33,61,0.03)", "display": "grid", "gridTemplateColumns": "auto minmax(0,1fr)", "gap": "28px", "alignItems": "center"}}>
