@@ -48,3 +48,11 @@ test('the relaunch page and agent name the search terms the service works on', (
   const a = AGENTS.find((x) => x.id === 'relaunch-auditor')!;
   for (const t of ['GEO', 'AEO', 'local SEO', 'E-E-A-T', 'entity SEO', 'CRO', 'video SEO']) assert.ok(a.instructions.includes(t), t);
 });
+
+test('the audit agent scores SEO, GEO and AEO out of 10 and checks the whole site before calling anything missing', () => {
+  const a = AGENTS.find((x) => x.id === 'relaunch-auditor')!;
+  assert.match(a.instructions, /Score SEO, GEO and AEO each from 1 to 10/);
+  assert.match(a.instructions, /never call something missing until you have checked the whole site/);
+  assert.match(a.instructions, /PageSpeed Insights/);
+  assert.match(html, /SEO, GEO and AEO scores out of 10/);
+});
