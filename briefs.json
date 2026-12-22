@@ -1,5 +1,28 @@
 [
  {
+  "id": "brief-1222g",
+  "type": "global",
+  "date": "2026-12-22",
+  "title": "Global Brief: S&P 4th straight gain, Nifty dips on oil",
+  "url": "https://www.instagram.com/reel/DhO4L5mvAm0/",
+  "account": "sixxab_money",
+  "topics": [
+   "global-brief",
+   "markets",
+   "us",
+   "india"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/5afbc6b9-b3c5-4068-b703-b81f17ab3160.jpg",
+  "story": "daily-brief/g-1222/story.json",
+  "stage": "Trend emergence",
+  "links": {
+   "instagram": "https://www.instagram.com/reel/DhO4L5mvAm0/",
+   "instagram_personal": "https://www.instagram.com/reel/DhO4TVvhccO/",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7540952858029056001/",
+   "x": "https://x.com/i/status/2135187229387403374"
+  }
+ },
+ {
   "id": "weekend-1220",
   "type": "weekend",
   "date": "2026-12-20",
