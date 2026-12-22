@@ -1,4 +1,14 @@
 {
  "_note": "Cached clone stills per shirt colour (low-cost rule, Dec 18). Reuse these instead of generating new images. Download in the workbench (media.everygen.ai is reachable there).",
- "blue": {"url": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/c71838ca-32f6-49e8-902e-fe07557e28fb.jpg", "generationId": "cmxvts0xt0fixuq2cnde6e9dd", "made": "2026-12-20", "check": "shirt avg RGB (30,51,105)"}
+ "blue": {
+  "url": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/c71838ca-32f6-49e8-902e-fe07557e28fb.jpg",
+  "generationId": "cmxvts0xt0fixuq2cnde6e9dd",
+  "made": "2026-12-20",
+  "check": "shirt avg RGB (30,51,105)"
+ },
+ "green": {
+  "url": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/5afbc6b9-b3c5-4068-b703-b81f17ab3160.jpg",
+  "generationId": "cmxxxuy5c3ce8p526r83elcpu",
+  "made": "2026-12-21"
+ }
 }
