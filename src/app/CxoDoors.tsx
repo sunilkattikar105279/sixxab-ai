@@ -229,7 +229,7 @@ export default function CxoDoors({ signedIn }: { signedIn: boolean }) {
       <section className="cxl-sec cxl-closing">
         <div className="cxl-wrap">
           <h2 className="cxl-h2">{t(UI.shareH, lang)}</h2>
-          <ShareBar page="doors" center />
+          <ShareBar page="doors" center label={t(UI.shareLabel, lang)} />
         </div>
       </section>
 

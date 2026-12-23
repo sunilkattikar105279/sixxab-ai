@@ -9065,7 +9065,7 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-23T06:50:40.834Z",
+  "builtAt": "2026-12-23T06:52:09.974Z",
   "files": 240,
   "lines": 46869,
   "tests": 462,
