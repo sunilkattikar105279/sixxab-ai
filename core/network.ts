@@ -15,6 +15,7 @@
 //   A person approves each one (network_venture, never above L2). Clients a member met through SIXXAB stay SIXXAB's
 //   for NON_SOLICIT_MONTHS (the non-solicit rule): they can't be booked as the member's own work here or added to the
 //   member's own workspace CRM.
+import { isMemberDoor, type MemberDoor } from './doors.js';
 import { monthlyTotals, type MonthTotal } from './earnings.js';
 import { newId, nowIso, type Store } from './store.js';
 import { cleanStreak, effectiveGate } from './policy.js';
@@ -28,6 +29,8 @@ export class NetworkError extends Error {}
 export const NETWORK_SKILLS = [
   'ai-strategy', 'llm-apps', 'automation', 'data-engineering', 'analytics', 'crm', 'sales-ops', 'marketing-ai', 'voice-agents',
   'cloud-devops', 'security', 'product', 'project-management', 'change-management', 'finance', 'legal-ops', 'hr-ops', 'customer-support',
+  // Skill Guild and Wisdom Bench skills (Dec 2026): any skill can join, not only senior technology roles.
+  'design', 'content', 'accounting', 'telecalling', 'indian-languages', 'operations', 'mentoring', 'trades',
 ] as const;
 export const NETWORK_INDUSTRIES = ['legal', 'healthcare', 'real-estate', 'home-services', 'retail', 'manufacturing', 'finance', 'hospitality', 'education', 'professional-services', 'other'] as const;
 export const SENIORITIES = ['cxo', 'senior', 'specialist', 'associate'] as const;
@@ -133,6 +136,12 @@ export interface Member {
   ratings?: number;
   /** The resume the member uploaded with their application (PDF or Word), kept in private storage. */
   resume?: ResumeFile | null;
+  /** The door they joined through (core/doors.ts), or '' for none. */
+  door?: MemberDoor | '';
+  /** They are coming back after a career break. Never used to filter or rank anyone. */
+  careerPause?: boolean;
+  /** Their AI Skill Check score (0 to 100), if they chose to add it. */
+  skillScore?: number | null;
 }
 
 /** A resume in the private cxo-resumes storage bucket. Only the member and admins can open it, through a short-lived link. */
@@ -284,6 +293,9 @@ export function cleanProfile(input: Record<string, unknown>) {
     conflicts: list(input.conflicts, undefined, 30),
     payoutCurrency: input.payoutCurrency === 'INR' ? 'INR' as const : 'USD' as const,
     partnerInterest: input.partnerInterest === true,
+    door: isMemberDoor(input.door) ? input.door : ('' as const),
+    careerPause: input.careerPause === true,
+    skillScore: input.skillScore === null || input.skillScore === undefined || input.skillScore === '' ? null : Math.round(num(input.skillScore, 0, 100, 0)),
   };
 }
 
@@ -312,7 +324,7 @@ function cleanRoles(v: unknown): RoleNeed[] {
 const EMPTY_MEMBER = (id: string, email: string, at: string): Member => ({
   id, name: '', email, headline: '', bio: '', linkedin: '', seniority: 'specialist', skills: [], industries: [], yearsExperience: 0, hourlyRateUsd: 0,
   country: 'US', timeZone: '', hoursPerWeek: 10, available: true, conflicts: [], payoutCurrency: 'USD', status: 'applied', certification: 'none', appliedAt: at, podId: null,
-  partnerInterest: false, ref: null, certifiedAt: null,
+  partnerInterest: false, ref: null, certifiedAt: null, door: '', careerPause: false, skillScore: null,
 });
 
 export function computeNetwork(events: AuditEvent[]): NetworkState {

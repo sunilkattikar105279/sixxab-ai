@@ -58,6 +58,7 @@ function Nav() {
         <a href="#how">How it works</a>
         <a href="#paid">How you get paid</a>
         <a href="#partners">Partners</a>
+        <a href="/cxo/doors">Every age and skill</a>
         <a href="#faq">Questions</a>
       </nav>
       <div className="cxl-nav-cta">
@@ -86,7 +87,7 @@ function Hero() {
           <a className="btn-primary" href={APPLY}>Apply to join free</a>
           <a className="btn-ghost cxl-ghost" href="#free">See the founding offer</a>
         </div>
-        <p className="cxl-proof">Pilot now open · Free to join · AI agents on every project</p>
+        <p className="cxl-proof">Pilot now open · Free to join · AI agents on every project · <a href="/cxo/doors">Pick your door: eight free ways in, for every age and skill</a></p>
       </div>
       <figure className="cxl-hero-vis">
         <img src="/media/partner-certification.webp" alt="SIXXAB leaders connected across a glowing globe, with a gold certification seal" width="1400" height="781" loading="eager" decoding="async" />

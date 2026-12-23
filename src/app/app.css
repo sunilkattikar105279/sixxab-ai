@@ -816,3 +816,23 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 .crm-step { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 18px 2px 0; font-size: 1.05rem; font-weight: 700; color: var(--ink); }
 .crm-step span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: var(--ink); color: #fff; font-size: .82rem; flex: none; }
 .crm-step small { flex-basis: 100%; padding-left: 36px; font-weight: 500; font-size: .8rem; color: var(--sub); }
+
+/* CxO Network: the eight doors and the free AI Skill Check (cxo.sixxab.com/doors) */
+.cxd-lang select { min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(201, 162, 39, 0.35); background: rgba(250,247,240,0.7); color: var(--ink); font-size: 14px; }
+.cxd-doors .cxd-door { display: flex; flex-direction: column; gap: 10px; }
+.cxd-doors .cxd-door p { font-size: 15px; }
+.cxd-doors .cxd-door .btn-primary, .cxd-doors .cxd-door .btn-ghost { margin-top: auto; align-self: flex-start; }
+.cxd-num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1.4px solid #E7C766; font: 700 14px 'Sora', 'Inter', sans-serif; color: #4F46E5; }
+.cxd-who { color: var(--ink) !important; }
+.cxd-price { font-weight: 600; color: var(--ink) !important; }
+.cxd-check { display: grid; gap: 24px; }
+.cxd-seg { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cxd-seg button { min-height: 52px; font-size: 15px; justify-content: center; }
+.cxd-minor { padding: 18px 20px; border-radius: 14px; border: 1px solid rgba(201, 162, 39, 0.4); background: rgba(231, 199, 102, 0.1); display: grid; gap: 12px; justify-items: start; }
+.cxd-minor p { margin: 0; line-height: 1.6; }
+.cxd-result { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 1.2fr); gap: 24px; padding-top: 20px; border-top: 1px solid rgba(201, 162, 39, 0.3); }
+.cxd-result h3 { margin: 0 0 8px; font-size: 22px; }
+.cxd-result p { margin: 0 0 8px; line-height: 1.55; color: var(--sub); }
+.cxd-next { margin: 0 0 16px; padding-left: 20px; line-height: 1.6; }
+@media (max-width: 960px) { .cxd-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cxd-result { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .cxd-seg { grid-template-columns: minmax(0, 1fr); } .cxd-seg button { justify-content: flex-start; } .cxd-lang select { min-height: 36px; } }

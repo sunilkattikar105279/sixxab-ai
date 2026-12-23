@@ -11,6 +11,7 @@ import { nice, openResume, type Vocab } from './cxoShared';
 import { protectedClients, ventureEligibility, type Match, type Member, type NetworkState, type RequestInput, type RoleNeed, type StaffingRequest, type Venture } from '../../core/network';
 import { PLATFORMS, PLATFORM_LABEL, SHARE_PAGES, SHARE_PAGE_KEYS, applicantsByChannel, channelLabel, taggedUrl } from './cxoShare';
 import { LeadDeskAdmin } from './CxoLeads';
+import { applicantsByDoor, doorById } from '../../core/doors';
 import type { AdminDesk } from '../../core/consulting';
 import type { EngineDesk } from '../../core/engine';
 import { DeliveryAdmin, EngineNumbers, LeagueAdmin, ProposalsAdmin, SchoolAdmin, ScoresAdmin, engineWaiting, type AdminLeague } from './CxoEngine';
@@ -82,6 +83,7 @@ function Overview({ net, vocab, go, toAssign = 0, queued = 0, engineWait = [], e
     ...engineWait.filter((w) => w[1] > 0),
   ];
   const channels = applicantsByChannel(net.members);
+  const doors = applicantsByDoor(net.members);
   const m = net.metrics;
   return (
     <>
@@ -107,6 +109,14 @@ function Overview({ net, vocab, go, toAssign = 0, queued = 0, engineWait = [], e
         ) : <p className="muted">No applications yet. Each share link carries its channel, so this table fills in as people apply.</p>}
       </section>
       <section className="panel glass-card">
+        <div className="row-between"><h2>Applicants by door</h2><a className="btn-mini" href="/cxo/doors" target="_blank" rel="noopener">Open the doors page</a></div>
+        {net.members.length ? (
+          <div className="table-wrap"><table><thead><tr><th>Door</th><th>Applicants</th><th>Coming back from a break</th></tr></thead><tbody>
+            {doors.map((d) => <tr key={d.door}><td>{doorById(d.door)?.name ?? 'Before the doors, or not sure'}</td><td>{d.count}</td><td>{net.members.filter((x) => (x.door || 'none') === d.door && x.careerPause).length}</td></tr>)}
+          </tbody></table></div>
+        ) : <p className="muted">No applications yet. Each applicant can name the door they came through, so this table fills in as people apply.</p>}
+      </section>
+      <section className="panel glass-card">
         <h2>How the money splits</h2>
         <p className="small">SIXXAB's take: {Math.round(vocab.takeRates.sixxab * 100)}% on SIXXAB-sold work, {Math.round(vocab.takeRates.partner * 100)}% on partner work, {Math.round(vocab.takeRates.member * 100)}% on work a member brings in.
           The rest is the member pool: engagement lead {vocab.poolShares.lead}%, specialists {vocab.poolShares.specialist}%, associates {vocab.poolShares.associate}%, pod owner {vocab.poolShares.pod}%. A missing role's share spreads across the others by weight.</p>
@@ -130,7 +140,7 @@ function Members({ net, vocab, busy, post }: Ctx) {
           {list.map((m) => (
             <li key={m.id}>
               <div className="row-between">
-                <div className="stack-xs"><strong>{m.name}</strong><span className="small muted">{m.email} · {m.headline || nice(m.seniority)} · {m.yearsExperience} yrs · {m.country} · {m.hoursPerWeek} h/wk{m.hourlyRateUsd ? ` · asks $${m.hourlyRateUsd}/h` : ''}{m.rating ? ` · rated ${m.rating}` : ''}{m.ref ? ` · via ${channelLabel(m.ref.source)}` : ''}{m.partnerInterest ? ' · wants to be a partner' : ''}</span></div>
+                <div className="stack-xs"><strong>{m.name}</strong><span className="small muted">{m.email} · {m.headline || nice(m.seniority)} · {m.yearsExperience} yrs · {m.country} · {m.hoursPerWeek} h/wk{m.hourlyRateUsd ? ` · asks $${m.hourlyRateUsd}/h` : ''}{m.rating ? ` · rated ${m.rating}` : ''}{m.ref ? ` · via ${channelLabel(m.ref.source)}` : ''}{m.partnerInterest ? ' · wants to be a partner' : ''}{m.door ? ` · ${doorById(m.door)?.name ?? m.door}` : ''}{m.careerPause ? ' · back from a break' : ''}{typeof m.skillScore === 'number' ? ` · skill check ${m.skillScore}` : ''}</span></div>
                 <span className={`pill ${m.status === 'active' ? 'pill-done' : m.status === 'applied' ? 'pill-awaiting_approval' : 'pill-rejected'}`}>{nice(m.status)}</span>
               </div>
               <p className="small">{m.skills.map(nice).join(', ')}{m.industries.length ? ` · ${m.industries.map(nice).join(', ')}` : ''}</p>

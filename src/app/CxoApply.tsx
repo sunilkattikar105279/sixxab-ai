@@ -13,7 +13,7 @@ const PARTNER_MAIL = 'mailto:support@sunilkattikar.com?subject=SIXXAB%20CxO%20Ne
 const FUNDRAISING_GUIDE = 'https://sixxab.ai/fundraising';
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
-export default function CxoApplyPage({ kind, signedIn }: { kind: Exclude<SharePage, 'network'>; signedIn: boolean }) {
+export default function CxoApplyPage({ kind, signedIn }: { kind: Exclude<SharePage, 'network' | 'doors'>; signedIn: boolean }) {
   const partner = kind === 'partners';
   const applyHref = signedIn ? (partner ? '/cxo?tab=profile&partner=1' : '/cxo?tab=profile') : '/login?next=cxo';
   const onApply = partner ? () => setPartnerIntent() : undefined;
@@ -25,6 +25,7 @@ export default function CxoApplyPage({ kind, signedIn }: { kind: Exclude<SharePa
           <a href="/cxo">The network</a>
           <a href="/cxo#paid">How you get paid</a>
           {partner ? <a href="/cxo/apply">Apply as a member</a> : <a href="/cxo/partners">Partner program</a>}
+          <a href="/cxo/doors">Pick your door</a>
           <a href="/cxo#faq">Questions</a>
         </nav>
         <div className="cxl-nav-cta">
@@ -68,7 +69,7 @@ function MemberBody({ applyHref }: { applyHref: string }) {
         img="how-boardroom.webp" alt="Leaders around a glowing round table with AI dashboards">
         <div className="cxl-actions">
           <a className="btn-primary" href={applyHref}>Apply to join free</a>
-          <a className="btn-ghost cxl-ghost" href="#free">See the founding offer</a>
+          <a className="btn-ghost cxl-ghost" href="/cxo/doors">Pick your door: every age and skill</a>
         </div>
         <ShareBar page="apply" label="Know someone who fits? Share this page" />
       </Hero>

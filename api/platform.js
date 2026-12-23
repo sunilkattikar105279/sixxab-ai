@@ -9065,10 +9065,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-21T13:47:04.204Z",
-  "files": 238,
-  "lines": 46293,
-  "tests": 457,
+  "builtAt": "2026-12-23T06:47:24.063Z",
+  "files": 240,
+  "lines": 46838,
+  "tests": 462,
   "e2e": 17,
   "rlsTables": 11,
   "cspHeader": true,
@@ -10323,6 +10323,10 @@ __export(network_exports, {
   ventureGuard: () => ventureGuard
 });
 
+// core/doors.ts
+var MEMBER_DOOR_IDS = ["launchpad", "comeback", "returnship", "wisdom", "guild", "bharat", "builders"];
+var isMemberDoor = (id2) => typeof id2 === "string" && MEMBER_DOOR_IDS.includes(id2);
+
 // core/earnings.ts
 var PLAN_MONTHS = 6;
 var monthKey = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -10368,7 +10372,16 @@ var NETWORK_SKILLS = [
   "finance",
   "legal-ops",
   "hr-ops",
-  "customer-support"
+  "customer-support",
+  // Skill Guild and Wisdom Bench skills (Dec 2026): any skill can join, not only senior technology roles.
+  "design",
+  "content",
+  "accounting",
+  "telecalling",
+  "indian-languages",
+  "operations",
+  "mentoring",
+  "trades"
 ];
 var NETWORK_INDUSTRIES = ["legal", "healthcare", "real-estate", "home-services", "retail", "manufacturing", "finance", "hospitality", "education", "professional-services", "other"];
 var SENIORITIES = ["cxo", "senior", "specialist", "associate"];
@@ -10477,7 +10490,10 @@ function cleanProfile2(input) {
     available: input.available !== false,
     conflicts: list3(input.conflicts, void 0, 30),
     payoutCurrency: input.payoutCurrency === "INR" ? "INR" : "USD",
-    partnerInterest: input.partnerInterest === true
+    partnerInterest: input.partnerInterest === true,
+    door: isMemberDoor(input.door) ? input.door : "",
+    careerPause: input.careerPause === true,
+    skillScore: input.skillScore === null || input.skillScore === void 0 || input.skillScore === "" ? null : Math.round(num4(input.skillScore, 0, 100, 0))
   };
 }
 var slug = (v, max = 40) => typeof v === "string" ? v.trim().toLowerCase().replace(/[^a-z0-9_.-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, max) : "";
@@ -10520,7 +10536,10 @@ var EMPTY_MEMBER = (id2, email, at) => ({
   podId: null,
   partnerInterest: false,
   ref: null,
-  certifiedAt: null
+  certifiedAt: null,
+  door: "",
+  careerPause: false,
+  skillScore: null
 });
 function computeNetwork(events) {
   const members = /* @__PURE__ */ new Map();

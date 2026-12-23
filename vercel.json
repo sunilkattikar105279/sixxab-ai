@@ -18,6 +18,7 @@
     { "source": "/s/:slug([a-z0-9-]{3,40})", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "/brands/shop" },
     { "source": "/apply", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo/apply" },
     { "source": "/partners", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo/partners" },
+    { "source": "/doors", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo/doors" },
     { "source": "/p/:token([0-9a-f]{32})", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo" },
     { "source": "/cxo/:path*", "destination": "/cxo" },
     { "source": "/school/:path*", "destination": "/school" }

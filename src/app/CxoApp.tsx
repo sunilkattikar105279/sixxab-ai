@@ -10,6 +10,7 @@ import { money, usePost } from './AgentRun';
 import { CxoAdmin } from './CxoAdmin';
 import CxoLanding from './CxoLanding';
 import CxoApplyPage from './CxoApply';
+import CxoDoors from './CxoDoors';
 import CxoProposal from './CxoProposal';
 import { MoneyTab, SchoolTab, ScoresTab, WorkTab, type MemberLeague } from './CxoMember';
 import type { Member, MemberView } from '../../core/network';
@@ -18,7 +19,8 @@ import type { MemberWork } from '../../core/engine';
 import { MemberLeadsPanel } from './CxoLeads';
 import { AcademyTab, PracticeTab } from './CxoPractice';
 import { RESUME_ACCEPT, RESUME_MAX, nice, openResume, uploadResume, type Vocab } from './cxoShared';
-import { hasPartnerIntent, pageFromPath, rememberVisit, setPartnerIntent, storedRef } from './cxoShare';
+import { forgetCheck, hasPartnerIntent, pageFromPath, rememberVisit, setPartnerIntent, storedCheckScore, storedDoor, storedRef } from './cxoShare';
+import { DOORS, isMemberDoor } from '../../core/doors';
 
 interface MemberPayload { open: boolean; admin: boolean; vocab: Vocab; me: MemberView | null; leads: MemberLeads | null; work: MemberWork | null; league: MemberLeague | null }
 
@@ -35,6 +37,8 @@ export default function CxoApp() {
   if (session === undefined) return <div className="center-page"><Spinner label="Opening the CxO Network…" /></div>;
   // The partner program page is public information, so it shows signed in or out; its button opens the profile when signed in.
   if (page === 'partners') return <CxoApplyPage kind="partners" signedIn={!!session} />;
+  // The eight doors and the AI Skill Check are public too, signed in or out.
+  if (page === 'doors') return <CxoDoors signedIn={!!session} />;
   if (!session) return page === 'apply' ? <CxoApplyPage kind="apply" signedIn={false} /> : <Welcome />;
   return <Signed session={session} />;
 }
@@ -140,8 +144,10 @@ function Chips({ all, value, onChange }: { all: string[]; value: string[]; onCha
 const ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Asia/Kolkata', 'Europe/London', 'Asia/Dubai', 'Asia/Singapore'];
 
 function Apply({ vocab, reload, member, first }: { vocab: Vocab; reload: () => void; member?: Member; first?: boolean }) {
-  const blank = { name: '', headline: '', bio: '', linkedin: '', seniority: 'specialist', skills: [] as string[], industries: [] as string[], yearsExperience: 0, hourlyRateUsd: 0, country: 'US', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || '', hoursPerWeek: 10, available: true, conflicts: '', payoutCurrency: 'USD', partnerInterest: !member && hasPartnerIntent() };
-  const from = (m?: Member) => (m ? { ...blank, ...m, conflicts: m.conflicts.join(', ') } : blank);
+  const blank = { name: '', headline: '', bio: '', linkedin: '', seniority: 'specialist', skills: [] as string[], industries: [] as string[], yearsExperience: 0, hourlyRateUsd: 0, country: 'US', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || '', hoursPerWeek: 10, available: true, conflicts: '', payoutCurrency: 'USD', partnerInterest: !member && hasPartnerIntent(), door: (!member && isMemberDoor(storedDoor()) ? storedDoor() : '') as string, careerPause: !member && storedDoor() === 'returnship', skillScore: null as number | null };
+  const checkScore = member ? null : storedCheckScore();
+  const [addScore, setAddScore] = useState(false);
+  const from = (m?: Member) => (m ? { ...blank, ...m, door: m.door ?? '', careerPause: m.careerPause ?? false, skillScore: m.skillScore ?? null, conflicts: m.conflicts.join(', ') } : blank);
   const [f, setF] = useState(from(member));
   useEffect(() => setF(from(member)), [member]); // eslint-disable-line react-hooks/exhaustive-deps
   const { busy, msg, post } = usePost('/api/network', reload);
@@ -172,7 +178,8 @@ function Apply({ vocab, reload, member, first }: { vocab: Vocab; reload: () => v
         setUploading(false);
       }
     }
-    if (await post('apply', { action: 'apply', profile: { ...f, conflicts: f.conflicts }, ...(first ? { ref: storedRef() } : {}) })) setSaved(true);
+    const profile = { ...f, conflicts: f.conflicts, ...(addScore && checkScore !== null ? { skillScore: checkScore } : {}) };
+    if (await post('apply', { action: 'apply', profile, ...(first ? { ref: storedRef() } : {}) })) { setSaved(true); if (first) forgetCheck(); }
   }
 
   return (
@@ -210,6 +217,13 @@ function Apply({ vocab, reload, member, first }: { vocab: Vocab; reload: () => v
           <input type="file" accept={RESUME_ACCEPT} onChange={(e) => pickResume(e.target.files?.[0] ?? null)} />
           {fileMsg && <p className="error">{fileMsg}</p>}
         </div>
+        <div className="grid2">
+          <label className="field"><span>The door you're joining through (<a href="/cxo/doors" target="_blank" rel="noopener">see the eight doors</a>)</span>
+            <select value={f.door} onChange={(e) => set('door', e.target.value)}><option value="">Not sure yet</option>{DOORS.filter((d) => isMemberDoor(d.id)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+          </label>
+          <div className="field"><span>Career break</span><label className="check"><input type="checkbox" checked={f.careerPause} onChange={(e) => set('careerPause', e.target.checked)} /> I'm coming back after a career break. A break never counts against you here.</label></div>
+        </div>
+        {checkScore !== null && !member && <label className="check"><input type="checkbox" checked={addScore} onChange={(e) => setAddScore(e.target.checked)} /> Add my AI Skill Check score ({checkScore} of 100) to my application</label>}
         <label className="field"><span>About you: the outcomes you've delivered</span><textarea rows={4} value={f.bio} onChange={(e) => set('bio', e.target.value)} maxLength={1500} /></label>
         <label className="field"><span>Companies you can't work with (conflicts), separated by commas</span><input value={f.conflicts} onChange={(e) => set('conflicts', e.target.value)} /></label>
         <label className="check"><input type="checkbox" checked={f.available} onChange={(e) => set('available', e.target.checked)} /> I'm available for new projects</label>

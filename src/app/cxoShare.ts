@@ -6,8 +6,8 @@
 export const CXO_SITE = 'https://cxo.sixxab.com';
 export const CAMPAIGN = 'cxo_pilot';
 
-export type SharePage = 'network' | 'apply' | 'partners';
-export const SHARE_PAGE_KEYS: SharePage[] = ['network', 'apply', 'partners'];
+export type SharePage = 'network' | 'apply' | 'partners' | 'doors';
+export const SHARE_PAGE_KEYS: SharePage[] = ['network', 'doors', 'apply', 'partners'];
 
 export interface SharePageInfo {
   /** The short path on cxo.sixxab.com. */
@@ -43,6 +43,14 @@ export const SHARE_PAGES: Record<SharePage, SharePageInfo> = {
     text: 'The SIXXAB CxO Network pilot is open and free to apply: 10 founding seats for experienced leaders and emerging talent, with Foundation certification free.',
     image: 'how-boardroom.webp', og: '/og/cxo-apply-free.jpg',
     cardTitle: 'Apply free to the CxO Network pilot', cardLine: '10 founding seats. Free Foundation certification. Paid in USD or INR.',
+  },
+  doors: {
+    path: '/doors', file: '/cxo/doors', label: 'Pick your door (all ages and skills)',
+    title: 'Pick your door: the SIXXAB CxO Network is open to every age and skill',
+    description: 'Eight free doors for graduates, laid-off professionals, people returning after a break, seniors, freelancers, small-town talent and business owners. Take the free AI Skill Check and find yours.',
+    text: 'The SIXXAB CxO Network now has a free door for every age and skill: graduates, professionals between roles, returners, seniors, freelancers and business owners. Take the free AI Skill Check:',
+    image: 'team-functions.webp', og: '/og/cxo-doors.jpg',
+    cardTitle: 'Pick your door. Free for every age and skill.', cardLine: 'Take the free AI Skill Check and find your way to paid work',
   },
   partners: {
     path: '/partners', file: '/cxo/partners', label: 'Partner program',
@@ -82,6 +90,7 @@ export function pageFromPath(pathname: string): SharePage {
   const p = pathname.replace(/\/+$/, '');
   if (p === '/apply' || p === '/cxo/apply') return 'apply';
   if (p === '/partners' || p === '/cxo/partners') return 'partners';
+  if (p === '/doors' || p === '/cxo/doors') return 'doors';
   return 'network';
 }
 
@@ -130,6 +139,28 @@ export function storedRef(): Ref | null {
     const r = JSON.parse(localStorage.getItem(REF_KEY) ?? 'null');
     return r && typeof r.source === 'string' ? { source: r.source, medium: r.medium ?? '', campaign: r.campaign ?? '', page: r.page ?? '' } : null;
   }, null);
+}
+
+const DOOR_KEY = 'cxo.door';
+const CHECK_KEY = 'cxo.check';
+
+/** The door a visitor picked on /doors, kept in this browser until they apply. Young Explorers is never kept. */
+export function setDoor(door: string): void {
+  if (typeof window !== 'undefined' && door !== 'explorers') safe(() => localStorage.setItem(DOOR_KEY, door), undefined);
+}
+export function storedDoor(): string {
+  return typeof window === 'undefined' ? '' : safe(() => localStorage.getItem(DOOR_KEY) ?? '', '');
+}
+/** The AI Skill Check score, kept in this browser only so the application form can offer to add it. */
+export function setCheckScore(score: number): void {
+  if (typeof window !== 'undefined') safe(() => localStorage.setItem(CHECK_KEY, String(score)), undefined);
+}
+export function storedCheckScore(): number | null {
+  if (typeof window === 'undefined') return null;
+  return safe(() => { const v = localStorage.getItem(CHECK_KEY); return v === null ? null : Number(v); }, null);
+}
+export function forgetCheck(): void {
+  if (typeof window !== 'undefined') safe(() => { localStorage.removeItem(CHECK_KEY); localStorage.removeItem(DOOR_KEY); }, undefined);
 }
 
 export function setPartnerIntent(): void {

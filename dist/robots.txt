@@ -9,6 +9,7 @@ User-agent: Discordbot
 Allow: /cxo
 Allow: /apply
 Allow: /partners
+Allow: /doors
 Allow: /og/
 Allow: /media/
 Disallow: /cxo/p/
@@ -28,5 +29,6 @@ Disallow: /cxo
 Disallow: /p/
 Disallow: /apply
 Disallow: /partners
+Disallow: /doors
 Sitemap: https://sixxab.ai/sitemap.xml
 Sitemap: https://brands.sixxab.ai/brands-sitemap.xml

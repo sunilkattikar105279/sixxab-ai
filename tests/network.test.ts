@@ -358,7 +358,7 @@ test('cxo.sixxab.com short links rewrite to real pages (with cleanUrls, a destin
   assert.equal(cfg.cleanUrls, true);
   const cxo = cfg.rewrites.filter((r: { source: string; destination: string }) => r.destination.startsWith('/cxo'));
   const by = Object.fromEntries(cxo.map((r: { source: string; destination: string }) => [r.source, r.destination]));
-  assert.deepEqual(by, { '/apply': '/cxo/apply', '/partners': '/cxo/partners', '/p/:token([0-9a-f]{32})': '/cxo', '/cxo/:path*': '/cxo' });
+  assert.deepEqual(by, { '/apply': '/cxo/apply', '/partners': '/cxo/partners', '/doors': '/cxo/doors', '/p/:token([0-9a-f]{32})': '/cxo', '/cxo/:path*': '/cxo' });
   // A client's proposal link is only the 32-character token, and only on cxo.sixxab.com; it comes before the catch-all.
   const p = cfg.rewrites.findIndex((r: { source: string }) => r.source.startsWith('/p/'));
   assert.equal(cfg.rewrites[p].has[0].value, 'cxo.sixxab.com');
