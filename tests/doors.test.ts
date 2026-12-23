@@ -33,6 +33,7 @@ test('the score counts AI use, hours and delivered work, never age', () => {
   assert.equal(skillCheck({ ...base, ai: 'build', hours: '20+', delivered: 'many' }).score, 100);
   assert.equal(skillCheck({ ...base, ai: 'never', hours: 'lt5', delivered: 'none' }).score, 5);
   assert.equal(skillCheck({ ...base, ai: 'never' }).next.length, 3);
+  for (const n of skillCheck({ ...base, ai: 'never' }).next) for (const l of LANGS) assert.ok(n[l].length > 5);
 });
 
 test('under-18s only get Young Explorers, with no score and nothing else', () => {

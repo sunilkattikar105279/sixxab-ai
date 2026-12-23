@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { Brand } from './ui';
 import { ShareBar } from './CxoShareBar';
 import { DOORS, LANGS, LANG_LABEL, doorById, skillCheck, type AgeBand, type AiUse, type Delivered, type DoorId, type Hours, type Lang, type Place, type Situation, type SkillAnswers, type SkillArea, type SkillResult } from '../../core/doors';
-import { setCheckScore, setDoor } from './cxoShare';
+import { forgetCheck, setCheckScore, setDoor } from './cxoShare';
 
 const SCHOOL = 'https://school.sixxab.com';
 const LANG_KEY = 'cxo.lang';
@@ -59,6 +59,9 @@ const UI = {
   shareH: { en: 'Know someone who needs a door?', hi: 'किसी को जानते हैं जिसे एक दरवाज़ा चाहिए?', mr: 'कोणाला ओळखता ज्याला एक दरवाजा हवा आहे?' },
   shareLabel: { en: 'Share this page', hi: 'यह पेज शेयर करें', mr: 'हे पेज शेअर करा' },
   langLabel: { en: 'Language', hi: 'भाषा', mr: 'भाषा' },
+  navNetwork: { en: 'The network', hi: 'नेटवर्क', mr: 'नेटवर्क' },
+  navPartners: { en: 'Partner program', hi: 'पार्टनर प्रोग्राम', mr: 'पार्टनर प्रोग्राम' },
+  signIn: { en: 'Sign in', hi: 'साइन इन', mr: 'साइन इन' },
 } satisfies Record<string, S>;
 
 type Opt<V extends string> = { v: V; l: S };
@@ -148,10 +151,10 @@ export default function CxoDoors({ signedIn }: { signedIn: boolean }) {
       <header className="cxl-nav">
         <div className="cxl-nav-brand"><Brand /><span className="cxl-nav-tag">CxO Network</span></div>
         <nav className="cxl-nav-links" aria-label="CxO Network pages">
-          <a href="/cxo">The network</a>
+          <a href="/cxo">{t(UI.navNetwork, lang)}</a>
           <a href="#doors">{t(UI.seeDoors, lang)}</a>
           <a href="#check">AI Skill Check</a>
-          <a href="/cxo/partners">Partner program</a>
+          <a href="/cxo/partners">{t(UI.navPartners, lang)}</a>
         </nav>
         <div className="cxl-nav-cta">
           <label className="cxd-lang"><span className="sr-only">{t(UI.langLabel, lang)}</span>
@@ -159,7 +162,7 @@ export default function CxoDoors({ signedIn }: { signedIn: boolean }) {
               {LANGS.map((l) => <option key={l} value={l}>{LANG_LABEL[l]}</option>)}
             </select>
           </label>
-          {!signedIn && <a className="cxl-link" href="/login?next=cxo">Sign in</a>}
+          {!signedIn && <a className="cxl-link" href="/login?next=cxo">{t(UI.signIn, lang)}</a>}
           <a className="btn-primary cxl-btn-sm" href="#check">{t(UI.takeCheck, lang)}</a>
         </div>
       </header>
@@ -176,7 +179,7 @@ export default function CxoDoors({ signedIn }: { signedIn: boolean }) {
           <ShareBar page="doors" label={t(UI.shareLabel, lang)} />
         </div>
         <figure className="cxl-hero-vis cxl-hero-vis-crop">
-          <img src="/media/team-functions.webp" alt="People of different ages and skills working around one table with AI tools" loading="eager" decoding="async" />
+          <img src="/media/team-functions.webp" alt="One leader at the centre, connected to teams for finance, legal, people and technology" loading="eager" decoding="async" />
         </figure>
       </section>
 
@@ -276,7 +279,7 @@ function SkillCheck({ lang, onApply }: { lang: Lang; onApply: (d: DoorId) => voi
         <h2 id="check-h" className="cxl-h2">{t(UI.checkH, lang)}</h2>
         <p className="cxl-intro">{t(UI.checkPrivacy, lang)}</p>
         <div className="cxl-calc glass-card cxd-check">
-          <Seg name="age" legend={`1. ${t(UI.qAge, lang)}`} opts={AGES} value={a.age} onPick={(v) => { setA(v === 'under18' ? { age: v } : (x) => ({ ...x, age: v })); setResult(null); setMissing(false); }} lang={lang} />
+          <Seg name="age" legend={`1. ${t(UI.qAge, lang)}`} opts={AGES} value={a.age} onPick={(v) => { if (v === 'under18') forgetCheck(); setA(v === 'under18' ? { age: v } : (x) => ({ ...x, age: v })); setResult(null); setMissing(false); }} lang={lang} />
           {minor ? (
             <div className="cxd-minor" role="status">
               <p>{t(UI.under18, lang)}</p>
@@ -305,7 +308,7 @@ function SkillCheck({ lang, onApply }: { lang: Lang; onApply: (d: DoorId) => voi
               </div>
               <div>
                 <p className="cxl-eyebrow">{t(UI.nextSkills, lang)}</p>
-                <ol className="cxd-next">{result.next.map((n) => <li key={n}>{n}</li>)}</ol>
+                <ol className="cxd-next">{result.next.map((n) => <li key={n.en}>{t(n, lang)}</li>)}</ol>
                 <button type="button" className="btn-primary" onClick={() => onApply(door.id)}>{t(UI.applyDoor, lang)}</button>
               </div>
             </div>

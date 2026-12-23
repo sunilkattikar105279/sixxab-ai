@@ -13,7 +13,7 @@ export type Lang = 'en' | 'hi' | 'mr';
 export const LANGS: Lang[] = ['en', 'hi', 'mr'];
 export const LANG_LABEL: Record<Lang, string> = { en: 'English', hi: 'हिन्दी', mr: 'मराठी' };
 
-type T = Record<Lang, string>;
+export type T = Record<Lang, string>;
 
 export interface Door {
   id: DoorId;
@@ -108,24 +108,52 @@ export interface SkillResult {
   door: DoorId;
   /** A second door that also fits, such as Bharat Hubs for someone in a smaller city. */
   alsoDoor: DoorId | null;
-  /** Three skills to build next. */
-  next: string[];
+  /** Three skills to build next, in each language. */
+  next: T[];
 }
 
 const AI_POINTS: Record<AiUse, number> = { never: 0, tried: 15, weekly: 30, build: 40 };
 const HOUR_POINTS: Record<Hours, number> = { lt5: 5, '5-10': 10, '10-20': 15, '20+': 20 };
 const DELIVERED_POINTS: Record<Delivered, number> = { none: 0, some: 20, many: 40 };
 
-const NEXT: Record<SkillArea, string[]> = {
-  tech: ['Build one AI agent that saves a business an hour a day', 'Connect an AI model to a CRM or spreadsheet', 'Write a one-page case study of what you built'],
-  business: ['Turn a business problem into a one-page AI project scope', 'Read a P&L and show where AI saves money', 'Present a recommendation to an owner in 10 minutes'],
-  sales: ['Use AI to research a prospect in 5 minutes', 'Write a follow-up sequence with AI and edit it in your voice', 'Track a pipeline in a CRM'],
-  operations: ['Map a process step by step before automating it', 'Automate one repeated task with an AI tool', 'Write a simple checklist others can follow'],
-  creative: ['Make a short video or post with AI tools, then edit it by hand', 'Write in a brand\'s voice in English and one Indian language', 'Build a small portfolio of three pieces'],
-  trade: ['Take orders and payments on WhatsApp and UPI', 'Use AI to write quotes and reply to customers', 'Show your work with before and after photos'],
-  teaching: ['Mentor one learner a week with a clear plan', 'Use AI to prepare a lesson in half the time', 'Turn your experience into a short course outline'],
+const NEXT: Record<SkillArea, T[]> = {
+  tech: [
+    { en: 'Build one AI agent that saves a business an hour a day', hi: 'एक AI एजेंट बनाएं जो किसी व्यवसाय का रोज़ एक घंटा बचाए', mr: 'एखाद्या व्यवसायाचा रोज एक तास वाचवणारा AI एजंट बनवा' },
+    { en: 'Connect an AI model to a CRM or spreadsheet', hi: 'किसी AI मॉडल को CRM या स्प्रेडशीट से जोड़ें', mr: 'AI मॉडेलला CRM किंवा स्प्रेडशीटशी जोडा' },
+    { en: 'Write a one-page case study of what you built', hi: 'आपने जो बनाया उसकी एक पेज की केस स्टडी लिखें', mr: 'तुम्ही जे बनवले त्याची एका पानाची केस स्टडी लिहा' },
+  ],
+  business: [
+    { en: 'Turn a business problem into a one-page AI project scope', hi: 'किसी व्यावसायिक समस्या को एक पेज के AI प्रोजेक्ट स्कोप में बदलें', mr: 'व्यवसायातील समस्येला एका पानाच्या AI प्रोजेक्ट स्कोपमध्ये बदला' },
+    { en: 'Read a P&L and show where AI saves money', hi: 'P&L पढ़ें और दिखाएं कि AI कहां पैसा बचाता है', mr: 'P&L वाचा आणि AI कुठे पैसे वाचवते ते दाखवा' },
+    { en: 'Present a recommendation to an owner in 10 minutes', hi: '10 मिनट में किसी मालिक को सिफारिश प्रस्तुत करें', mr: '10 मिनिटांत मालकाला शिफारस सादर करा' },
+  ],
+  sales: [
+    { en: 'Use AI to research a prospect in 5 minutes', hi: 'AI से 5 मिनट में किसी संभावित ग्राहक की जानकारी जुटाएं', mr: 'AI वापरून 5 मिनिटांत संभाव्य ग्राहकाची माहिती मिळवा' },
+    { en: 'Write a follow-up sequence with AI and edit it in your voice', hi: 'AI से फॉलो-अप संदेश लिखें और उन्हें अपनी शैली में सुधारें', mr: 'AI ने फॉलो-अप संदेश लिहा आणि ते तुमच्या शैलीत सुधारा' },
+    { en: 'Track a pipeline in a CRM', hi: 'CRM में पाइपलाइन ट्रैक करें', mr: 'CRM मध्ये पाइपलाइन ट्रॅक करा' },
+  ],
+  operations: [
+    { en: 'Map a process step by step before automating it', hi: 'ऑटोमेट करने से पहले किसी प्रक्रिया को कदम-दर-कदम लिखें', mr: 'ऑटोमेट करण्यापूर्वी प्रक्रिया टप्प्याटप्प्याने मांडा' },
+    { en: 'Automate one repeated task with an AI tool', hi: 'एक दोहराए जाने वाले काम को AI टूल से ऑटोमेट करें', mr: 'पुन्हा पुन्हा होणारे एक काम AI टूलने ऑटोमेट करा' },
+    { en: 'Write a simple checklist others can follow', hi: 'एक सरल चेकलिस्ट लिखें जिसे दूसरे अपना सकें', mr: 'इतरांना पाळता येईल अशी सोपी चेकलिस्ट लिहा' },
+  ],
+  creative: [
+    { en: 'Make a short video or post with AI tools, then edit it by hand', hi: 'AI टूल्स से छोटा वीडियो या पोस्ट बनाएं, फिर खुद सुधारें', mr: 'AI टूल्सने छोटा व्हिडिओ किंवा पोस्ट बनवा, मग स्वतः सुधारा' },
+    { en: 'Write in a brand\'s voice in English and one Indian language', hi: 'किसी ब्रांड की शैली में अंग्रेज़ी और एक भारतीय भाषा में लिखें', mr: 'एखाद्या ब्रँडच्या शैलीत इंग्रजी आणि एका भारतीय भाषेत लिहा' },
+    { en: 'Build a small portfolio of three pieces', hi: 'तीन कामों का छोटा पोर्टफोलियो बनाएं', mr: 'तीन कामांचा छोटा पोर्टफोलिओ बनवा' },
+  ],
+  trade: [
+    { en: 'Take orders and payments on WhatsApp and UPI', hi: 'WhatsApp और UPI पर ऑर्डर और भुगतान लें', mr: 'WhatsApp आणि UPI वर ऑर्डर आणि पैसे घ्या' },
+    { en: 'Use AI to write quotes and reply to customers', hi: 'AI से कोटेशन लिखें और ग्राहकों को जवाब दें', mr: 'AI ने कोटेशन लिहा आणि ग्राहकांना उत्तरे द्या' },
+    { en: 'Show your work with before and after photos', hi: 'पहले और बाद की तस्वीरों से अपना काम दिखाएं', mr: 'आधी आणि नंतरच्या फोटोंनी तुमचे काम दाखवा' },
+  ],
+  teaching: [
+    { en: 'Mentor one learner a week with a clear plan', hi: 'साफ योजना के साथ हर हफ्ते एक शिक्षार्थी को मेंटर करें', mr: 'स्पष्ट योजनेसह दर आठवड्याला एका शिकणाऱ्याला मार्गदर्शन करा' },
+    { en: 'Use AI to prepare a lesson in half the time', hi: 'AI से आधे समय में पाठ तैयार करें', mr: 'AI ने अर्ध्या वेळेत धडा तयार करा' },
+    { en: 'Turn your experience into a short course outline', hi: 'अपने अनुभव को एक छोटे कोर्स की रूपरेखा में बदलें', mr: 'तुमच्या अनुभवाला छोट्या कोर्सच्या आराखड्यात बदला' },
+  ],
 };
-const AI_BASICS = 'Use an AI assistant every day for one real task';
+const AI_BASICS: T = { en: 'Use an AI assistant every day for one real task', hi: 'हर दिन एक असली काम के लिए AI असिस्टेंट का उपयोग करें', mr: 'दररोज एका खऱ्या कामासाठी AI असिस्टंट वापरा' };
 
 /** Picks the door and the readiness score. Under-18s always get Young Explorers and no score. */
 export function skillCheck(a: SkillAnswers): SkillResult {
