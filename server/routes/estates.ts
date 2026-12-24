@@ -5,12 +5,12 @@
 // Agencies: ?desk=agency (signed in) opens the caller's own agency desk, stored in the caller's own workspace, once SIXXAB switched it
 // on. ?agency=<slug> (no sign-in) is that agency's public page and form. 'agency' asks for a desk; 'agency_review' is SIXXAB only.
 // An agency's staff, added by its owner, open the same desk but cannot change its settings or its staff.
-// POST (admin)       → { action: 'settings' | 'review' | 'supplier' | 'deal' | 'import' | 'contact' | 'tenancy' | 'rent' | 'repair' | 'staff' }. A person decides each; core/estates.ts holds the gates.
+// POST (admin)       → { action: 'settings' | 'review' | 'supplier' | 'deal' | 'import' | 'companies' | 'contact' | 'tenancy' | 'rent' | 'repair' | 'staff' }. A person decides each; core/estates.ts holds the gates.
 import { isAdmin } from '../../core/automation.js';
 import {
   EstatesError, EstatesLimitError, addAgency, addClaim, addListing, addNeed, addPartner, loadEstates, memberView, publicView, reviewAgency, reviewRecord, agencyOpen, saveDeal, saveSettings, saveSupplier, withdrawNeed,
 } from '../../core/estates.js';
-import { addRent, importLeads, logContact, saveRepair, saveStaff, saveTenancy } from '../../core/estates-ops.js';
+import { addCompanies, addRent, importLeads, logContact, saveRepair, saveStaff, saveTenancy } from '../../core/estates-ops.js';
 import type { Store } from '../../core/store.js';
 import { HttpError, handle, json, readJson, requireUser, store as platformStore } from '../context.js';
 import { claimHome, findHome } from './network.js';
@@ -71,6 +71,7 @@ export async function act(store: Store, root: string, who: Caller | null, b: Rec
     if (!desk.admin) throw new HttpError(403, 'Admins only');
     if (desk.agency && !desk.owner && (b.action === 'settings' || b.action === 'staff')) throw new HttpError(403, 'Only the agency owner can change this');
     if (b.action === 'import') return { ok: true, ...(await importLeads(store, home, b, who.label)) };
+    if (b.action === 'companies') return { ok: true, ...(await addCompanies(store, home, b, who.label)) };
     if (b.action === 'contact') await logContact(store, home, b, who.label);
     else if (b.action === 'tenancy') await saveTenancy(store, home, b, who.label);
     else if (b.action === 'rent') await addRent(store, home, b, who.label);

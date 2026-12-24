@@ -61,6 +61,30 @@ export function readLeads(input: string): { rows: LeadRow[]; skipped: number } {
   return { rows, skipped };
 }
 
+export const COMPANY_KINDS = ['developer', 'builder', 'investor'] as const;
+export type CompanyKind = (typeof COMPANY_KINDS)[number];
+export interface CompanyRow { name: string; kind: CompanyKind; city: string; web: string; phone: string; email: string }
+/** One spelling for a company, so "ABC Homes Pvt. Ltd." and "abc homes" count as the same. */
+export const companyKey = (name: string): string => name.toLowerCase().replace(/&/g, ' and ').replace(/[^\p{L}\p{M}\d ]/gu, ' ').replace(/\b(?:private|pvt|limited|ltd|llp|india|the|co|company)\b/g, ' ').replace(/\s+/g, ' ').trim();
+const kindOf = (s: string): CompanyKind => (/invest|fund|capital|\breit\b|equity|asset manag/i.test(s) ? 'investor' : /build|contract/i.test(s) ? 'builder' : 'developer');
+
+/** Reads companies from a pasted sheet with a header row, or one on each line: name, type, city, website, phone or email. */
+export function readCompanies(input: string): { rows: CompanyRow[]; skipped: number } {
+  const lines = input.replace(/\r/g, '').slice(0, 60_000).split('\n').filter((l) => l.trim()), rows: CompanyRow[] = []; let skipped = 0;
+  if (!lines.length) return { rows, skipped };
+  const sep = lines[0].includes('\t') ? '\t' : ',', head = csvLine(lines[0], sep).map((h) => h.toLowerCase());
+  const col = (re: RegExp) => head.findIndex((h) => re.test(h)), nm = col(/^(?:company|developer|builder|investor|firm|promoter)?\s*name|^(?:company|developer|builder|investor|firm|promoter)$/), at = { kind: col(/^(?:type|kind|category)$/), city: col(/^(?:city|district|place|location)$/) };
+  const headed = nm >= 0 && (at.kind >= 0 || at.city >= 0 || head.some((h) => /^(?:web ?site|phone|mobile|e-?mail)$/.test(h)));
+  for (const line of headed ? lines.slice(1) : lines) {
+    const c = csvLine(line, sep), rest = headed ? [] : c.slice(1), web = c.find((x) => /^(?:https?:\/\/|www\.)|^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/\S*)?$/i.test(x)) ?? '';
+    const name = clean(c[headed ? nm : 0] ?? '', 120), said = headed ? c[at.kind] ?? '' : rest.find((x) => /^(?:developers?|builders?|investors?|funds?|contractors?|promoters?)$/i.test(x)) ?? '';
+    const city = headed ? c[at.city] ?? '' : rest.find((x) => x !== said && x !== web && !PHONE.test(x) && !EMAIL.test(x) && /^[\p{L}\p{M} .-]{3,40}$/u.test(x)) ?? '';
+    if (name.length < 3 || !/\p{L}/u.test(name) || rows.some((r) => companyKey(r.name) === companyKey(name))) { skipped++; continue; }
+    rows.push({ name, kind: kindOf(said || name), city: clean(city, 60), web: clean(web, 160), phone: clean(line.match(PHONE)?.[0] ?? '', 18), email: (line.match(EMAIL)?.[0] ?? '').toLowerCase() });
+  }
+  return { rows, skipped };
+}
+
 const HAS = {
   budget: /\d[\d.,]*\s*(?:cr|crores?|lakhs?|lacs?|l|k|thousand)\b|₹\s*\d|\b\d{1,3}(?:,\d{2,3})+\b/i,
   size: /\d\s*(?:bhk|bed|rk)|\bland\b|sq\.?\s?(?:ft|m|feet)|\b(?:acre|guntha|plot|shop|office|studio|villa|warehouse)/i,

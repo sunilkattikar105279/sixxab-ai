@@ -10,6 +10,7 @@ Homes, builders, partners and deals for Maharashtra. No new database tables, sec
 | Agent team and work queue | `core/estates-agents.ts` |
 | Lead reader, scoring, drafts, checks, rent sums | `core/estates-assist.ts` (rules only, runs in the browser) |
 | Lead import, contact log, rentals, staff | `core/estates-ops.ts` |
+| Developers and investing companies from public sources, each with its link | `content/estates/companies.json` |
 | Browser app | `src/entries/estates.js` |
 | Projects, legal drafts, launch switch | `content/estates/` |
 | Build and city pages | `scripts/build-estates.mjs` (`npm run build:estates`, also part of `npm run build`) |
@@ -28,6 +29,7 @@ An agency asks for a desk under My dashboard, Agency desk. A SIXXAB admin switch
 - Market figures cover active projects registered from August 2025 to December 2026, not older stock or private resales. Refresh `facts.json` monthly: each fact is dated by its source.
 - The agents only draft. A drafted message opens in the person's own WhatsApp; automatic WhatsApp or calls need a provider account and are not connected.
 - "Run with AI" posts to `/api/agents` and uses AI credit. Everything else runs on rules at no cost.
+- The company list is register promoters, plus `companies.json`, plus what each desk adds (`estates.company`). It holds companies only: private investors join through the investor form with consent. Never load a list of private people.
 - Leads are pasted or uploaded, not pulled from portals. Rent is recorded, not collected.
 - Payment stage limits after the first 10% follow the model agreement for sale: have the lawyer confirm them.
 - The project list is a snapshot from 24 December 2026. The register's website blocks automated visits, so refresh it from an official export, not a crawler. Update `asOf` in `site.json` with it.

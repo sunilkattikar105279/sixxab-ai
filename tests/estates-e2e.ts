@@ -95,7 +95,11 @@ await fill(admin, 'form[data-f=settings]', {}, ['legal', 'privacy', 'live']); as
 await tab(admin, 'Requests and deals');
 await fill(admin, 'form[data-f=deal]', { stage: 'registered', value: '384000', feePercent: '8', agreementNo: 'PUN-1' }, ['feeDisclosed']); await shot(admin, 'admin-deal');
 await fill(admin, 'form[data-f=deal]', { stage: 'fee_paid' }); await tab(admin, 'Admin: today'); assert.match(await admin.locator('.kpi').innerText(), /30,720/); await shot(admin, 'admin-paid'); ok('a rental deal runs to fee paid');
-await tab(admin, 'Suppliers'); await admin.locator('[data-a=stage]').first().selectOption('partner'); await fill(admin, '#dlg form', { feePercent: '3', agreementRef: 'SE-001' });
+await tab(admin, 'Builders and investors'); await shot(admin, 'directory'); assert.match(await admin.locator('#main').innerText(), /3,7\d\d on this list[\s\S]*13 investing/);
+await admin.locator('summary', { hasText: 'Add developers' }).click(); await admin.fill('form[data-f=readco] textarea', 'ABC Homes <b>, developer, Pune, abchomes.in\nLODHA DEVELOPERS LIMITED\nXYZ Realty Fund, investor, Mumbai'); await admin.getByRole('button', { name: 'Read list' }).click(); await admin.waitForTimeout(200); assert.match(await admin.locator('details').innerText(), /2 new[\s\S]*1 left out/); await shot(admin, 'directory-add');
+await fill(admin, 'form[data-f=addco]', { source: 'CREDAI event' }, ['companies']); assert.match(await admin.locator('table.stack').last().innerText(), /ABC Homes <b>[\s\S]*CREDAI event/);
+await admin.locator('select[data-k=k]').selectOption('investor'); await admin.waitForTimeout(150); assert.match(await admin.locator('#main').innerText(), /14 companies[\s\S]*HDFC Capital/); await shot(admin, 'directory-investors'); await admin.locator('select[data-k=k]').selectOption(''); await admin.waitForTimeout(150); ok('developers and investors are listed, added once and filtered');
+await admin.locator('[data-a=stage]').first().selectOption('partner'); await fill(admin, '#dlg form', { feePercent: '3', agreementRef: 'SE-001' });
 assert.match(await admin.locator('.bar').nth(5).innerText(), /Partner[\s\S]*1/); await shot(admin, 'admin-suppliers'); ok('a supplier becomes a partner only with a signed fee');
 await tab(admin, 'One-click ads'); assert.equal(await admin.locator('[data-a=copy]:enabled').count(), 0); ok('ads stay draft without an agent number');
 await owner.reload(); await owner.waitForTimeout(500); await tab(owner, 'Agency desk'); await owner.locator('[data-a=desk]').click(); await owner.waitForTimeout(300);
@@ -103,6 +107,7 @@ assert.match(await owner.locator('h1').innerText(), /Ravi Homes/); assert.doesNo
 const pub = await browser.newPage(); await pub.goto(`${base}/estates?agency=ravi-homes`); await pub.waitForSelector('.pub'); assert.match(await pub.locator('.logo').innerText(), /Ravi Homes/);
 await fill(pub, 'form[data-f=need]', { want: '2 BHK in Baner', name: 'Meera', phone: '9800000009' }, ['consent']); await tab(owner, 'Agency desk'); await owner.locator('[data-a=undesk]').click(); await owner.waitForTimeout(200); await owner.locator('[data-a=desk]').click(); await owner.waitForTimeout(300);
 assert.match(await owner.locator('#main').innerText(), /Reply to Meera/); await tab(admin, 'Requests and deals'); assert.doesNotMatch(await admin.locator('#main').innerText(), /Meera/); ok('an agency desk is private and its page feeds only it');
+await nav(guest, 'investor'); await fill(guest, 'form[data-f=invest]', { where: 'Pune', lo: '2', hi: '5', name: 'Ira', phone: '9800000022' }, ['consent']); assert.match(await guest.locator('h1').innerText(), /received/); await nav(guest, 'investor'); await shot(guest, 'investor-join');
 // Tools for everyone.
 await nav(guest, 'tools'); await guest.fill('form[data-f=tcheck] input', 'a'); await guest.locator('form[data-f=tcheck] button').click(); await guest.waitForTimeout(150);
 assert.match(await guest.locator('#main').innerText(), /Ask the builder/); assert.match(await guest.locator('#u-pay').innerText(), /₹5 lakh too much/);

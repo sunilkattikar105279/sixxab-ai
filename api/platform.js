@@ -6225,6 +6225,8 @@ __export(governance_exports, {
 
 // core/estates-assist.ts
 var last10 = (phone) => phone.replace(/\D/g, "").slice(-10);
+var COMPANY_KINDS = ["developer", "builder", "investor"];
+var companyKey2 = (name) => name.toLowerCase().replace(/&/g, " and ").replace(/[^\p{L}\p{M}\d ]/gu, " ").replace(/\b(?:private|pvt|limited|ltd|llp|india|the|co|company)\b/g, " ").replace(/\s+/g, " ").trim();
 
 // core/estates-agents.ts
 var AGENT_NO = /^A[0-9A-Z]{8,15}$/;
@@ -9097,10 +9099,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-24T14:19:31.110Z",
+  "builtAt": "2026-12-24T14:51:40.876Z",
   "files": 248,
-  "lines": 48059,
-  "tests": 485,
+  "lines": 48107,
+  "tests": 487,
   "e2e": 17,
   "rlsTables": 11,
   "cspHeader": true,
@@ -30824,7 +30826,8 @@ var ESTATES_EVENTS = [
   "estates.tenancy",
   "estates.rent",
   "estates.repair",
-  "estates.staff"
+  "estates.staff",
+  "estates.company"
 ];
 var SUPPLIER_STAGES = ["found", "checked", "contacted", "meeting", "agreement_sent", "partner", "not_now"];
 var DEAL_STAGES2 = ["qualified", "visit", "negotiating", "registered", "fee_paid", "lost"];
@@ -30855,7 +30858,7 @@ function computeEstates(events) {
   let settings = NONE;
   const needs = /* @__PURE__ */ new Map(), listings = /* @__PURE__ */ new Map(), claims = /* @__PURE__ */ new Map();
   const partners = /* @__PURE__ */ new Map(), suppliers = /* @__PURE__ */ new Map(), deals = /* @__PURE__ */ new Map(), agencies = /* @__PURE__ */ new Map();
-  const contacts = /* @__PURE__ */ new Map(), tenancies = /* @__PURE__ */ new Map(), rents = /* @__PURE__ */ new Map(), repairs = /* @__PURE__ */ new Map();
+  const contacts = /* @__PURE__ */ new Map(), tenancies = /* @__PURE__ */ new Map(), rents = /* @__PURE__ */ new Map(), repairs = /* @__PURE__ */ new Map(), companies = /* @__PURE__ */ new Map();
   const review = (m, d) => {
     const x = m.get(String(d.id));
     if (x) x.status = d.status;
@@ -30883,7 +30886,8 @@ function computeEstates(events) {
     } else if (e.action === "estates.staff") {
       const x = agencies.get(String(d.id));
       if (x) x.staff = d.emails ?? [];
-    } else if (e.action === "estates.contact") contacts.set(id2, rec);
+    } else if (e.action === "estates.company") companies.set(id2, rec);
+    else if (e.action === "estates.contact") contacts.set(id2, rec);
     else if (e.action === "estates.tenancy") tenancies.set(id2, rec);
     else if (e.action === "estates.rent") rents.set(id2, rec);
     else if (e.action === "estates.repair") repairs.set(id2, rec);
@@ -30891,6 +30895,7 @@ function computeEstates(events) {
     else if (e.action === "estates.deal") deals.set(id2, rec);
   }
   return {
+    companies: [...companies.values()],
     contacts: [...contacts.values()],
     tenancies: [...tenancies.values()],
     rents: [...rents.values()],
@@ -30993,7 +30998,7 @@ async function reviewRecord(store2, home, kind, id2, status, by, today2) {
 }
 async function saveSupplier(store2, home, input, by) {
   const fee = input.feePercent === "" || input.feePercent == null ? null : Number(input.feePercent);
-  const r = { id: text22(input.id, 20), stage: oneOf3(input.stage, SUPPLIER_STAGES, "stage"), feePercent: fee, agreementRef: text22(input.agreementRef, 200) };
+  const r = { id: text22(input.id, 60), stage: oneOf3(input.stage, SUPPLIER_STAGES, "stage"), feePercent: fee, agreementRef: text22(input.agreementRef, 200) };
   need(r.id, "Pick a supplier");
   need(fee === null || fee > 0 && fee <= MAX_FEE, `The fee must be between 0 and ${MAX_FEE}%`);
   need(r.stage !== "partner" || fee !== null && r.agreementRef.length >= 3, "A partner needs a signed fee agreement: add its reference and the fee");
@@ -31132,6 +31137,24 @@ async function importLeads(store2, home, input, by) {
   }
   return { added, skipped: rows.length - added };
 }
+var MAX_COMPANIES = 40;
+async function addCompanies(store2, home, input, by) {
+  const rows = Array.isArray(input.rows) ? input.rows : [], source = text22(input.source, 160);
+  need(rows.length > 0 && rows.length <= MAX_COMPANIES, `Send 1 to ${MAX_COMPANIES} companies at a time`);
+  need(source.length >= 3, "Say where this list came from");
+  need(input.companies === true, "Confirm that these are companies, not private people");
+  const known = new Set((await loadEstates(store2, home)).companies.map((c) => companyKey2(c.name)));
+  let added = 0;
+  for (const r of rows) {
+    const name = text22(r.name, 120), key3 = companyKey2(name), phone = text22(r.phone, 18), email = text22(r.email, 120).toLowerCase(), web = text22(r.web, 160);
+    if (key3.length < 2 || known.has(key3)) continue;
+    known.add(key3);
+    const c = { id: `c-${newId()}`, name, kind: oneOf3(r.kind, COMPANY_KINDS, "type of company"), city: text22(r.city, 60), web: /^(?:https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/i.test(web) ? web.replace(/^(?!https?:)/i, "https://") : "", phone: PHONE.test(phone) ? phone : "", email: EMAIL5.test(email) ? email : "", source, by };
+    await write3(store2, home, by, "estates.company", { record: c, summary: `${c.kind} added: ${name}` });
+    added++;
+  }
+  return { added, skipped: rows.length - added };
+}
 async function logContact(store2, home, input, by) {
   const n = (await loadEstates(store2, home)).needs.find((x) => x.id === input.needId);
   need(n, "That request was not found");
@@ -31264,6 +31287,7 @@ async function act(store2, root, who, b, desk = { home: root, admin: who?.admin 
     if (!desk.admin) throw new HttpError(403, "Admins only");
     if (desk.agency && !desk.owner && (b.action === "settings" || b.action === "staff")) throw new HttpError(403, "Only the agency owner can change this");
     if (b.action === "import") return { ok: true, ...await importLeads(store2, home, b, who.label) };
+    if (b.action === "companies") return { ok: true, ...await addCompanies(store2, home, b, who.label) };
     if (b.action === "contact") await logContact(store2, home, b, who.label);
     else if (b.action === "tenancy") await saveTenancy(store2, home, b, who.label);
     else if (b.action === "rent") await addRent(store2, home, b, who.label);

@@ -12,7 +12,7 @@ export class EstatesLimitError extends EstatesError {}
 export const ESTATES_EVENTS = [
   'estates.settings', 'estates.need', 'estates.need_withdraw', 'estates.listing', 'estates.listing_status', 'estates.claim', 'estates.claim_status',
   'estates.partner', 'estates.partner_status', 'estates.supplier', 'estates.deal', 'estates.agency', 'estates.agency_status',
-  'estates.contact', 'estates.tenancy', 'estates.rent', 'estates.repair', 'estates.staff',
+  'estates.contact', 'estates.tenancy', 'estates.rent', 'estates.repair', 'estates.staff', 'estates.company',
 ] as const;
 export const SUPPLIER_STAGES = ['found', 'checked', 'contacted', 'meeting', 'agreement_sent', 'partner', 'not_now'] as const;
 export const DEAL_STAGES = ['qualified', 'visit', 'negotiating', 'registered', 'fee_paid', 'lost'] as const;
@@ -38,10 +38,12 @@ export interface Contact { id: string; at: string; needId: string; kind: 'messag
 export interface Tenancy { id: string; at: string; place: string; tenant: string; phone: string; owner: string; rent: number; deposit: number; dueDay: number; start: string; end: string; agreementNo: string; policeDone: boolean; ended: boolean }
 export interface Rent { id: string; at: string; tenancyId: string; amount: number; ref: string }
 export interface Repair { id: string; at: string; tenancyId: string; what: string; urgent: boolean; done: boolean; cost: number }
+/** A developer, builder or investing company the team added by hand, with where it was found. Never a private person. */
+export interface Company { id: string; at: string; name: string; kind: 'developer' | 'builder' | 'investor'; city: string; web: string; phone: string; email: string; source: string; by: string }
 export const AGENCY_PLANS = ['pilot', 'solo', 'team', 'managed'] as const;
 /** People who may open the desk on each plan, the owner included. */
 export const AGENCY_SEATS: Record<(typeof AGENCY_PLANS)[number], number> = { pilot: 5, solo: 2, team: 10, managed: 25 };
-export interface Estates { contacts: Contact[]; tenancies: Tenancy[]; rents: Rent[]; repairs: Repair[]; agencies: Agency[]; settings: Settings; needs: Need[]; listings: Listing[]; claims: Claim[]; partners: Partner[]; suppliers: Supplier[]; deals: Deal[] }
+export interface Estates { companies: Company[]; contacts: Contact[]; tenancies: Tenancy[]; rents: Rent[]; repairs: Repair[]; agencies: Agency[]; settings: Settings; needs: Need[]; listings: Listing[]; claims: Claim[]; partners: Partner[]; suppliers: Supplier[]; deals: Deal[] }
 
 export const CONSENT_TEXT = 'I agree that SIXXAB may contact me about this request and share it with matched sellers. I can withdraw at any time.';
 export const MAX_FEE = 12;
@@ -69,7 +71,7 @@ export function computeEstates(events: AuditEvent[]): Estates {
   let settings = NONE;
   const needs = new Map<string, Need>(), listings = new Map<string, Listing>(), claims = new Map<string, Claim>();
   const partners = new Map<string, Partner>(), suppliers = new Map<string, Supplier>(), deals = new Map<string, Deal>(), agencies = new Map<string, Agency>();
-  const contacts = new Map<string, Contact>(), tenancies = new Map<string, Tenancy>(), rents = new Map<string, Rent>(), repairs = new Map<string, Repair>();
+  const contacts = new Map<string, Contact>(), tenancies = new Map<string, Tenancy>(), rents = new Map<string, Rent>(), repairs = new Map<string, Repair>(), companies = new Map<string, Company>();
   const review = (m: Map<string, { status: Review }>, d: Record<string, unknown>) => { const x = m.get(String(d.id)); if (x) x.status = d.status as Review; };
   for (const e of events) {
     const d = (e.detail ?? {}) as Record<string, unknown>;
@@ -87,6 +89,7 @@ export function computeEstates(events: AuditEvent[]): Estates {
     else if (e.action === 'estates.agency') agencies.set(id, { ...(rec as Agency), status: 'pending', plan: '', until: '', staff: [] });
     else if (e.action === 'estates.agency_status') { const x = agencies.get(String(d.id)); if (x) Object.assign(x, { status: d.status, plan: d.plan, until: d.until }); }
     else if (e.action === 'estates.staff') { const x = agencies.get(String(d.id)); if (x) x.staff = (d.emails as string[]) ?? []; }
+    else if (e.action === 'estates.company') companies.set(id, rec as Company);
     else if (e.action === 'estates.contact') contacts.set(id, rec as Contact);
     else if (e.action === 'estates.tenancy') tenancies.set(id, rec as Tenancy);
     else if (e.action === 'estates.rent') rents.set(id, rec as Rent);
@@ -95,7 +98,7 @@ export function computeEstates(events: AuditEvent[]): Estates {
     else if (e.action === 'estates.deal') deals.set(id, rec as Deal);
   }
   return {
-    contacts: [...contacts.values()], tenancies: [...tenancies.values()], rents: [...rents.values()], repairs: [...repairs.values()], agencies: [...agencies.values()], settings, needs: [...needs.values()], listings: [...listings.values()], claims: [...claims.values()], partners: [...partners.values()], suppliers: [...suppliers.values()], deals: [...deals.values()],
+    companies: [...companies.values()], contacts: [...contacts.values()], tenancies: [...tenancies.values()], rents: [...rents.values()], repairs: [...repairs.values()], agencies: [...agencies.values()], settings, needs: [...needs.values()], listings: [...listings.values()], claims: [...claims.values()], partners: [...partners.values()], suppliers: [...suppliers.values()], deals: [...deals.values()],
   };
 }
 
@@ -184,7 +187,7 @@ export async function reviewRecord(store: Store, home: string, kind: unknown, id
 
 export async function saveSupplier(store: Store, home: string, input: Record<string, unknown>, by: string): Promise<void> {
   const fee = input.feePercent === '' || input.feePercent == null ? null : Number(input.feePercent);
-  const r = { id: text(input.id, 20), stage: oneOf(input.stage, SUPPLIER_STAGES, 'stage'), feePercent: fee, agreementRef: text(input.agreementRef, 200) };
+  const r = { id: text(input.id, 60), stage: oneOf(input.stage, SUPPLIER_STAGES, 'stage'), feePercent: fee, agreementRef: text(input.agreementRef, 200) };
   need(r.id, 'Pick a supplier');
   need(fee === null || (fee > 0 && fee <= MAX_FEE), `The fee must be between 0 and ${MAX_FEE}%`);
   need(r.stage !== 'partner' || (fee !== null && r.agreementRef.length >= 3), 'A partner needs a signed fee agreement: add its reference and the fee');
