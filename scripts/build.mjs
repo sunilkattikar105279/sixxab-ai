@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
 import sharp from 'sharp';
+import { buildEstates } from './build-estates.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -221,10 +222,12 @@ self.addEventListener('fetch', (e) => {
 `);
 // Search engines stay out of the CxO Network until launch; link-preview bots may read its pages so shared links unfurl.
 const PREVIEW_BOTS = ['LinkedInBot', 'Twitterbot', 'facebookexternalhit', 'Facebot', 'WhatsApp', 'Slackbot-LinksExpanding', 'TelegramBot', 'Discordbot'];
-fs.writeFileSync(path.join(dist, 'robots.txt'), `${PREVIEW_BOTS.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /cxo\nAllow: /apply\nAllow: /partners\nAllow: /doors\nAllow: /og/\nAllow: /media/\nDisallow: /cxo/p/\nDisallow: /p/\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\n\nUser-agent: *\nAllow: /\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\nDisallow: /cxo\nDisallow: /p/\nDisallow: /apply\nDisallow: /partners\nDisallow: /doors\nSitemap: ${SITE}/sitemap.xml\nSitemap: https://brands.sixxab.ai/brands-sitemap.xml\n`);
+fs.writeFileSync(path.join(dist, 'robots.txt'), `${PREVIEW_BOTS.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /cxo\nAllow: /apply\nAllow: /partners\nAllow: /doors\nAllow: /og/\nAllow: /media/\nDisallow: /cxo/p/\nDisallow: /p/\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\n\nUser-agent: *\nAllow: /\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\nDisallow: /cxo\nDisallow: /p/\nDisallow: /apply\nDisallow: /partners\nDisallow: /doors\nSitemap: ${SITE}/sitemap.xml\nSitemap: https://brands.sixxab.ai/brands-sitemap.xml\n${JSON.parse(fs.readFileSync('content/estates/site.json', 'utf8')).public ? `Sitemap: ${SITE}/estates-sitemap.xml\n` : ''}`);
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/investors', '/privacy', '/terms'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
 // SIXXAB Brands lives on its own host (brands.sixxab.ai), so it gets its own sitemap; robots.txt points to it.
 fs.writeFileSync(path.join(dist, 'brands-sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://brands.sixxab.ai/brands</loc></url></urlset>\n`);
+// SIXXAB Estates (sixxab.ai/estates): search, dashboards and city pages. Kept out of search until content/estates/site.json says public.
+await buildEstates(dist);
 // llms.txt: a plain-text guide for AI assistants to what SIXXAB AI offers (only public, indexable pages).
 fs.writeFileSync(path.join(dist, 'llms.txt'), fs.readFileSync('content/llms.txt', 'utf8'));
 

@@ -7,7 +7,7 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/api/:route(me|admin|governance|billing|raise|crm|support|accounts|marketing|payments|inbound|network|appointments|calls|brandchat|brandplans|brandhub|brandstore|practice|signals|pulse|school)", "destination": "/api/platform?route=:route" },
+    { "source": "/api/:route(me|admin|governance|billing|raise|crm|support|accounts|marketing|payments|inbound|network|appointments|calls|brandchat|brandplans|brandhub|brandstore|practice|signals|pulse|school|estates)", "destination": "/api/platform?route=:route" },
     { "source": "/l/:form([A-Za-z0-9_-]+)", "destination": "/api/platform?route=leads&form=:form" },
     { "source": "/q/:f([A-Za-z0-9_-]+)", "destination": "/api/platform?route=funnel&f=:f" },
     { "source": "/appointments/book", "destination": "/api/platform?route=funnel&home=1" },
@@ -24,6 +24,7 @@
     { "source": "/school/:path*", "destination": "/school" }
   ],
   "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "estates.sixxab.ai" }], "destination": "/estates", "permanent": false },
     { "source": "/", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo", "permanent": false },
     { "source": "/", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "/brands", "permanent": false },
     { "source": "/brands/app/:path*", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "https://sixxab.ai/brands/app/:path*", "permanent": false },
