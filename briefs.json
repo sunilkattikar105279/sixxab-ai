@@ -1,5 +1,28 @@
 [
  {
+  "id": "brief-1224g",
+  "type": "global",
+  "date": "2026-12-24",
+  "title": "Global Brief: Dow tops 50,000, Nifty steadies",
+  "url": "https://www.instagram.com/reel/DhUBvDlB9TO/",
+  "account": "sixxab_money",
+  "topics": [
+   "global-brief",
+   "markets",
+   "us",
+   "india"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/06fa846c-f1ea-4c2b-8f20-22ed5d87d6a0.jpg",
+  "story": "daily-brief/g-1224/story.json",
+  "stage": "The lower high",
+  "links": {
+   "instagram": "https://www.instagram.com/reel/DhUBvDlB9TO/",
+   "instagram_personal": "https://www.instagram.com/reel/DhUB-FZh2b8/",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7541677848638709760/",
+   "x": "https://x.com/i/status/2135912250145726870"
+  }
+ },
+ {
   "id": "brief-1223g",
   "type": "global",
   "date": "2026-12-23",
