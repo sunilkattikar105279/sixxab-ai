@@ -1,5 +1,6 @@
 // The SIXXAB Estates agent team. The desk (deskWork) runs on rules with no AI cost: it reads the records and says what to do next.
 // The role cards let the same agents write and research inside a workspace; they only draft, and a person sends.
+import { rentDue } from './estates-assist.js';
 import type { Estates } from './estates.js';
 import type { RoleCard } from './types.js';
 
@@ -27,11 +28,12 @@ export const ESTATE_AGENTS: RoleCard[] = [
   card('estate-visits', 'Site Visit Coordinator', 'estate-desk-manager', 'Plans visits, reminders and feedback, and asks for the next step.', 'Write a visit confirmation, a day-before reminder and an after-visit message, in English and Marathi. Save them as a note titled "Visit messages".', 'Confirm time, exact place, contact person and documents to see. After a visit record what they liked, what stopped them and the next step.'),
   card('estate-marketing', 'Listing and Ads Agent', 'estate-desk-manager', 'Writes listings, posts and search ads that meet MahaRERA rules.', 'Write one rental listing, one reel script and one search ad for a 2 BHK, with [PRICE] and [AREA] left open. Save them as a note titled "Listing pack".', 'Lead with facts a buyer can check: carpet area, floor, date, distance. No "best", "guaranteed" or countdowns.'),
   card('estate-deals', 'Deal and Paperwork Agent', 'estate-desk-manager', 'Tracks each deal’s next document, date and fee, and drafts reminders.', 'Make a document checklist for a rental, a resale and a new home, from first visit to fee invoice. Save it as a note titled "Deal checklists".', 'A fee is due only after both sides saw it in writing and the agreement is registered. Flag any request to pay more than 10% before a registered agreement for sale.'),
+  card('estate-rentals', 'Rental Manager', 'estate-desk-manager', 'Looks after let homes: rent due, renewals, police intimation and repairs.', 'Write a rent reminder, a renewal offer and a repair update, in English and Marathi. Save them as a note titled "Rental messages".', 'Be polite about late rent and never threaten. Rent changes, notices and deposit deductions need the owner’s decision and the registered agreement in hand.'),
   card('estate-compliance', 'Compliance Agent', 'estate-desk-manager', 'Watches registrations, consent, advertising rules and expiry dates.', 'List what a Maharashtra property agency must have before it advertises a project, with the official page for each rule. Save it as a note titled "Compliance list".', 'Give the issuing body and official page for each rule. When in doubt, stop the work and name the person who must decide.', ['web_search']),
 ];
 
 export type Urgency = 'now' | 'today' | 'week';
-export interface Job { agent: string; urgency: Urgency; text: string; tab: 'requests' | 'reviews' | 'suppliers' | 'launch' | 'ads'; id?: string }
+export interface Job { agent: string; urgency: Urgency; text: string; tab: 'requests' | 'reviews' | 'suppliers' | 'launch' | 'ads' | 'rentals'; id?: string }
 export interface SupplyLead { id: string; name: string; unsold: number; asks: number }
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 
@@ -41,7 +43,9 @@ export function deskWork(s: Estates, supply: SupplyLead[], now: number): Job[] {
   const add = (agent: string, urgency: Urgency, text: string, tab: Job['tab'], id?: string) => jobs.push({ agent, urgency, text, tab, id });
   for (const n of s.needs) {
     const deal = s.deals.some((d) => d.needId === n.id);
-    if (!n.withdrawn && !deal) add('estate-concierge', age(n.at) > HOUR ? 'now' : 'today', `Reply to ${n.name}: ${n.want}`, 'requests', n.id);
+    const said = s.contacts.filter((c) => c.needId === n.id).pop();
+    if (!n.withdrawn && !deal && !said) add('estate-concierge', age(n.at) > HOUR ? 'now' : 'today', `Reply to ${n.name}: ${n.want}`, 'requests', n.id);
+    if (!n.withdrawn && said && (said.next ? said.next <= today : !deal && age(said.at) > 3 * DAY)) add('estate-concierge', 'today', `Follow up with ${n.name}: ${said.note || n.want}`, 'requests', n.id);
     if (n.withdrawn && s.deals.some((d) => d.needId === n.id && d.stage !== 'lost' && d.stage !== 'fee_paid')) add('estate-compliance', 'now', 'Close a deal: the person withdrew consent', 'requests', n.id);
   }
   for (const d of s.deals) {
@@ -51,6 +55,16 @@ export function deskWork(s: Estates, supply: SupplyLead[], now: number): Job[] {
     if (d.stage === 'negotiating' && age(d.at) > 5 * DAY) add('estate-deals', 'today', `Negotiation with ${n.name} has gone quiet`, 'requests', d.id);
     if (d.stage === 'registered') add('estate-deals', 'now', `Send the fee invoice for ${n.name}`, 'requests', d.id);
   }
+  for (const t of s.tenancies) {
+    if (t.ended) continue;
+    const paid = s.rents.filter((r) => r.tenancyId === t.id).reduce((x, r) => x + r.amount, 0), { unpaid, monthsBehind } = rentDue(t, paid, today);
+    if (unpaid > 0) add('estate-rentals', monthsBehind > 1 ? 'now' : 'today', `${t.tenant}, ${t.place}: ₹${unpaid.toLocaleString('en-IN')} unpaid`, 'rentals', t.id);
+    if (t.end < today) add('estate-rentals', 'now', `${t.tenant}, ${t.place}: agreement ended on ${t.end}. Renew it or close it`, 'rentals', t.id);
+    else if (t.end <= soon) add('estate-rentals', 'week', `${t.tenant}, ${t.place}: agreement ends on ${t.end}. Ask about renewal`, 'rentals', t.id);
+    if (!t.policeDone && t.start <= today) add('estate-rentals', 'today', `${t.place}: tell the police about the new tenant`, 'rentals', t.id);
+    if (!t.agreementNo && t.start <= today) add('estate-rentals', 'today', `${t.place}: register the agreement and save its number`, 'rentals', t.id);
+  }
+  for (const r of s.repairs) if (!r.done && s.tenancies.some((t) => t.id === r.tenancyId && !t.ended)) add('estate-rentals', r.urgent ? 'now' : 'week', `Repair at ${s.tenancies.find((t) => t.id === r.tenancyId)!.place}: ${r.what}`, 'rentals', r.id);
   const pending = [...s.listings, ...s.claims, ...s.partners].filter((x) => x.status === 'pending').length;
   if (pending) add('estate-compliance', 'today', `Check ${pending} new ${pending === 1 ? 'record' : 'records'} before it goes live`.replace('records before it goes', 'records before they go'), 'reviews');
   for (const p of s.partners) if (p.status === 'approved' && p.expiry <= soon) add('estate-compliance', p.expiry < today ? 'now' : 'week', `${p.name}: MahaRERA registration ${p.expiry < today ? 'expired' : 'expires'} on ${p.expiry}`, 'reviews', p.id);

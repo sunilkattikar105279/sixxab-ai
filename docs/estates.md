@@ -8,10 +8,12 @@ Homes, builders, partners and deals for Maharashtra. No new database tables, sec
 | API | `server/routes/estates.ts` (`/api/estates`) |
 | Market analysis and land sums | `core/estates-market.ts`; published facts with sources in `content/estates/facts.json` |
 | Agent team and work queue | `core/estates-agents.ts` |
+| Lead reader, scoring, drafts, checks, rent sums | `core/estates-assist.ts` (rules only, runs in the browser) |
+| Lead import, contact log, rentals, staff | `core/estates-ops.ts` |
 | Browser app | `src/entries/estates.js` |
 | Projects, legal drafts, launch switch | `content/estates/` |
 | Build and city pages | `scripts/build-estates.mjs` (`npm run build:estates`, also part of `npm run build`) |
-| Tests | `tests/estates.test.ts`, `tests/estates-market.test.ts`, `node --import tsx tests/estates-e2e.ts` |
+| Tests | `tests/estates.test.ts`, `tests/estates-market.test.ts`, `tests/estates-platform.test.ts`, `node --import tsx tests/estates-e2e.ts` |
 
 ## Launch
 1. Merge. The pages work but stay out of search.
@@ -20,11 +22,14 @@ Homes, builders, partners and deals for Maharashtra. No new database tables, sec
 4. Optional: add `estates.sixxab.ai` to the Vercel project. The redirect is ready.
 
 ## Agencies
-An agency asks for a desk under My dashboard, Agency desk. A SIXXAB admin switches it on with a plan and an end date under Agencies. Its records live in its own workspace and CRM. `/estates?agency=<slug>` is its public page. Billing is manual. Every signed-in member of that workspace is an admin of its desk.
+An agency asks for a desk under My dashboard, Agency desk. A SIXXAB admin switches it on with a plan and an end date under Agencies. Its records live in its own workspace and CRM. `/estates?agency=<slug>` is its public page. Billing is manual. The owner adds staff by email under Agency desk (seats: solo 2, pilot 5, team 10, managed 25, owner included). Staff open the same desk but cannot change its settings or staff.
 
 ## Known limits
 - Market figures cover active projects registered from August 2025 to December 2026, not older stock or private resales. Refresh `facts.json` monthly: each fact is dated by its source.
-- The agents only draft. Sending WhatsApp or calls needs a provider account and is not connected.
+- The agents only draft. A drafted message opens in the person's own WhatsApp; automatic WhatsApp or calls need a provider account and are not connected.
+- "Run with AI" posts to `/api/agents` and uses AI credit. Everything else runs on rules at no cost.
+- Leads are pasted or uploaded, not pulled from portals. Rent is recorded, not collected.
+- Payment stage limits after the first 10% follow the model agreement for sale: have the lawyer confirm them.
 - The project list is a snapshot from 24 December 2026. The register's website blocks automated visits, so refresh it from an official export, not a crawler. Update `asOf` in `site.json` with it.
 - Withdrawing hides a person's details in Estates, but `audit_log` is append-only and the CRM lead stays. Full erasure needs a separate contacts table before India's data rules take full effect on 13 May 2027.
 - Vercel's free Hobby plan is for non-commercial use.

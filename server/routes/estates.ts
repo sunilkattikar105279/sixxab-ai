@@ -4,11 +4,13 @@
 // POST (signed in)   → { action: 'listing' | 'claim' | 'partner' }
 // Agencies: ?desk=agency (signed in) opens the caller's own agency desk, stored in the caller's own workspace, once SIXXAB switched it
 // on. ?agency=<slug> (no sign-in) is that agency's public page and form. 'agency' asks for a desk; 'agency_review' is SIXXAB only.
-// POST (admin)       → { action: 'settings' | 'review' | 'supplier' | 'deal' }. A person decides each; core/estates.ts holds the gates.
+// An agency's staff, added by its owner, open the same desk but cannot change its settings or its staff.
+// POST (admin)       → { action: 'settings' | 'review' | 'supplier' | 'deal' | 'import' | 'contact' | 'tenancy' | 'rent' | 'repair' | 'staff' }. A person decides each; core/estates.ts holds the gates.
 import { isAdmin } from '../../core/automation.js';
 import {
   EstatesError, EstatesLimitError, addAgency, addClaim, addListing, addNeed, addPartner, loadEstates, memberView, publicView, reviewAgency, reviewRecord, agencyOpen, saveDeal, saveSettings, saveSupplier, withdrawNeed,
 } from '../../core/estates.js';
+import { addRent, importLeads, logContact, saveRepair, saveStaff, saveTenancy } from '../../core/estates-ops.js';
 import type { Store } from '../../core/store.js';
 import { HttpError, handle, json, readJson, requireUser, store as platformStore } from '../context.js';
 import { claimHome, findHome } from './network.js';
@@ -17,7 +19,7 @@ import { claimHome, findHome } from './network.js';
 const todayIndia = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
 const signedIn = (r: Request) => /^Bearer\s+\S/i.test(r.headers.get('authorization') ?? '');
 export interface Caller { userId: string; orgId: string; label: string; admin: boolean }
-export interface Desk { home: string; admin: boolean; agency: { name: string; slug: string; plan: string; until: string } | null }
+export interface Desk { home: string; admin: boolean; owner?: boolean; agency: { name: string; slug: string; plan: string; until: string } | null }
 
 async function caller(request: Request): Promise<{ store: Store; home: string | null; who: Caller | null }> {
   if (!signedIn(request)) { const s = platformStore(); return { store: s, home: await findHome(s), who: null }; }
@@ -32,16 +34,20 @@ export async function resolveDesk(store: Store, home: string, who: Caller | null
   if (!slug && !own) return { home, admin: who?.admin ?? false, agency: null };
   if (own && !who) throw new HttpError(401, 'Please sign in');
   const { agencies } = await loadEstates(store, home);
-  const a = agencies.find((x) => x.status === 'approved' && (own ? x.orgId === who!.orgId : x.slug === slug));
+  const open = agencies.filter((x) => x.status === 'approved');
+  const a = own ? open.find((x) => x.orgId === who!.orgId) ?? open.find((x) => onStaff(x, who!) && agencyOpen(x, today)) : open.find((x) => x.slug === slug);
   if (!agencyOpen(a, today)) throw new HttpError(own ? 403 : 404, own ? 'Your agency desk is not open' : 'This agency page is not open');
-  return { home: a.orgId, admin: own, agency: { name: a.name, slug: a.slug, plan: own ? a.plan : '', until: own ? a.until : '' } };
+  return { home: a.orgId, admin: own, owner: own && a.orgId === who!.orgId, agency: { name: a.name, slug: a.slug, plan: own ? a.plan : '', until: own ? a.until : '' } };
 }
+
+const onStaff = (a: { staff: string[] }, who: Caller) => a.staff.includes(who.label.toLowerCase());
 
 export async function view(store: Store, home: string, who: Caller | null, desk: Desk = { home, admin: who?.admin ?? false, agency: null }, today = todayIndia()) {
   const s = await loadEstates(store, desk.home);
   const root = !desk.agency ? s : who ? await loadEstates(store, home) : null;
-  const mine = who ? root!.agencies.filter((a) => a.orgId === who.orgId).pop() ?? null : null;
-  return { ...publicView(s, today), desk: desk.agency, admin: desk.admin, me: who ? { ...memberView(s, who.userId, today), agency: mine } : null, all: desk.admin ? s : null };
+  const mine = who ? root!.agencies.filter((a) => a.orgId === who.orgId).pop() ?? root!.agencies.find((a) => a.status === 'approved' && onStaff(a, who)) ?? null : null;
+  const agency = mine && who && mine.orgId !== who.orgId ? { ...mine, staff: [], phone: '', by: '' } : mine;
+  return { ...publicView(s, today), desk: desk.agency && { ...desk.agency, owner: desk.owner ?? false }, admin: desk.admin, me: who ? { ...memberView(s, who.userId, today), agency } : null, all: desk.admin ? s : null };
 }
 
 export async function act(store: Store, root: string, who: Caller | null, b: Record<string, unknown>, desk: Desk = { home: root, admin: who?.admin ?? false, agency: null }, today = todayIndia()): Promise<Record<string, unknown>> {
@@ -63,7 +69,14 @@ export async function act(store: Store, root: string, who: Caller | null, b: Rec
       return { ok: true };
     }
     if (!desk.admin) throw new HttpError(403, 'Admins only');
-    if (b.action === 'settings') await saveSettings(store, home, b, who.label);
+    if (desk.agency && !desk.owner && (b.action === 'settings' || b.action === 'staff')) throw new HttpError(403, 'Only the agency owner can change this');
+    if (b.action === 'import') return { ok: true, ...(await importLeads(store, home, b, who.label)) };
+    if (b.action === 'contact') await logContact(store, home, b, who.label);
+    else if (b.action === 'tenancy') await saveTenancy(store, home, b, who.label);
+    else if (b.action === 'rent') await addRent(store, home, b, who.label);
+    else if (b.action === 'repair') await saveRepair(store, home, b, who.label);
+    else if (b.action === 'staff') { if (!desk.agency) throw new HttpError(400, 'Staff belong to an agency desk'); await saveStaff(store, root, home, b, who.label); }
+    else if (b.action === 'settings') await saveSettings(store, home, b, who.label);
     else if (b.action === 'review') await reviewRecord(store, home, b.kind, b.id, b.status, who.label, today);
     else if (b.action === 'supplier') await saveSupplier(store, home, b, who.label);
     else if (b.action === 'deal') await saveDeal(store, home, b, who.label, today);
@@ -82,7 +95,7 @@ export const GET = handle(async (request) => {
 });
 
 export const POST = handle(async (request) => {
-  const b = await readJson<Record<string, unknown>>(request, 8_000);
+  const b = await readJson<Record<string, unknown>>(request, 16_000);
   const { store, home, who } = await caller(request);
   if (!home) throw new HttpError(503, 'SIXXAB Estates opens soon');
   const desk = await resolveDesk(store, home, who, new URL(request.url).searchParams);

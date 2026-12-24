@@ -12,7 +12,7 @@ const shots = process.argv[2];
 if (shots) fs.mkdirSync(shots, { recursive: true });
 const csp = JSON.parse(fs.readFileSync('vercel.json', 'utf8')).headers[0].headers.find((h: { key: string }) => h.key === 'Content-Security-Policy').value;
 const store = new MemoryStore();
-const USERS: Record<string, Caller> = { admin: { userId: 'a', orgId: 'home', label: 'admin@example.com', admin: true }, owner: { userId: 'o', orgId: 'org-o', label: 'owner@example.com', admin: false } };
+const USERS: Record<string, Caller> = { admin: { userId: 'a', orgId: 'home', label: 'admin@example.com', admin: true }, owner: { userId: 'o', orgId: 'org-o', label: 'owner@example.com', admin: false }, staff: { userId: 's', orgId: 'org-s', label: 'staff@example.com', admin: false } };
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url!, 'http://x'), p = u.pathname;
@@ -103,10 +103,31 @@ assert.match(await owner.locator('h1').innerText(), /Ravi Homes/); assert.doesNo
 const pub = await browser.newPage(); await pub.goto(`${base}/estates?agency=ravi-homes`); await pub.waitForSelector('.pub'); assert.match(await pub.locator('.logo').innerText(), /Ravi Homes/);
 await fill(pub, 'form[data-f=need]', { want: '2 BHK in Baner', name: 'Meera', phone: '9800000009' }, ['consent']); await tab(owner, 'Agency desk'); await owner.locator('[data-a=undesk]').click(); await owner.waitForTimeout(200); await owner.locator('[data-a=desk]').click(); await owner.waitForTimeout(300);
 assert.match(await owner.locator('#main').innerText(), /Reply to Meera/); await tab(admin, 'Requests and deals'); assert.doesNotMatch(await admin.locator('#main').innerText(), /Meera/); ok('an agency desk is private and its page feeds only it');
+// Tools for everyone.
+await nav(guest, 'tools'); await guest.fill('form[data-f=tcheck] input', 'a'); await guest.locator('form[data-f=tcheck] button').click(); await guest.waitForTimeout(150);
+assert.match(await guest.locator('#main').innerText(), /Ask the builder/); assert.match(await guest.locator('#u-pay').innerText(), /₹5 lakh too much/);
+await guest.fill('#u-ad', 'Pre-launch homes with guaranteed returns <b>'); assert.match(await guest.locator('#u-adout').innerText(), /do not promise a return/);
+await guest.fill('#u-rent', '40000'); await guest.fill('#u-months', '60'); await guest.fill('#u-dep', '200000'); assert.match(await guest.locator('#u-lease').innerText(), /₹7,250/); assert.doesNotMatch(await guest.locator('#main').innerText(), /NaN|undefined|Infinity/); await shot(guest, 'tools'); ok('project, payment, advert and rent tools work signed out');
+// An agency brings leads in, replies, runs a rental and adds staff.
+await tab(owner, 'Add leads'); await owner.fill('form[data-f=readleads] textarea', 'Name,Mobile,Requirement,Source\nImran <i>,9800000011,"2 BHK in Wakad under 1 cr, ready by 2027",99acres\nMeera,9800000009,2 BHK in Baner,housing\nZoya,9800000012,plot in Nagpur,magicbricks');
+await owner.getByRole('button', { name: 'Read leads' }).click(); await owner.waitForTimeout(150); assert.match(await owner.locator('#main').innerText(), /3 found/); await shot(owner, 'leads');
+await fill(owner, 'form[data-f=import]', {}, ['asked']); assert.match(await toast(owner), /2 added, 1 left out/);
+await shot(owner, 'leads-ranked'); assert.match(await owner.locator('tbody tr').first().innerText(), /Imran[\s\S]*Hot/);
+await owner.locator('tbody tr').first().locator('[data-a=reply]').click(); const wa = await owner.locator('#w-go').getAttribute('href'); assert.match(wa!, /^https:\/\/wa\.me\/919800000011\?text=Hello%20Imran/); assert.match(decodeURIComponent(wa!), /Ravi Homes/);
+await owner.selectOption('#w-lang', 'mr'); assert.match(await owner.inputValue('#w-text'), /नमस्कार/); await shot(owner, 'message');
+await fill(owner, 'form[data-f=contact]', { kind: 'message', note: 'Wants a high floor', next: '2099-01-01' }); await tab(owner, 'Today'); assert.match(await owner.locator('.kpi').innerText(), /answered within an hour/); await tab(owner, 'Agents'); assert.doesNotMatch(await owner.locator('tbody').innerText(), /Reply to Imran/); ok('leads are imported, ranked, answered and logged');
+await tab(owner, 'Rentals'); const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+await fill(owner, 'form[data-f=tenancy]', { place: 'B-204, Kothrud', tenant: 'Neha', phone: '9800000013', rent: '30000', deposit: '100000', dueDay: '5', start: day(-40), end: day(290) });
+assert.match(await owner.locator('#main').innerText(), /unpaid/); await owner.locator('[data-a=trepair]').click(); await fill(owner, 'form[data-f=repair]', { what: 'Kitchen tap leaks' }, ['urgent']); await shot(owner, 'rentals');
+await tab(owner, 'Agents'); assert.match(await owner.locator('tbody').innerText(), /Kitchen tap leaks[\s\S]*unpaid|unpaid[\s\S]*Kitchen tap leaks/); await tab(owner, 'Rentals');
+await owner.locator('form[data-f=fixed] button').click(); await owner.waitForTimeout(150); await owner.locator('form[data-f=rent] input[name=amount]').fill('60000'); await owner.locator('form[data-f=rent] button').click(); await owner.waitForTimeout(200); assert.match(await owner.locator('#main').innerText(), /Rent paid/); ok('a rental runs: rent, repair and police reminder');
+await tab(owner, 'Agency desk'); await fill(owner, 'form[data-f=staff]', { emails: 'staff@example.com' }); await shot(owner, 'team');
+const staff = await open('staff'); await nav(staff, 'me'); await tab(staff, 'Agency desk'); await staff.locator('[data-a=desk]').click(); await staff.waitForTimeout(300);
+assert.match(await staff.locator('h1').innerText(), /Ravi Homes/); await tab(staff, 'Requests and deals'); assert.match(await staff.locator('#main').innerText(), /Zoya/); await tab(staff, 'Agency desk'); assert.equal(await staff.locator('form[data-f=staff]').count(), 0); ok('staff share the desk without its settings');
 await nav(guest, 'home'); await guest.reload(); await guest.waitForSelector('.pub'); await nav(guest, 'homes'); assert.match(await guest.locator('#main').innerText(), /6th floor/); assert.doesNotMatch(await guest.content(), /9800000001/); await shot(guest, 'homes'); ok('the approved home is public without the phone');
 for (const [w, sc] of [[390, 'dark'], [720, 'light']] as const) {
   const p = await open('admin', w, sc);
-  for (const h of ['home', 'market', 'agencies', 'match', 'homes', 'buyer', 'investor', 'builders', 'partners', 'me']) { await nav(p, h); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, `${h} is ${over}px too wide at ${w}`); if (w === 390) await shot(p, `m-${h}`); }
+  for (const h of ['home', 'market', 'tools', 'agencies', 'match', 'homes', 'buyer', 'investor', 'builders', 'partners', 'me']) { await nav(p, h); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, `${h} is ${over}px too wide at ${w}`); if (w === 390) await shot(p, `m-${h}`); }
   for (const b of await p.locator('.tabs button').allInnerTexts()) { await tab(p, b); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${b} too wide at ${w}`); }
   await p.goto(`${base}/estates/pune`); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'city page too wide'); await shot(p, `city-${w}`);
 }

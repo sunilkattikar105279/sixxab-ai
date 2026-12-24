@@ -32,5 +32,5 @@ header select{width:auto;background:#fff;color:#0c3338;border:0}
 .err{color:var(--red);font-weight:600}.tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:24px}.tabs button{flex:none}.tabs [aria-pressed=true]{background:var(--mango);color:var(--onm)}
 header button{min-height:40px;background:transparent;color:#fff;border-color:#fff}.legal h2{margin-top:1.4em}
 @media print{header,footer,.noprint{display:none}}
-header .w{gap:6px 14px}header [data-a=lang]{order:1}@media(min-width:1181px){header [data-a=lang]{order:3}}@media(max-width:1180px){header nav{order:2;flex-basis:100%}}
+header .w{gap:6px 14px}header [data-a=lang]{order:1}@media(min-width:1281px){header [data-a=lang]{order:3}}@media(max-width:1280px){header nav{order:2;flex-basis:100%}}
 .fac{display:grid;gap:4px 28px;padding:12px 0;border-bottom:1px solid var(--line)}@media(min-width:760px){.fac{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}.card>label{margin-bottom:10px}td form.row select,td form.row input{min-width:120px}
