@@ -1,0 +1,63 @@
+// Builds SIXXAB Estates into dist/estates (static pages, browser app, project data, city pages).
+// Runs inside npm run build, or alone with: node scripts/build-estates.mjs (then it also rebuilds api/platform.js).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import * as esbuild from 'esbuild';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SX = 'M16,0 L49.4,0 L49,1.6 L36.4,19.6 L48.8,40.3 Q49.2,41.8 47.7,41.8 L32.8,41.8 Q30.6,41.7 31.4,40.4 L33.4,37.7 Q34,37.1 35,37.1 L38.3,37.1 L28.2,19.8 L21.8,11.2 Q21.1,9.2 23,9.1 L27,9.2 L32,15.9 L38.9,8.2 L40.3,5.8 Q40.5,5 39.4,5 L16.4,5 Q13.6,5.4 13.9,8.4 L14.3,10.3 L22.4,20.1 C28.5,26 29.5,31 27.6,35.8 C26.1,39.4 23.5,41.6 20.2,41.7 L1.4,41.8 Q0,41.7 0.4,40.2 L1.6,37.6 L6.4,30.9 L10.3,30.9 Q11.2,31.3 10.8,32.2 L9.2,35.4 Q9,36.8 10.3,36.8 L19.8,36.6 C22.8,35.5 23.6,32 21.9,29 L9.3,14.4 C7.6,12 7.4,6.5 9.5,3.5 C11,1.5 13,0.3 16,0 Z';
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const N = (v) => new Intl.NumberFormat('en-IN').format(Math.round(v));
+const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
+const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+const date = (d) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'not given');
+
+export async function buildEstates(dist = path.join(root, 'dist')) {
+  const src = path.join(root, 'content', 'estates'), out = path.join(dist, 'estates');
+  const site = JSON.parse(fs.readFileSync(path.join(src, 'site.json'), 'utf8'));
+  const P = JSON.parse(fs.readFileSync(path.join(src, 'projects.json'), 'utf8'));
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(out, { recursive: true });
+  for (const f of ['estates.css', 'projects.json']) fs.copyFileSync(path.join(src, f), path.join(out, f));
+  await esbuild.build({ entryPoints: ['src/entries/estates.js'], outfile: path.join(out, 'app.js'), bundle: true, minify: true, format: 'esm', target: ['es2021'], legalComments: 'none', logLevel: 'warning', absWorkingDir: root });
+
+  const nav = [['home', 'Home'], ['match', 'Find a property'], ['homes', 'Rent and resale'], ['investor', 'Investors'], ['builders', 'For builders'], ['partners', 'For partners'], ['buyer', 'Shortlist'], ['me', 'My dashboard']];
+  const page = ({ title, desc, pathName, main, app = false, index = site.public }) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">${index ? '' : '<meta name="robots" content="noindex">'}
+<link rel="canonical" href="https://sixxab.ai${pathName}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="https://sixxab.ai${pathName}">
+<link rel="icon" href="/icons/favicon-32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Mukta:wght@400;600;700&display=swap"><link rel="stylesheet" href="/estates/estates.css"></head><body>
+<header><div class="w"><a class="logo" href="/estates#home"><svg viewBox="0 0 50 42" width="30" height="25" aria-hidden="true" style="vertical-align:-3px;margin-right:8px"><path fill="#ffc02e" d="${SX}"/></svg><b>SIXXAB</b> Estates</a>${app ? '<button data-a="lang">मराठी</button>' : ''}
+<nav id="nav" aria-label="Main">${nav.map(([h, l]) => `<a href="/estates#${h}" data-l="${l}">${l}</a>`).join('')}</nav></div></header>
+<main id="main">${main}</main>
+<footer style="background:var(--teal);color:#fff"><div class="w band sm"><p>Project facts come from the public MahaRERA register, read on ${date(site.asOf)}. Check the register before paying anyone. A project shown here has not necessarily partnered with SIXXAB. No investment advice or assured returns.</p><p style="margin:0"><a href="/estates/terms">Terms and fees</a> · <a href="/estates/privacy">Privacy</a> · <a href="https://maharera.maharashtra.gov.in" rel="noopener">MahaRERA</a> · <a href="/">sixxab.ai</a></p></div></footer>
+${app ? '<dialog id="dlg" style="border:0;border-radius:16px;padding:22px;max-width:min(680px,94vw);background:var(--bg);color:var(--ink)"></dialog><div id="toast" role="status"></div><script type="module" src="/estates/app.js"></script>' : ''}
+</body></html>`;
+  const put = (f, html) => fs.writeFileSync(path.join(out, f), html);
+  put('index.html', page({ app: true, pathName: '/estates', title: 'SIXXAB Estates | Homes across Maharashtra, checked against MahaRERA', desc: `Search ${N(P.length)} active projects across Maharashtra in plain words. See the builder, registration number, completion date and record before you call.`, main: '<section class="hero"><div class="w"><h1>Say what you want. See who is really building it.</h1><p>Loading registered projects…</p></div>' + fs.readFileSync(path.join(src, 'hero.svg.html'), 'utf8') + '</section>' }));
+
+  // City pages: plain HTML with real figures, for people searching by place.
+  const by = Object.groupBy ? Object.groupBy(P, (p) => p.D) : P.reduce((m, p) => ((m[p.D] ??= []).push(p), m), {});
+  const cities = Object.entries(by).filter(([d, a]) => d !== 'Unknown' && a.length >= 20).sort((a, b) => b[1].length - a[1].length);
+  for (const [d, a] of cities) {
+    const priced = a.filter((p) => p.p), t = Object.entries(a.reduce((m, p) => { (m[p.t || 'Other'] ??= []).push(p); return m; }, {})).sort((x, y) => y[1].length - x[1].length).slice(0, 12);
+    const med = priced.length >= 5 ? median(priced.map((p) => p.p)) : 0, top = [...a].sort((x, y) => (y.u || 0) - (x.u || 0)).slice(0, 30);
+    put(`${slug(d)}.html`, page({
+      pathName: `/estates/${slug(d)}`, title: `New homes in ${d}: ${N(a.length)} MahaRERA projects | SIXXAB Estates`, desc: `${N(a.length)} active registered projects in ${d}${med ? `, with a median of ₹${N(med)} per sq ft from ${N(priced.length)} projects with registered sales` : ''}. Builders, sizes and completion dates.`,
+      main: `<section class="w band"><h1>New homes in ${esc(d)}</h1><div class="kpi"><div><b>${N(a.length)}</b>active projects</div>${med ? `<div><b>₹${N(med)}</b>median per sq ft carpet, from ${N(priced.length)} projects</div>` : ''}<div><b>${N(a.reduce((s, p) => s + Math.round((p.u || 0) * (1 - (p.s || 0) / 100)), 0))}</b>unsold units</div></div><p><a class="btn pri" href="/estates?q=${encodeURIComponent('homes in ' + d)}&s=city-${slug(d)}#match">Search ${esc(d)}</a></p>
+<h2>By taluka</h2><table class="stack"><thead><tr><th>Taluka</th><th class="n">Projects</th><th class="n">Median ₹ per sq ft</th></tr></thead><tbody>${t.map(([k, x]) => { const y = x.filter((p) => p.p).map((p) => p.p); return `<tr><td data-l="Taluka">${esc(k)}</td><td class="n" data-l="Projects">${N(x.length)}</td><td class="n" data-l="Median">${y.length >= 5 ? N(median(y)) : 'too few sales'}</td></tr>`; }).join('')}</tbody></table>
+<h2 style="margin-top:32px">Largest active projects</h2><table class="stack"><thead><tr><th>Project</th><th>Place</th><th class="n">Units</th><th>Completion</th><th>MahaRERA number</th></tr></thead><tbody>${top.map((p) => `<tr><td data-l="Project"><b>${esc(p.n)}</b><br><span class="sm">${esc(p.d)}</span></td><td data-l="Place">${esc(p.l || p.t)}</td><td class="n" data-l="Units">${N(p.u || 0)}</td><td data-l="Completion">${date(p.e)}</td><td data-l="Number">${esc(p.r)}</td></tr>`).join('')}</tbody></table>
+<h2 style="margin-top:32px">Other districts</h2><ul class="pub">${cities.filter(([x]) => x !== d).map(([x, y]) => `<li><a href="/estates/${slug(x)}">${esc(x)}</a> <span class="mut">${N(y.length)}</span></li>`).join('')}</ul></section>`,
+    }));
+  }
+  for (const [f, title] of [['privacy', 'Privacy notice'], ['terms', 'Terms and fees']]) put(`${f}.html`, page({ pathName: `/estates/${f}`, title: `${title} | SIXXAB Estates`, desc: `${title} for SIXXAB Estates.`, index: false, main: `<section class="w band legal">${fs.readFileSync(path.join(src, `${f}.html`), 'utf8')}</section>` }));
+  if (site.public) fs.writeFileSync(path.join(dist, 'estates-sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', ...cities.map(([d]) => '/' + slug(d))].map((u) => `<url><loc>https://sixxab.ai/estates${u}</loc></url>`).join('')}</urlset>\n`);
+  return { projects: P.length, cities: cities.length };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const r = await buildEstates();
+  await esbuild.build({ entryPoints: ['server/api/platform.ts'], outfile: path.join(root, 'api', 'platform.js'), bundle: true, platform: 'node', format: 'esm', target: ['node20'], minify: false, legalComments: 'none', logLevel: 'warning', absWorkingDir: root, banner: { js: '// Generated by scripts/build.mjs from server/api. Do not edit.' } });
+  console.log(`Built dist/estates (${r.projects} projects, ${r.cities} city pages) and api/platform.js`);
+}
