@@ -1,6 +1,7 @@
 // SIXXAB Estates (sixxab.ai/estates): needs, homes, builders, channel partners and deals for Maharashtra.
 // Records are audit events in the network home org, so no new tables are needed. The gates live here, on the server:
 // an AI agent or a browser can't move a deal past a check that has not been met.
+import { AGENT_NO as AGENT, agentValid } from './estates-agents.js';
 import { recordEnquiry } from './leads.js';
 import { newId, nowIso, type Store } from './store.js';
 import type { AuditEvent } from './types.js';
@@ -10,7 +11,7 @@ export class EstatesLimitError extends EstatesError {}
 
 export const ESTATES_EVENTS = [
   'estates.settings', 'estates.need', 'estates.need_withdraw', 'estates.listing', 'estates.listing_status', 'estates.claim', 'estates.claim_status',
-  'estates.partner', 'estates.partner_status', 'estates.supplier', 'estates.deal',
+  'estates.partner', 'estates.partner_status', 'estates.supplier', 'estates.deal', 'estates.agency', 'estates.agency_status',
 ] as const;
 export const SUPPLIER_STAGES = ['found', 'checked', 'contacted', 'meeting', 'agreement_sent', 'partner', 'not_now'] as const;
 export const DEAL_STAGES = ['qualified', 'visit', 'negotiating', 'registered', 'fee_paid', 'lost'] as const;
@@ -29,14 +30,16 @@ export interface Deal {
   id: string; at: string; needId: string; kind: 'project' | 'sale' | 'rent'; refId: string; supplierId: string; partnerId: string; stage: DealStage;
   value: number; feePercent: number; feeDisclosed: boolean; agreementNo: string;
 }
-export interface Estates { settings: Settings; needs: Need[]; listings: Listing[]; claims: Claim[]; partners: Partner[]; suppliers: Supplier[]; deals: Deal[] }
+/** A property agency with its own private desk. Its records live in its own workspace, never in SIXXAB's. */
+export interface Agency { id: string; at: string; userId: string; orgId: string; by: string; name: string; slug: string; city: string; team: number; phone: string; status: Review; plan: string; until: string }
+export const AGENCY_PLANS = ['pilot', 'solo', 'team', 'managed'] as const;
+export interface Estates { agencies: Agency[]; settings: Settings; needs: Need[]; listings: Listing[]; claims: Claim[]; partners: Partner[]; suppliers: Supplier[]; deals: Deal[] }
 
 export const CONSENT_TEXT = 'I agree that SIXXAB may contact me about this request and share it with matched sellers. I can withdraw at any time.';
 export const MAX_FEE = 12;
 const LIMITS = { perHour: 40, perDay: 250 };
 const PHONE = /^\+?[0-9][0-9 -]{8,16}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const AGENT = /^A[0-9A-Z]{8,15}$/;
 const RERA = /^P[A-Z]?[0-9]{11,13}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const NONE: Settings = { agentNo: '', agentExpiry: '', legal: false, privacy: false, gst: false, live: false };
@@ -57,7 +60,7 @@ const contact = (phone: string, email = '') => {
 export function computeEstates(events: AuditEvent[]): Estates {
   let settings = NONE;
   const needs = new Map<string, Need>(), listings = new Map<string, Listing>(), claims = new Map<string, Claim>();
-  const partners = new Map<string, Partner>(), suppliers = new Map<string, Supplier>(), deals = new Map<string, Deal>();
+  const partners = new Map<string, Partner>(), suppliers = new Map<string, Supplier>(), deals = new Map<string, Deal>(), agencies = new Map<string, Agency>();
   const review = (m: Map<string, { status: Review }>, d: Record<string, unknown>) => { const x = m.get(String(d.id)); if (x) x.status = d.status as Review; };
   for (const e of events) {
     const d = (e.detail ?? {}) as Record<string, unknown>;
@@ -72,10 +75,12 @@ export function computeEstates(events: AuditEvent[]): Estates {
     else if (e.action === 'estates.claim_status') review(claims, d);
     else if (e.action === 'estates.partner') partners.set(id, { ...(rec as Partner), status: 'pending' });
     else if (e.action === 'estates.partner_status') review(partners, d);
+    else if (e.action === 'estates.agency') agencies.set(id, { ...(rec as Agency), status: 'pending', plan: '', until: '' });
+    else if (e.action === 'estates.agency_status') { const x = agencies.get(String(d.id)); if (x) Object.assign(x, { status: d.status, plan: d.plan, until: d.until }); }
     else if (e.action === 'estates.supplier') suppliers.set(id, rec as Supplier);
     else if (e.action === 'estates.deal') deals.set(id, rec as Deal);
   }
-  return { settings, needs: [...needs.values()], listings: [...listings.values()], claims: [...claims.values()], partners: [...partners.values()], suppliers: [...suppliers.values()], deals: [...deals.values()] };
+  return { agencies: [...agencies.values()], settings, needs: [...needs.values()], listings: [...listings.values()], claims: [...claims.values()], partners: [...partners.values()], suppliers: [...suppliers.values()], deals: [...deals.values()] };
 }
 
 export const loadEstates = async (store: Store, home: string) => computeEstates(await store.listAuditByActions(home, [...ESTATES_EVENTS]));
@@ -83,7 +88,7 @@ export const loadEstates = async (store: Store, home: string) => computeEstates(
 const write = (store: Store, home: string, by: string, action: (typeof ESTATES_EVENTS)[number], detail: Record<string, unknown>) =>
   store.audit({ id: newId(), orgId: home, at: nowIso(), actor: by, action, taskId: null, detail });
 
-export const agentValid = (s: { agentNo: string; agentExpiry: string }, today: string) => AGENT.test(s.agentNo) && s.agentExpiry >= today;
+export { agentValid };
 /** Homes for rent and resale can open first; builder projects also need our own MahaRERA registration. */
 export const openFor = (s: Settings, today: string) => ({ homes: s.live, projects: s.live && agentValid(s, today) });
 
@@ -169,6 +174,27 @@ export async function saveSupplier(store: Store, home: string, input: Record<str
   need(r.stage !== 'partner' || (fee !== null && r.agreementRef.length >= 3), 'A partner needs a signed fee agreement: add its reference and the fee');
   await write(store, home, by, 'estates.supplier', { record: r, summary: `Supplier ${r.id} moved to ${r.stage}` });
 }
+
+/** An agency asks for its own desk. SIXXAB switches it on after talking to them; nothing is charged here. */
+export async function addAgency(store: Store, home: string, who: Who & { orgId: string }, input: Record<string, unknown>): Promise<void> {
+  const a = { id: newId(), userId: who.userId, orgId: who.orgId, by: who.label, name: text(input.name, 100), slug: text(input.name, 100).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40), city: text(input.city, 60), team: Math.min(5000, Math.max(1, Math.round(Number(input.team)) || 1)), phone: text(input.phone, 18) };
+  need(a.name.length >= 3 && a.slug.length >= 3 && a.city.length >= 3, 'Add the agency name, in English letters, and its city');
+  contact(a.phone);
+  const { agencies } = await loadEstates(store, home);
+  need(who.orgId && who.orgId !== home, 'This workspace already runs SIXXAB Estates');
+  need(!agencies.some((x) => x.orgId === who.orgId && x.status !== 'declined'), 'Your agency has already asked for a desk');
+  need(!agencies.some((x) => x.slug === a.slug), 'That name is taken: add your city to it');
+  await write(store, home, who.label, 'estates.agency', { record: a, summary: `${a.name} asked for an agency desk` });
+}
+
+export async function reviewAgency(store: Store, home: string, input: Record<string, unknown>, by: string, today: string): Promise<void> {
+  const status = oneOf(input.status, ['pending', 'approved', 'declined'] as const, 'decision'), a = (await loadEstates(store, home)).agencies.find((x) => x.id === input.id);
+  need(a, 'That agency was not found');
+  const plan = status === 'approved' ? oneOf(input.plan, AGENCY_PLANS, 'plan') : '', until = status === 'approved' ? text(input.until, 10) : '';
+  need(status !== 'approved' || (DAY.test(until) && until >= today), 'Add the date the plan runs to');
+  await write(store, home, by, 'estates.agency_status', { id: a!.id, status, plan, until, summary: `Agency desk for ${a!.name}: ${status}` });
+}
+export const agencyOpen = (a: Agency | undefined, today: string): a is Agency => Boolean(a && a.status === 'approved' && a.until >= today);
 
 /** Creates or moves a deal. Every later stage keeps the checks of the stages before it. */
 export async function saveDeal(store: Store, home: string, input: Record<string, unknown>, by: string, today: string): Promise<Deal> {

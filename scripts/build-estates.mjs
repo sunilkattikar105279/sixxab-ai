@@ -22,13 +22,13 @@ export async function buildEstates(dist = path.join(root, 'dist')) {
   for (const f of ['estates.css', 'projects.json']) fs.copyFileSync(path.join(src, f), path.join(out, f));
   await esbuild.build({ entryPoints: ['src/entries/estates.js'], outfile: path.join(out, 'app.js'), bundle: true, minify: true, format: 'esm', target: ['es2021'], legalComments: 'none', logLevel: 'warning', absWorkingDir: root });
 
-  const nav = [['home', 'Home'], ['match', 'Find a property'], ['homes', 'Rent and resale'], ['investor', 'Investors'], ['builders', 'For builders'], ['partners', 'For partners'], ['buyer', 'Shortlist'], ['me', 'My dashboard']];
+  const nav = [['home', 'Home'], ['match', 'Find a property'], ['market', 'Market'], ['homes', 'Rent and resale'], ['builders', 'For builders'], ['agencies', 'For agencies'], ['me', 'My dashboard']];
   const page = ({ title, desc, pathName, main, app = false, index = site.public }) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">${index ? '' : '<meta name="robots" content="noindex">'}
 <link rel="canonical" href="https://sixxab.ai${pathName}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="https://sixxab.ai${pathName}">
 <link rel="icon" href="/icons/favicon-32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Mukta:wght@400;600;700&display=swap"><link rel="stylesheet" href="/estates/estates.css"></head><body>
-<header><div class="w"><a class="logo" href="/estates#home"><svg viewBox="0 0 50 42" width="30" height="25" aria-hidden="true" style="vertical-align:-3px;margin-right:8px"><path fill="#ffc02e" d="${SX}"/></svg><b>SIXXAB</b> Estates</a>${app ? '<button data-a="lang">मराठी</button>' : ''}
+<header><div class="w"><a class="logo" href="/estates#home"><svg viewBox="0 0 50 42" width="30" height="25" aria-hidden="true" style="vertical-align:-3px;margin-right:8px"><path fill="#ffc02e" d="${SX}"/></svg><b>SIXXAB</b> Estates <span id="agname" style="font-weight:400;font-size:16px"></span></a>${app ? '<button data-a="lang">मराठी</button>' : ''}
 <nav id="nav" aria-label="Main">${nav.map(([h, l]) => `<a href="/estates#${h}" data-l="${l}">${l}</a>`).join('')}</nav></div></header>
 <main id="main">${main}</main>
 <footer style="background:var(--teal);color:#fff"><div class="w band sm"><p>Project facts come from the public MahaRERA register, read on ${date(site.asOf)}. Check the register before paying anyone. A project shown here has not necessarily partnered with SIXXAB. No investment advice or assured returns.</p><p style="margin:0"><a href="/estates/terms">Terms and fees</a> · <a href="/estates/privacy">Privacy</a> · <a href="https://maharera.maharashtra.gov.in" rel="noopener">MahaRERA</a> · <a href="/">sixxab.ai</a></p></div></footer>
