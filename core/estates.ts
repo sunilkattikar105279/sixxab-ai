@@ -12,6 +12,7 @@ export class EstatesLimitError extends EstatesError {}
 export const ESTATES_EVENTS = [
   'estates.settings', 'estates.need', 'estates.need_withdraw', 'estates.listing', 'estates.listing_status', 'estates.claim', 'estates.claim_status',
   'estates.partner', 'estates.partner_status', 'estates.supplier', 'estates.deal', 'estates.agency', 'estates.agency_status',
+  'estates.contact', 'estates.tenancy', 'estates.rent', 'estates.repair', 'estates.staff',
 ] as const;
 export const SUPPLIER_STAGES = ['found', 'checked', 'contacted', 'meeting', 'agreement_sent', 'partner', 'not_now'] as const;
 export const DEAL_STAGES = ['qualified', 'visit', 'negotiating', 'registered', 'fee_paid', 'lost'] as const;
@@ -31,25 +32,32 @@ export interface Deal {
   value: number; feePercent: number; feeDisclosed: boolean; agreementNo: string;
 }
 /** A property agency with its own private desk. Its records live in its own workspace, never in SIXXAB's. */
-export interface Agency { id: string; at: string; userId: string; orgId: string; by: string; name: string; slug: string; city: string; team: number; phone: string; status: Review; plan: string; until: string }
+export interface Agency { id: string; at: string; userId: string; orgId: string; by: string; name: string; slug: string; city: string; team: number; phone: string; status: Review; plan: string; until: string; staff: string[] }
+/** One contact with a person who asked, logged by the team. */
+export interface Contact { id: string; at: string; needId: string; kind: 'message' | 'call' | 'email' | 'visit' | 'no_answer'; note: string; next: string; by: string }
+export interface Tenancy { id: string; at: string; place: string; tenant: string; phone: string; owner: string; rent: number; deposit: number; dueDay: number; start: string; end: string; agreementNo: string; policeDone: boolean; ended: boolean }
+export interface Rent { id: string; at: string; tenancyId: string; amount: number; ref: string }
+export interface Repair { id: string; at: string; tenancyId: string; what: string; urgent: boolean; done: boolean; cost: number }
 export const AGENCY_PLANS = ['pilot', 'solo', 'team', 'managed'] as const;
-export interface Estates { agencies: Agency[]; settings: Settings; needs: Need[]; listings: Listing[]; claims: Claim[]; partners: Partner[]; suppliers: Supplier[]; deals: Deal[] }
+/** People who may open the desk on each plan, the owner included. */
+export const AGENCY_SEATS: Record<(typeof AGENCY_PLANS)[number], number> = { pilot: 5, solo: 2, team: 10, managed: 25 };
+export interface Estates { contacts: Contact[]; tenancies: Tenancy[]; rents: Rent[]; repairs: Repair[]; agencies: Agency[]; settings: Settings; needs: Need[]; listings: Listing[]; claims: Claim[]; partners: Partner[]; suppliers: Supplier[]; deals: Deal[] }
 
 export const CONSENT_TEXT = 'I agree that SIXXAB may contact me about this request and share it with matched sellers. I can withdraw at any time.';
 export const MAX_FEE = 12;
 const LIMITS = { perHour: 40, perDay: 250 };
-const PHONE = /^\+?[0-9][0-9 -]{8,16}$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const PHONE = /^\+?[0-9][0-9 -]{8,16}$/;
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RERA = /^P[A-Z]?[0-9]{11,13}$/;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const NONE: Settings = { agentNo: '', agentExpiry: '', legal: false, privacy: false, gst: false, live: false };
 
-const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
-const oneOf = <T extends string>(v: unknown, list: readonly T[], what: string): T => {
+export const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+export const oneOf = <T extends string>(v: unknown, list: readonly T[], what: string): T => {
   if (!(list as readonly unknown[]).includes(v)) throw new EstatesError(`Pick a valid ${what}`);
   return v as T;
 };
-const need = (ok: unknown, message: string): void => { if (!ok) throw new EstatesError(message); };
+export const need = (ok: unknown, message: string): void => { if (!ok) throw new EstatesError(message); };
 const contact = (phone: string, email = '') => {
   need(phone || email, 'Add a mobile number or an email address');
   need(!phone || PHONE.test(phone), 'That mobile number does not look right');
@@ -61,6 +69,7 @@ export function computeEstates(events: AuditEvent[]): Estates {
   let settings = NONE;
   const needs = new Map<string, Need>(), listings = new Map<string, Listing>(), claims = new Map<string, Claim>();
   const partners = new Map<string, Partner>(), suppliers = new Map<string, Supplier>(), deals = new Map<string, Deal>(), agencies = new Map<string, Agency>();
+  const contacts = new Map<string, Contact>(), tenancies = new Map<string, Tenancy>(), rents = new Map<string, Rent>(), repairs = new Map<string, Repair>();
   const review = (m: Map<string, { status: Review }>, d: Record<string, unknown>) => { const x = m.get(String(d.id)); if (x) x.status = d.status as Review; };
   for (const e of events) {
     const d = (e.detail ?? {}) as Record<string, unknown>;
@@ -68,24 +77,31 @@ export function computeEstates(events: AuditEvent[]): Estates {
     const id = String((d.record as { id?: string } | undefined)?.id ?? '');
     if (e.action === 'estates.settings') settings = { ...NONE, ...(d.record as Settings) };
     else if (e.action === 'estates.need') needs.set(id, { ...(rec as Need), withdrawn: false });
-    else if (e.action === 'estates.need_withdraw') { const n = needs.get(String(d.id)); if (n) Object.assign(n, { withdrawn: true, name: 'Withdrawn', phone: '', email: '', want: '' }); }
+    else if (e.action === 'estates.need_withdraw') { const n = needs.get(String(d.id)); if (n) Object.assign(n, { withdrawn: true, name: 'Withdrawn', phone: '', email: '', want: '' }); for (const c of contacts.values()) if (c.needId === String(d.id)) Object.assign(c, { note: '', next: '' }); }
     else if (e.action === 'estates.listing') listings.set(id, { ...(rec as Listing), status: 'pending' });
     else if (e.action === 'estates.listing_status') review(listings, d);
     else if (e.action === 'estates.claim') claims.set(id, { ...(rec as Claim), status: 'pending' });
     else if (e.action === 'estates.claim_status') review(claims, d);
     else if (e.action === 'estates.partner') partners.set(id, { ...(rec as Partner), status: 'pending' });
     else if (e.action === 'estates.partner_status') review(partners, d);
-    else if (e.action === 'estates.agency') agencies.set(id, { ...(rec as Agency), status: 'pending', plan: '', until: '' });
+    else if (e.action === 'estates.agency') agencies.set(id, { ...(rec as Agency), status: 'pending', plan: '', until: '', staff: [] });
     else if (e.action === 'estates.agency_status') { const x = agencies.get(String(d.id)); if (x) Object.assign(x, { status: d.status, plan: d.plan, until: d.until }); }
+    else if (e.action === 'estates.staff') { const x = agencies.get(String(d.id)); if (x) x.staff = (d.emails as string[]) ?? []; }
+    else if (e.action === 'estates.contact') contacts.set(id, rec as Contact);
+    else if (e.action === 'estates.tenancy') tenancies.set(id, rec as Tenancy);
+    else if (e.action === 'estates.rent') rents.set(id, rec as Rent);
+    else if (e.action === 'estates.repair') repairs.set(id, rec as Repair);
     else if (e.action === 'estates.supplier') suppliers.set(id, rec as Supplier);
     else if (e.action === 'estates.deal') deals.set(id, rec as Deal);
   }
-  return { agencies: [...agencies.values()], settings, needs: [...needs.values()], listings: [...listings.values()], claims: [...claims.values()], partners: [...partners.values()], suppliers: [...suppliers.values()], deals: [...deals.values()] };
+  return {
+    contacts: [...contacts.values()], tenancies: [...tenancies.values()], rents: [...rents.values()], repairs: [...repairs.values()], agencies: [...agencies.values()], settings, needs: [...needs.values()], listings: [...listings.values()], claims: [...claims.values()], partners: [...partners.values()], suppliers: [...suppliers.values()], deals: [...deals.values()],
+  };
 }
 
 export const loadEstates = async (store: Store, home: string) => computeEstates(await store.listAuditByActions(home, [...ESTATES_EVENTS]));
 
-const write = (store: Store, home: string, by: string, action: (typeof ESTATES_EVENTS)[number], detail: Record<string, unknown>) =>
+export const write = (store: Store, home: string, by: string, action: (typeof ESTATES_EVENTS)[number], detail: Record<string, unknown>) =>
   store.audit({ id: newId(), orgId: home, at: nowIso(), actor: by, action, taskId: null, detail });
 
 export { agentValid };
@@ -111,7 +127,7 @@ export async function addNeed(store: Store, home: string, input: Record<string, 
   need(n.name.length >= 2, 'Please add your name');
   contact(n.phone, n.email);
   need(input.consent === true, 'Please tick the consent box so we may contact you');
-  const recent = (await loadEstates(store, home)).needs.filter((x) => now - Date.parse(x.at) < 86_400_000);
+  const recent = (await loadEstates(store, home)).needs.filter((x) => !x.source.startsWith('import-') && now - Date.parse(x.at) < 86_400_000);
   if (recent.length >= LIMITS.perDay || recent.filter((x) => now - Date.parse(x.at) < 3_600_000).length >= LIMITS.perHour) throw new EstatesLimitError('We have had many requests just now. Please try again in an hour.');
   await write(store, home, 'Estates site', 'estates.need', { record: n, summary: `New ${n.role} request` });
   await recordEnquiry(store, home, {

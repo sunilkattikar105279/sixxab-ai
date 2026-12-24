@@ -6223,6 +6223,9 @@ __export(governance_exports, {
   POST: () => POST3
 });
 
+// core/estates-assist.ts
+var last10 = (phone) => phone.replace(/\D/g, "").slice(-10);
+
 // core/estates-agents.ts
 var AGENT_NO = /^A[0-9A-Z]{8,15}$/;
 var agentValid = (s, today2) => AGENT_NO.test(s.agentNo) && s.agentExpiry >= today2;
@@ -6244,6 +6247,7 @@ var ESTATE_AGENTS = [
   card("estate-visits", "Site Visit Coordinator", "estate-desk-manager", "Plans visits, reminders and feedback, and asks for the next step.", 'Write a visit confirmation, a day-before reminder and an after-visit message, in English and Marathi. Save them as a note titled "Visit messages".', "Confirm time, exact place, contact person and documents to see. After a visit record what they liked, what stopped them and the next step."),
   card("estate-marketing", "Listing and Ads Agent", "estate-desk-manager", "Writes listings, posts and search ads that meet MahaRERA rules.", 'Write one rental listing, one reel script and one search ad for a 2 BHK, with [PRICE] and [AREA] left open. Save them as a note titled "Listing pack".', 'Lead with facts a buyer can check: carpet area, floor, date, distance. No "best", "guaranteed" or countdowns.'),
   card("estate-deals", "Deal and Paperwork Agent", "estate-desk-manager", "Tracks each deal\u2019s next document, date and fee, and drafts reminders.", 'Make a document checklist for a rental, a resale and a new home, from first visit to fee invoice. Save it as a note titled "Deal checklists".', "A fee is due only after both sides saw it in writing and the agreement is registered. Flag any request to pay more than 10% before a registered agreement for sale."),
+  card("estate-rentals", "Rental Manager", "estate-desk-manager", "Looks after let homes: rent due, renewals, police intimation and repairs.", 'Write a rent reminder, a renewal offer and a repair update, in English and Marathi. Save them as a note titled "Rental messages".', "Be polite about late rent and never threaten. Rent changes, notices and deposit deductions need the owner\u2019s decision and the registered agreement in hand."),
   card("estate-compliance", "Compliance Agent", "estate-desk-manager", "Watches registrations, consent, advertising rules and expiry dates.", 'List what a Maharashtra property agency must have before it advertises a project, with the official page for each rule. Save it as a note titled "Compliance list".', "Give the issuing body and official page for each rule. When in doubt, stop the work and name the person who must decide.", ["web_search"])
 ];
 var HOUR = 36e5;
@@ -9093,10 +9097,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-24T14:11:21.218Z",
-  "files": 246,
-  "lines": 47735,
-  "tests": 476,
+  "builtAt": "2026-12-24T14:19:31.110Z",
+  "files": 248,
+  "lines": 48059,
+  "tests": 485,
   "e2e": 17,
   "rlsTables": 11,
   "cspHeader": true,
@@ -16406,7 +16410,7 @@ var first2 = (o, paths) => {
   }
   return "";
 };
-var last10 = (s) => s.replace(/\D/g, "").slice(-10);
+var last102 = (s) => s.replace(/\D/g, "").slice(-10);
 async function receiveJustCall(store2, orgId, state, crm, body) {
   const type = String(body.type ?? "").slice(0, 60);
   const data = body.data ?? {};
@@ -16420,7 +16424,7 @@ async function receiveJustCall(store2, orgId, state, crm, body) {
   const disposition = first2(data, [["call_info", "disposition"], ["disposition"], ["call_disposition"]]);
   const flagged = DNC_DISPOSITION.test(disposition);
   if (flagged && phone) await setDnc(store2, orgId, phone, true, `JustCall disposition: ${disposition.slice(0, 80)}`, "JustCall agent", "JustCall");
-  const c = phone ? crm.contacts.find((x) => last10(x.phone).length === 10 && last10(x.phone) === last10(phone)) : void 0;
+  const c = phone ? crm.contacts.find((x) => last102(x.phone).length === 10 && last102(x.phone) === last102(phone)) : void 0;
   if (!c) return { ok: true, logged: false, matched: false, dnc: flagged && !!phone, duplicate: false };
   const agent = first2(data, [["agent_name"], ["agent", "name"], ["agent_email"]]);
   const direction = first2(data, [["call_info", "direction"], ["direction"], ["call_info", "type"]]);
@@ -30815,11 +30819,17 @@ var ESTATES_EVENTS = [
   "estates.supplier",
   "estates.deal",
   "estates.agency",
-  "estates.agency_status"
+  "estates.agency_status",
+  "estates.contact",
+  "estates.tenancy",
+  "estates.rent",
+  "estates.repair",
+  "estates.staff"
 ];
 var SUPPLIER_STAGES = ["found", "checked", "contacted", "meeting", "agreement_sent", "partner", "not_now"];
 var DEAL_STAGES2 = ["qualified", "visit", "negotiating", "registered", "fee_paid", "lost"];
 var AGENCY_PLANS = ["pilot", "solo", "team", "managed"];
+var AGENCY_SEATS = { pilot: 5, solo: 2, team: 10, managed: 25 };
 var CONSENT_TEXT = "I agree that SIXXAB may contact me about this request and share it with matched sellers. I can withdraw at any time.";
 var MAX_FEE = 12;
 var LIMITS4 = { perHour: 40, perDay: 250 };
@@ -30845,6 +30855,7 @@ function computeEstates(events) {
   let settings = NONE;
   const needs = /* @__PURE__ */ new Map(), listings = /* @__PURE__ */ new Map(), claims = /* @__PURE__ */ new Map();
   const partners = /* @__PURE__ */ new Map(), suppliers = /* @__PURE__ */ new Map(), deals = /* @__PURE__ */ new Map(), agencies = /* @__PURE__ */ new Map();
+  const contacts = /* @__PURE__ */ new Map(), tenancies = /* @__PURE__ */ new Map(), rents = /* @__PURE__ */ new Map(), repairs = /* @__PURE__ */ new Map();
   const review = (m, d) => {
     const x = m.get(String(d.id));
     if (x) x.status = d.status;
@@ -30858,20 +30869,41 @@ function computeEstates(events) {
     else if (e.action === "estates.need_withdraw") {
       const n = needs.get(String(d.id));
       if (n) Object.assign(n, { withdrawn: true, name: "Withdrawn", phone: "", email: "", want: "" });
+      for (const c of contacts.values()) if (c.needId === String(d.id)) Object.assign(c, { note: "", next: "" });
     } else if (e.action === "estates.listing") listings.set(id2, { ...rec, status: "pending" });
     else if (e.action === "estates.listing_status") review(listings, d);
     else if (e.action === "estates.claim") claims.set(id2, { ...rec, status: "pending" });
     else if (e.action === "estates.claim_status") review(claims, d);
     else if (e.action === "estates.partner") partners.set(id2, { ...rec, status: "pending" });
     else if (e.action === "estates.partner_status") review(partners, d);
-    else if (e.action === "estates.agency") agencies.set(id2, { ...rec, status: "pending", plan: "", until: "" });
+    else if (e.action === "estates.agency") agencies.set(id2, { ...rec, status: "pending", plan: "", until: "", staff: [] });
     else if (e.action === "estates.agency_status") {
       const x = agencies.get(String(d.id));
       if (x) Object.assign(x, { status: d.status, plan: d.plan, until: d.until });
-    } else if (e.action === "estates.supplier") suppliers.set(id2, rec);
+    } else if (e.action === "estates.staff") {
+      const x = agencies.get(String(d.id));
+      if (x) x.staff = d.emails ?? [];
+    } else if (e.action === "estates.contact") contacts.set(id2, rec);
+    else if (e.action === "estates.tenancy") tenancies.set(id2, rec);
+    else if (e.action === "estates.rent") rents.set(id2, rec);
+    else if (e.action === "estates.repair") repairs.set(id2, rec);
+    else if (e.action === "estates.supplier") suppliers.set(id2, rec);
     else if (e.action === "estates.deal") deals.set(id2, rec);
   }
-  return { agencies: [...agencies.values()], settings, needs: [...needs.values()], listings: [...listings.values()], claims: [...claims.values()], partners: [...partners.values()], suppliers: [...suppliers.values()], deals: [...deals.values()] };
+  return {
+    contacts: [...contacts.values()],
+    tenancies: [...tenancies.values()],
+    rents: [...rents.values()],
+    repairs: [...repairs.values()],
+    agencies: [...agencies.values()],
+    settings,
+    needs: [...needs.values()],
+    listings: [...listings.values()],
+    claims: [...claims.values()],
+    partners: [...partners.values()],
+    suppliers: [...suppliers.values()],
+    deals: [...deals.values()]
+  };
 }
 var loadEstates = async (store2, home) => computeEstates(await store2.listAuditByActions(home, [...ESTATES_EVENTS]));
 var write3 = (store2, home, by, action, detail) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: by, action, taskId: null, detail });
@@ -30900,7 +30932,7 @@ async function addNeed2(store2, home, input, userId = "", now = Date.now()) {
   need(n.name.length >= 2, "Please add your name");
   contact(n.phone, n.email);
   need(input.consent === true, "Please tick the consent box so we may contact you");
-  const recent = (await loadEstates(store2, home)).needs.filter((x) => now - Date.parse(x.at) < 864e5);
+  const recent = (await loadEstates(store2, home)).needs.filter((x) => !x.source.startsWith("import-") && now - Date.parse(x.at) < 864e5);
   if (recent.length >= LIMITS4.perDay || recent.filter((x) => now - Date.parse(x.at) < 36e5).length >= LIMITS4.perHour) throw new EstatesLimitError("We have had many requests just now. Please try again in an hour.");
   await write3(store2, home, "Estates site", "estates.need", { record: n, summary: `New ${n.role} request` });
   await recordEnquiry(store2, home, {
@@ -31054,6 +31086,118 @@ function memberView2(s, userId, today2) {
   };
 }
 
+// core/estates-ops.ts
+var MAX_IMPORT = 15;
+var MAX_MONTHS = 60;
+var MAX_RUPEES = 5e10;
+var CONTACT_KINDS = ["message", "call", "email", "visit", "no_answer"];
+var rupees = (v, what, min = 0) => {
+  const n = Math.round(Number(v));
+  need(Number.isFinite(n) && n >= min && n <= MAX_RUPEES, `Check the ${what}`);
+  return n;
+};
+async function withdrawnPhones(store2, home) {
+  const events = await store2.listAuditByActions(home, ["estates.need", "estates.need_withdraw"]);
+  const gone3 = new Set(events.filter((e) => e.action === "estates.need_withdraw").map((e) => String(e.detail.id)));
+  const records = events.filter((e) => e.action === "estates.need").map((e) => e.detail.record);
+  return new Set(records.filter((r) => gone3.has(r.id)).flatMap((r) => [last10(r.phone), r.email]).filter(Boolean));
+}
+async function importLeads(store2, home, input, by) {
+  const rows = Array.isArray(input.rows) ? input.rows : [];
+  need(rows.length > 0 && rows.length <= MAX_IMPORT, `Send 1 to ${MAX_IMPORT} leads at a time`);
+  need(input.asked === true, "Confirm that these people asked about property and expect to hear from you");
+  const { needs } = await loadEstates(store2, home), blocked = await withdrawnPhones(store2, home);
+  const known = /* @__PURE__ */ new Set([...blocked, ...needs.filter((n) => !n.withdrawn).flatMap((n) => [last10(n.phone), n.email]).filter(Boolean)]);
+  let added = 0;
+  for (const r of rows) {
+    const phone = text22(r.phone, 18), email = text22(r.email, 120).toLowerCase(), want = text22(r.want, 300), portal = text22(r.source, 24).toLowerCase().replace(/[^a-z0-9-]/g, "") || "other";
+    const usable = (phone ? PHONE.test(phone) : EMAIL5.test(email)) && (!email || EMAIL5.test(email)) && want.length >= 5;
+    if (!usable || phone && known.has(last10(phone)) || email && known.has(email)) continue;
+    if (phone) known.add(last10(phone));
+    if (email) known.add(email);
+    const n = {
+      id: newId(),
+      role: /\brent|lease|tenant/i.test(want) ? "renter" : /\binvest/i.test(want) ? "investor" : "buyer",
+      want,
+      name: text22(r.name, 80) || "Name not given",
+      phone,
+      email,
+      source: `import-${portal}`,
+      userId: "",
+      consentText: `Asked about property through ${portal}. Added by ${by}, who confirmed they expect a reply.`
+    };
+    await write3(store2, home, by, "estates.need", { record: n, summary: `Lead added from ${portal}` });
+    await recordEnquiry(store2, home, { name: n.name, email, phone, message: `${n.role}: ${want}`, contactSource: "other", what: `SIXXAB Estates import (${portal})`, leadSource: "direct", paid: false, postId: "", formId: "", channel: "form", ref: n.id, by });
+    added++;
+  }
+  return { added, skipped: rows.length - added };
+}
+async function logContact(store2, home, input, by) {
+  const n = (await loadEstates(store2, home)).needs.find((x) => x.id === input.needId);
+  need(n, "That request was not found");
+  need(!n.withdrawn, "This person withdrew: do not contact them");
+  const c = { id: newId(), needId: n.id, kind: oneOf3(input.kind, CONTACT_KINDS, "kind of contact"), note: text22(input.note, 400), next: text22(input.next, 10), by };
+  need(!c.next || DAY9.test(c.next), "Pick a date for the next step");
+  await write3(store2, home, by, "estates.contact", { record: c, summary: "Contact logged on a request" });
+}
+async function saveTenancy(store2, home, input, by) {
+  const old = (await loadEstates(store2, home)).tenancies.find((x) => x.id === input.id);
+  need(!input.id || old, "That rental was not found");
+  const pick5 = (k) => input[k] === void 0 ? old?.[k] : input[k];
+  const t = {
+    id: old?.id ?? newId(),
+    place: text22(pick5("place"), 140),
+    tenant: text22(pick5("tenant"), 80),
+    phone: text22(pick5("phone"), 18),
+    owner: text22(pick5("owner"), 80),
+    rent: rupees(pick5("rent"), "rent", 100),
+    deposit: rupees(pick5("deposit") ?? 0, "deposit"),
+    dueDay: Math.round(Number(pick5("dueDay"))),
+    start: text22(pick5("start"), 10),
+    end: text22(pick5("end"), 10),
+    agreementNo: text22(pick5("agreementNo"), 80),
+    policeDone: pick5("policeDone") === true,
+    ended: pick5("ended") === true
+  };
+  need(t.place.length >= 3 && t.tenant.length >= 2, "Add the home and the tenant\u2019s name");
+  need(PHONE.test(t.phone), "That mobile number does not look right");
+  need(t.dueDay >= 1 && t.dueDay <= 31, "The rent day is between 1 and 31");
+  need(DAY9.test(t.start) && DAY9.test(t.end) && t.end > t.start, "The end date must be after the start date");
+  const limit = /* @__PURE__ */ new Date(`${t.start}T00:00:00Z`);
+  limit.setUTCMonth(limit.getUTCMonth() + MAX_MONTHS);
+  need(t.end <= limit.toISOString().slice(0, 10), `A leave and licence agreement runs for up to ${MAX_MONTHS} months`);
+  await write3(store2, home, by, "estates.tenancy", { record: t, summary: `Rental ${old ? "updated" : "added"}` });
+}
+async function addRent(store2, home, input, by) {
+  const t = (await loadEstates(store2, home)).tenancies.find((x) => x.id === input.tenancyId);
+  need(t, "That rental was not found");
+  await write3(store2, home, by, "estates.rent", { record: { id: newId(), tenancyId: t.id, amount: rupees(input.amount, "amount", 1), ref: text22(input.ref, 80) }, summary: "Rent received" });
+}
+async function saveRepair(store2, home, input, by) {
+  const s = await loadEstates(store2, home), old = s.repairs.find((x) => x.id === input.id);
+  need(!input.id || old, "That repair was not found");
+  const r = {
+    id: old?.id ?? newId(),
+    tenancyId: old?.tenancyId ?? text22(input.tenancyId, 40),
+    what: old?.what ?? text22(input.what, 200),
+    urgent: old?.urgent ?? input.urgent === true,
+    done: input.done === true,
+    cost: rupees(input.cost ?? old?.cost ?? 0, "cost")
+  };
+  need(s.tenancies.some((t) => t.id === r.tenancyId), "That rental was not found");
+  need(r.what.length >= 3, "Say what needs repair");
+  await write3(store2, home, by, "estates.repair", { record: r, summary: `Repair ${r.done ? "finished" : "reported"}` });
+}
+async function saveStaff(store2, root, agencyHome, input, by) {
+  const a = (await loadEstates(store2, root)).agencies.find((x) => x.orgId === agencyHome && x.status === "approved");
+  need(a, "That agency was not found");
+  const emails = [...new Set((Array.isArray(input.emails) ? input.emails : []).map((e) => text22(e, 120).toLowerCase()).filter(Boolean))];
+  const seats = AGENCY_SEATS[a.plan] ?? 1;
+  if (emails.some((e) => !EMAIL5.test(e))) throw new EstatesError("Check the email addresses: one on each line");
+  need(emails.length < seats, `Your plan allows ${seats} people, including you`);
+  await write3(store2, root, by, "estates.staff", { id: a.id, emails, summary: `${a.name}: ${emails.length} staff on the desk` });
+}
+
 // server/routes/estates.ts
 var todayIndia = () => new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);
 var signedIn = (r) => /^Bearer\s+\S/i.test(r.headers.get("authorization") ?? "");
@@ -31071,15 +31215,18 @@ async function resolveDesk(store2, home, who, params, today2 = todayIndia()) {
   if (!slug2 && !own) return { home, admin: who?.admin ?? false, agency: null };
   if (own && !who) throw new HttpError(401, "Please sign in");
   const { agencies } = await loadEstates(store2, home);
-  const a = agencies.find((x) => x.status === "approved" && (own ? x.orgId === who.orgId : x.slug === slug2));
+  const open3 = agencies.filter((x) => x.status === "approved");
+  const a = own ? open3.find((x) => x.orgId === who.orgId) ?? open3.find((x) => onStaff(x, who) && agencyOpen(x, today2)) : open3.find((x) => x.slug === slug2);
   if (!agencyOpen(a, today2)) throw new HttpError(own ? 403 : 404, own ? "Your agency desk is not open" : "This agency page is not open");
-  return { home: a.orgId, admin: own, agency: { name: a.name, slug: a.slug, plan: own ? a.plan : "", until: own ? a.until : "" } };
+  return { home: a.orgId, admin: own, owner: own && a.orgId === who.orgId, agency: { name: a.name, slug: a.slug, plan: own ? a.plan : "", until: own ? a.until : "" } };
 }
+var onStaff = (a, who) => a.staff.includes(who.label.toLowerCase());
 async function view5(store2, home, who, desk = { home, admin: who?.admin ?? false, agency: null }, today2 = todayIndia()) {
   const s = await loadEstates(store2, desk.home);
   const root = !desk.agency ? s : who ? await loadEstates(store2, home) : null;
-  const mine2 = who ? root.agencies.filter((a) => a.orgId === who.orgId).pop() ?? null : null;
-  return { ...publicView(s, today2), desk: desk.agency, admin: desk.admin, me: who ? { ...memberView2(s, who.userId, today2), agency: mine2 } : null, all: desk.admin ? s : null };
+  const mine2 = who ? root.agencies.filter((a) => a.orgId === who.orgId).pop() ?? root.agencies.find((a) => a.status === "approved" && onStaff(a, who)) ?? null : null;
+  const agency = mine2 && who && mine2.orgId !== who.orgId ? { ...mine2, staff: [], phone: "", by: "" } : mine2;
+  return { ...publicView(s, today2), desk: desk.agency && { ...desk.agency, owner: desk.owner ?? false }, admin: desk.admin, me: who ? { ...memberView2(s, who.userId, today2), agency } : null, all: desk.admin ? s : null };
 }
 async function act(store2, root, who, b, desk = { home: root, admin: who?.admin ?? false, agency: null }, today2 = todayIndia()) {
   const home = desk.home;
@@ -31115,7 +31262,16 @@ async function act(store2, root, who, b, desk = { home: root, admin: who?.admin 
       return { ok: true };
     }
     if (!desk.admin) throw new HttpError(403, "Admins only");
-    if (b.action === "settings") await saveSettings3(store2, home, b, who.label);
+    if (desk.agency && !desk.owner && (b.action === "settings" || b.action === "staff")) throw new HttpError(403, "Only the agency owner can change this");
+    if (b.action === "import") return { ok: true, ...await importLeads(store2, home, b, who.label) };
+    if (b.action === "contact") await logContact(store2, home, b, who.label);
+    else if (b.action === "tenancy") await saveTenancy(store2, home, b, who.label);
+    else if (b.action === "rent") await addRent(store2, home, b, who.label);
+    else if (b.action === "repair") await saveRepair(store2, home, b, who.label);
+    else if (b.action === "staff") {
+      if (!desk.agency) throw new HttpError(400, "Staff belong to an agency desk");
+      await saveStaff(store2, root, home, b, who.label);
+    } else if (b.action === "settings") await saveSettings3(store2, home, b, who.label);
     else if (b.action === "review") await reviewRecord(store2, home, b.kind, b.id, b.status, who.label, today2);
     else if (b.action === "supplier") await saveSupplier(store2, home, b, who.label);
     else if (b.action === "deal") await saveDeal(store2, home, b, who.label, today2);
@@ -31132,7 +31288,7 @@ var GET23 = handle(async (request) => {
   return json(await view5(store2, home, who, await resolveDesk(store2, home, who, new URL(request.url).searchParams)));
 });
 var POST23 = handle(async (request) => {
-  const b = await readJson(request, 8e3);
+  const b = await readJson(request, 16e3);
   const { store: store2, home, who } = await caller(request);
   if (!home) throw new HttpError(503, "SIXXAB Estates opens soon");
   const desk = await resolveDesk(store2, home, who, new URL(request.url).searchParams);
