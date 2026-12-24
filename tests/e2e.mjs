@@ -42,7 +42,7 @@ await check('landing renders, hydrates without errors, and its controls work', a
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route(/cloudfront\.net|fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });
-  assert.match(await page.locator('h1').first().innerText(), /Your AI executive team\./);
+  assert.match(await page.locator('h1').first().innerText(), /Grow your revenue with AI agents\.\s+You approve every move\./);
   assert.equal(await page.locator('header video').count(), 0, 'hero background is a still image');
   await page.screenshot({ path: `${SHOTS}/landing-hero.png` });
   // Start your business: header tab and stage buttons lead to sign-in, and the page talks about businesses
@@ -881,8 +881,8 @@ await check('CxO Network: welcome page signed out, apply, accept an offer, and t
   await offer.getByRole('button', { name: 'Accept' }).click();
   await offer.getByText('Accepted').waitFor();
   assert.deepEqual(posts[1], { action: 'reply_offer', offerId: payload.me.offers.find((o) => o.title === 'AI front desk rollout').id, accept: true });
-  // Credits and Earnings now sit together under Money.
-  await page.getByRole('button', { name: 'Money', exact: true }).click();
+  // Credits and Earnings sit together under SIXXAB Money.
+  await page.getByRole('button', { name: 'SIXXAB Money', exact: true }).click();
   await page.getByRole('heading', { name: `${payload.league.money.credits} Credits` }).waitFor();
   await page.getByText('no cash value').waitFor();
   await page.getByRole('cell', { name: 'Patient intake automation', exact: true }).waitFor();
