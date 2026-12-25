@@ -147,5 +147,5 @@ test('the server refuses the main database, and database errors never repeat a p
   for (const code of ['23514', '23505', 'XX000']) await assert.rejects(failing(code).list('contacts', {}), (e: Error) => !/Asha/.test(e.message));
   await assert.rejects(failing('x').change('contacts', {}, {}), /needs a filter/);
   await assert.rejects(failing('x').list('contacts', { 'id=eq.1&x': 'y' }), /Bad column/);
-  assert.match(fs.readFileSync('vercel.json', 'utf8'), /\|care\)/);
+  assert.match(fs.readFileSync('vercel.json', 'utf8'), /\|care[|)]/);
 });

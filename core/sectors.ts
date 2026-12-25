@@ -72,10 +72,10 @@ export interface Sector {
 }
 
 const done: StepStatus = { state: 'done' };
-const growthDone: StepStatus = { state: 'part', note: 'Home card, live dashboard counts and one-click presets are in; enquiries reach the CRM once the server route is built; landing tile once open.' };
+const growthDone: StepStatus = { state: 'part', note: 'Home card, live dashboard counts and one-click presets are in; enquiries reach the CRM in their own line through /api/sector once a region opens; landing tile once open.' };
 const closedSite: StepStatus = { state: 'done', note: 'Closed page in English, Hindi and Marathi.' };
-const noServer: StepStatus = { state: 'todo', note: 'Sample records only; no server route yet (Wave 2).' };
-const noErase: StepStatus = { state: 'todo', note: 'Needs the shared erasable contacts table before any real person is saved (Wave 2).' };
+const noServer: StepStatus = { state: 'part', note: 'Enquiries go through the shared /api/sector route, refused until a region opens; the app screens still use sample records.' };
+const noErase: StepStatus = { state: 'part', note: 'The shared sixxab_sector_contacts table can be erased once its migration runs; the CRM copy of a lead still sits in the audit log.' };
 const postsOnly: StepStatus = { state: 'part', note: 'Closed page and drafted posts in Hindi and Marathi; the app screens are in English.' };
 const designCheck: StepStatus = { state: 'part', note: 'Own colours and fonts; a look against the four design kits is still to do.' };
 const SIXS_STEP: StepStatus = { state: 'part', note: 'Offers per 6S stage are written and on the Home card; prices and the page section wait on the owner.' };
@@ -107,7 +107,7 @@ export const SECTORS: Sector[] = [
       master: done, site: closedSite, rules: done,
       server: { state: 'part', note: 'Signed-in /api/tech with gates in server code, not yet in Postgres.' },
       erasable: noErase,
-      agents: { state: 'todo', note: 'Agent cards are in core/tech.ts but not in core/agents.ts, so none runs yet.' },
+      agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
       dashboards: done, growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
     },
 
@@ -122,7 +122,7 @@ export const SECTORS: Sector[] = [
       master: done, site: closedSite, rules: done,
       server: { state: 'done', note: 'Pilot desks at /health/desk with the rules in Postgres; samples only.' },
       erasable: { state: 'done', note: 'Erasing blanks a person\'s details in one step.' },
-      agents: { state: 'part', note: 'Agent cards in core/health.ts, not yet in core/agents.ts.' },
+      agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
       dashboards: done, growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
     },
 
@@ -135,7 +135,7 @@ export const SECTORS: Sector[] = [
     events: ['agri.'],
     steps: {
       master: done, site: closedSite, rules: done, server: noServer, erasable: noErase,
-      agents: { state: 'part', note: 'Agent cards in core/agri.ts, not yet in core/agents.ts.' },
+      agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
       dashboards: { state: 'part', note: 'Role dashboards and launch checks on sample records.' },
       growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
     },
@@ -149,7 +149,7 @@ export const SECTORS: Sector[] = [
     events: ['finserv.'],
     steps: {
       master: done, site: closedSite, rules: done, server: noServer, erasable: noErase,
-      agents: { state: 'part', note: 'Agent cards in core/finserv.ts, not yet in core/agents.ts.' },
+      agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
       dashboards: { state: 'part', note: 'Role dashboards and launch checks on sample records.' },
       growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
     },
@@ -163,7 +163,7 @@ export const SECTORS: Sector[] = [
     events: ['bazaar.'],
     steps: {
       master: done, site: closedSite, rules: done, server: noServer, erasable: noErase,
-      agents: { state: 'todo', note: 'Agent cards in core/bazaar.ts, not in core/agents.ts, so "Write a draft" does nothing yet.' },
+      agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
       dashboards: { state: 'part', note: 'Role dashboards and launch checks on sample records.' },
       growth: growthDone,
       languages: { state: 'part', note: 'Closed page in Hindi and Marathi; the app screens are in English.' },
@@ -181,9 +181,9 @@ export const SECTORS: Sector[] = [
       master: done,
       site: { state: 'part', note: 'A demo page out of search, with no switches; the unmerged campus-forms branch adds a closed mode and forms.' },
       rules: done,
-      server: { state: 'todo', note: 'No server route on main; the campus-forms branch adds one.' },
+      server: { state: 'part', note: 'Enquiries go through the shared /api/sector route; the unmerged campus-forms branch adds its own desk.' },
       erasable: noErase,
-      agents: { state: 'part', note: 'Agent roles in core/campus.ts, not yet in core/agents.ts.' },
+      agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
       dashboards: { state: 'part', note: 'Sample dashboards only.' },
       growth: growthDone,
       languages: { state: 'todo', note: 'English only; Hindi and Marathi come with the campus-forms merge.' },
