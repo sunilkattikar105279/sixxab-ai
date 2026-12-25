@@ -1,6 +1,6 @@
 # SIXXAB Finserv (sixxab.ai/finserv)
 
-A banking and insurance platform: branch search, loan comparison by yearly cost, desks for advisers and small banks, vendor quotes and checked adverts. India first. **Closed**: only a "not open yet" page is published.
+A banking and insurance platform: branch search, loan comparison by yearly cost, desks for advisers and small banks, vendor quotes and checked adverts. India first. **Closed**: the public sees only a "not open yet" page.
 
 | Part | File |
 | --- | --- |
@@ -23,11 +23,44 @@ See it: `node scripts/build-finserv.mjs --preview`, `node scripts/dev-server.mjs
 
 These come from research, not legal advice. A lawyer has not checked them.
 
-## Before launch
-1. Build `/api/finserv` with sign-in and desks, and enforce the gates in `core/finserv.ts` on the server and in Postgres triggers.
-2. Keep names and phones in a table that can be erased, in an India-region project, and never in `audit_log`.
-3. Replace `sample.js` with server records, then set `liveRecords`. Take the preview strip out of `preview.html`.
-4. Finish the six launch checks for the country, then set `public`. The build refuses `public` while records are samples or branch lists are missing.
+## The adviser desk (sixxab.ai/finserv/desk)
+Sign-in only, not linked from anywhere, not indexed. Advisers answer requests, tick off papers, record which bank a person agreed to, and send renewal reminders. SIXXAB admins (`ADMIN_EMAILS`) add desks and tick launch checks. **Sample people only.**
+
+| Part | File |
+| --- | --- |
+| Tables and their rules | `supabase/finserv/0001_finserv.sql` |
+| What each person may see and do | `core/finserv-desk.ts` |
+| Database client | `core/finserv-store.ts` |
+| Endpoint | `server/routes/finserv.ts` (`/api/finserv`) |
+| Page | `src/entries/finserv-desk.js` |
+| Tests | `tests/finserv-desk.test.ts`, `tests/finserv-db.test.sql` |
+
+The shared `/api/sector` (`docs/sector-kit.md`) is for public enquiries. This desk is where an adviser works through them. The two are not joined yet.
+
+### Switch it on (about 5 minutes)
+1. supabase.com, the main sixxab.ai project, SQL Editor: paste all of `supabase/finserv/0001_finserv.sql` and run it once. It only adds `finserv_` tables and functions.
+2. Open sixxab.ai/finserv/desk, sign in with an admin email, press "Add two sample desks to try".
+
+### What Postgres itself refuses
+A real person or adviser while India is closed; opening before all six checks; loan or account work without a lender agreement; insurance work without an IRDAI registration; a reply or reminder without a named approver, or different from the saved words; passing a request on without a named bank and a record that the person agreed; changing the log; closing a desk that still holds people's details.
+
+### Erasing
+Erasing blanks the name, phone, message, need, bank and checklist in one step. The log keeps ids and staff emails only. SIXXAB admins cannot open a real desk, even if listed on it.
+
+### Not built, needed before any real person is saved
+- A separate Supabase project in Mumbai (`FINSERV_SUPABASE_URL`, `FINSERV_SUPABASE_SERVICE_ROLE_KEY`). While the desk shares the main project, the server refuses to open India.
+- Adding a real person: verify the phone number by code, and show the lawyer's approved notice in English, Hindi and Marathi in place of `draft-1`.
+- A set time after which details are erased without being asked.
+- Sending: approved messages are not sent. A person does that.
+- Log lines written by the database in the same step (now the server writes them just after).
+- `security-reviewer` on the desk.
+
+Run the desk tests on a real Postgres: load the SQL file in a scratch database with roles `anon`, `authenticated` and `service_role`, then `FINSERV_TEST_DB=1 node --import tsx --test tests/finserv-desk.test.ts`. Run `psql -v ON_ERROR_STOP=1 -f tests/finserv-db.test.sql` on another fresh one.
+
+## Before the public site opens
+1. Everything above.
+2. Replace `sample.js` with server records, then set `liveRecords`. Take the preview strip out of `preview.html`.
+3. Finish the six launch checks, then set `public`. The build refuses `public` while records are samples or branch lists are missing.
 
 ## Sources
 | Data | Source | Licence |
