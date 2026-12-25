@@ -940,7 +940,13 @@ var BUSINESS_LINES = [
   "SIXXAB Agri",
   "SIXXAB Finserv",
   "SIXXAB Bazaar",
-  "SIXXAB Campus"
+  "SIXXAB Campus",
+  "SIXXAB Energy",
+  "SIXXAB Labs",
+  "SIXXAB Freight",
+  "SIXXAB Skills",
+  "SIXXAB Kitchens",
+  "SIXXAB Junction"
 ];
 var OTHER_LINE = "Other";
 var ALL_LINES = "all";
@@ -958,7 +964,21 @@ var ALIASES = {
   agri: "SIXXAB Agri",
   finserv: "SIXXAB Finserv",
   bazaar: "SIXXAB Bazaar",
-  campus: "SIXXAB Campus"
+  campus: "SIXXAB Campus",
+  estate: "SIXXAB Estates",
+  "sixxab estate": "SIXXAB Estates",
+  bazzar: "SIXXAB Bazaar",
+  energy: "SIXXAB Energy",
+  labs: "SIXXAB Labs",
+  freight: "SIXXAB Freight",
+  frieght: "SIXXAB Freight",
+  skills: "SIXXAB Skills",
+  kitchens: "SIXXAB Kitchens",
+  kitchen: "SIXXAB Kitchens",
+  "sixxab kitchen": "SIXXAB Kitchens",
+  junction: "SIXXAB Junction",
+  junctions: "SIXXAB Junction",
+  "sixxab junctions": "SIXXAB Junction"
 };
 for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
 

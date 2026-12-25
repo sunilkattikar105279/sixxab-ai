@@ -1558,8 +1558,15 @@ var BUSINESS_LINES = [
   "SIXXAB Agri",
   "SIXXAB Finserv",
   "SIXXAB Bazaar",
-  "SIXXAB Campus"
+  "SIXXAB Campus",
+  "SIXXAB Energy",
+  "SIXXAB Labs",
+  "SIXXAB Freight",
+  "SIXXAB Skills",
+  "SIXXAB Kitchens",
+  "SIXXAB Junction"
 ];
+var PLANNED_SECTOR_LINES = ["SIXXAB Energy", "SIXXAB Labs", "SIXXAB Freight", "SIXXAB Skills", "SIXXAB Kitchens", "SIXXAB Junction"];
 var OTHER_LINE = "Other";
 var ALL_LINES = "all";
 var ALIASES = {
@@ -1576,7 +1583,21 @@ var ALIASES = {
   agri: "SIXXAB Agri",
   finserv: "SIXXAB Finserv",
   bazaar: "SIXXAB Bazaar",
-  campus: "SIXXAB Campus"
+  campus: "SIXXAB Campus",
+  estate: "SIXXAB Estates",
+  "sixxab estate": "SIXXAB Estates",
+  bazzar: "SIXXAB Bazaar",
+  energy: "SIXXAB Energy",
+  labs: "SIXXAB Labs",
+  freight: "SIXXAB Freight",
+  frieght: "SIXXAB Freight",
+  skills: "SIXXAB Skills",
+  kitchens: "SIXXAB Kitchens",
+  kitchen: "SIXXAB Kitchens",
+  "sixxab kitchen": "SIXXAB Kitchens",
+  junction: "SIXXAB Junction",
+  junctions: "SIXXAB Junction",
+  "sixxab junctions": "SIXXAB Junction"
 };
 for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
 function businessLineOf(niche) {
@@ -9487,10 +9508,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T13:52:42.458Z",
+  "builtAt": "2026-12-25T14:45:02.198Z",
   "files": 274,
-  "lines": 50757,
-  "tests": 594,
+  "lines": 50904,
+  "tests": 595,
   "e2e": 17,
   "rlsTables": 14,
   "cspHeader": true,
@@ -10561,6 +10582,66 @@ var OUTREACH_PRESETS = [
     pain: "admissions enquiries go cold before anyone replies",
     ask: "a short call be useful to see how it could work for {company}",
     inboundNext: "a short call to see how the directory and campaign studio could bring you the right students"
+  },
+  {
+    line: "SIXXAB Energy",
+    short: "Energy",
+    landing: "https://sixxab.ai/",
+    who: "SIXXAB Energy, a platform that matches solar, EV charging and battery projects with buyers, sites and suppliers, with AI agents for quotes and follow-up",
+    value: "Installers use it to find better-fit projects and to get quotes and follow-up out faster, with the owner approving each step.",
+    pain: "quotes and follow-up on commercial projects take too long",
+    ask: "a 20-minute call be worth it to see how this could bring {company} better-fit projects",
+    inboundNext: "a free 20-minute call to look at your pipeline and where agents can help first"
+  },
+  {
+    line: "SIXXAB Labs",
+    short: "Labs",
+    landing: "https://sixxab.ai/",
+    who: "SIXXAB Labs, a platform that matches diagnostic labs with equipment, software and partners, with AI agents for quotes and follow-up",
+    value: "Labs and suppliers use it to compare options on payback and to keep quotes and follow-up moving, with a person approving each step.",
+    pain: "quotes, equipment choices and partner follow-up take more time than they should",
+    ask: "a 20-minute call be useful to see how it could help {company}",
+    inboundNext: "a free 20-minute call to see where the platform and agents can help your lab first"
+  },
+  {
+    line: "SIXXAB Freight",
+    short: "Freight",
+    landing: "https://sixxab.ai/",
+    who: "SIXXAB Freight, a platform that matches loads, routes and storage with carriers and shippers, with AI agents for quotes and tracking updates",
+    value: "Carriers and brokers use it to answer quotes faster and keep shippers updated without extra staff, with a person approving each step.",
+    pain: "quotes and shipment updates take hours of manual work",
+    ask: "a 20-minute call be worth it to see how this could help {company}",
+    inboundNext: "a free 20-minute call to look at your quoting and updates and where agents can help first"
+  },
+  {
+    line: "SIXXAB Skills",
+    short: "Skills",
+    landing: "https://sixxab.ai/",
+    who: "SIXXAB Skills, a platform that helps training and coaching businesses fill batches and run enrollment and follow-up with AI agents",
+    value: "Training providers use it to fill each batch sooner and keep learners engaged, with the owner approving each step.",
+    pain: "batches start half full and enquiries are followed up late",
+    ask: "a 20-minute call be useful to see how it could help {company} fill its next batch",
+    inboundNext: "a free 20-minute call to look at your enrollment and where agents can help first"
+  },
+  {
+    line: "SIXXAB Kitchens",
+    short: "Kitchens",
+    landing: "https://sixxab.ai/",
+    who: "SIXXAB Kitchens, a platform that matches cloud kitchens and restaurant groups with space, equipment and suppliers, with AI agents for quotes and orders",
+    value: "Operators use it to compare suppliers and see profit per order before they open a new kitchen, with a person approving each step.",
+    pain: "supplier quotes and margins per order are hard to keep on top of",
+    ask: "a 20-minute call be worth it to see how this could help {company}",
+    inboundNext: "a free 20-minute call to look at your kitchens and where agents can help first"
+  },
+  {
+    line: "SIXXAB Junction",
+    short: "Junction",
+    landing: "https://sixxab.ai/",
+    who: "SIXXAB Junction, one place to plan projects that need several sectors at once, with AI agents that match partners and suppliers across energy, freight, kitchens and skills",
+    value: "Developers and engineering firms use it to line up partners for each part of a project in one place, with a person approving each step.",
+    pain: "finding and lining up partners for each part of a project takes weeks",
+    ask: "a 20-minute call be useful to see how it could help {company} plan its next project",
+    inboundNext: "a free 20-minute call to look at your next project and the partners it needs"
   }
 ];
 function outreachPreset(line5) {
@@ -17376,6 +17457,108 @@ var LINE_PRESETS = [
     maxCostPerLeadUsd: 15,
     dailyUsd: 10,
     landing: "https://sixxab.ai/campus"
+  },
+  {
+    line: "SIXXAB Energy",
+    short: "Energy",
+    offer: "SIXXAB Energy: a platform that matches solar, EV charging and battery projects with buyers, sites and suppliers, with AI agents for quotes, follow-up and payback numbers",
+    price: "Free strategy call; pricing set per project",
+    audience: "Owners and sales leaders of US solar installers, EV charging companies and battery storage firms who want more qualified projects",
+    area: "United States and India",
+    goal: "calls",
+    painPoints: "Expensive leads, quotes chased by hand, long sales cycles on commercial projects",
+    voice: "Plain and practical, business to business. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
+    avoid: "No made-up results, no income or savings promises, no red arrows. The platform is not open yet, so invite people to a free strategy call, not to sign up",
+    presenter: "A solar business owner in their 40s on a rooftop with solar panels at sunset",
+    split: { google: 40, meta: 35, linkedin: 25 },
+    maxCostPerLeadUsd: 80,
+    dailyUsd: 25,
+    landing: "https://sixxab.ai/"
+  },
+  {
+    line: "SIXXAB Labs",
+    short: "Labs",
+    offer: "SIXXAB Labs: a platform for diagnostic labs and lab equipment firms, matching labs with equipment, software and partners, with AI agents for quotes and follow-up",
+    price: "Free strategy call; pricing set per project",
+    audience: "Owners and operations leaders of clinical labs, imaging centres, lab equipment distributors and instrument makers",
+    area: "United States and India",
+    goal: "calls",
+    painPoints: "Slow quotes, equipment decisions without clear payback, manual follow-up with clinics and partners",
+    voice: "Plain and practical, business to business. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
+    avoid: "No made-up results, no income or savings promises, no red arrows. The platform is not open yet, so invite people to a free strategy call, not to sign up",
+    presenter: "A lab director in their 40s in a clean diagnostic laboratory with analysers behind",
+    split: { linkedin: 45, google: 35, meta: 20 },
+    maxCostPerLeadUsd: 90,
+    dailyUsd: 25,
+    landing: "https://sixxab.ai/"
+  },
+  {
+    line: "SIXXAB Freight",
+    short: "Freight",
+    offer: "SIXXAB Freight: a platform that matches loads, routes and storage with carriers and shippers, with AI agents for quotes, tracking updates and follow-up",
+    price: "Free strategy call; pricing set per project",
+    audience: "Owners and operations leaders of US trucking carriers, freight brokers, 3PLs and warehouses",
+    area: "United States and India",
+    goal: "calls",
+    painPoints: "Quotes done by hand, shippers chasing updates, empty miles and unused storage",
+    voice: "Plain and practical, business to business. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
+    avoid: "No made-up results, no income or savings promises, no red arrows. The platform is not open yet, so invite people to a free strategy call, not to sign up",
+    presenter: "A logistics manager in their 40s in a warehouse with trucks at the loading docks",
+    split: { linkedin: 40, google: 35, meta: 25 },
+    maxCostPerLeadUsd: 70,
+    dailyUsd: 25,
+    landing: "https://sixxab.ai/"
+  },
+  {
+    line: "SIXXAB Skills",
+    short: "Skills",
+    offer: "SIXXAB Skills: a platform for training and coaching businesses, filling batches with the right learners and running enrollment and follow-up with AI agents",
+    price: "Free strategy call; pricing set per project",
+    audience: "Owners of corporate training firms, trade and technical schools, coding bootcamps and coaching businesses",
+    area: "United States and India",
+    goal: "calls",
+    painPoints: "Half-empty batches, slow follow-up with enquiries, learners who drop off after the first class",
+    voice: "Plain and practical, business to business. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
+    avoid: "No made-up results, no income or savings promises, no red arrows. The platform is not open yet, so invite people to a free strategy call, not to sign up",
+    presenter: "A training company founder in their 40s leading a small workshop in a modern classroom",
+    split: { meta: 45, linkedin: 30, google: 25 },
+    maxCostPerLeadUsd: 50,
+    dailyUsd: 20,
+    landing: "https://sixxab.ai/"
+  },
+  {
+    line: "SIXXAB Kitchens",
+    short: "Kitchens",
+    offer: "SIXXAB Kitchens: a platform for cloud kitchens and restaurant groups, matching kitchen space, equipment and suppliers, with AI agents for orders, supplier quotes and profit per order",
+    price: "Free strategy call; pricing set per project",
+    audience: "Owners and operators of multi-unit restaurant groups, caterers, cloud kitchens and food distributors",
+    area: "United States and India",
+    goal: "calls",
+    painPoints: "Thin margins per order, supplier quotes chased by hand, new locations that are slow to set up",
+    voice: "Plain and practical, business to business. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
+    avoid: "No made-up results, no income or savings promises, no red arrows. The platform is not open yet, so invite people to a free strategy call, not to sign up",
+    presenter: "A restaurant group owner in their 40s in a busy commercial kitchen with chefs behind",
+    split: { meta: 50, google: 30, linkedin: 20 },
+    maxCostPerLeadUsd: 60,
+    dailyUsd: 20,
+    landing: "https://sixxab.ai/"
+  },
+  {
+    line: "SIXXAB Junction",
+    short: "Junction",
+    offer: "SIXXAB Junction: one place to plan projects that need several sectors at once, such as energy, freight, kitchens and skills, with AI agents that match partners and suppliers",
+    price: "Free strategy call; pricing set per project",
+    audience: "Leaders at engineering and EPC firms, industrial landlords and park developers, and industrial builders running multi-sector projects",
+    area: "United States and India",
+    goal: "calls",
+    painPoints: "Partners found one by one, projects that stall between trades, numbers spread across spreadsheets",
+    voice: "Plain and practical, business to business. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
+    avoid: "No made-up results, no income or savings promises, no red arrows. The platform is not open yet, so invite people to a free strategy call, not to sign up",
+    presenter: "A project developer in their 50s on an industrial site with solar panels, trucks and a new building",
+    split: { linkedin: 55, google: 30, meta: 15 },
+    maxCostPerLeadUsd: 120,
+    dailyUsd: 30,
+    landing: "https://sixxab.ai/"
   }
 ];
 var INR_PER_USD = 80;
@@ -30979,7 +31162,7 @@ var PROPERTIES = [
   { id: "money", name: "SIXXAB Money", site: "money.sixxab.com", lines: ["SIXXAB Money"] },
   { id: "school", name: "SIXXAB School", site: "school.sixxab.com", lines: ["SIXXAB School"] },
   { id: "library", name: "SIXXAB Library and sunilkattikar.com", site: "library.sixxab.com", lines: ["SIXXAB Library", "Sunil Kattikar"] },
-  { id: "sectors", name: "SIXXAB sector platforms", site: "sixxab.ai/estates and more", lines: SECTORS.map((x) => x.line) }
+  { id: "sectors", name: "SIXXAB sector platforms", site: "sixxab.ai/estates and more", lines: [...SECTORS.map((x) => x.line), ...PLANNED_SECTOR_LINES] }
 ];
 var REACH = { lead: 0, contacted: 1, qualified: 2, proposal: 3, won: 4 };
 var num8 = (v) => {
