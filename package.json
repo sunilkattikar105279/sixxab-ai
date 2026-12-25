@@ -11,6 +11,7 @@
     "build:finserv": "node scripts/build-finserv.mjs",
     "build:health": "node scripts/build-health.mjs",
     "build:agri": "node scripts/build-agri.mjs",
+    "build:tech": "node scripts/build-tech.mjs",
     "test": "node --import tsx --test tests/*.test.ts",
     "typecheck": "tsc -p tsconfig.json",
     "n8n:workflow": "node scripts/build-n8n-workflow.mjs",
