@@ -1,6 +1,6 @@
 # SIXXAB Tech (sixxab.ai/tech)
 
-A marketplace for IT services and software. Customers describe a problem and compare proposals; IT companies answer briefs, lend engineers and publish checked case studies. India and the US first. **Closed**: `/tech` shows a "not open yet" page.
+A marketplace for IT services and software. Customers describe a problem and compare proposals; IT companies answer briefs, lend engineers and publish checked case studies. India and the US first. **Early look**: `/tech` is public for writing a brief, seeing a price and searching companies, but kept out of search. Nobody can send a brief or join until a country's six launch checks are saved.
 
 | Part | File |
 | --- | --- |
@@ -25,7 +25,7 @@ A marketplace for IT services and software. Customers describe a problem and com
 ## To launch
 1. Sign in at `/tech/desk` with an admin email, open Countries and tick the checks as they are really done.
 2. Run a pilot with five IT companies through `/tech/desk`.
-3. Set `"public": true` in `content/tech/site.json`, build and merge.
+3. Let search engines in (`page('live', true)` in `scripts/build-tech.mjs`), set the stage to `open` in `core/sectors.ts`, build and merge.
 
 ## Not done yet
 - The gates are in server code, not in Postgres triggers.

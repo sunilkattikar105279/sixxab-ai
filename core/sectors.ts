@@ -100,7 +100,7 @@ export const SECTORS: Sector[] = [
     sixS: { startup: 'Free desk to list registered projects and answer buyer requests', struggle: 'Matched buyer and renter requests plus one-click ads for the first sales', scale: 'Agency desk with staff seats, lead import and agents that draft every reply', success: 'Market analysis and investor matching across tier 1 to 3 cities', significance: 'Construction jobs and launches in many cities with checked partners', sixxab: 'Agent-run workflow across every project, also sold to other agencies' },
   },
   {
-    id: 'tech', line: 'SIXXAB Tech', name: 'SIXXAB Tech', path: '/tech', stage: 'closed',
+    id: 'tech', line: 'SIXXAB Tech', name: 'SIXXAB Tech', path: '/tech', stage: 'demo',
     pitch: 'IT services marketplace: briefs, proposals and engineers, earning 5 to 10% on paid milestones',
     events: ['tech.'],
     steps: {
