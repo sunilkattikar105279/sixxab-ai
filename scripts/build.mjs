@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
 import sharp from 'sharp';
 import { buildEstates } from './build-estates.mjs';
+import { buildFinserv } from './build-finserv.mjs';
 import { buildHealth } from './build-health.mjs';
 import { buildTech } from './build-tech.mjs';
 
@@ -230,6 +231,7 @@ fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="
 fs.writeFileSync(path.join(dist, 'brands-sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://brands.sixxab.ai/brands</loc></url></urlset>\n`);
 // SIXXAB Estates (sixxab.ai/estates): search, dashboards and city pages. Kept out of search until content/estates/site.json says public.
 await buildEstates(dist);
+await buildFinserv(dist);
 await buildHealth(dist);
 await buildTech(dist);
 // llms.txt: a plain-text guide for AI assistants to what SIXXAB AI offers (only public, indexable pages).
