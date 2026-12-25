@@ -4,13 +4,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { closedPage } from './sector-closed.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CLOSED = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SIXXAB Finserv</title><meta name="robots" content="noindex"><link rel="icon" href="/icons/favicon-32.png">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#c9b8f2;color:#0b3a40;font:18px/1.55 system-ui,sans-serif;padding:24px;box-sizing:border-box}h1{font-size:40px;line-height:1.1;margin:0 0 .4em}main{max-width:32em}a{color:inherit}</style></head>
-<body><main><h1>SIXXAB Finserv is not open yet</h1><p>We are finishing the legal and privacy checks. We are not a bank, lender or insurance seller.</p><p><a href="/">Go to sixxab.ai</a></p></main></body></html>
-`;
+const CLOSED = closedPage('finserv');
 
 /** A public launch needs both switches: "liveRecords" says the sample records were replaced by the server's. */
 export function finservMode(site, preview = false) {

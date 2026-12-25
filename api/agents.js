@@ -26,6 +26,199 @@ var ESTATE_AGENTS = [
 var HOUR = 36e5;
 var DAY = 24 * HOUR;
 
+// core/tech.ts
+var R = (re, say) => ({ re, say });
+var AD_RULES = [
+  R(/\b(?:best|no\.?\s?1|number one|leading|top[- ]rated|world[- ]class|most trusted|unmatched)\b|सर्वोत्तम|सर्वश्रेष्ठ|नंबर १/i, "Replace the superlative with a fact a customer can check."),
+  R(/100\s?%|\b(?:guarantee[ds]?|zero downtime|unhackable|fully secure|never fails?|bug[- ]?free)\b|हमखास|गारंटी/i, "No one can promise this for software. State the service level you put in the contract."),
+  R(/\b(?:\d+\s?x (?:faster|roi|growth)|(?:cut|save[sd]?|reduce[sd]?) (?:costs? )?(?:by )?\d+\s?%)/i, "Name the project, the measure and the dates, or remove the number."),
+  R(/\b(?:trusted by|our clients include|fortune 500)\b/i, "Name a customer only with written permission."),
+  R(/\b(?:certified|official|gold|premier) partner\b/i, "Add the vendor\u2019s name and a link to its partner listing."),
+  R(/\b(?:replace (?:your|all) (?:staff|team|employees)|fire your)\b/i, "Say which task the tool does, not whose job it ends."),
+  R(/\b(?:commission|kickback|finder'?s fee|cashback) (?:for|to) (?:the )?(?:buyer|manager|cto|cio|officer|it head)/i, "Never offer money to a person who chooses the supplier.")
+];
+var a = (id, team2, name, does, never, level, ask) => ({ id, team: team2, name, does, never, level, ask });
+var AGENTS = [
+  a("director", "run", "Desk Director", "Ranks every open job and hands it to the right agent.", "Approve its own work", 3, "Plan today for a three-person launch team: five jobs, who does each, and what needs the owner."),
+  a("ledger", "run", "Fee and Ledger Agent", "Works out the fee on each paid milestone and prepares the invoice.", "Hold or move a customer\u2019s money", 1, "Write a one-page fee statement template for a 7% fee on a paid software milestone."),
+  a("learn", "run", "Learning Agent", "Turns corrected drafts into tests and proposes better prompts.", "Change a live prompt without a person", 1, "List ten test cases that would prove a proposal comparison tool is fair."),
+  a("brief", "buy", "Brief Agent", "Turns a plain-words problem into a brief that IT companies can price.", "Name a preferred supplier in the brief", 2, "A 40-person furniture maker in Pune takes orders on WhatsApp and loses some. Write a one-page brief for the software they need."),
+  a("match", "buy", "Match Agent", "Shortlists companies by service, place and proof, and shows why.", "Rank by payment", 3, "Explain in five plain lines how a shortlist is made and what we never take money for."),
+  a("compare", "buy", "Proposal Agent", "Puts proposals side by side and lists what each one leaves out.", "Choose the winner", 2, "List the 12 questions a non-technical owner should ask three software companies before signing."),
+  a("deliver", "buy", "Delivery Agent", "Watches milestones and warns both sides before a date slips.", "Accept a milestone for the customer", 2, "Write a calm message to both sides about a milestone that is five days late, with three ways forward."),
+  a("find", "sell", "Discovery Agent", "Loads open company lists, removes repeats and flags old records.", "Collect private phone numbers", 3, "Write a quality checklist for a list of IT companies before it goes into a directory."),
+  a("outreach", "sell", "Partner Agent", "Drafts one personal approach per company and plans the follow-up.", "Send a mass message", 1, "Draft a first email inviting a 60-person IT company in Ahmedabad to list and receive briefs. Promise no amount of work."),
+  a("promo", "sell", "Promotion Agent", "Builds case studies and posts from facts the company gave.", "Invent a result, a logo or a review", 1, "Give three post ideas for a cloud migration company, each with the proof it needs."),
+  a("bid", "sell", "Bid Agent", "Reads a brief, says bid or skip, and drafts the proposal.", "Commit to a price or a date", 1, "Draft a proposal outline for moving 12 servers of a hospital billing system to the cloud. Mark missing facts."),
+  a("bench", "people", "Bench Agent", "Matches idle engineers to open roles by skill, date and rate.", "Show a person who has not said yes", 2, "Write a short anonymous profile format for an engineer on the bench: what to show and what to hide."),
+  a("onboard", "people", "Contract Agent", "Prepares work orders, access lists and handover checklists.", "Sign anything", 1, "Make a first-week checklist for an engineer joining another company\u2019s project for three months."),
+  a("verify", "trust", "Verification Agent", "Checks registration, references and certificates before a company can bid.", "Accept a screenshot as proof", 2, "List the checks for an Indian private limited IT company before it may bid, and where each is checked."),
+  a("comply", "trust", "Compliance Agent", "Checks fees, posts and deals against the country pack and can stop them.", "Be overruled by another agent", 3, "List the warning signs that a deal is public sector work where no success fee may apply."),
+  a("privacy", "trust", "Privacy Agent", "Keeps consent records and shows each side only what it needs.", "Share a customer\u2019s brief with a company that was not invited", 3, "Draft a short consent notice for an engineer whose employer wants to list them on the bench.")
+];
+
+// core/health.ts
+var R2 = (id, re, say, ref) => ({ id, re, say, ref });
+var AD_RULES2 = [
+  R2("best", /\b(?:the\s+)?(?:best|no\.?\s?1|number one|top[- ]?(?:rated|most)?|leading|most trusted|unmatched|world[- ]class|finest)\b|सर्वोत्तम|सर्वश्रेष्ठ|नंबर १/i, "Remove the superlative. State a fact instead, such as a service or timing.", "8.1 (iii), (ix)"),
+  R2("cure", /100\s?%|\b(?:guarantee[ds]?|permanent(?:ly)? cured?|sure cure|pain[- ]?free|painless|risk[- ]?free|no side effects?|success rate)\b|हमखास|गारंटी|खात्रीशीर/i, "Remove the promise of a result.", "8.1 (iii), 8.3 (ii)"),
+  R2("offer", /\b(?:discount|\d+\s?% off|offer|coupon|cashback|limited[- ]time|hurry|free (?:surgery|consultation|check-?up|test)|refer (?:a|and)|gift)\b|सवलत|छूट|ऑफर/i, "Remove the offer. You may state your normal charges.", "8.1 (x)"),
+  R2("story", /\b(?:testimonials?|patient (?:story|stories|says|review)|happy patients?|before (?:and|&) after|\d\s?stars?|5[- ]star|rated \d)\b/i, "Remove patient stories, ratings and before-and-after images. Consent does not make them allowed.", "8.1 (ii), (v), 6.2"),
+  R2("fear", /\b(?:before it'?s too late|don'?t wait|silent killer|act now|last chance)\b/i, "Remove the pressure. Say who the service is for and when to call.", "8.1 (i)"),
+  R2("fee", /\b(?:commission|referral (?:fee|bonus)|earn (?:per|for each) patient|per (?:lead|patient) (?:fee|payment))\b/i, "Remove payment for referrals.", "8.1 (vii), (viii)")
+];
+var a2 = (id, team2, name, does, never, level, ask) => ({ id, team: team2, name, does, never, level, ask });
+var AGENTS2 = [
+  a2("director", "run", "Desk Director", "Ranks every open job and hands it to the right agent.", "Approve its own work", 3, "Write today\u2019s plan for a three-person launch team in the chosen country: five jobs, who does each, and what needs the owner."),
+  a2("money", "run", "Fee and Ledger Agent", "Works out supplier commission, invoices and partner shares.", "Move money or charge for a patient", 1, "Write a one-page fee statement template for a supplier commission on a hospital equipment order."),
+  a2("learn", "run", "Learning Agent", "Turns corrected drafts into tests and proposes better prompts.", "Change a live prompt without a person", 1, "List ten test cases that would prove an advert checker for clinics works."),
+  a2("front", "care", "Front Desk Agent", "Reads what service, place and language a person wants, and drafts the reply.", "Discuss symptoms, diagnose or give medical advice", 2, "Write a first reply in English, Hindi and Marathi to someone looking for a children\u2019s hospital near them. Ask at most two questions and no health details."),
+  a2("match", "care", "Match Agent", "Lists providers by service, distance and freshness, and shows why.", "Rank by payment", 3, "Explain to a patient, in five plain lines, how our search results are ordered and what we never take money for."),
+  a2("book", "care", "Appointment Agent", "Asks the clinic for a time, confirms and reminds.", "Say why the visit was booked in a reminder", 2, "Write a booking confirmation and a day-before reminder that reveal nothing about a person\u2019s health."),
+  a2("travel", "care", "Travel Care Agent", "Prepares estimates, visa letters and stay options for visiting patients.", "Take a hospital\u2019s commission", 1, "Make a checklist for a patient flying in for planned surgery: documents, estimate, visa letter, stay, follow-up at home."),
+  a2("find", "grow", "Discovery Agent", "Loads open registers, removes duplicates and flags stale records.", "Collect patient lists or private numbers", 3, "Write a data quality checklist for a public hospital register before it is loaded into a directory."),
+  a2("outreach", "grow", "Partner Agent", "Drafts one personal approach per hospital and plans the follow-up.", "Send a mass message", 1, "Draft a first email to a 30-bed private hospital offering a free profile and supplies quotes. No promises about patient numbers."),
+  a2("promo", "grow", "Promotion Agent", "Builds posts from facts the clinic gave.", "Invent a claim, a rating or a patient story", 1, "Write three factual health-awareness post ideas for a bone and joint clinic, each with one sentence on what it must not claim."),
+  a2("source", "supply", "Sourcing Agent", "Finds suppliers for a request and checks licence and service cover.", "Recommend a medicine or implant for a patient", 2, "Write a request for quotation for a 5-para patient monitor for a 20-bed hospital: specification, warranty, service, delivery, documents."),
+  a2("quote", "supply", "Quote Agent", "Puts quotes side by side: price, tax, warranty, service and delivery.", "Hide our commission", 2, "Make a scorecard to compare three quotes for an ultrasound machine on total five-year cost."),
+  a2("comply", "trust", "Compliance Agent", "Checks every post, fee and listing against the country pack and can stop it.", "Be overruled by another agent", 3, "List what a clinic must show on a social media post that names a doctor in the chosen country, and mark anything you are unsure of."),
+  a2("privacy", "trust", "Privacy Agent", "Keeps consent records, hides withdrawn people and logs who looked.", "Copy health data to another country", 3, "Draft a short consent notice for a person asking us to contact clinics on their behalf.")
+];
+
+// core/agri.ts
+var R3 = (re, say, ref) => ({ re, say, ref });
+var AD_RULES3 = [
+  R3(/\b(?:best|no\.?\s?1|number one|finest|unmatched|world[- ]class)\b|सर्वोत्तम|सर्वश्रेष्ठ/i, "Remove the superlative. State the grade, size or harvest date.", "Our rule"),
+  R3(/\b(?:guarantee[ds]?|double your|assured (?:income|returns?|price)|sure profit|fixed profit)\b|हमखास|गारंटी|दुप्पट/i, "Remove the promise about yield, price or income.", "Our rule"),
+  R3(/\b(?:chemical|pesticide|residue|poison)[- ]free\b|विषमुक्त|रसायनमुक्त/i, "Remove this, or attach a laboratory report and quote its number and date.", "Our rule"),
+  R3(/\b(?:cures?|prevents? (?:cancer|diabetes)|treats?|heals?)\b/i, "Remove the health claim. Food may not be sold as a treatment.", "Our rule"),
+  R3(/\b(?:monocrotophos|insecticide|herbicide|weedicide|pesticide (?:sale|offer))\b/i, "Remove the pesticide offer. These need a licensed dealer.", "Pesticide rules")
+];
+var a3 = (id, team2, name, does, never, level, ask) => ({ id, team: team2, name, does, never, level, ask });
+var AGENTS3 = [
+  a3("director", "run", "Farm Desk Director", "Ranks every open job and hands it to the right agent.", "Approve its own work", 3, "Write today\u2019s plan for a three-person launch team in Sangli: five jobs, who does each, and what needs the owner."),
+  a3("money", "run", "Fee and Ledger Agent", "Works out supplier commission, invoices and partner shares.", "Take a rupee from a farmer\u2019s payment", 1, "Write a one-page fee statement template for commission on a drip irrigation order."),
+  a3("learn", "run", "Learning Agent", "Turns corrected drafts into tests and proposes better prompts.", "Change a live prompt without a person", 1, "List ten test cases that would prove an advert checker for farm produce works."),
+  a3("price", "farm", "Price Agent", "Loads market prices each day and works out what a farmer keeps after transport.", "Predict a price or tell a farmer to hold or sell", 3, "Explain in five plain lines, in English and Marathi, how we work out what a farmer keeps after transport."),
+  a3("front", "farm", "Farmer Desk Agent", "Reads the crop, quantity, place and language from a message and drafts the reply.", "Name a pesticide or a dose", 2, "Write a first reply in English, Hindi and Marathi to a farmer with 40 quintals of onion to sell. Ask at most two questions."),
+  a3("match", "farm", "Match Agent", "Lines up lots with buyer needs and shows the reason for each match.", "Rank by payment to us", 3, "Explain to a farmer group, in five lines, how our matches are ordered."),
+  a3("quality", "farm", "Quality Agent", "Prepares grade sheets, test bookings and photo checklists for a lot.", "Certify a grade it has not seen tested", 1, "Make a photo and test checklist for a 60-quintal pomegranate lot going to an exporter."),
+  a3("find", "grow", "Discovery Agent", "Loads open registers of markets, warehouses and farmer groups, and flags stale records.", "Collect farmers\u2019 private numbers", 3, "Write a data quality checklist for a government list of farmer producer organisations."),
+  a3("outreach", "grow", "Partner Agent", "Drafts one personal approach per farmer group, buyer or supplier.", "Send a mass message", 1, "Draft a first message to a farmer producer company with 400 members, offering a free price desk for 60 days."),
+  a3("promo", "grow", "Promotion Agent", "Builds posts from facts the seller gave.", "Invent a grade, certificate or result", 1, "Write three factual post ideas for a turmeric group in Sangli, each with one claim it must avoid."),
+  a3("source", "supply", "Sourcing Agent", "Finds suppliers for a request and checks tax, licence and service cover.", "Buy pesticide or unlicensed seed", 2, "Write a request for quotation for drip irrigation on 40 acres of sugarcane: specification, warranty, service, delivery, documents."),
+  a3("move", "supply", "Storage and Transport Agent", "Compares warehouses and trucks for a lot, with dates and cost.", "Confirm a booking without a person", 2, "Make a loading-day checklist for 200 quintals of onion: vehicle, weighing, papers, photographs, payment."),
+  a3("comply", "trust", "Compliance Agent", "Checks every post, fee and trade against the state pack and can stop it.", "Be overruled by another agent", 3, "List the questions a lawyer must answer before we charge a buyer a fee on produce in Maharashtra."),
+  a3("privacy", "trust", "Privacy Agent", "Keeps consent records, hides people who withdraw and logs who looked.", "Share land or bank papers without consent", 3, "Draft a short consent notice, in plain English and Marathi, for a farmer joining the price desk.")
+];
+
+// core/finserv.ts
+var R4 = (id, re, say, ref) => ({ id, re, say, ref });
+var AD_RULES4 = [
+  R4("sure", /\b(?:guaranteed? (?:approval|loan|returns?|sanction)|100\s?% (?:approval|safe|sanction|claim)|instant approval|approval guaranteed|no rejection|pre-?approved for (?:all|everyone))\b|हमखास|गारंटी|खात्रीशीर/i, "Remove the promise. Only the lender or insurer decides.", "RBI conduct rules"),
+  R4("nocheck", /\b(?:no (?:cibil|credit check|documents?|kyc|income proof)|without (?:cibil|documents?|kyc|income proof)|bad credit ok)\b/i, "Remove this. A lender must check identity and the ability to repay.", "House rule"),
+  R4("best", /\b(?:(?:the )?best|lowest|cheapest|no\.?\s?1|number one|most trusted|top[- ]rated)\b|सर्वोत्तम|सर्वात कमी|सबसे सस्ता|नंबर १/i, "Remove the comparison, or show the measure and the date it was checked.", "RBI lending rules 6(iv)"),
+  R4("rebate", /\b(?:cash ?back|rebate|gift|discount on premium|\d+\s?% off (?:on )?premium|commission (?:back|sharing)|share (?:my|our) commission|first premium free)\b|कमिशन परत/i, "Remove the inducement. Giving back premium or commission can bring a fine of up to \u20B910 lakh.", "Insurance Act, section 41"),
+  R4("rush", /\b(?:hurry|last chance|act now|today only|ends tonight|only \d+ left|don'?t miss)\b|घाई करा|जल्दी करें/i, "Remove the pressure.", "RBI conduct rules"),
+  R4("tie", /\b(?:insurance (?:is )?(?:compulsory|mandatory|required) (?:for|with) (?:the |your |a )?loan|loan only with (?:insurance|policy)|must buy (?:a )?(?:policy|insurance))\b/i, "Remove the tie. A loan may not be made to depend on buying cover.", "RBI conduct rules"),
+  R4("safe", /\b(?:risk[- ]?free|zero risk|double your money|tax[- ]?free (?:returns?|income)|assured returns?)\b/i, "Remove the claim about safety, tax or returns.", "House rule"),
+  R4("secret", /\b(?:send|share|whatsapp|dm)\b[^.\n]{0,30}\b(?:aadhaa?r|pan(?: card)?|otp|cvv|pin|password)\b/i, "Never ask for identity numbers or codes in an advert or a message.", "House rule")
+];
+var a4 = (id, team2, name, does, never, level, ask) => ({ id, team: team2, name, does, never, level, ask });
+var AGENTS4 = [
+  a4("director", "run", "Desk Director", "Ranks every open job and hands it to the right agent.", "Approve its own work", 3, "Write today\u2019s plan for a three-person launch team: five jobs, who does each, and what needs the owner."),
+  a4("money", "run", "Fee and Ledger Agent", "Works out vendor commission, lender invoices and partner shares.", "Move money or invoice a borrower", 1, "Write a one-page fee statement for a vendor who sold a security audit to a co-operative bank."),
+  a4("learn", "run", "Learning Agent", "Turns corrected drafts into tests and proposes better prompts.", "Change a live prompt without a person", 1, "List ten test cases that would prove a loan advert checker works."),
+  a4("front", "people", "Front Desk Agent", "Asks what a person needs, in which town and language, and drafts the reply.", "Ask for Aadhaar, PAN, OTP or account numbers", 2, "Write a first reply in English, Hindi and Marathi to someone asking for a loan to buy a tractor. Ask at most two questions."),
+  a4("compare", "people", "Offer Agent", "Puts every matching offer side by side with its yearly cost.", "Hide an offer or rank by who pays us", 3, "Explain in five plain lines how our loan offers are ordered and who pays us."),
+  a4("papers", "people", "Paperwork Agent", "Lists what a file still needs and drafts the reminder.", "Store identity documents outside the lender\u2019s own system", 2, "Make a document checklist for a small shop owner asking for a \u20B95 lakh working capital loan."),
+  a4("renew", "people", "Renewal and Claims Agent", "Reminds people of renewal dates and prepares a claim file.", "Advise which policy to buy", 2, "Write a claim preparation checklist for a family after a planned hospital stay under a health policy."),
+  a4("find", "grow", "Discovery Agent", "Loads public registers, removes duplicates and flags old records.", "Collect private phone numbers", 3, "Write a data quality checklist for a public list of bank branches before it goes into a directory."),
+  a4("outreach", "grow", "Partner Agent", "Drafts one personal approach per bank or adviser and plans the follow-up.", "Send a mass message", 1, "Draft a first email to the chief executive of a small urban co-operative bank in Sangli, offering a 30-day trial of the branch desk."),
+  a4("promo", "grow", "Marketing Agent", "Builds posts from facts the bank or insurer gave.", "Invent a rate, a review or an approval promise", 1, "Write three short posts that teach people how to read a loan\u2019s Key Facts Statement."),
+  a4("source", "supply", "Sourcing Agent", "Finds vendors for a request and checks certificates and references.", "Pick the winner", 2, "Write a request for quotation for a yearly cyber security audit of a 12-branch co-operative bank."),
+  a4("quote", "supply", "Quote Agent", "Puts vendor quotes side by side over three years.", "Hide our commission", 2, "Make a scorecard to compare three core banking proposals for a small co-operative bank."),
+  a4("comply", "trust", "Compliance Agent", "Checks every post, fee and offer against the country pack and can stop it.", "Be overruled by another agent", 3, "List what a loan post must show in the chosen country, and mark anything you are unsure of."),
+  a4("privacy", "trust", "Consent Agent", "Keeps consent records, hides withdrawn people and logs who looked.", "Send personal data out of the country", 3, "Draft a short consent notice for a person asking us to pass their loan request to named banks."),
+  a4("fraud", "trust", "Fraud Watch Agent", "Spots fake lenders, copied adverts and unusual requests.", "Accuse anyone without a person\u2019s review", 2, "Write a one-page guide for customers on spotting a fake loan app or a fake insurance caller.")
+];
+
+// core/bazaar.ts
+var AGENTS5 = [
+  ["desk", "Desk Manager", "Plan", "Reads every queue and ranks the day\u2019s work.", "Write today\u2019s desk plan: the five jobs that bring in the most money or save the most stock, who does each, and what needs the owner."],
+  ["scout", "Supplier Scout", "Find", "Finds wholesalers, brands and shops worth approaching.", "Write a checklist for finding 20 wholesalers of packaged food in one district: where to look, what to record, what to skip."],
+  ["verify", "Verification Agent", "Find", "Checks GST, licences, address and trade references.", "Write a supplier check sheet: GST number, food licence where needed, address proof, bank name match, two trade references, warning signs."],
+  ["partner", "Partnership Agent", "Find", "Prepares the first message, meeting notes and terms.", "Draft a first message to a wholesaler offering a fixed-fee digital order desk, plus one follow-up for a week later."],
+  ["match", "Matching Agent", "Buy", "Lines up suppliers for each request and says why.", "Explain to a shop owner how to choose between three suppliers: landed cost, credit, delivery, returns, reliability."],
+  ["quote", "Quote Agent", "Buy", "Asks for quotes and compares the true cost.", "Draft a quote request for 500 kg of toor dal that asks for grade, pack, price before tax, GST, freight, delivery day, credit and returns."],
+  ["stock", "Stock Agent", "Buy", "Watches sales speed and says what to order and when.", "Write simple rules for a small grocery shop on what to reorder daily, weekly and monthly, and how to clear slow stock."],
+  ["studio", "Campaign Studio", "Sell", "Writes offers, posts, reels and shop pages.", "Write a three-post festival campaign for a clothing shop: one offer post, one new-arrival post, one 30-second reel script."],
+  ["price", "Pricing Agent", "Sell", "Checks margin before any discount or scheme.", "Show how to test a \u201Cbuy 2 get 1\u201D offer against margin, with a worked example and the point where it loses money."],
+  ["credit", "Credit Agent", "Collect", "Watches udhaar, limits and overdue bills.", "Draft three payment reminders for a shop that is 5, 15 and 30 days late: friendly, clear, firm. No threats."],
+  ["comply", "Compliance Agent", "Collect", "Checks trade model, tax duties and advert claims.", "Write a one-page rule card for staff: what we may say in adverts, what sellers must show, and how complaints are handled."],
+  ["learn", "Learning Agent", "Collect", "Compares edits and rejections and improves the prompts.", "Write a weekly review form that turns rejected drafts into better instructions for the other agents."]
+].map(([id, name, stage, job, starter]) => ({ id, name, stage, job, starter }));
+
+// core/campus.ts
+var AGENTS6 = [
+  ["desk", "Desk Manager", "Reads every queue and ranks the day\u2019s work.", "Write today\u2019s desk plan: the five jobs that move the most students and partners forward, who does each, and what needs the owner."],
+  ["scout", "Directory Scout", "Finds institutions worth approaching and checks their details.", "Write a checklist for confirming an institution before we contact it: recognition, website, admissions contact, fees page, warning signs."],
+  ["partner", "Partnership Agent", "Prepares the first message, meeting notes and agreement points.", "Draft a first message to the admissions head offering a fixed-fee page and campaign, plus one follow-up for a week later."],
+  ["guide", "Student Guide", "Turns a request into course, place, budget and start date, then drafts a reply.", "Draft first replies for a student and for a parent. Ask at most three short questions in each."],
+  ["match", "Matching Agent", "Lines up choices that fit, and says why each one does.", "Explain how to compare three study choices fairly: recognition, total cost, course content, outcomes with sources, distance and support."],
+  ["apply", "Applications Agent", "Tracks documents, deadlines and offers.", "Make a document checklist and a 12-week timeline for a postgraduate application abroad."],
+  ["cost", "Cost and Scholarship Agent", "Works out the full cost and finds scholarships to check.", "Draft a cost sheet for one year of study abroad listing every cost line, and questions to ask about scholarships."],
+  ["studio", "Campaign Studio", "Writes adverts, posts, reels and pages.", "Write a three-post campaign for an open day: one post for parents, one for adult students, one reel script of 30 seconds."],
+  ["market", "Market Analyst", "Explains demand, supply and fees, with sources.", "List the ten facts a college should gather before it enters a new country, and the official type of source for each."],
+  ["comply", "Compliance Agent", "Checks country rules, consent, claims and age.", "Write a one-page rule card for our staff on children\u2019s data, consent and advert claims."],
+  ["money", "Finance Agent", "Prepares fees, invoices and refunds for approval.", "Draft plain-language fee terms for an institution: fixed monthly fee, what is included, cancellation and refunds."],
+  ["learn", "Learning Agent", "Compares what people edited or rejected and improves the prompts.", "Write a weekly review form that turns rejected drafts into better instructions for the other agents."]
+].map(([id, name, job, starter]) => ({ id, name, job, starter }));
+
+// core/sector-agents.ts
+var SHARED = `Be specific and brief. Use the company profile above and "recall" before asking for facts.
+Give the source and date for every figure or rule you find; if you cannot find an official source, say so. Where a fact is missing write [CHECK] and say who can confirm it.
+Never invent offers, prices, discounts, free trials, guarantees, customer names or statistics, nor reviews, registrations or approvals.
+You only draft: you never message, post, pay or sign, and a person sends anything after their own approval. Draft only for people who gave consent.
+Legal opinions, tax advice, signatures and payments belong to a qualified person. Finish with a short summary and what is still open.`;
+var HOUSE = {
+  tech: { name: "SIXXAB Tech, an IT services marketplace in India and the US", rules: "The fee is 5 to 10% of paid milestones only, and none on government work. Never rank a company by what it pays us, never show a rival's proposal, and never share an engineer's name without consent." },
+  health: { name: "SIXXAB Health, a healthcare marketplace, India first", rules: "Never ask for, store or repeat symptoms, diagnoses, test results or health records, and never give medical advice. No commission, lead fee or ranking for patients: fees apply only to supplies sold to hospitals. Medical adverts are informational only, with no claims of outcomes." },
+  agri: { name: "SIXXAB Agri, an agriculture marketplace for India", rules: "Nothing is ever taken from a farmer's payment: the buyer pays any commission. Never name a pesticide or a dose, never forecast a price and never tell anyone to hold or sell. SIXXAB introduces buyers and sellers; it is not a licensed trading platform." },
+  finserv: { name: "SIXXAB Finserv, a banking and insurance platform, India first", rules: "The bank or NBFC pays, never the borrower, and loan money never passes through us. Order offers by yearly cost only. No insurance quotes or sales without a registered partner. Never ask for Aadhaar, PAN, OTPs, passwords or account numbers, and make no decision about a person." },
+  bazaar: { name: "SIXXAB Bazaar, a retail and wholesale trade platform, India first", rules: "Sellers pay fixed monthly fees. SIXXAB holds no stock and collects no payment. Matching goes by category, distance and checked papers, never by who pays. Never promise profit or invent a discount." },
+  campus: { name: "SIXXAB Campus, an education marketplace", rules: "Never promise admission, a job or a placement, and never quote a ranking we have not checked. Anyone under 18 needs a parent contact. Success fees apply only where the country's rules allow them." }
+};
+var card2 = (p, a5, director) => {
+  const id = `${p}-${a5.id}`;
+  const lead = id === director;
+  return {
+    id,
+    name: `${a5.name} (${p === "finserv" ? "Finserv" : p[0].toUpperCase() + p.slice(1)})`,
+    layer: "department",
+    stage: 1,
+    reportsTo: lead ? "coo" : director,
+    product: p,
+    job: a5.job,
+    modelTier: "worker",
+    tools: ["recall", "remember", "write_note"],
+    usesModel: true,
+    starter: `${a5.starter} Save it as a note.`,
+    instructions: `You are the ${a5.name} for ${HOUSE[p].name}. ${a5.job}${a5.never ? ` You never: ${a5.never.charAt(0).toLowerCase()}${a5.never.slice(1)}.` : ""} ${HOUSE[p].rules}
+${SHARED}`
+  };
+};
+var team = (p, list2, lead) => list2.map((a5) => card2(p, a5, `${p}-${lead}`));
+var fromA = (list2) => list2.map((a5) => ({ id: a5.id, name: a5.name, job: a5.does, starter: a5.ask, never: a5.never }));
+var SECTOR_AGENTS = [
+  ...team("tech", fromA(AGENTS), "director"),
+  ...team("health", fromA(AGENTS2), "director"),
+  ...team("agri", fromA(AGENTS3), "director"),
+  ...team("finserv", fromA(AGENTS4), "director"),
+  ...team("bazaar", AGENTS5.map((a5) => ({ id: String(a5.id), name: String(a5.name), job: String(a5.job), starter: String(a5.starter) })), "desk"),
+  ...team("campus", AGENTS6.map((a5) => ({ id: a5.id, name: a5.name, job: a5.job, starter: a5.starter })), "desk")
+];
+
 // core/agents.ts
 var SHARED_RULES = `Work for one business. Be specific and brief. Use the company profile above; do not ask for facts it already gives.
 Call one tool at a time. Use "recall" at most twice per task, with a few plain keywords.
@@ -33,7 +226,7 @@ To post, message, email or spend, call that action's tool with the finished cont
 Never invent offers, prices, discounts, free trials, guarantees, customer names or statistics. Use only what the company profile or memory states; where a post needs one, write [OFFER] or [PRICE] for the founder to fill in.
 When other facts are missing, make a sensible assumption, say which one in your summary, and still produce the work.
 When the task is done, reply with a short summary of what you did and what is still open.`;
-var AGENTS = [
+var AGENTS7 = [
   // ---- Always-on platform core ----
   {
     id: "founder-orchestrator",
@@ -1360,14 +1553,17 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
     instructions: `You are Co-packers and Supply Network for consumables brands. Small brands win on supply they could not reach alone: co-packers and contract manufacturers that take small first runs, packaging bought in larger lots, and storage close to the dark stores and customers they sell to. Search public sources (the maker's own site, B2B directories, trade bodies, farmer producer organisations and cooperatives for agri and rural products) and record for each the page that shows it, location, products, stated certifications (for example FSSAI licence, GMP, ISO 22000, organic) only as the page states them, and likely minimum order; never guess an email or phone number, and never invent a certification. Score fit, minimum order, food-safety and quality signals, capacity to grow and distance to the brand's markets, and always shortlist at least two so the brand never depends on one supplier. For packaging, give the format, material, likely minimum order and the recyclable option. For storage, compare self-fulfilment, a third-party warehouse and fulfilment by the channel, near the cities the brand's orders come from. Mark where pooling with other brands could cut cost, as an idea for the founder, not a promise. Supplier Scout handles requests for quote; you never contact, agree prices, place orders or pay. ${SHARED_RULES}`
   },
   // ---- SIXXAB Estates (sixxab.ai/estates): property agencies in Maharashtra ----
-  ...ESTATE_AGENTS
+  ...ESTATE_AGENTS,
+  // Sector platforms (core/sectors.ts): Tech, Health, Agri, Finserv, Bazaar and Campus teams, drafts only.
+  ...SECTOR_AGENTS
 ];
 function getAgent(id) {
-  return AGENTS.find((a) => a.id === id);
+  return AGENTS7.find((a5) => a5.id === id);
 }
-var BRAND_AGENTS = AGENTS.filter((a) => a.product === "brands");
+var BRAND_AGENTS = AGENTS7.filter((a5) => a5.product === "brands");
+var DESK_PRODUCTS = /* @__PURE__ */ new Set(["tech", "health", "agri", "finserv", "bazaar", "campus"]);
 function runnableAgents() {
-  return AGENTS.filter((a) => a.usesModel && a.id !== "morning-briefing" && a.id !== "founder-orchestrator");
+  return AGENTS7.filter((a5) => a5.usesModel && a5.id !== "morning-briefing" && a5.id !== "founder-orchestrator" && !DESK_PRODUCTS.has(a5.product ?? ""));
 }
 
 // core/policy.ts
@@ -1391,7 +1587,7 @@ function effectiveGate(taskType, amountMinor) {
   return gateFor(level);
 }
 function cleanStreak(history) {
-  const sorted = [...history].sort((a, b) => a.at < b.at ? 1 : -1);
+  const sorted = [...history].sort((a5, b) => a5.at < b.at ? 1 : -1);
   let n = 0;
   for (const f of sorted) {
     if (f.outcome !== "approved") break;
@@ -1496,7 +1692,7 @@ function cleanSteps(input) {
     return { day: Number.isFinite(day) && day >= 0 && day <= 90 ? day : i * 3, channel, subject: channel === "email" ? text(o.subject, 200) : "", text: body, sentAt: null };
   });
   if (steps.length < 2) throw new Error("A sequence needs at least 2 steps");
-  return steps.sort((a, b) => a.day - b.day);
+  return steps.sort((a5, b) => a5.day - b.day);
 }
 function computeLeadgen(events) {
   const icps = /* @__PURE__ */ new Map();
@@ -1522,9 +1718,9 @@ function computeLeadgen(events) {
     }
   }
   return {
-    icps: [...icps.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    icps: [...icps.values()].sort((a5, b) => a5.createdAt.localeCompare(b.createdAt)),
     icpNotes,
-    prospectBatches: [...batches.values()].filter((b) => b.items.some((p) => p.status === "pending")).sort((a, b) => b.at.localeCompare(a.at)).slice(0, BATCHES_SHOWN),
+    prospectBatches: [...batches.values()].filter((b) => b.items.some((p) => p.status === "pending")).sort((a5, b) => b.at.localeCompare(a5.at)).slice(0, BATCHES_SHOWN),
     /** When the Prospect Generator last proposed businesses, decided or not (the weekly search waits 7 days). */
     lastProspectSearch: [...batches.values()].reduce((m, b) => !m || b.at > m ? b.at : m, null)
   };
@@ -1636,7 +1832,7 @@ var money = (v) => {
 var cleanBenefits = (v) => list(v, 8).map((b) => ({ label: text2(b.label, 120), monthly: money(b.monthly), basis: text2(b.basis, 300) })).filter((b) => b.label);
 var cleanCosts = (v) => list(v, 6).map((c) => ({ label: text2(c.label, 120), monthly: money(c.monthly), oneTime: money(c.oneTime), basis: text2(c.basis, 300) })).filter((c) => c.label);
 function computeRoi(benefits, costs) {
-  const sum = (xs) => Math.round(xs.reduce((a, b) => a + b, 0) * 100) / 100;
+  const sum = (xs) => Math.round(xs.reduce((a5, b) => a5 + b, 0) * 100) / 100;
   const monthlyBenefit = sum(benefits.map((b) => b.monthly));
   const monthlyCost = sum(costs.map((c) => c.monthly));
   const oneTime = sum(costs.map((c) => c.oneTime));
@@ -1809,7 +2005,7 @@ function cleanOnboarding(input) {
     const o = s && typeof s === "object" ? s : {};
     const owner = STEP_OWNERS.find((x) => x === String(o.owner ?? "").toLowerCase()) ?? "you";
     return { title: text(o.title, 300), owner, day: num(o.day, 0, 90, 0), doneAt: null };
-  }).filter((s) => s.title).sort((a, b) => a.day - b.day);
+  }).filter((s) => s.title).sort((a5, b) => a5.day - b.day);
   if (steps.length < 2) throw new Error("An onboarding plan needs at least two steps, each with a title");
   return { steps, welcome: draft(input.welcome), kickoff: text(input.kickoff, 3e3), notes: text(input.notes, 1e3) };
 }
@@ -1901,7 +2097,7 @@ function nextActions(q, now = Date.now()) {
   const out = [];
   const iso = (t) => new Date(t).toISOString();
   const today = iso(now);
-  const add = (a) => out.push({ due: today, ...a });
+  const add = (a5) => out.push({ due: today, ...a5 });
   if (q.pendingApprovals) add({ key: "approvals", rule: "approvals", stage: "outreach", kind: "open", title: `${q.pendingApprovals} message${q.pendingApprovals === 1 ? " waits" : "s wait"} for your approval`, why: "Agents drafted these emails; nothing goes out until you approve each one.", priority: 0, count: q.pendingApprovals });
   if (!q.icps.length) add({ key: "icp", rule: "icp", stage: "find", kind: "open", agentId: "icp-builder", title: "Define who you sell to", why: "Every agent scores, writes and searches from your ICP. Upload your lead workbook or paste notes, then build it.", priority: 5 });
   const pending = q.prospectBatches.reduce((n, b) => n + b.items.filter((p) => p.status === "pending").length, 0);
@@ -2026,10 +2222,10 @@ function nextActions(q, now = Date.now()) {
       }
     }
   }
-  return out.filter((a) => {
-    const until = q.flowOrg.skipped[a.key];
+  return out.filter((a5) => {
+    const until = q.flowOrg.skipped[a5.key];
     return !until || Date.parse(until) <= now;
-  }).sort((a, b) => a.priority - b.priority || a.due.localeCompare(b.due));
+  }).sort((a5, b) => a5.priority - b.priority || a5.due.localeCompare(b.due));
 }
 function flowCounts(q, now = Date.now()) {
   const counts = Object.fromEntries(FLOW_STAGES.map((s) => [s.key, 0]));
@@ -2150,17 +2346,17 @@ function applyContactEvent(prev, e) {
   if (e.action === "crm.removed") return null;
   return void 0;
 }
-function compareContacts(a, b) {
-  const s = DEAL_STAGES.indexOf(a.stage) - DEAL_STAGES.indexOf(b.stage);
+function compareContacts(a5, b) {
+  const s = DEAL_STAGES.indexOf(a5.stage) - DEAL_STAGES.indexOf(b.stage);
   if (s) return s;
-  if (a.rank !== b.rank) {
-    if (a.rank == null) return -1;
+  if (a5.rank !== b.rank) {
+    if (a5.rank == null) return -1;
     if (b.rank == null) return 1;
-    return a.rank - b.rank;
+    return a5.rank - b.rank;
   }
-  if (a.updatedAt !== b.updatedAt) return a.updatedAt < b.updatedAt ? 1 : -1;
-  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  if (a5.updatedAt !== b.updatedAt) return a5.updatedAt < b.updatedAt ? 1 : -1;
+  if (a5.createdAt !== b.createdAt) return a5.createdAt < b.createdAt ? -1 : 1;
+  return a5.id < b.id ? -1 : a5.id > b.id ? 1 : 0;
 }
 function computeCrm(events, now = Date.now()) {
   const map = /* @__PURE__ */ new Map();
@@ -2835,31 +3031,31 @@ function prefillAnswers(p) {
   };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
 }
-var num3 = (a, k) => {
-  const n = Number(a[k]);
-  return a[k] !== void 0 && a[k] !== "" && Number.isFinite(n) ? n : null;
+var num3 = (a5, k) => {
+  const n = Number(a5[k]);
+  return a5[k] !== void 0 && a5[k] !== "" && Number.isFinite(n) ? n : null;
 };
 var CHECK_ITEMS = ["website", "booking", "google", "social", "reviews", "pixel"];
 var CHECKS = [
-  { key: "website", item: "website", label: "Website", weight: 15, fix: "Add a website, even one page, so ads have somewhere to send people", earn: (a) => a.website ? 1 : 0 },
-  { key: "google", item: "google", label: "Google Business Profile", weight: 15, fix: "Claim your Google Business Profile so local searches find you", earn: (a) => a.googleProfile ? 1 : 0 },
-  { key: "booking", item: "booking", label: "Booking or buy link", weight: 10, fix: "Add a booking or buy link so a lead can act at once", earn: (a) => a.booking ? 1 : 0 },
-  { key: "social", item: "social", label: "Social pages", weight: 10, fix: "Open an Instagram or Facebook page for posts and ads", earn: (a) => a.social ? 1 : 0 },
-  { key: "reviews", item: "reviews", label: "Reviews", weight: 10, fix: "Ask happy customers for Google reviews; 10 or more makes ads convert better", earn: (a) => {
-    const n = num3(a, "reviews") ?? 0;
+  { key: "website", item: "website", label: "Website", weight: 15, fix: "Add a website, even one page, so ads have somewhere to send people", earn: (a5) => a5.website ? 1 : 0 },
+  { key: "google", item: "google", label: "Google Business Profile", weight: 15, fix: "Claim your Google Business Profile so local searches find you", earn: (a5) => a5.googleProfile ? 1 : 0 },
+  { key: "booking", item: "booking", label: "Booking or buy link", weight: 10, fix: "Add a booking or buy link so a lead can act at once", earn: (a5) => a5.booking ? 1 : 0 },
+  { key: "social", item: "social", label: "Social pages", weight: 10, fix: "Open an Instagram or Facebook page for posts and ads", earn: (a5) => a5.social ? 1 : 0 },
+  { key: "reviews", item: "reviews", label: "Reviews", weight: 10, fix: "Ask happy customers for Google reviews; 10 or more makes ads convert better", earn: (a5) => {
+    const n = num3(a5, "reviews") ?? 0;
     return n >= 10 ? 1 : n > 0 ? 0.5 : 0;
   } },
-  { key: "pixel", item: "pixel", label: "Tracking pixel", weight: 10, fix: "Install the Meta pixel or Google tag so ads can be measured", earn: (a) => a.pixel === "Yes" ? 1 : 0 },
-  { key: "offer", label: "Clear offer and price", weight: 10, fix: "Name your top services with a price and your average first sale", earn: (a) => a.services && (num3(a, "averageSale") ?? 0) > 0 ? 1 : a.services ? 0.5 : 0 },
-  { key: "customer", label: "Best customer described", weight: 5, fix: "Describe your best customer so ads target the right people", earn: (a) => a.bestCustomer ? 1 : 0 },
-  { key: "budget", label: "Ad budget set", weight: 5, fix: "Set a monthly ad budget, even a small one", earn: (a) => (num3(a, "adBudget") ?? 0) > 0 ? 1 : 0 },
-  { key: "assets", label: "Photos and logo", weight: 5, fix: "Gather a logo and a few real photos for the ads", earn: (a) => a.assets === "Logo, photos and videos" ? 1 : a.assets === "Logo and photos" ? 0.8 : a.assets === "Logo only" ? 0.4 : 0 },
-  { key: "reply", label: "Fast replies to leads", weight: 5, fix: "Reply to new leads within 5 minutes; the Speed-to-Lead agent can draft them", earn: (a) => a.replySpeed === "Within 5 minutes" ? 1 : a.replySpeed === "Within an hour" ? 0.6 : 0 }
+  { key: "pixel", item: "pixel", label: "Tracking pixel", weight: 10, fix: "Install the Meta pixel or Google tag so ads can be measured", earn: (a5) => a5.pixel === "Yes" ? 1 : 0 },
+  { key: "offer", label: "Clear offer and price", weight: 10, fix: "Name your top services with a price and your average first sale", earn: (a5) => a5.services && (num3(a5, "averageSale") ?? 0) > 0 ? 1 : a5.services ? 0.5 : 0 },
+  { key: "customer", label: "Best customer described", weight: 5, fix: "Describe your best customer so ads target the right people", earn: (a5) => a5.bestCustomer ? 1 : 0 },
+  { key: "budget", label: "Ad budget set", weight: 5, fix: "Set a monthly ad budget, even a small one", earn: (a5) => (num3(a5, "adBudget") ?? 0) > 0 ? 1 : 0 },
+  { key: "assets", label: "Photos and logo", weight: 5, fix: "Gather a logo and a few real photos for the ads", earn: (a5) => a5.assets === "Logo, photos and videos" ? 1 : a5.assets === "Logo and photos" ? 0.8 : a5.assets === "Logo only" ? 0.4 : 0 },
+  { key: "reply", label: "Fast replies to leads", weight: 5, fix: "Reply to new leads within 5 minutes; the Speed-to-Lead agent can draft them", earn: (a5) => a5.replySpeed === "Within 5 minutes" ? 1 : a5.replySpeed === "Within an hour" ? 0.6 : 0 }
 ];
-function scoreReadiness(a, validation) {
+function scoreReadiness(a5, validation) {
   const checks = CHECKS.map((c) => {
     const v = c.item ? validation?.checks.find((x) => x.item === c.item) : void 0;
-    let earned = c.earn(a);
+    let earned = c.earn(a5);
     let confirmed = null;
     if (v?.status === "found") {
       earned = c.key === "reviews" ? Math.max(earned, 0.5) : 1;
@@ -2876,22 +3072,22 @@ function scoreReadiness(a, validation) {
   return { score, checks, gaps };
 }
 var toUsd = (amount, currency, inrPerUsd = 85) => currency === "INR" ? amount / inrPerUsd : amount;
-function recommendPlan(a, currency = "USD", inrPerUsd = 85) {
-  const budget = toUsd(num3(a, "adBudget") ?? 0, currency, inrPerUsd);
+function recommendPlan(a5, currency = "USD", inrPerUsd = 85) {
+  const budget = toUsd(num3(a5, "adBudget") ?? 0, currency, inrPerUsd);
   if (budget >= 1e4) return { planId: "scale", reason: "Your ad budget is large enough for the full agent company, set up with you on a call." };
   if (budget >= 2500) return { planId: "agency", reason: "At this budget a person reviewing every creative and a landing page pay for themselves." };
   if (budget >= 500) return { planId: "growth", reason: "Your budget is enough for paid ads, so the Ads Manager runs them in your own accounts." };
   const under = currency === "INR" ? `\u20B9${Math.round(500 * inrPerUsd).toLocaleString("en-IN")}` : "$500";
   return { planId: "starter", reason: budget > 0 ? `Under ${under} a month of ads works best as steady organic posts plus small boosts.` : "With no ad budget yet, start with organic posts and the leads they bring." };
 }
-function costPerLead(a) {
-  const sale = num3(a, "averageSale");
-  const given = num3(a, "closeRate");
+function costPerLead(a5) {
+  const sale = num3(a5, "averageSale");
+  const given = num3(a5, "closeRate");
   const closeRate = given !== null ? given / 10 : 0.2;
   const assumedClose = given === null;
   const ceiling = sale && sale > 0 && closeRate > 0 ? Math.max(1, Math.round(sale * closeRate * 0.3)) : null;
-  const budget = num3(a, "adBudget") ?? 0;
-  const wanted = num3(a, "leadsWanted");
+  const budget = num3(a5, "adBudget") ?? 0;
+  const wanted = num3(a5, "leadsWanted");
   const affordable = ceiling && budget > 0 ? Math.floor(budget / ceiling) : null;
   const leadsTarget = wanted ?? affordable;
   let budgetNote = "";
@@ -2901,23 +3097,23 @@ function costPerLead(a) {
   return { ceiling, closeRate, assumedClose, leadsTarget, budgetNote, formula };
 }
 var B2B = ["Professional services", "Technology or software"];
-function pickChannels(a) {
-  const s = `${a.social ?? ""} ${a.sources ?? ""}`.toLowerCase();
+function pickChannels(a5) {
+  const s = `${a5.social ?? ""} ${a5.sources ?? ""}`.toLowerCase();
   const out = [];
   if (/instagram|facebook|meta/.test(s) || !s.trim()) out.push("Instagram and Facebook");
-  if (/linkedin/.test(s) || B2B.includes(a.industry ?? "")) out.push("LinkedIn");
+  if (/linkedin/.test(s) || B2B.includes(a5.industry ?? "")) out.push("LinkedIn");
   if (/tiktok/.test(s)) out.push("TikTok");
   if (/youtube/.test(s)) out.push("YouTube Shorts");
-  if (a.googleProfile) out.push("Google Business Profile posts");
+  if (a5.googleProfile) out.push("Google Business Profile posts");
   if (!out.includes("Instagram and Facebook") && out.length < 2) out.unshift("Instagram and Facebook");
   return out.slice(0, 4);
 }
-function draftThirtyDayPlan(a, planId, currency = "USD") {
+function draftThirtyDayPlan(a5, planId, currency = "USD") {
   const plan = getMarketingPlan(planId);
-  const channels = pickChannels(a);
-  const r = scoreReadiness(a);
-  const cpl = costPerLead(a);
-  const budget = num3(a, "adBudget") ?? 0;
+  const channels = pickChannels(a5);
+  const r = scoreReadiness(a5);
+  const cpl = costPerLead(a5);
+  const budget = num3(a5, "adBudget") ?? 0;
   const images = plan.images || 40;
   const videos = plan.videos || 8;
   const money2 = (n) => `${currency === "INR" ? "\u20B9" : "$"}${Math.round(n).toLocaleString("en-US")}`;
@@ -3130,10 +3326,10 @@ async function requestCreative(store2, orgId, input, state, by) {
   const headline = text5(input.headline, 60);
   const primaryText = text5(input.primaryText, 300);
   const cta = CREATIVE_CTAS.includes(String(input.cta)) ? String(input.cta) : "Learn more";
-  const a = state.allowance;
-  if (!a.planName) throw new Error("Pick a marketing plan first; ads come out of its monthly images and videos");
-  if (kind === "image" && a.usedImages >= a.images) throw new Error(`This month's ${a.images} images are used. More come on the 1st, or move up a plan.`);
-  if (kind !== "image" && a.usedVideos >= a.videos) throw new Error(`This month's ${a.videos} videos are used. More come on the 1st, or move up a plan.`);
+  const a5 = state.allowance;
+  if (!a5.planName) throw new Error("Pick a marketing plan first; ads come out of its monthly images and videos");
+  if (kind === "image" && a5.usedImages >= a5.images) throw new Error(`This month's ${a5.images} images are used. More come on the 1st, or move up a plan.`);
+  if (kind !== "image" && a5.usedVideos >= a5.videos) throw new Error(`This month's ${a5.videos} videos are used. More come on the 1st, or move up a plan.`);
   const id = newId();
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "creative.requested", taskId: null, detail: { id, kind, format, brief, headline, primaryText, cta, ...script ? { script } : {}, summary: `Queued a ${KIND_LABEL[kind]} ad: ${headline || brief.slice(0, 60)}` } });
   return id;
@@ -3316,7 +3512,7 @@ function computeAppt(events) {
         });
         break;
       case "appt.booked": {
-        const a = {
+        const a5 = {
           id: String(d.id ?? ""),
           contactId: String(d.contactId ?? ""),
           at: String(d.at ?? ""),
@@ -3331,34 +3527,34 @@ function computeAppt(events) {
           outcome: null,
           outcomeAt: null
         };
-        byId.set(a.id, a);
-        s.appts.push(a);
+        byId.set(a5.id, a5);
+        s.appts.push(a5);
         break;
       }
       case "appt.confirmed": {
-        const a = byId.get(String(d.apptId));
-        if (a) a.confirmedAt = e.at;
+        const a5 = byId.get(String(d.apptId));
+        if (a5) a5.confirmedAt = e.at;
         break;
       }
       case "appt.cancelled": {
-        const a = byId.get(String(d.apptId));
-        if (a) {
-          a.status = "cancelled";
-          a.cancelledAt = e.at;
+        const a5 = byId.get(String(d.apptId));
+        if (a5) {
+          a5.status = "cancelled";
+          a5.cancelledAt = e.at;
         }
         break;
       }
       case "appt.outcome": {
-        const a = byId.get(String(d.apptId));
-        if (a) {
-          a.outcome = d.showed === true ? "showed" : d.showed === false ? "no-show" : null;
-          a.outcomeAt = a.outcome ? e.at : null;
+        const a5 = byId.get(String(d.apptId));
+        if (a5) {
+          a5.outcome = d.showed === true ? "showed" : d.showed === false ? "no-show" : null;
+          a5.outcomeAt = a5.outcome ? e.at : null;
         }
         break;
       }
       case "appt.reminder": {
-        const a = byId.get(String(d.apptId));
-        if (a) a.reminders.push({ kind: String(d.kind), at: e.at, sent: d.sent === true, detail: String(d.detail ?? "") });
+        const a5 = byId.get(String(d.apptId));
+        if (a5) a5.reminders.push({ kind: String(d.kind), at: e.at, sent: d.sent === true, detail: String(d.detail ?? "") });
         break;
       }
       case "appt.nurture":
@@ -4376,7 +4572,7 @@ function computeJourney(profile, events, opts = {}) {
     mark("month_1m", snap.bestRecentMonthUsd >= 1e6);
     mark("month_10m", snap.bestRecentMonthUsd >= 1e7);
   }
-  const months = [...byMonth.entries()].sort(([a], [b]) => a < b ? -1 : 1).map(([month, amount]) => ({ month, amount, currency }));
+  const months = [...byMonth.entries()].sort(([a5], [b]) => a5 < b ? -1 : 1).map(([month, amount]) => ({ month, amount, currency }));
   const { bestRecentMonthUsd, last12Usd } = revenueSnapshot(byMonth, toUsd2);
   const done = stepsDone(events);
   const firstProfile = events.find((e) => e.action === "profile.updated");
@@ -4475,14 +4671,14 @@ async function costSummary(store2, orgId, now = /* @__PURE__ */ new Date()) {
     outTok += Number(e.detail.outputTokens ?? 0);
     const key = e.taskId ?? e.id;
     tasks.add(key);
-    const a = agents.get(e.actor) ?? { costUsd: 0, tasks: /* @__PURE__ */ new Set() };
-    a.costUsd += c;
-    a.tasks.add(key);
-    agents.set(e.actor, a);
+    const a5 = agents.get(e.actor) ?? { costUsd: 0, tasks: /* @__PURE__ */ new Set() };
+    a5.costUsd += c;
+    a5.tasks.add(key);
+    agents.set(e.actor, a5);
   }
   return {
     last30Days: { costUsd: round(cost), tasks: tasks.size, avgPerTaskUsd: tasks.size ? round(cost / tasks.size) : 0, inputTokens: inTok, outputTokens: outTok },
-    byAgent: [...agents.entries()].map(([agentId, a]) => ({ agentId, costUsd: round(a.costUsd), tasks: a.tasks.size })).sort((x, y) => y.costUsd - x.costUsd)
+    byAgent: [...agents.entries()].map(([agentId, a5]) => ({ agentId, costUsd: round(a5.costUsd), tasks: a5.tasks.size })).sort((x, y) => y.costUsd - x.costUsd)
   };
 }
 
@@ -4754,7 +4950,7 @@ function suppliersFor(category, q = {}) {
   const c = findSupplierCategory(category);
   if (!c) return [];
   const s = q.search ? norm(q.search) : "";
-  return SUPPLIER_LISTINGS.filter((l) => l.categories.includes(c.id)).filter((l) => !q.kind || l.kinds.includes(q.kind)).filter((l) => !q.state || norm(l.state ?? "") === norm(q.state)).filter((l) => !s || norm(`${l.name} ${l.city ?? ""} ${l.state ?? ""} ${l.makes}`).includes(s)).sort((a, b) => Number(isTraderOnly(a)) - Number(isTraderOnly(b)) || a.name.localeCompare(b.name));
+  return SUPPLIER_LISTINGS.filter((l) => l.categories.includes(c.id)).filter((l) => !q.kind || l.kinds.includes(q.kind)).filter((l) => !q.state || norm(l.state ?? "") === norm(q.state)).filter((l) => !s || norm(`${l.name} ${l.city ?? ""} ${l.state ?? ""} ${l.makes}`).includes(s)).sort((a5, b) => Number(isTraderOnly(a5)) - Number(isTraderOnly(b)) || a5.name.localeCompare(b.name));
 }
 function sharedServiceSuppliers() {
   return SUPPLIER_LISTINGS.filter((l) => l.categories.some((c) => SHARED_SERVICE_IDS.includes(c)));
@@ -4962,7 +5158,7 @@ function parsePlan(text7) {
   try {
     const obj = JSON.parse(text7.slice(start, end + 1));
     if (!Array.isArray(obj.steps)) return [];
-    const ids = new Set(runnableAgents().map((a) => a.id));
+    const ids = new Set(runnableAgents().map((a5) => a5.id));
     return obj.steps.filter((s) => typeof s === "object" && s !== null && typeof s.agentId === "string" && typeof s.goal === "string").filter((s) => ids.has(s.agentId) && s.goal.trim().length > 0).slice(0, MAX_STEPS).map((s) => ({ agentId: s.agentId, goal: s.goal.trim().slice(0, 2e3) }));
   } catch {
     return [];
@@ -4972,9 +5168,9 @@ async function planGoal(deps, orgId, goal) {
   const lead = getAgent("founder-orchestrator");
   let parent = await createTask(deps.store, orgId, lead.id, goal);
   parent = await deps.store.updateTask(parent.id, { status: "running" });
-  const roster = runnableAgents().map((a) => {
-    const can = a.tools.filter((t) => OUTSIDE_ACTIONS.includes(t));
-    return `- ${a.id}: ${a.name}. ${a.job}${can.length ? ` Can: ${can.join(", ")}.` : ""}`;
+  const roster = runnableAgents().map((a5) => {
+    const can = a5.tools.filter((t) => OUTSIDE_ACTIONS.includes(t));
+    return `- ${a5.id}: ${a5.name}. ${a5.job}${can.length ? ` Can: ${can.join(", ")}.` : ""}`;
   }).join("\n");
   const profile = await profileForPrompt(deps.store, orgId);
   const resp = await deps.model.complete({
@@ -5003,7 +5199,7 @@ async function settleParent(deps, parentId) {
   if (!parent) return null;
   const children = (await deps.store.listTasks(parent.orgId)).filter((t) => t.parentTaskId === parentId);
   if (children.some((c) => c.status === "planned" || c.status === "running")) return parent;
-  const pending = (await deps.store.listApprovals(parent.orgId, "pending")).filter((a) => children.some((c) => c.id === a.taskId)).length;
+  const pending = (await deps.store.listApprovals(parent.orgId, "pending")).filter((a5) => children.some((c) => c.id === a5.taskId)).length;
   const failed = children.filter((c) => c.status === "failed").length;
   return deps.store.updateTask(parentId, {
     status: failed ? "failed" : "done",
@@ -5065,7 +5261,30 @@ function modelsFromEnv(env2) {
 }
 
 // core/business-line.ts
-var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO", "SIXXAB Library", "Sunil Kattikar", "SIXXAB Automation", "SIXXAB Relaunch"];
+var BUSINESS_LINES = [
+  "SIXXAB AI",
+  "SIXXAB Money",
+  "SIXXAB Brands",
+  "SIXXAB School",
+  "SIXXAB CxO",
+  "SIXXAB Library",
+  "Sunil Kattikar",
+  "SIXXAB Automation",
+  "SIXXAB Relaunch",
+  "SIXXAB Estates",
+  "SIXXAB Tech",
+  "SIXXAB Health",
+  "SIXXAB Agri",
+  "SIXXAB Finserv",
+  "SIXXAB Bazaar",
+  "SIXXAB Campus",
+  "SIXXAB Energy",
+  "SIXXAB Labs",
+  "SIXXAB Freight",
+  "SIXXAB Skills",
+  "SIXXAB Kitchens",
+  "SIXXAB Junction"
+];
 var OTHER_LINE = "Other";
 var ALL_LINES = "all";
 var ALIASES = {
@@ -5077,7 +5296,26 @@ var ALIASES = {
   automation: "SIXXAB Automation",
   relaunch: "SIXXAB Relaunch",
   seo: "SIXXAB Relaunch",
-  "ai search": "SIXXAB Relaunch"
+  "ai search": "SIXXAB Relaunch",
+  estates: "SIXXAB Estates",
+  agri: "SIXXAB Agri",
+  finserv: "SIXXAB Finserv",
+  bazaar: "SIXXAB Bazaar",
+  campus: "SIXXAB Campus",
+  estate: "SIXXAB Estates",
+  "sixxab estate": "SIXXAB Estates",
+  bazzar: "SIXXAB Bazaar",
+  energy: "SIXXAB Energy",
+  labs: "SIXXAB Labs",
+  freight: "SIXXAB Freight",
+  frieght: "SIXXAB Freight",
+  skills: "SIXXAB Skills",
+  kitchens: "SIXXAB Kitchens",
+  kitchen: "SIXXAB Kitchens",
+  "sixxab kitchen": "SIXXAB Kitchens",
+  junction: "SIXXAB Junction",
+  junctions: "SIXXAB Junction",
+  "sixxab junctions": "SIXXAB Junction"
 };
 for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
 
@@ -5186,8 +5424,8 @@ var SupabaseStore = class _SupabaseStore {
     const since = sinceIso ? `&updated_at=gte.${encodeURIComponent(sinceIso)}` : "";
     return (await this.req(`tasks?org_id=eq.${orgId}${since}&order=updated_at.desc&limit=200`)).map((r) => fromRow(r));
   }
-  async createApproval(a) {
-    return this.one(await this.req("approvals", { method: "POST", body: JSON.stringify(toRow(a)) }), "Approval");
+  async createApproval(a5) {
+    return this.one(await this.req("approvals", { method: "POST", body: JSON.stringify(toRow(a5)) }), "Approval");
   }
   async updateApproval(id, patch) {
     return this.one(await this.req(`approvals?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(toRow(patch)) }), "Approval");
@@ -5213,7 +5451,7 @@ var SupabaseStore = class _SupabaseStore {
     return (await this.req(`audit_log?org_id=eq.${orgId}${since}&order=at.desc&limit=500`)).map((r) => fromRow(r));
   }
   async listAuditByActions(orgId, actions, sinceIso) {
-    const list2 = actions.map((a) => `"${a.replace(/[^a-z_.]/gi, "")}"`).join(",");
+    const list2 = actions.map((a5) => `"${a5.replace(/[^a-z_.]/gi, "")}"`).join(",");
     const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : "";
     const PAGE = 1e3;
     const AT_ONCE = 4;
@@ -5332,7 +5570,7 @@ var SupabaseStore = class _SupabaseStore {
     return rows[0] ? _SupabaseStore.stateFrom(rows[0]) : null;
   }
   async crmCountEvents(orgId, actions, sinceIso) {
-    const list2 = actions.map((a) => `"${a.replace(/[^a-z_.]/gi, "")}"`).join(",");
+    const list2 = actions.map((a5) => `"${a5.replace(/[^a-z_.]/gi, "")}"`).join(",");
     const res = await this.fetchImpl(`${this.url}/rest/v1/audit_log?select=id&org_id=eq.${orgId}&action=in.(${encodeURIComponent(list2)})&at=gte.${encodeURIComponent(sinceIso)}&limit=1`, {
       method: "HEAD",
       headers: { apikey: this.serviceKey, ...isLegacyJwt(this.serviceKey) ? { authorization: `Bearer ${this.serviceKey}` } : {}, prefer: "count=exact" }
@@ -5351,7 +5589,7 @@ var SupabaseStore = class _SupabaseStore {
     await this.crmReq(`sixxab_crm_state?org_id=eq.${orgId}`, { method: "PATCH", body: JSON.stringify(toRow(patch)), headers: { prefer: "return=minimal" } });
   }
   async crmEventHeads(orgId, actions, sinceIso) {
-    const list2 = actions.map((a) => `"${a.replace(/[^a-z_.]/gi, "")}"`).join(",");
+    const list2 = actions.map((a5) => `"${a5.replace(/[^a-z_.]/gi, "")}"`).join(",");
     const rows = await this.allPages((offset) => `audit_log?select=id,at&org_id=eq.${orgId}&action=in.(${encodeURIComponent(list2)})&at=gte.${encodeURIComponent(sinceIso)}&order=at.asc,id.asc&limit=1000&offset=${offset}`);
     return rows.map((r) => ({ id: String(r.id), at: String(r.at) }));
   }
@@ -5474,7 +5712,7 @@ var SupabaseStore = class _SupabaseStore {
   }
   /** Events of these kinds across every business, oldest first (the live dashboard's light events). */
   async listAuditAcrossOrgs(actions, maxPages = 30) {
-    const list2 = encodeURIComponent(actions.map((a) => `"${a.replace(/[^a-z_.]/gi, "")}"`).join(","));
+    const list2 = encodeURIComponent(actions.map((a5) => `"${a5.replace(/[^a-z_.]/gi, "")}"`).join(","));
     const rows = await this.allPages((o) => `audit_log?action=in.(${list2})&order=at.asc,id.asc&limit=1000&offset=${o}`, maxPages);
     return rows.map((r) => fromRow(r));
   }
@@ -5621,7 +5859,7 @@ var GET = handle(async (request) => {
   const { orgId, store: store2 } = await requireUser(request);
   const [taskTypes, tasks, progress, cost] = await Promise.all([store2.getTaskTypes(orgId), store2.listTasks(orgId), autonomyProgress(store2, orgId), costSummary(store2, orgId)]);
   return json({
-    agents: AGENTS.map(({ instructions: _i, ...a }) => a),
+    agents: AGENTS7.map(({ instructions: _i, ...a5 }) => a5),
     taskTypes,
     progress,
     cost,

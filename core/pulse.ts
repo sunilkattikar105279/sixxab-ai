@@ -3,11 +3,12 @@
 // workflow). Pure: it takes what the server already read and returns numbers and signs. Nothing here guesses a figure.
 // Where a property has no data source yet, its sign says "No data source" and says what would give it one.
 import type { AuditEvent } from './types.js';
-import { businessLineOf, type BusinessLine } from './business-line.js';
+import { businessLineOf, PLANNED_SECTOR_LINES, type BusinessLine } from './business-line.js';
 import type { NetworkState } from './network.js';
 import type { LeagueState } from './league.js';
 import type { ApptState } from './appointments.js';
 import type { PaySetup } from './payments.js';
+import { SECTORS, sectorOfAction } from './sectors.js';
 
 export const DAY = 86_400_000;
 export const PULSE_DAYS = 14;
@@ -26,6 +27,7 @@ export const PROPERTIES = [
   { id: 'money', name: 'SIXXAB Money', site: 'money.sixxab.com', lines: ['SIXXAB Money'] as BusinessLine[] },
   { id: 'school', name: 'SIXXAB School', site: 'school.sixxab.com', lines: ['SIXXAB School'] as BusinessLine[] },
   { id: 'library', name: 'SIXXAB Library and sunilkattikar.com', site: 'library.sixxab.com', lines: ['SIXXAB Library', 'Sunil Kattikar'] as BusinessLine[] },
+  { id: 'sectors', name: 'SIXXAB sector platforms', site: 'sixxab.ai/estates and more', lines: [...SECTORS.map((x) => x.line), ...PLANNED_SECTOR_LINES] as BusinessLine[] },
 ] as const;
 export type PropertyId = (typeof PROPERTIES)[number]['id'];
 
@@ -107,6 +109,8 @@ export interface PulseView {
   };
   activity: { day: string; counts: Record<Tracker, number> }[];
   feed: FeedItem[];
+  /** Leads per sector platform, in core/sectors.ts order: total in the CRM, open deals, and requests recorded on the platform this week. */
+  sectors: { id: string; line: string; name: string; stage: string; prospects: number; open: number; activity7: number }[];
   sources: { name: string; state: 'live' | 'partial' | 'none'; note: string }[];
 }
 
@@ -136,6 +140,7 @@ export function trackerOf(action: string): Tracker {
 export function propertyOf(action: string): PropertyId {
   if (action.startsWith('brands.') || action.startsWith('brandstart.')) return 'brands';
   if (action.startsWith('network.school_')) return 'school';
+  if (sectorOfAction(action)) return 'sectors';
   return 'platform';
 }
 
@@ -206,7 +211,7 @@ export function computePulse(input: PulseInput): PulseView {
   const live = zeroMoney();
   const test = { count: 0, ...zeroMoney() };
   const byProperty = Object.fromEntries(PROPERTIES.map((p) => [p.id, zeroMoney()])) as Record<PropertyId, Money>;
-  const payingOrgs: Record<PropertyId, Set<string>> = { platform: new Set(), brands: new Set(), money: new Set(), school: new Set(), library: new Set() };
+  const payingOrgs: Record<PropertyId, Set<string>> = { platform: new Set(), brands: new Set(), money: new Set(), school: new Set(), library: new Set(), sectors: new Set() };
   for (const e of events) {
     if (e.action !== 'marketing.payment' && e.action !== 'brands.payment') continue;
     const amount = num(e.detail.amount);
@@ -427,7 +432,31 @@ export function computePulse(input: PulseInput): PulseView {
     newProspects: newPerDay(recentOf('library')),
   };
 
-  const properties = [platform, brands, moneyCard, schoolCard, library];
+  const sectorCounts = countsOf('sectors');
+  const sectorEvents7 = events.filter((e) => propertyOf(e.action) === 'sectors' && recent(e));
+  const sectorRows = SECTORS.map((x) => {
+    const c = crm.lines[x.line] ?? {};
+    return { id: x.id, line: x.line, name: x.name, stage: x.stage, prospects: totalOf(c), open: openOf(c), activity7: sectorEvents7.filter((e) => sectorOfAction(e.action)?.id === x.id).length };
+  });
+  const openSectors = SECTORS.filter((x) => x.stage === 'open').length;
+  const sectorsCard: PropertyView = {
+    id: 'sectors', name: 'SIXXAB sector platforms', site: 'sixxab.ai/estates and more', note: `${SECTORS.map((x) => x.name.replace('SIXXAB ', '')).join(', ')}. ${openSectors} open, the rest closed until their launch checks are done. Estates and Tech requests are counted; the others record nothing until their server routes are built.`,
+    signs: {
+      customer: crmSign('sectors'),
+      business: { state: sectorEvents7.length ? 'good' : 'quiet', value: `${plural(sectorEvents7.length, 'request')} this week`, detail: 'Requests, listings, deals and briefs recorded on SIXXAB Estates and SIXXAB Tech.' },
+      finance: none('No platform takes payments yet: fees are invoiced by hand after a deal closes.'),
+      workflow: { state: openSectors ? 'good' : 'quiet', value: `${openSectors} of ${SECTORS.length} open`, detail: 'A platform opens only after its six launch checks and the owner\'s yes.' },
+    },
+    kpis: [
+      { label: 'Prospects in CRM', value: fmt(totalOf(sectorCounts)), tracker: 'customer' },
+      { label: 'Platforms open', value: `${openSectors} of ${SECTORS.length}`, tracker: 'workflow' },
+      { label: 'Requests this week', value: fmt(sectorEvents7.length), tracker: 'business' },
+    ],
+    journey: funnelOf(sectorCounts, null, 'Sector fees are invoiced by hand, so Paying has no source yet.'),
+    newProspects: newPerDay(recentOf('sectors')),
+  };
+
+  const properties = [platform, brands, moneyCard, schoolCard, library, sectorsCard];
 
   // Journey across everything
   const allJourney = funnelOf(allCounts, payingOrgs.platform.size + apptPayers + payingOrgs.brands.size, 'Across every line in the CRM. Paying counts live payments only.');
@@ -449,6 +478,7 @@ export function computePulse(input: PulseInput): PulseView {
     { name: 'Appointments, posts, lead forms, agent tasks, approvals', state: 'live', note: 'Read from the platform as they happen.' },
     { name: 'CxO Network and CxO Academy enrolments', state: net ? 'live' : 'none', note: net ? 'From the network\'s home workspace.' : 'The network has no home workspace yet.' },
     { name: 'SIXXAB Brands founders, stores and orders', state: 'live', note: 'Across every brand workspace.' },
+    { name: 'Sector platforms (Estates, Tech, Health, Agri, Finserv, Bazaar, Campus)', state: 'partial', note: 'CRM leads for every line; Estates and Tech requests from the platform. Health desks use their own database, and the rest have no server records yet.' },
     { name: 'Payments', state: anyLive ? 'live' : 'partial', note: anyLive ? 'Live payments count as revenue; test payments are shown apart.' : payNote },
     { name: 'Money app members and join requests', state: money ? 'live' : 'none', note: money ? 'From the Money app\'s database.' : 'Add MONEY_SUPABASE_URL and MONEY_SUPABASE_SERVICE_ROLE_KEY in Vercel to count them.' },
     { name: 'sunilkattikar.com and school.sixxab.com visits and sign-ups', state: 'none', note: 'Static pages with no server records; Web Analytics is off for that Vercel project.' },
@@ -476,6 +506,7 @@ export function computePulse(input: PulseInput): PulseView {
     },
     activity,
     feed,
+    sectors: sectorRows,
     sources,
   };
 }
@@ -489,4 +520,5 @@ export const PULSE_ACTIONS = [
   'revenue.recorded', 'invoice.drafted', 'invoice.paid', 'invoice.status',
   'support.ticket', 'support.status',
   'autopilot.ran', 'autofind.ran', 'creative.made', 'creative.failed', 'adbrief.approved',
+  'estates.need', 'estates.listing', 'estates.partner', 'estates.deal', 'estates.job', 'tech.brief', 'tech.company', 'tech.proposal',
 ];

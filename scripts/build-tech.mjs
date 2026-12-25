@@ -5,13 +5,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { closedPage } from './sector-closed.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CLOSED = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SIXXAB Tech</title><meta name="robots" content="noindex"><link rel="icon" href="/icons/favicon-32.png">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#86cdf9;color:#10305c;font:18px/1.55 system-ui,sans-serif;padding:24px;box-sizing:border-box}h1{font-size:40px;line-height:1.1;margin:0 0 .4em}main{max-width:32em}a{color:inherit}</style></head>
-<body><main><h1>SIXXAB Tech is not open yet</h1><p>Soon you can describe an IT problem in plain words and compare proposals from checked companies.</p><p><a href="/">Go to sixxab.ai</a></p></main></body></html>
-`;
+const CLOSED = closedPage('tech');
 export async function buildTech(dist = path.join(root, 'dist'), preview = false) {
   const src = path.join(root, 'content', 'tech'), out = path.join(dist, 'tech');
   const open = JSON.parse(fs.readFileSync(path.join(src, 'site.json'), 'utf8')).public === true;

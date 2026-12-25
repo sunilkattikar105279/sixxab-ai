@@ -145,6 +145,7 @@ export async function addNeed(store: Store, home: string, input: Record<string, 
   await write(store, home, 'Estates site', 'estates.need', { record: n, summary: `New ${n.role} request` });
   await recordEnquiry(store, home, {
     name: n.name, email: n.email, phone: n.phone, message: `${n.role}: ${n.want}`, contactSource: 'website', what: 'SIXXAB Estates site', leadSource: 'direct', paid: false, postId: '', formId: '', channel: 'form', ref: n.id, by: 'Estates site',
+    niche: `SIXXAB Estates: ${n.role === 'build' ? 'construction' : n.role} request`,
   });
   return { ...n, at: nowIso(), withdrawn: false };
 }

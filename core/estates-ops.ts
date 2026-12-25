@@ -41,7 +41,7 @@ export async function importLeads(store: Store, home: string, input: Record<stri
       consentText: `Asked about property through ${portal}. Added by ${by}, who confirmed they expect a reply.`,
     };
     await write(store, home, by, 'estates.need', { record: n, summary: `Lead added from ${portal}` });
-    await recordEnquiry(store, home, { name: n.name, email, phone, message: `${n.role}: ${want}`, contactSource: 'other', what: `SIXXAB Estates import (${portal})`, leadSource: 'direct', paid: false, postId: '', formId: '', channel: 'form', ref: n.id, by });
+    await recordEnquiry(store, home, { name: n.name, email, phone, message: `${n.role}: ${want}`, contactSource: 'other', what: `SIXXAB Estates import (${portal})`, leadSource: 'direct', paid: false, postId: '', formId: '', channel: 'form', ref: n.id, by, niche: `SIXXAB Estates: ${n.role === 'build' ? 'construction' : n.role} request` });
     added++;
   }
   return { added, skipped: rows.length - added };
