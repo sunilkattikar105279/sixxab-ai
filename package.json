@@ -8,6 +8,7 @@
     "convert": "node scripts/convert-dc.mjs design/Landing.dc.html src/landing",
     "build": "node scripts/build.mjs",
     "build:estates": "node scripts/build-estates.mjs",
+    "build:health": "node scripts/build-health.mjs",
     "test": "node --import tsx --test tests/*.test.ts",
     "typecheck": "tsc -p tsconfig.json",
     "n8n:workflow": "node scripts/build-n8n-workflow.mjs",

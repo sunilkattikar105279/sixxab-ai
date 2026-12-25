@@ -7,6 +7,7 @@ import * as esbuild from 'esbuild';
 import sharp from 'sharp';
 import { buildEstates } from './build-estates.mjs';
 import { buildCampus } from './build-campus.mjs';
+import { buildHealth } from './build-health.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -231,6 +232,7 @@ fs.writeFileSync(path.join(dist, 'brands-sitemap.xml'), `<?xml version="1.0" enc
 await buildEstates(dist);
 // SIXXAB Campus (sixxab.ai/campus): education directory and demo dashboards, kept out of search.
 await buildCampus(dist);
+await buildHealth(dist);
 // llms.txt: a plain-text guide for AI assistants to what SIXXAB AI offers (only public, indexable pages).
 fs.writeFileSync(path.join(dist, 'llms.txt'), fs.readFileSync('content/llms.txt', 'utf8'));
 
