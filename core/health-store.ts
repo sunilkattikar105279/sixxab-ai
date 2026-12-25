@@ -1,4 +1,4 @@
-// Where SIXXAB Health keeps its records: its own Supabase project (supabase/health/0001_health.sql), never the main one.
+// Where SIXXAB Health keeps its records: the health_ tables (supabase/health/0001_health.sql). Which project holds them: server/routes/care.ts.
 // The database is the last word on every rule. This file only carries requests to it and its refusals back.
 import { isLegacyJwt } from './supabase-store.js';
 

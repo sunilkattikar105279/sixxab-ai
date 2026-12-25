@@ -34,9 +34,9 @@ const toast = async (g: Awaited<ReturnType<typeof as>>, re: RegExp) => { await g
 const shot = async (g: Awaited<ReturnType<typeof as>>, n: string) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await g.screenshot({ path: `${shots}/${n}.png`, fullPage: true }); } };
 
 const guest = await as('', 390);
-assert.match(await guest.innerText('main'), /Not open yet/); assert.equal(await guest.locator('#nav a:visible', { hasText: 'Agents' }).count(), 0);
+assert.match(await guest.innerText('main'), /Early look/); assert.equal(await guest.locator('#nav a:visible', { hasText: 'Agents' }).count(), 0);
 for (const v of ['home', 'brief', 'find', 'projects', 'bench', 'promote', 'desk']) { await go(guest, v); assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${v} fits a phone`); }
-await guest.goto(`${base}/tech`); assert.match(await guest.innerText('main'), /not open yet/i);
+await guest.goto(`${base}/tech`); await guest.waitForSelector('.ask'); assert.match(await guest.innerText('main'), /Sending a brief opens once/); assert.equal(await guest.locator('meta[name=robots][content=noindex]').count(), 1);
 
 const boss = await as('boss'); await go(boss, 'countries');
 for (const k of ['law', 'tax', 'privacy', 'data', 'ten', 'pay']) { await boss.click(`#g-${k}`); await toast(boss, /Saved/); await boss.waitForFunction((x) => (document.querySelector(`#g-${x}`) as HTMLInputElement).checked, k); await boss.evaluate(() => { document.querySelector('#toast')!.textContent = ''; }); }
