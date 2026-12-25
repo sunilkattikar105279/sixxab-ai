@@ -76,7 +76,7 @@ function Hero() {
   return (
     <section className="cxl-hero">
       <div className="cxl-hero-copy">
-        <h1 className="cxl-h1">Leadership on demand, <em>powered by AI agents</em></h1>
+        <h1 className="cxl-h1">Real leaders. Real projects. <em>One network that pays you.</em></h1>
         <ul className="cxl-chips" aria-label="What the network offers">
           <li><strong>Fractional CxO work</strong> matched to your skills</li>
           <li><strong>17 role courses</strong> and certification</li>

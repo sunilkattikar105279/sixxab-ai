@@ -6,13 +6,35 @@ A retail and wholesale trade platform: a directory, buying requests with quotes 
 | --- | --- |
 | Trade models, fee test, landed cost, reorder, matching, advert checker, agents, work queue | `core/bazaar.ts` |
 | Search wording | `core/bazaar-search.ts` |
+| Desks: who sees and does what | `core/bazaar-desk.ts`, store in `core/bazaar-store.ts` |
+| Endpoint | `server/routes/bazaar.ts` (`/api/bazaar`) |
+| Database and its rules | `supabase/migrations/0004_sixxab_bazaar_desks.sql` |
+| Desk page (sign-in) | `src/entries/bazaar-desk.js`, at `/bazaar/desk` |
 | Browser app (sample records, no server) | `src/entries/bazaar.js`, `content/bazaar/preview.html`, `content/bazaar/sample.js` |
 | Listings | `content/bazaar/{brands,markets,meta}.json` |
 | Switches | `content/bazaar/site.json` |
 | Build | `scripts/build-bazaar.mjs` (`npm run build:bazaar`, also part of `npm run build`) |
-| Tests | `tests/bazaar.test.ts` |
+| Tests | `tests/bazaar.test.ts`, `tests/bazaar-desk.test.ts`; database rules: `tests/bazaar-db.test.sql` |
 
 See it: `node scripts/build-bazaar.mjs --preview`, `node scripts/dev-server.mjs 4173`, open `/bazaar`. Run `npm run build:bazaar` again before you commit.
+
+## The desks (/bazaar/desk)
+A shop posts a request. Sellers in the same trade quote once. The shop compares true cost and chooses. The seller confirms or declines. The shop marks it received. SIXXAB takes no payment and no share.
+
+- **Sellers** never see a rival, a rival's price or how many quoted. They see the town, and the shop's name only once chosen.
+- **SIXXAB admins** add desks and people, check a seller's papers and tick launch checks. They can open sample desks only, never a real one, though they do see desk names, staff emails and what was ordered.
+- **Limits:** 50 open requests per shop and 100 a day. A request can no longer be quoted or chosen once its date has passed. Phone numbers and emails are refused in the product line.
+- **The log** is written by the database together with each change, and names anyone added to or removed from a desk.
+- **Real desks** are refused by the database until all six launch checks are done and Bazaar is opened.
+
+Switch it on (owner, about 5 minutes), in the main sixxab.ai Supabase project, SQL Editor:
+1. If not done yet, run all of `supabase/migrations/0003_sixxab_sector_kit.sql` once.
+2. Run all of `supabase/migrations/0004_sixxab_bazaar_desks.sql` once.
+3. Open sixxab.ai/bazaar/desk, sign in with an admin email (`ADMIN_EMAILS`) and press "Add five sample desks to try".
+
+Sign-in trusts the email address, so check that "Confirm email" is on in Supabase.
+
+Database tests against Postgres 16, in a scratch database with roles `anon`, `authenticated` and `service_role`: run 0003, 0004, then `tests/bazaar-db.test.sql` with `psql -v ON_ERROR_STOP=1`; then `BAZAAR_TEST_DB=1 node --import tsx --test tests/bazaar-desk.test.ts`.
 
 ## Rules that shape it
 - Fixed monthly fees first. Wholesale margins are thin, so the 5 to 10% used in Estates usually costs the seller too much. The fee test uses SIXXAB's own rule of thumb: at most a fifth of the seller's margin.
@@ -23,9 +45,9 @@ See it: `node scripts/build-bazaar.mjs --preview`, `node scripts/dev-server.mjs 
 - Legal and tax notes are summaries of public guidance. Nobody has had them checked yet.
 
 ## Before launch
-1. Build a signed-in `/api` route for requests, quotes, partners and approvals, with the rules in `core/bazaar.ts` enforced on the server and in Postgres triggers.
-2. Keep names and phone numbers in a table that can be erased, not in `audit_log`, which is append-only.
-3. Add the agents to `core/agents.ts`. "Write a draft" does nothing on the site until then.
+1. Switch on the desks (above) and try them with sample records.
+2. Business names and staff emails: decide how a closed desk's name is erased. Closing a desk deletes its emails; the name stays on past orders, and staff emails stay in the log and on each step they took. A sole trader's name is personal data.
+3. A way for the shop and the chosen seller to exchange phone numbers after an order is confirmed. Today they see only each other's business name.
 4. Replace `sample.js` with server records, then set `liveRecords`. Take the preview strip out of `preview.html`; the dashboard then needs its role from sign-in, because the strip holds the role and records switches.
 5. Finish the launch checks in the admin dashboard, then set `public`. The build refuses `public` until `liveRecords` is set and the app no longer loads `sample.js`.
 

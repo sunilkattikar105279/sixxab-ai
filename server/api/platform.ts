@@ -2,7 +2,7 @@
 // vercel.json rewrites /api/me, /api/admin, /api/governance, /api/billing, /api/raise, /api/crm, /api/support, /api/accounts,
 // /api/marketing, /api/payments (provider webhooks), /api/inbound (calls, WhatsApp and email from the attendant) and /api/network
 // (the CxO Network), /api/appointments (qualified appointments) and /api/calls (calling: consent, do not call, AI call-backs,
-// JustCall), /api/pulse (the admins' live dashboard), /api/school (SIXXAB School cohorts), /api/estates (SIXXAB Estates), /api/care (SIXXAB Health desks), /api/tech (SIXXAB Tech), /api/agri (SIXXAB Agri price desk), /api/sector (the shared sector back end), /api/helpdesk (Zabby, the support chat on every portal) here with
+// JustCall), /api/pulse (the admins' live dashboard), /api/school (SIXXAB School cohorts), /api/estates (SIXXAB Estates), /api/agri (SIXXAB Agri price desk), /api/care (SIXXAB Health desks), /api/finserv (SIXXAB Finserv adviser desk), /api/tech (SIXXAB Tech), /api/campus (SIXXAB Campus desk), /api/sector (the shared sector back end), /api/bazaar (SIXXAB Bazaar desks), /api/helpdesk (Zabby, the support chat on every portal) here with
 // ?route=<name>, the public lead forms /l/<id> with ?route=leads, and the qualification funnels /q/<id> and
 // /appointments/book (sixxab.ai's own Book a call) with ?route=funnel.
 // Each route module keeps its own auth checks (requireUser / requireAdmin).
@@ -32,14 +32,17 @@ import * as pulse from '../routes/pulse.js';
 import * as school from '../routes/school.js';
 import * as estates from '../routes/estates.js';
 import * as tech from '../routes/tech.js';
+import * as campus from '../routes/campus.js';
 import * as care from '../routes/care.js';
 import * as agri from '../routes/agri.js';
 import * as sector from '../routes/sector.js';
+import * as bazaar from '../routes/bazaar.js';
 import * as helpdesk from '../routes/helpdesk.js';
+import * as finserv from '../routes/finserv.js';
 import { json } from '../context.js';
 
 type Handler = (request: Request) => Promise<Response>;
-const ROUTES: Record<string, { GET?: Handler; POST?: Handler; OPTIONS?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, brandhub, brandstore, practice, signals, pulse, school, estates, tech, agri, care, sector, helpdesk };
+const ROUTES: Record<string, { GET?: Handler; POST?: Handler; OPTIONS?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, brandhub, brandstore, practice, signals, pulse, school, estates, agri, tech, campus, care, sector, bazaar, helpdesk, finserv };
 
 function dispatch(method: 'GET' | 'POST' | 'OPTIONS'): Handler {
   return async (request) => {
