@@ -70,7 +70,7 @@ test('Agri stays closed: no app or prices are published, and samples or a price 
   assert.throws(() => agriMode({ public: true, livePrices: true }), /sample records/);
   assert.throws(() => agriMode({ public: true, liveRecords: true }), /price snapshot/);
   assert.equal(agriMode({ public: true, liveRecords: true, livePrices: true }), 'open');
-  if (!read('site').public) assert.deepEqual(fs.readdirSync('dist/agri'), ['index.html']);
+  if (!read('site').public) assert.deepEqual(fs.readdirSync('dist/agri').sort(), ['desk-data.json', 'desk.html', 'desk.js', 'index.html', 'lang-hi.json', 'lang-mr.json', 'lang.js'], 'the desk is there, the sample app and the price snapshot are not');
 });
 
 test('the market files agree with each other and hold no phone numbers', () => {
