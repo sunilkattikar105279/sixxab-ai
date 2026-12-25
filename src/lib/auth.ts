@@ -142,7 +142,9 @@ function askedEmail(): string | null {
   try {
     const a = JSON.parse(localStorage.getItem(ASKED) ?? 'null') as { email?: unknown; at?: unknown } | null;
     const age = Date.now() - Number(a?.at);
-    return typeof a?.email === 'string' && age >= 0 && age < ASKED_MS ? a.email : null;
+    if (typeof a?.email === 'string' && age >= 0 && age < ASKED_MS) return a.email;
+    if (a) remember(null); // too old to use, so do not keep the address
+    return null;
   } catch {
     return null;
   }
@@ -206,6 +208,7 @@ export async function getSession(): Promise<Session | null> {
 export async function signOut(): Promise<void> {
   const s = load();
   save(null);
+  remember(null);
   if (s) {
     try {
       await authCall('logout', {}, s.accessToken);

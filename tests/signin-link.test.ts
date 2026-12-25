@@ -65,6 +65,12 @@ test('an old request, a broken one, a bad token and blocked storage all fail clo
   for (const v of [{ email: 'me@x.com', at: Date.now() - 25 * 36e5 }, { email: 'me@x.com', at: Date.now() + 36e5 }, '{', 'null', { at: Date.now() }]) {
     assert.equal(await (await openPage(asked(v), link('me@x.com'))).auth.sessionFromRedirect(), null, JSON.stringify(v));
   }
+  const old = asked({ email: 'me@x.com', at: 1 });
+  await (await openPage(old, link('me@x.com'))).auth.sessionFromRedirect();
+  assert.equal(old.size, 0, 'an expired address is not kept');
+  const left = asked({ email: 'me@x.com', at: Date.now() });
+  await (await openPage(left)).auth.signOut();
+  assert.equal(left.size, 0, 'signing out clears it too');
   assert.equal(await (await openPage(asked({ email: 'me@x.com', at: Date.now() }), link('nobody'))).auth.sessionFromRedirect(), null);
   const { auth } = await openPage(new Map(), link('me@x.com'), true);
   assert.equal(await auth.sessionFromRedirect(), null);
