@@ -7,10 +7,11 @@
   "scripts": {
     "convert": "node scripts/convert-dc.mjs design/Landing.dc.html src/landing",
     "build": "node scripts/build.mjs",
+    "build:bazaar": "node scripts/build-bazaar.mjs",
     "build:estates": "node scripts/build-estates.mjs",
     "build:finserv": "node scripts/build-finserv.mjs",
     "build:health": "node scripts/build-health.mjs",
-    "build:bazaar": "node scripts/build-bazaar.mjs",
+    "build:agri": "node scripts/build-agri.mjs",
     "build:tech": "node scripts/build-tech.mjs",
     "test": "node --import tsx --test tests/*.test.ts",
     "typecheck": "tsc -p tsconfig.json",

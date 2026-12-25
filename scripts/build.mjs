@@ -5,11 +5,12 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
 import sharp from 'sharp';
+import { buildBazaar } from './build-bazaar.mjs';
 import { buildEstates } from './build-estates.mjs';
 import { buildCampus } from './build-campus.mjs';
 import { buildFinserv } from './build-finserv.mjs';
 import { buildHealth } from './build-health.mjs';
-import { buildBazaar } from './build-bazaar.mjs';
+import { buildAgri } from './build-agri.mjs';
 import { buildTech } from './build-tech.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -231,13 +232,14 @@ fs.writeFileSync(path.join(dist, 'robots.txt'), `${PREVIEW_BOTS.map((b) => `User
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/investors', '/privacy', '/terms'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
 // SIXXAB Brands lives on its own host (brands.sixxab.ai), so it gets its own sitemap; robots.txt points to it.
 fs.writeFileSync(path.join(dist, 'brands-sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://brands.sixxab.ai/brands</loc></url></urlset>\n`);
+await buildBazaar(dist);
 // SIXXAB Estates (sixxab.ai/estates): search, dashboards and city pages. Kept out of search until content/estates/site.json says public.
 await buildEstates(dist);
 // SIXXAB Campus (sixxab.ai/campus): education directory and demo dashboards, kept out of search.
 await buildCampus(dist);
 await buildFinserv(dist);
 await buildHealth(dist);
-await buildBazaar(dist);
+await buildAgri(dist);
 await buildTech(dist);
 // llms.txt: a plain-text guide for AI assistants to what SIXXAB AI offers (only public, indexable pages).
 fs.writeFileSync(path.join(dist, 'llms.txt'), fs.readFileSync('content/llms.txt', 'utf8'));
