@@ -264,6 +264,27 @@ await buildTech(dist);
 // llms.txt: a plain-text guide for AI assistants to what SIXXAB AI offers (only public, indexable pages).
 fs.writeFileSync(path.join(dist, 'llms.txt'), fs.readFileSync('content/llms.txt', 'utf8'));
 
+// 5a. Zabby, the first-level support chat (content/helpdesk/helpdesk.js), on every page of every portal. Left out:
+// a founder's own store (brands/shop), which belongs to that founder's customers, not to SIXXAB support.
+{
+  const widget = fs.readFileSync(path.join(root, 'content', 'helpdesk', 'helpdesk.js'), 'utf8');
+  const file = `/assets/helpdesk-${hash(widget)}.js`;
+  fs.writeFileSync(path.join(dist, file), widget);
+  const tag = `<script src="${file}" defer></script>`;
+  const skip = new Set([path.join(dist, 'brands', 'shop', 'index.html')]);
+  const walkHtml = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkHtml(path.join(dir, e.name)) : e.name.endsWith('.html') ? [path.join(dir, e.name)] : []));
+  let n = 0;
+  for (const f of walkHtml(dist)) {
+    if (skip.has(f)) continue;
+    const html = fs.readFileSync(f, 'utf8');
+    if (html.includes('/assets/helpdesk-')) continue;
+    const at = html.lastIndexOf('</body>');
+    fs.writeFileSync(f, at >= 0 ? `${html.slice(0, at)}${tag}\n${html.slice(at)}` : `${html}\n${tag}\n`);
+    n++;
+  }
+  console.log(`Support chat added to ${n} pages`);
+}
+
 // 5b. Build info for the admin Governance tab: code size, tests, security config (no secrets).
 {
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
