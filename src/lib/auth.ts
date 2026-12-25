@@ -99,13 +99,16 @@ export function toE164(countryCode: string, local: string): string | null {
 
 export async function sendEmailCode(email: string): Promise<void> {
   const redirect = encodeURIComponent(`${location.origin}${magicLinkPath(location.search)}`);
-  await authCall(`otp?redirect_to=${redirect}`, { email: email.trim().toLowerCase(), create_user: true });
+  const to = email.trim().toLowerCase();
+  await authCall(`otp?redirect_to=${redirect}`, { email: to, create_user: true });
+  remember(to);
 }
 
 export async function verifyEmailCode(email: string, code: string): Promise<Session> {
   const t = await authCall<TokenResponse>('verify', { type: 'email', email: email.trim().toLowerCase(), token: code.trim() });
   const s = toSession(t);
   save(s);
+  remember(null);
   return s;
 }
 
@@ -117,10 +120,53 @@ export async function verifySmsCode(phone: string, code: string): Promise<Sessio
   const t = await authCall<TokenResponse>('verify', { type: 'sms', phone, token: code.trim() });
   const s = toSession(t);
   save(s);
+  remember(null);
   return s;
 }
 
-/** Picks up a session from a magic-link redirect (#access_token=…) and cleans the URL. */
+// The email this browser last asked a link for. A link is honoured only for that account: otherwise anyone could send a
+// link to their own account and have a person work inside it without noticing.
+const ASKED = 'sixxab.asked';
+const REFUSED = 'sixxab.linkrefused';
+const ASKED_MS = 24 * 60 * 60 * 1000;
+
+function remember(email: string | null) {
+  try {
+    if (email) localStorage.setItem(ASKED, JSON.stringify({ email, at: Date.now() }));
+    else localStorage.removeItem(ASKED);
+  } catch {
+    // Storage is blocked: the link will not work here, the typed code still does.
+  }
+}
+function askedEmail(): string | null {
+  try {
+    const a = JSON.parse(localStorage.getItem(ASKED) ?? 'null') as { email?: unknown; at?: unknown } | null;
+    const age = Date.now() - Number(a?.at);
+    return typeof a?.email === 'string' && age >= 0 && age < ASKED_MS ? a.email : null;
+  } catch {
+    return null;
+  }
+}
+function refuse(): null {
+  try {
+    if (!load()) sessionStorage.setItem(REFUSED, '1');
+  } catch {
+    // Only the explanation on the sign-in page is lost.
+  }
+  return null;
+}
+/** True once after a link was refused here, so the sign-in page can explain. */
+export function linkWasRefused(): boolean {
+  try {
+    const was = sessionStorage.getItem(REFUSED) === '1';
+    sessionStorage.removeItem(REFUSED);
+    return was;
+  } catch {
+    return false;
+  }
+}
+
+/** Picks up a session from a magic-link redirect (#access_token=…) and cleans the URL. Only for the account this browser asked for. */
 export async function sessionFromRedirect(): Promise<Session | null> {
   if (!location.hash.includes('access_token=')) return null;
   const p = new URLSearchParams(location.hash.slice(1));
@@ -128,11 +174,15 @@ export async function sessionFromRedirect(): Promise<Session | null> {
   const refresh = p.get('refresh_token');
   history.replaceState(null, '', location.pathname + location.search);
   if (!access || !refresh) return null;
+  const asked = askedEmail();
+  if (!asked) return refuse();
   const cfg = await getConfig();
   if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) return null;
   const res = await fetch(`${cfg.supabaseUrl}/auth/v1/user`, { headers: { apikey: cfg.supabaseAnonKey, authorization: `Bearer ${access}` } });
-  if (!res.ok) return null;
+  if (!res.ok) return refuse();
   const user = (await res.json()) as TokenResponse['user'];
+  if (user.email?.toLowerCase() !== asked) return refuse();
+  remember(null);
   const s: Session = { accessToken: access, refreshToken: refresh, expiresAt: Number(p.get('expires_at')) || Math.floor(Date.now() / 1000) + Number(p.get('expires_in') || 3600), user: { id: user.id, email: user.email || undefined, phone: user.phone || undefined } };
   save(s);
   return s;
