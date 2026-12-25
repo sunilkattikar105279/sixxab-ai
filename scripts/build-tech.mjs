@@ -1,5 +1,6 @@
 // Builds SIXXAB Tech (sixxab.ai/tech). /tech/desk is always the real app, kept out of search, so SIXXAB can finish the launch checks and
-// run a pilot; the server decides what is open. /tech itself says "not open yet" until content/tech/site.json has "public": true.
+// run a pilot; the server decides what is open. /tech shows the same app when content/tech/site.json has "public": true, and a "not open yet" page otherwise.
+// Both stay out of search until the launch checks are done: then pass true to page() for index.html below.
 // Sample-record preview: node scripts/build-tech.mjs --preview, then node scripts/dev-server.mjs 4173 and open /tech
 // (it rewrites dist/tech, so run it again without --preview before committing).
 import fs from 'node:fs';
@@ -19,7 +20,7 @@ export async function buildTech(dist = path.join(root, 'dist'), preview = false)
   for (const f of ['companies.json', 'stats.json']) fs.copyFileSync(path.join(src, f), path.join(out, f));
   const page = (mode, index) => fs.readFileSync(path.join(src, 'page.html'), 'utf8').replace('{{MODE}}', mode).replace('{{ROBOTS}}', index ? '' : '<meta name="robots" content="noindex">');
   fs.writeFileSync(path.join(out, 'desk.html'), page('live', false));
-  fs.writeFileSync(path.join(out, 'index.html'), preview ? page('sample', false) : open ? page('live', true) : CLOSED);
+  fs.writeFileSync(path.join(out, 'index.html'), preview ? page('sample', false) : open ? page('live', false) : CLOSED);
   return preview ? 'preview' : open ? 'open' : 'closed';
 }
 
