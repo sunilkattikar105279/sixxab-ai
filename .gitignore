@@ -3,3 +3,5 @@ node_modules
 !.env.example
 .DS_Store
 .vercel
+# SIXXAB Finserv branch rows: rebuilt locally, see docs/finserv.md
+content/finserv/in/

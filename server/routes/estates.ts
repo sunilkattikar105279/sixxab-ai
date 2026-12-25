@@ -1,16 +1,16 @@
 // SIXXAB Estates: /api/estates.
 // GET  (no sign-in)  → what is open, approved homes, consent wording. With a sign-in: also your own records; for admins, everything.
 // POST (no sign-in)  → { action: 'need' | 'withdraw' }
-// POST (signed in)   → { action: 'listing' | 'claim' | 'partner' }
+// POST (signed in)   → { action: 'listing' | 'claim' | 'partner' | 'firm' }
 // Agencies: ?desk=agency (signed in) opens the caller's own agency desk, stored in the caller's own workspace, once SIXXAB switched it
 // on. ?agency=<slug> (no sign-in) is that agency's public page and form. 'agency' asks for a desk; 'agency_review' is SIXXAB only.
 // An agency's staff, added by its owner, open the same desk but cannot change its settings or its staff.
-// POST (admin)       → { action: 'settings' | 'review' | 'supplier' | 'deal' | 'import' | 'companies' | 'contact' | 'tenancy' | 'rent' | 'repair' | 'staff' }. A person decides each; core/estates.ts holds the gates.
+// POST (admin)       → { action: 'settings' | 'review' | 'supplier' | 'deal' | 'import' | 'companies' | 'contact' | 'tenancy' | 'rent' | 'job' | 'repair' | 'staff' }. A person decides each; core/estates.ts holds the gates.
 import { isAdmin } from '../../core/automation.js';
 import {
   EstatesError, EstatesLimitError, addAgency, addClaim, addListing, addNeed, addPartner, loadEstates, memberView, publicView, reviewAgency, reviewRecord, agencyOpen, saveDeal, saveSettings, saveSupplier, withdrawNeed,
 } from '../../core/estates.js';
-import { addCompanies, addRent, importLeads, logContact, saveRepair, saveStaff, saveTenancy } from '../../core/estates-ops.js';
+import { addCompanies, addFirm, addRent, importLeads, logContact, saveJob, saveRepair, saveStaff, saveTenancy } from '../../core/estates-ops.js';
 import type { Store } from '../../core/store.js';
 import { HttpError, handle, json, readJson, requireUser, store as platformStore } from '../context.js';
 import { claimHome, findHome } from './network.js';
@@ -62,6 +62,7 @@ export async function act(store: Store, root: string, who: Caller | null, b: Rec
     if (b.action === 'listing') { await addListing(store, home, who, b); return { ok: true }; }
     if (b.action === 'claim') { await addClaim(store, home, who, b); return { ok: true }; }
     if (b.action === 'partner') { await addPartner(store, home, who, b, today); return { ok: true }; }
+    if (b.action === 'firm') { await addFirm(store, home, who, b); return { ok: true }; }
     if (b.action === 'agency') { await addAgency(store, root, who, b); return { ok: true }; }
     if (b.action === 'agency_review') {
       if (!who.admin || desk.agency) throw new HttpError(403, 'SIXXAB admins only');
@@ -74,6 +75,7 @@ export async function act(store: Store, root: string, who: Caller | null, b: Rec
     if (b.action === 'companies') return { ok: true, ...(await addCompanies(store, home, b, who.label)) };
     if (b.action === 'contact') await logContact(store, home, b, who.label);
     else if (b.action === 'tenancy') await saveTenancy(store, home, b, who.label);
+    else if (b.action === 'job') await saveJob(store, home, b, who.label);
     else if (b.action === 'rent') await addRent(store, home, b, who.label);
     else if (b.action === 'repair') await saveRepair(store, home, b, who.label);
     else if (b.action === 'staff') { if (!desk.agency) throw new HttpError(400, 'Staff belong to an agency desk'); await saveStaff(store, root, home, b, who.label); }
