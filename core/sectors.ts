@@ -162,9 +162,9 @@ export const SECTORS: Sector[] = [
     pitch: 'Retail and wholesale trade: buying requests with quotes on true cost, stock and credit desks, fixed monthly fees',
     events: ['bazaar.'],
     steps: {
-      master: done, site: closedSite, rules: done, server: noServer, erasable: noErase,
+      master: done, site: closedSite, rules: done, server: { state: 'part', note: 'Signed-in desks at /bazaar/desk (/api/bazaar) with the rules in Postgres; samples only until its migration runs and the region opens.' }, erasable: noErase,
       agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
-      dashboards: { state: 'part', note: 'Role dashboards and launch checks on sample records.' },
+      dashboards: { state: 'part', note: 'Shop, seller and admin desks run on the server; stock, credit and campaign screens still use sample records.' },
       growth: growthDone,
       languages: { state: 'part', note: 'Closed page in Hindi and Marathi; the app screens are in English.' },
       design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
