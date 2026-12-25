@@ -116,6 +116,17 @@ const pub = await browser.newPage(); await pub.goto(`${base}/estates?agency=ravi
 await fill(pub, 'form[data-f=need]', { want: '2 BHK in Baner', name: 'Meera', phone: '9800000009' }, ['consent']); await tab(owner, 'Agency desk'); await owner.locator('[data-a=undesk]').click(); await owner.waitForTimeout(200); await owner.locator('[data-a=desk]').click(); await owner.waitForTimeout(300);
 assert.match(await owner.locator('#main').innerText(), /Reply to Meera/); await tab(admin, 'Requests and deals'); assert.doesNotMatch(await admin.locator('#main').innerText(), /Meera/); ok('an agency desk is private and its page feeds only it');
 await nav(guest, 'investor'); await fill(guest, 'form[data-f=invest]', { where: 'Pune', lo: '2', hi: '5', name: 'Ira', phone: '9800000022' }, ['consent']); assert.match(await guest.locator('h1').innerText(), /received/); await nav(guest, 'investor'); await shot(guest, 'investor-join');
+// The dream home journey: steps, plan, tools, offers and sharing.
+await nav(guest, 'dream'); assert.equal(await guest.locator('#dh-steps li').count(), 6); await shot(guest, 'dream');
+await guest.locator('[data-a=dhstep][data-i="1"]').click(); assert.match(await guest.locator('#dh-step').innerText(), /Clear the ground/);
+for (const b of await guest.locator('#dh-step input').all()) await b.check(); assert.match(await guest.locator('#dh-steps').innerText(), /Struggle, done/);
+await guest.fill('#dh-p-saved', '9000000'); assert.match(await guest.locator('#dh-p-out').innerText(), /ready for step 4/); await guest.fill('#dh-p-saved', '300000'); assert.match(await guest.locator('#dh-p-out').innerText(), /You are on step 3/);
+await guest.fill('#dh-p-costs', '120000'); assert.match(await guest.locator('#dh-p-out').innerText(), /take all of your pay/); await guest.selectOption('#dh-p-cur', 'AED'); assert.match(await guest.locator('#dh-p-out').innerText(), /AED 6,000,000/);
+await guest.reload(); await guest.waitForTimeout(600); assert.match(await guest.locator('#dh-steps').innerText(), /Struggle, done/);
+assert.equal(await guest.locator('a[href*="facebook.com/sharer"], a[href*="wa.me/?text"], a[href*="linkedin.com/sharing"]').count(), 3);
+await nav(guest, 'tools'); await guest.fill('#dh-e-extra', '10000'); assert.match(await guest.locator('#dh-e-out').innerText(), /sooner[\s\S]*in interest/); await guest.fill('#dh-s-income', '1000000'); assert.match(await guest.locator('#dh-s-out').innerText(), /₹9 lakh a year or less/); await shot(guest, 'tools-new');
+await guest.locator('[data-a=dhoffer][data-i="1"]').click(); await guest.waitForTimeout(400); assert.match(await guest.inputValue('#dh-ask [name=want]'), /^Free check before I pay/);
+ok('dream home: steps, plan, tools, offer and sharing');
 // Construction: plan a cost, ask for quotes, add a firm, run a job.
 await nav(guest, 'build'); assert.match(await guest.locator('#bd-out').innerText(), /₹34\.6 lakh to ₹42\.5 lakh[\s\S]*Foundation/); await shot(guest, 'build');
 await guest.fill('#bd-area', '3000'); assert.match(await guest.locator('#bd-out').innerText(), /₹69\.3 lakh to ₹85(\.\d)? lakh/); assert.match(await guest.inputValue('#bd-ask [name=want]'), /3,000 sq ft/);
@@ -157,7 +168,7 @@ assert.match(await staff.locator('h1').innerText(), /Ravi Homes/); await tab(sta
 await nav(guest, 'home'); await guest.reload(); await guest.waitForSelector('#wall'); await nav(guest, 'homes'); assert.match(await guest.locator('#main').innerText(), /6th floor/); assert.doesNotMatch(await guest.content(), /9800000001/); await shot(guest, 'homes'); ok('the approved home is public without the phone');
 for (const [w, sc] of [[390, 'dark'], [720, 'light']] as const) {
   const p = await open('admin', w, sc);
-  for (const h of ['home', 'build', 'cities', 'market', 'tools', 'agencies', 'match', 'homes', 'buyer', 'investor', 'builders', 'partners', 'me']) { await nav(p, h); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, `${h} is ${over}px too wide at ${w}`); if (w === 390) await shot(p, `m-${h}`); }
+  for (const h of ['home', 'dream', 'build', 'cities', 'market', 'tools', 'agencies', 'match', 'homes', 'buyer', 'investor', 'builders', 'partners', 'me']) { await nav(p, h); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, `${h} is ${over}px too wide at ${w}`); if (w === 390) await shot(p, `m-${h}`); }
   for (const b of await p.locator('.tabs button').allInnerTexts()) { await tab(p, b); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${b} too wide at ${w}`); }
   await p.goto(`${base}/estates/pune`); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'city page too wide'); await shot(p, `city-${w}`);
 }
