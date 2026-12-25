@@ -140,9 +140,9 @@ function profileText(p) {
   }).filter(Boolean);
   return [PROFILE_PREFIX, ...lines2].join("\n");
 }
-function parseProfile(text28) {
+function parseProfile(text29) {
   const out = {};
-  for (const line5 of text28.split("\n").slice(1)) {
+  for (const line5 of text29.split("\n").slice(1)) {
     const i = line5.indexOf(": ");
     if (i < 0) continue;
     const label5 = line5.slice(0, i);
@@ -195,9 +195,9 @@ var isBrandMilestone = (v) => BRAND_MILESTONES.some((m) => m.id === v);
 // core/brandstart.ts
 var KEYS = ["category", "stage", "budget", "markets", "idea"];
 var LABELS = { category: "Category", stage: "Where they are", budget: "Launch budget", markets: "Markets", idea: "Idea in their words" };
-function parseBrandStart(text28) {
+function parseBrandStart(text29) {
   const out = {};
-  for (const line5 of text28.split("\n").slice(1)) {
+  for (const line5 of text29.split("\n").slice(1)) {
     const i = line5.indexOf(": ");
     if (i < 0) continue;
     const k = KEYS.find((key3) => LABELS[key3] === line5.slice(0, i));
@@ -2361,8 +2361,8 @@ var SupabaseStore = class _SupabaseStore {
       }
     });
     if (!res.ok) throw new Error(`Supabase ${res.status} on ${path.split("?")[0]}: ${(await res.text()).slice(0, 300)}`);
-    const text28 = await res.text();
-    return text28 ? JSON.parse(text28) : [];
+    const text29 = await res.text();
+    return text29 ? JSON.parse(text29) : [];
   }
   one(rows, what) {
     if (!rows[0]) throw new Error(`${what} not found`);
@@ -2456,10 +2456,10 @@ var SupabaseStore = class _SupabaseStore {
   async remember(m) {
     await this.req("memories", { method: "POST", body: JSON.stringify(toRow(m)), headers: { prefer: "return=minimal" } });
   }
-  async recall(orgId, query, limit2 = 5) {
+  async recall(orgId, query, limit3 = 5) {
     const q2 = toOrQuery(query);
     if (!q2) return [];
-    const rows = await this.req("rpc/recall_memories", { method: "POST", body: JSON.stringify({ p_org: orgId, p_query: q2, p_limit: limit2 }) });
+    const rows = await this.req("rpc/recall_memories", { method: "POST", body: JSON.stringify({ p_org: orgId, p_query: q2, p_limit: limit3 }) });
     return rows.map((r) => fromRow(r));
   }
   async latestMemoryWithPrefix(orgId, prefix) {
@@ -2467,8 +2467,8 @@ var SupabaseStore = class _SupabaseStore {
     const rows = await this.req(`memories?org_id=eq.${orgId}&text=like.${like}&order=at.desc&limit=1`);
     return rows[0] ? fromRow(rows[0]) : null;
   }
-  async orgWithMemoryText(text28) {
-    const rows = await this.req(`memories?text=eq.${encodeURIComponent(text28)}&select=org_id&order=at.desc&limit=1`);
+  async orgWithMemoryText(text29) {
+    const rows = await this.req(`memories?text=eq.${encodeURIComponent(text29)}&select=org_id&order=at.desc&limit=1`);
     return rows[0] ? String(rows[0].org_id) : null;
   }
   async saveBriefing(b) {
@@ -2621,9 +2621,9 @@ var SupabaseStore = class _SupabaseStore {
     const rows = await this.allPages((offset) => `sixxab_crm_contacts?select=lite&org_id=eq.${orgId}&order=id.asc&limit=1000&offset=${offset}`);
     return rows.map((r) => r.lite);
   }
-  async crmQueryRows(orgId, filter, offset, limit2) {
-    if (limit2 <= 0) return [];
-    const rows = await this.crmReq(`sixxab_crm_contacts?select=card&${this.crmFilter(orgId, filter)}&${_SupabaseStore.CRM_ORDER}&offset=${offset}&limit=${limit2}`);
+  async crmQueryRows(orgId, filter, offset, limit3) {
+    if (limit3 <= 0) return [];
+    const rows = await this.crmReq(`sixxab_crm_contacts?select=card&${this.crmFilter(orgId, filter)}&${_SupabaseStore.CRM_ORDER}&offset=${offset}&limit=${limit3}`);
     return rows.map((r) => r.card);
   }
   async crmCountRows(orgId, filter) {
@@ -3745,19 +3745,19 @@ function publishSetup(env2) {
   return { provider: null, connected: false, note: "Publishing is not connected yet: it needs a Composio API key." };
 }
 var LINK_EVENT = "publishing.link";
-function publicLink(link) {
-  if (!link) return null;
-  if (link.provider === "ayrshare") return { provider: "ayrshare", networks: link.networks, channels: {} };
-  if (link.provider === "composio") {
+function publicLink(link2) {
+  if (!link2) return null;
+  if (link2.provider === "ayrshare") return { provider: "ayrshare", networks: link2.networks, channels: {} };
+  if (link2.provider === "composio") {
     const networks = [];
     const channels = {};
-    if (link.instagram) {
+    if (link2.instagram) {
       networks.push("instagram");
-      channels.instagram = `@${link.instagram.username}`;
+      channels.instagram = `@${link2.instagram.username}`;
     }
-    if (link.linkedin) {
+    if (link2.linkedin) {
       networks.push("linkedin");
-      channels.linkedin = link.linkedin.name;
+      channels.linkedin = link2.linkedin.name;
     }
     if (networks.length) return { provider: "composio", networks, channels };
   }
@@ -3792,27 +3792,27 @@ function cleanLink(raw) {
     return { provider: "ayrshare", profileKey, networks: [...new Set(networks)] };
   }
   if (r.provider === "composio") {
-    const link = { provider: "composio" };
-    if (r.instagram || !r.linkedin) link.instagram = cleanAccount(r.instagram);
-    if (r.linkedin) link.linkedin = cleanLinkedIn(r.linkedin);
-    return link;
+    const link2 = { provider: "composio" };
+    if (r.instagram || !r.linkedin) link2.instagram = cleanAccount(r.instagram);
+    if (r.linkedin) link2.linkedin = cleanLinkedIn(r.linkedin);
+    return link2;
   }
   throw new Error("Pick Composio or Ayrshare");
 }
 async function setPublishLink(store2, orgId, raw, by) {
-  const link = cleanLink(raw);
-  const p = publicLink(link);
+  const link2 = cleanLink(raw);
+  const p = publicLink(link2);
   const via = p?.provider === "ayrshare" ? "Ayrshare" : "Composio";
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: LINK_EVENT, taskId: null, detail: { link, summary: p ? `Social accounts linked through ${via}: ${p.networks.map((n) => `${NETWORKS[n].label}${p.channels[n] ? ` ${p.channels[n]}` : ""}`).join(", ")}` : "Social accounts unlinked" } });
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: LINK_EVENT, taskId: null, detail: { link: link2, summary: p ? `Social accounts linked through ${via}: ${p.networks.map((n) => `${NETWORKS[n].label}${p.channels[n] ? ` ${p.channels[n]}` : ""}`).join(", ")}` : "Social accounts unlinked" } });
 }
 async function loadPublishLink(store2, orgId) {
   const last = (await store2.listAuditByActions(orgId, [LINK_EVENT])).at(-1);
-  const link = last?.detail.link ?? null;
-  return publicLink(link) ? link : null;
+  const link2 = last?.detail.link ?? null;
+  return publicLink(link2) ? link2 : null;
 }
-function linkedNetworks(link, setup) {
-  if (!link || !setup.connected || link.provider !== setup.provider) return [];
-  return publicLink(link)?.networks ?? [];
+function linkedNetworks(link2, setup) {
+  if (!link2 || !setup.connected || link2.provider !== setup.provider) return [];
+  return publicLink(link2)?.networks ?? [];
 }
 var COMPOSIO_API = "https://backend.composio.dev/api";
 var composioUser = (orgId) => `sixxab-${orgId}`;
@@ -3903,15 +3903,15 @@ async function ownActiveAccount(env2, orgId, network, fetchImpl) {
 }
 async function linkComposioInstagram(store2, orgId, env2, by, fetchImpl = fetch) {
   const account = await composioAccountInfo(env2, await ownActiveAccount(env2, orgId, "instagram", fetchImpl), fetchImpl);
-  const link = { ...await composioLinkNow(store2, orgId), instagram: account };
-  await setPublishLink(store2, orgId, link, by);
-  return publicLink(link);
+  const link2 = { ...await composioLinkNow(store2, orgId), instagram: account };
+  await setPublishLink(store2, orgId, link2, by);
+  return publicLink(link2);
 }
 async function linkComposioLinkedIn(store2, orgId, env2, by, fetchImpl = fetch) {
   const account = await composioLinkedInInfo(env2, await ownActiveAccount(env2, orgId, "linkedin", fetchImpl), fetchImpl);
-  const link = { ...await composioLinkNow(store2, orgId), linkedin: account };
-  await setPublishLink(store2, orgId, link, by);
-  return publicLink(link);
+  const link2 = { ...await composioLinkNow(store2, orgId), linkedin: account };
+  await setPublishLink(store2, orgId, link2, by);
+  return publicLink(link2);
 }
 async function unlinkComposio(store2, orgId, network, by) {
   const prev = await loadPublishLink(store2, orgId);
@@ -3998,17 +3998,17 @@ async function draftPosts(store2, orgId, input, by) {
   if (creative.status !== "approved") throw new Error("Approve the ad in the ad studio before drafting posts");
   const networks = [...new Set((Array.isArray(input.networks) ? input.networks : [input.networks]).filter((n) => NETWORK_IDS.includes(n)))];
   if (!networks.length) throw new Error("Pick at least one network");
-  const text28 = typeof input.text === "string" ? input.text.trim() : "";
-  if (!text28) throw new Error("Write the caption");
+  const text29 = typeof input.text === "string" ? input.text.trim() : "";
+  if (!text29) throw new Error("Write the caption");
   const base2 = input.funnelLink || input.leadLink;
   const linkFor = (n, id5) => input.funnelLink ? adLink(input.funnelLink, creative.id, n) : postLeadLink(input.leadLink, n, id5);
-  const withLink = (n, id5) => base2 && LINK_NETWORKS.includes(n) && !COMMENT_NETWORKS.includes(n) && !text28.includes(base2) ? `${text28}
+  const withLink = (n, id5) => base2 && LINK_NETWORKS.includes(n) && !COMMENT_NETWORKS.includes(n) && !text29.includes(base2) ? `${text29}
 
-${linkFor(n, id5)}` : text28;
+${linkFor(n, id5)}` : text29;
   const said = typeof input.comment === "string" ? input.comment.trim() : "";
   const commentFor = (n, id5) => {
     if (!COMMENT_NETWORKS.includes(n)) return "";
-    if (!base2 || text28.includes(base2) || said.includes(base2)) return said;
+    if (!base2 || text29.includes(base2) || said.includes(base2)) return said;
     return `${said || (input.funnelLink ? "Book a call here:" : "Get in touch here:")} ${linkFor(n, id5)}`;
   };
   const ids = networks.map(() => newId());
@@ -4016,7 +4016,7 @@ ${linkFor(n, id5)}` : text28;
     if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind !== "image" ? "videos" : "images"} here`);
     if (n === "instagram" && creative.kind === "image" && creative.format === "9:16") throw new Error("Instagram feed posts take 4:5, 1:1 or 16:9 images, and this ad is 9:16");
     const full = withLink(n, ids[i]);
-    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text28 ? input.funnelLink ? " with the booking link" : " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
+    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text29 ? input.funnelLink ? " with the booking link" : " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
     if (n === "instagram" && (full.match(/#[\p{L}\p{N}_]+/gu) ?? []).length > 30) throw new Error("Instagram allows at most 30 hashtags in a caption");
     const comment = commentFor(n, ids[i]);
     if (comment.length > COMMENT_MAX) throw new Error(`The first comment is ${comment.length} characters${comment !== said ? input.funnelLink ? " with the booking link" : " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${COMMENT_MAX}`);
@@ -4042,7 +4042,7 @@ function scheduleTime(raw, now = /* @__PURE__ */ new Date()) {
   if (ms2 > 90 * 864e5) throw new Error("Pick a time within 90 days");
   return t.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
-async function sendAyrshare(env2, link, p, fetchImpl) {
+async function sendAyrshare(env2, link2, p, fetchImpl) {
   const body = { post: p.comment ? `${p.text}
 
 ${p.comment}` : p.text, platforms: [NETWORKS[p.network].ayrshare], mediaUrls: [p.mediaUrl], isVideo: p.kind !== "image", idempotencyKey: p.attempts ? `${p.id}-${p.attempts}` : p.id };
@@ -4050,7 +4050,7 @@ ${p.comment}` : p.text, platforms: [NETWORKS[p.network].ayrshare], mediaUrls: [p
   const res = await fetchImpl("https://api.ayrshare.com/api/post", {
     method: "POST",
     signal: AbortSignal.timeout(25e3),
-    headers: { "content-type": "application/json", authorization: `Bearer ${env2.AYRSHARE_API_KEY.trim()}`, "profile-key": link.profileKey },
+    headers: { "content-type": "application/json", authorization: `Bearer ${env2.AYRSHARE_API_KEY.trim()}`, "profile-key": link2.profileKey },
     body: JSON.stringify(body)
   });
   const r = await readJsonSafe(res);
@@ -4061,13 +4061,13 @@ ${p.comment}` : p.text, platforms: [NETWORKS[p.network].ayrshare], mediaUrls: [p
   const first3 = (entry?.postIds ?? [])[0];
   return { providerId: String(entry?.id ?? r.id ?? ""), postUrl: typeof first3?.postUrl === "string" && first3.postUrl.startsWith("https://") ? first3.postUrl : "" };
 }
-async function sendComposio(env2, link, p, fetchImpl) {
+async function sendComposio(env2, link2, p, fetchImpl) {
   if (p.network === "linkedin") {
-    if (!link.linkedin) throw new Error("LinkedIn isn't linked for this business yet");
-    return sendLinkedIn(env2, link.linkedin, p, fetchImpl);
+    if (!link2.linkedin) throw new Error("LinkedIn isn't linked for this business yet");
+    return sendLinkedIn(env2, link2.linkedin, p, fetchImpl);
   }
-  if (!link.instagram) throw new Error("Instagram isn't linked for this business yet");
-  return sendInstagram(env2, link.instagram, p, fetchImpl);
+  if (!link2.instagram) throw new Error("Instagram isn't linked for this business yet");
+  return sendInstagram(env2, link2.instagram, p, fetchImpl);
 }
 async function sendInstagram(env2, a5, p, fetchImpl) {
   const video2 = p.kind !== "image";
@@ -4143,21 +4143,21 @@ async function sendLinkedIn(env2, a5, p, fetchImpl) {
 async function readyToSend(store2, orgId, p, env2) {
   const setup = publishSetup(env2);
   if (!setup.connected) throw new Error("Publishing isn't connected yet");
-  const link = await loadPublishLink(store2, orgId);
-  if (!linkedNetworks(link, setup).includes(p.network)) throw new Error(`${NETWORKS[p.network].label} isn't linked for this business yet`);
+  const link2 = await loadPublishLink(store2, orgId);
+  if (!linkedNetworks(link2, setup).includes(p.network)) throw new Error(`${NETWORKS[p.network].label} isn't linked for this business yet`);
   const creative = (await loadCreatives(store2, orgId, null)).creatives.find((c) => c.id === p.creativeId);
   if (creative?.status !== "approved") throw new Error("The ad is no longer approved in the ad studio");
-  return link;
+  return link2;
 }
-async function sendPost(store2, orgId, p, link, env2, by, fetchImpl, now) {
+async function sendPost(store2, orgId, p, link2, env2, by, fetchImpl, now) {
   const claim = newId();
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.claimed", taskId: null, detail: { id: p.id, claim, summary: `Sending the ${NETWORKS[p.network].label} post for "${p.headline || "an ad"}"` } });
   const mine2 = (await loadPublishing(store2, orgId, now)).posts.find((x) => x.id === p.id);
   if (mine2?.claim !== claim) throw new Error("This post is already going out");
   const owner = p.scheduledBy && by === SCHEDULER ? `, as ${p.scheduledBy} scheduled` : "";
   try {
-    const r = link.provider === "composio" ? await sendComposio(env2, link, p, fetchImpl) : await sendAyrshare(env2, link, p, fetchImpl);
-    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.sent", taskId: null, detail: { id: p.id, provider: link.provider, providerId: r.providerId, postUrl: r.postUrl, ...r.note ? { note: r.note } : {}, scheduledFor: p.scheduledFor, summary: `Published the ${NETWORKS[p.network].label} post for "${p.headline || "an ad"}"${owner}` } });
+    const r = link2.provider === "composio" ? await sendComposio(env2, link2, p, fetchImpl) : await sendAyrshare(env2, link2, p, fetchImpl);
+    await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.sent", taskId: null, detail: { id: p.id, provider: link2.provider, providerId: r.providerId, postUrl: r.postUrl, ...r.note ? { note: r.note } : {}, scheduledFor: p.scheduledFor, summary: `Published the ${NETWORKS[p.network].label} post for "${p.headline || "an ad"}"${owner}` } });
   } catch (e) {
     const reason = (e instanceof Error ? e.message : "The service did not take the post").slice(0, 300);
     await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.failed", taskId: null, detail: { id: p.id, reason, summary: `The ${NETWORKS[p.network].label} post did not go out: ${reason.slice(0, 120)}` } });
@@ -4168,9 +4168,9 @@ async function sendPost(store2, orgId, p, link, env2, by, fetchImpl, now) {
 async function publishDraft(store2, orgId, id5, rawWhen, env2, by, fetchImpl = fetch, now = /* @__PURE__ */ new Date()) {
   const p = (await loadPublishing(store2, orgId, now)).posts.find((x) => x.id === id5);
   if (!p || p.status !== "draft" && p.status !== "failed") throw new Error("This post is not a draft");
-  const link = await readyToSend(store2, orgId, p, env2);
+  const link2 = await readyToSend(store2, orgId, p, env2);
   const when = scheduleTime(rawWhen, now);
-  if (!when) return sendPost(store2, orgId, { ...p, scheduledBy: "", scheduledFor: null }, link, env2, by, fetchImpl, now);
+  if (!when) return sendPost(store2, orgId, { ...p, scheduledBy: "", scheduledFor: null }, link2, env2, by, fetchImpl, now);
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "post.scheduled", taskId: null, detail: { id: id5, scheduledFor: when, summary: `Scheduled the ${NETWORKS[p.network].label} post for "${p.headline || "an ad"}" for ${when}` } });
   return (await loadPublishing(store2, orgId, now)).posts.find((x) => x.id === id5);
 }
@@ -4601,18 +4601,18 @@ function videoFor(url2) {
 function cleanBooking(raw, prev) {
   const b = raw && typeof raw === "object" ? raw : {};
   const mode = b.mode === "link" ? "link" : b.mode === "slots" ? "slots" : prev.mode;
-  let link = b.link === void 0 ? prev.link : text8(b.link, 300);
-  if (link) {
+  let link2 = b.link === void 0 ? prev.link : text8(b.link, 300);
+  if (link2) {
     let u;
     try {
-      u = new URL(link);
+      u = new URL(link2);
     } catch {
       throw new Error("The booking page link does not look right");
     }
     if (u.protocol !== "https:") throw new Error("The booking page link must start with https://");
-    link = u.toString();
+    link2 = u.toString();
   }
-  if (mode === "link" && !link) throw new Error("Add the link to your booking page, or let people pick a time on the funnel page");
+  if (mode === "link" && !link2) throw new Error("Add the link to your booking page, or let people pick a time on the funnel page");
   const minutes = b.minutes === void 0 ? prev.minutes : Number(b.minutes);
   if (!MINUTES.includes(minutes)) throw new Error(`A call lasts one of: ${MINUTES.join(", ")} minutes`);
   const tz = b.tz === void 0 ? prev.tz : text8(b.tz, 64);
@@ -4629,7 +4629,7 @@ function cleanBooking(raw, prev) {
   const where = b.where === void 0 ? prev.where : text8(b.where, 200) || DEFAULT_BOOKING.where;
   const perSlot = b.perSlot === void 0 ? prev.perSlot ?? 1 : Number(b.perSlot);
   if (perSlot !== 1 && perSlot !== 2) throw new Error("Book one or two prospects per time");
-  return { mode, link, minutes, tz, days, start, end, noticeHours, horizonDays, where, perSlot };
+  return { mode, link: link2, minutes, tz, days, start, end, noticeHours, horizonDays, where, perSlot };
 }
 function cleanQuestions(raw, prev) {
   if (raw === void 0) return prev;
@@ -5647,12 +5647,12 @@ var AD_PLATFORMS = {
 var AD_PLATFORM_IDS = Object.keys(AD_PLATFORMS);
 var AD_OBJECTIVES = ["leads", "calls", "messages", "traffic"];
 var text10 = (v, max) => String(v ?? "").trim().slice(0, max);
-function cleanAdsPlan(raw, approved, budget) {
+function cleanAdsPlan(raw, approved2, budget) {
   if (!(budget > 0)) throw new Error("Add a monthly ad budget to the marketing assessment before planning paid ads");
   const i = raw ?? {};
   const list4 = Array.isArray(i.campaigns) ? i.campaigns.slice(0, 4) : [];
   if (!list4.length) throw new Error("A plan needs at least one campaign");
-  const ok = new Set(approved.map((c) => c.id));
+  const ok = new Set(approved2.map((c) => c.id));
   const campaigns = list4.map((c) => {
     const platform = text10(c.platform, 20).toLowerCase();
     if (!AD_PLATFORMS[platform]) throw new Error(`platform must be one of: ${AD_PLATFORM_IDS.join(", ")}`);
@@ -5669,8 +5669,8 @@ function cleanAdsPlan(raw, approved, budget) {
   if (total > budget) throw new Error(`The campaigns add up to ${total}; the monthly ad budget is ${budget}. Trim the daily budgets or the days.`);
   return { summary: text10(i.summary, 600), campaigns, total, budget };
 }
-async function saveAdsPlan(store2, orgId, raw, approved, budget, by) {
-  const plan = cleanAdsPlan(raw, approved, budget);
+async function saveAdsPlan(store2, orgId, raw, approved2, budget, by) {
+  const plan = cleanAdsPlan(raw, approved2, budget);
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: ADS_EVENT, taskId: null, detail: { plan, summary: `Paid ads plan saved: ${plan.campaigns.length} campaign${plan.campaigns.length === 1 ? "" : "s"}, ${plan.total} of ${plan.budget} a month. Nothing launched or paid` } });
   return `Saved the paid ads plan: ${plan.campaigns.length} campaign(s), ${plan.total} of the ${plan.budget} monthly budget. Nothing is launched; the owner sets each campaign up.`;
 }
@@ -5843,17 +5843,17 @@ var field = (input, name, max = 4e3) => {
   return t.slice(0, max);
 };
 function parseLinkedInComment(input) {
-  let text28 = input.trim();
+  let text29 = input.trim();
   try {
-    text28 = decodeURIComponent(text28);
+    text29 = decodeURIComponent(text29);
   } catch {
   }
-  const m = text28.match(/urn:li:comment:\((?:urn:li:)?(activity|ugcPost|share):(\d+),(\d+)\)/);
+  const m = text29.match(/urn:li:comment:\((?:urn:li:)?(activity|ugcPost|share):(\d+),(\d+)\)/);
   if (m) {
     const threadUrn2 = `urn:li:${m[1]}:${m[2]}`;
     return { threadUrn: threadUrn2, commentUrn: `urn:li:comment:(${threadUrn2},${m[3]})` };
   }
-  const d = text28.match(/urn:li:fsd_comment:\((\d+),urn:li:(activity|ugcPost|share):(\d+)\)/);
+  const d = text29.match(/urn:li:fsd_comment:\((\d+),urn:li:(activity|ugcPost|share):(\d+)\)/);
   if (!d) return null;
   const threadUrn = `urn:li:${d[2]}:${d[3]}`;
   return { threadUrn, commentUrn: `urn:li:comment:(${threadUrn},${d[1]})` };
@@ -6004,9 +6004,9 @@ function toolsFor(agent) {
 }
 var WEBHOOK_TIMEOUT_MS = 3e4;
 var RECEIPT_MAX = 500;
-function parseReceipt(text28) {
+function parseReceipt(text29) {
   try {
-    const body = JSON.parse(text28);
+    const body = JSON.parse(text29);
     if (!body || typeof body !== "object") return void 0;
     const { ok, message } = body;
     return {
@@ -6180,10 +6180,10 @@ async function requireUser(request) {
   return { userId: user.id, orgId, label: label5, store: s };
 }
 async function readJson(request, maxBytes = 64e3) {
-  const text28 = await request.text();
-  if (text28.length > maxBytes) throw new HttpError(413, "Request too large");
+  const text29 = await request.text();
+  if (text29.length > maxBytes) throw new HttpError(413, "Request too large");
   try {
-    return JSON.parse(text28 || "{}");
+    return JSON.parse(text29 || "{}");
   } catch {
     throw new HttpError(400, "Invalid JSON");
   }
@@ -6499,8 +6499,8 @@ var AD_RULES2 = [
   R2("fear", /\b(?:before it'?s too late|don'?t wait|silent killer|act now|last chance)\b/i, "Remove the pressure. Say who the service is for and when to call.", "8.1 (i)"),
   R2("fee", /\b(?:commission|referral (?:fee|bonus)|earn (?:per|for each) patient|per (?:lead|patient) (?:fee|payment))\b/i, "Remove payment for referrals.", "8.1 (vii), (viii)")
 ];
-function checkAd2(text28, o = {}) {
-  const t = String(text28 ?? ""), out = [];
+function checkAd2(text29, o = {}) {
+  const t = String(text29 ?? ""), out = [];
   for (const r of AD_RULES2) {
     const m = t.match(r.re);
     if (m) out.push({ sev: "stop", word: m[0], say: r.say, ref: r.ref });
@@ -6568,8 +6568,8 @@ var AD_RULES4 = [
   R4("safe", /\b(?:risk[- ]?free|zero risk|double your money|tax[- ]?free (?:returns?|income)|assured returns?)\b/i, "Remove the claim about safety, tax or returns.", "House rule"),
   R4("secret", /(?<!\b(?:not|never|don['’]t)\s)\b(?:send|share|whatsapp|dm)\b[^.\n]{0,30}\b(?:aadhaa?r|pan(?: card)?|otp|cvv|pin|password)\b/i, "Never ask for identity numbers or codes in an advert or a message.", "House rule")
 ];
-function checkAd3(text28, o = {}) {
-  const t = String(text28 ?? ""), out = [], add = (word, say, ref) => out.push({ word, say, ref });
+function checkAd3(text29, o = {}) {
+  const t = String(text29 ?? ""), out = [], add = (word, say, ref) => out.push({ word, say, ref });
   for (const r of AD_RULES4) {
     const m = t.match(r.re);
     if (m) add(m[0], r.say, r.ref);
@@ -6616,6 +6616,26 @@ var AGENTS5 = [
 ].map(([id5, name, stage, job, starter]) => ({ id: id5, name, stage, job, starter }));
 
 // core/campus.ts
+var DEALS = { intl: "Student applying from abroad", home: "Student already living there", transfer: "Student moving from another college there", online: "Online or distance degree", coach: "Coaching or tutoring", school: "School admission (under 18)" };
+var S = {
+  au: "https://www.studyaustralia.gov.au/en/Agent-Hub/agent-news-index/new-rules-on-agent-commissions-for-onshore-student-transfers",
+  us: "https://www.thompsoncoburn.com/insights/third\u2011party-recruiters-and-the-incentive-compensation-ban-a-cautionary-tale-for-institutions/",
+  gb: "https://doyleclayton.co.uk/recruitment-agents-new-responsibilities-for-student-sponsors/",
+  ugc: "https://www.tribuneindia.com/news/jobscareers/ugc-aicte-warn-against-franchise-arrangement-between-colleges-ed-tech-companies-362042/amp",
+  ccpa: "https://pib.gov.in/PressReleasePage.aspx?PRID=2073013",
+  dpdp: "https://bestmediainfo.com/mediainfo/mediainfo-digital/dpdp-rules-targeted-ads-children-under-18-may-2027-brands-12916938"
+};
+function successFee(country3, deal) {
+  const r = (ok, why, src = "") => ({ ok, why, src });
+  if (deal === "school") return r("no", "SIXXAB rule: no fee tied to a child\u2019s admission. Charge a fixed marketing fee.");
+  if (deal === "coach") return r("no", "SIXXAB rule: no fee tied to coaching enrolments. Charge a fixed marketing fee.");
+  if (country3 === "US") return deal === "intl" ? r("yes", "US law exempts recruiting foreign students who live abroad and cannot get federal student aid. A written contract is still needed.", S.us) : r("no", "Colleges in US federal student aid may not pay recruiters per enrolment.", S.us);
+  if (country3 === "AU") return deal === "transfer" ? r("no", "Australian providers may not pay agents for onshore transfers after 31 March 2026.", S.au) : deal === "intl" ? r("yes", "Commission is allowed for students recruited from abroad, under a written agent agreement.", S.au) : r("check", "Not cleared by a lawyer yet.");
+  if (country3 === "GB") return deal === "intl" ? r("yes", "Allowed when the university lists us as its agent. It must report the agent on each student\u2019s CAS and follow the Agent Quality Framework.", S.gb) : r("check", "Not cleared by a lawyer yet.");
+  if (country3 === "IN" && deal === "online") return r("no", "UGC and AICTE do not allow franchise arrangements for online and distance degrees. Fixed advertising only, after a legal check.", S.ugc);
+  return r("check", "Not cleared by a lawyer yet, so only a fixed fee is allowed.");
+}
+var LEAD = ["new", "contacted", "shortlisted", "applied", "offer", "enrolled", "lost"];
 var AGENTS6 = [
   ["desk", "Desk Manager", "Reads every queue and ranks the day\u2019s work.", "Write today\u2019s desk plan: the five jobs that move the most students and partners forward, who does each, and what needs the owner."],
   ["scout", "Directory Scout", "Finds institutions worth approaching and checks their details.", "Write a checklist for confirming an institution before we contact it: recognition, website, admissions contact, fees page, warning signs."],
@@ -6630,6 +6650,16 @@ var AGENTS6 = [
   ["money", "Finance Agent", "Prepares fees, invoices and refunds for approval.", "Draft plain-language fee terms for an institution: fixed monthly fee, what is included, cancellation and refunds."],
   ["learn", "Learning Agent", "Compares what people edited or rejected and improves the prompts.", "Write a weekly review form that turns rejected drafts into better instructions for the other agents."]
 ].map(([id5, name, job, starter]) => ({ id: id5, name, job, starter }));
+var CAMPUS_GATES = [
+  ["lawyer", "A lawyer has approved the fee terms, refund terms and privacy notice"],
+  ["consent", "The consent wording and the way to withdraw are approved"],
+  ["parent", "There is a way to show that a parent sent each request for a person under 18"],
+  ["list", "The current AISHE file has replaced the 2020 college list"],
+  ["grievance", "A grievance contact is named and answers"],
+  ["hosting", "Paid hosting is on: the free Vercel plan is not for business use"]
+];
+var PARTNER_KINDS = ["University or college", "School", "Coaching or tutoring", "Online course or skills", "Study consultant", "Student housing or service"];
+var nameKey = (v) => v.toLowerCase().replace(/&/g, " and ").replace(/[^\p{L}\p{M}\d ]/gu, " ").replace(/\bthe\b/g, " ").replace(/\s+/g, " ").trim();
 
 // core/sector-agents.ts
 var SHARED = `Be specific and brief. Use the company profile above and "recall" before asking for facts.
@@ -8423,9 +8453,9 @@ async function loadSuppliers(store2, orgId) {
 }
 async function saveSuppliers(store2, orgId, raw, by) {
   const list4 = checkSuppliers(raw);
-  const text28 = `${SUPPLIERS_PREFIX}${JSON.stringify(list4)}`;
-  if (text28.length > 24e3) throw new Error("That supplier list is too long. Shorten some notes.");
-  await store2.remember({ id: newId(), orgId, kind: "note", text: text28, agentId: null, at: nowIso() });
+  const text29 = `${SUPPLIERS_PREFIX}${JSON.stringify(list4)}`;
+  if (text29.length > 24e3) throw new Error("That supplier list is too long. Shorten some notes.");
+  await store2.remember({ id: newId(), orgId, kind: "note", text: text29, agentId: null, at: nowIso() });
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.suppliers.saved", taskId: null, detail: { count: list4.length, summary: `Supplier list saved: ${list4.length} makers` } });
   return list4;
 }
@@ -8438,8 +8468,8 @@ async function chatUsage(store2, orgId, tier2, now = Date.now()) {
   const dayStart = istDayStart(now);
   const usedToday2 = events.filter((e) => Date.parse(e.at) >= dayStart).length;
   const firsts = events.filter((e) => e.detail.first === true);
-  const limit2 = TIER_LIMITS[tier2].chatsPerDay;
-  return { usedToday: usedToday2, limit: limit2, left: Math.max(0, limit2 - usedToday2), resetsAt: new Date(dayStart + 864e5).toISOString(), started: firsts.length, startedLast7: firsts.filter((e) => Date.parse(e.at) >= now - 7 * 864e5).length };
+  const limit3 = TIER_LIMITS[tier2].chatsPerDay;
+  return { usedToday: usedToday2, limit: limit3, left: Math.max(0, limit3 - usedToday2), resetsAt: new Date(dayStart + 864e5).toISOString(), started: firsts.length, startedLast7: firsts.filter((e) => Date.parse(e.at) >= now - 7 * 864e5).length };
 }
 async function recordChat(store2, orgId, conversationId, first3, by) {
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.chat", taskId: null, detail: { conversationId, first: first3, summary: first3 ? "Started a Brand Co-founder chat" : "Asked the Brand Co-founder" } });
@@ -9536,9 +9566,9 @@ var TIMEOUT_MS = 5e3;
 async function probe(url2, headers) {
   try {
     const res = await fetch(url2, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    const text28 = await res.text();
+    const text29 = await res.text();
     try {
-      return { ok: res.ok, body: JSON.parse(text28) };
+      return { ok: res.ok, body: JSON.parse(text29) };
     } catch {
       return { ok: res.ok, body: null };
     }
@@ -10220,11 +10250,11 @@ function parsePerson(p) {
 }
 async function apolloReason(res) {
   try {
-    const text28 = await res.text();
-    let msg = text28;
+    const text29 = await res.text();
+    let msg = text29;
     try {
-      const j = JSON.parse(text28);
-      msg = str5(j.error) || str5(j.message) || text28;
+      const j = JSON.parse(text29);
+      msg = str5(j.error) || str5(j.message) || text29;
     } catch {
     }
     msg = msg.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 200);
@@ -10702,7 +10732,7 @@ function outboundSequence(line5, c) {
   const company = companyOf(c);
   const kind = kindOf(c.niche);
   const pain = painClause(c, p.pain);
-  const link = outreachLink(line5);
+  const link2 = outreachLink(line5);
   const ask2 = fill(p.ask, c);
   const where = clean3(c.city) ? ` in ${clean3(c.city)}` : "";
   const steps = [];
@@ -10715,7 +10745,7 @@ function outboundSequence(line5, c) {
 
 I run ${p.who}. Looking at ${company}${where}, it looks like ${pain}. ${p.value}
 
-Would ${ask2}? You can see how it works here: ${link}
+Would ${ask2}? You can see how it works here: ${link2}
 
 ${OPT_OUT}
 
@@ -10745,7 +10775,7 @@ ${SIGN}`
 
 Following up on my note last week. If ${pain} is on your list this quarter, I can show you in 15 minutes what we'd do first for ${company}, with no cost to look.
 
-${link}
+${link2}
 
 ${SIGN}`
     });
@@ -10767,12 +10797,12 @@ ${SIGN}`
       text: `Second call to ${company}${c.phone ? ` at ${c.phone}` : ""}. Ask for the owner by name if LinkedIn showed one. Keep it to one question: would ${ask2}? After this, move the lead to Nurture if there's no answer.`
     });
   }
-  return steps.length >= 2 ? steps : [...steps, { day: 7, channel: "linkedin", subject: "", text: `Follow up on LinkedIn with ${company} once they accept: one line on ${pain}, and the link ${link}.` }];
+  return steps.length >= 2 ? steps : [...steps, { day: 7, channel: "linkedin", subject: "", text: `Follow up on LinkedIn with ${company} once they accept: one line on ${pain}, and the link ${link2}.` }];
 }
 function inboundSequence(line5, c) {
   const p = outreachPreset(line5);
   const hi = firstName(c);
-  const link = outreachLink(line5, "inbound");
+  const link2 = outreachLink(line5, "inbound");
   const steps = [];
   if (c.email) {
     steps.push({
@@ -10781,7 +10811,7 @@ function inboundSequence(line5, c) {
       subject: "Thanks for reaching out",
       text: `Hi ${hi},
 
-Thanks for getting in touch with ${p.short}. The best next step is ${p.inboundNext}. You can start here: ${link}
+Thanks for getting in touch with ${p.short}. The best next step is ${p.inboundNext}. You can start here: ${link2}
 
 If you'd rather talk, reply with two times that suit you and I'll confirm one.
 
@@ -10802,7 +10832,7 @@ ${SIGN}`
     subject: c.email ? "Checking in" : "",
     text: c.email ? `Hi ${hi},
 
-Just checking you saw my note. Here's the link again: ${link}
+Just checking you saw my note. Here's the link again: ${link2}
 
 ${SIGN}` : `Second try at ${c.phone || "their number"}. If there's no answer, leave a short voicemail and move on.`
   });
@@ -11345,10 +11375,10 @@ function scoreMember(m, req, role, load, hoursPerWeek = 10) {
   if (req.regions.length && !req.regions.includes(m.country)) return no("outside the regions this work needs");
   const fit = FIT[role][m.seniority];
   if (fit <= 0) return no(`a ${ROLE_LABEL[role].toLowerCase()} seat needs different seniority`);
-  const need4 = req.skills.length ? req.skills : [];
-  const have = need4.filter((s) => m.skills.includes(s));
-  if (need4.length && !have.length) return no("none of the skills this work needs");
-  const skill = need4.length ? have.length / need4.length : 0.5;
+  const need5 = req.skills.length ? req.skills : [];
+  const have = need5.filter((s) => m.skills.includes(s));
+  if (need5.length && !have.length) return no("none of the skills this work needs");
+  const skill = need5.length ? have.length / need5.length : 0.5;
   const outcomes = m.rating ? (m.rating - 1) / 4 : 0.6;
   const availability = Math.min(1, m.hoursPerWeek / Math.max(1, hoursPerWeek));
   const split = computeSplit(req.budgetUsd, req.source, req.roles.flatMap((r) => Array.from({ length: r.count }, (_, i) => ({ memberId: `${r.role}${i}`, role: r.role }))));
@@ -11362,7 +11392,7 @@ function scoreMember(m, req, role, load, hoursPerWeek = 10) {
   const W = MATCH_WEIGHTS;
   const score = Math.round(W.skill * skill + W.outcomes * outcomes + W.seniority * fit + W.availability * availability + W.cost * cost + W.industry * industry + W.fairness * fairness);
   const reasons = [];
-  reasons.push(need4.length ? `${have.length} of ${need4.length} skills` : "no specific skills asked");
+  reasons.push(need5.length ? `${have.length} of ${need5.length} skills` : "no specific skills asked");
   reasons.push(SENIORITY_LABEL[m.seniority]);
   if (m.rating) reasons.push(`rated ${m.rating} from ${m.ratings} engagement${m.ratings === 1 ? "" : "s"}`);
   else reasons.push("new to the network");
@@ -11377,20 +11407,20 @@ function matchTeam(members, req, load) {
   const gaps = [];
   const seated = /* @__PURE__ */ new Set();
   const order2 = [...req.roles].sort((a5, b) => ROLES.indexOf(a5.role) - ROLES.indexOf(b.role));
-  for (const need4 of order2) {
-    for (let i = 0; i < need4.count; i++) {
+  for (const need5 of order2) {
+    for (let i = 0; i < need5.count; i++) {
       let best = null;
       for (const m of members) {
         if (seated.has(m.id)) continue;
-        const s = scoreMember(m, req, need4.role, load, need4.hoursPerWeek);
+        const s = scoreMember(m, req, need5.role, load, need5.hoursPerWeek);
         if (s.eligible && (!best || s.score > best.s.score)) best = { m, s };
       }
       if (!best) {
-        gaps.push(`No eligible member for a ${ROLE_LABEL[need4.role].toLowerCase()} seat (${need4.role})`);
+        gaps.push(`No eligible member for a ${ROLE_LABEL[need5.role].toLowerCase()} seat (${need5.role})`);
         continue;
       }
       seated.add(best.m.id);
-      team2.push({ memberId: best.m.id, role: need4.role, hoursPerWeek: need4.hoursPerWeek, score: best.s.score, reasons: best.s.reasons });
+      team2.push({ memberId: best.m.id, role: need5.role, hoursPerWeek: need5.hoursPerWeek, score: best.s.score, reasons: best.s.reasons });
     }
   }
   return { team: team2, gaps };
@@ -11575,12 +11605,12 @@ async function sendOffers(store2, orgId, matchId, by) {
   await decision(store2, orgId, by, "network_offer", "approved", "network-matcher", `Offers sent for ${req.title}`);
   return offers.length;
 }
-async function replyToOffer(store2, orgId, memberId, offerId, accept, note = "") {
+async function replyToOffer(store2, orgId, memberId, offerId, accept2, note = "") {
   const net = await loadNetwork(store2, orgId);
   const o = net.offers.find((x) => x.id === offerId);
   if (!o || o.memberId !== memberId) throw new NetworkError("That offer is not yours");
   if (o.status !== "sent") throw new NetworkError("You already answered this offer");
-  await record7(store2, orgId, memberId, "network.offer_reply", { offerId, accept: Boolean(accept), note: text13(note, 300), summary: accept ? "Offer accepted" : "Offer declined" });
+  await record7(store2, orgId, memberId, "network.offer_reply", { offerId, accept: Boolean(accept2), note: text13(note, 300), summary: accept2 ? "Offer accepted" : "Offer declined" });
 }
 var NEXT = {
   open: ["cancelled"],
@@ -12153,7 +12183,7 @@ async function assignLead(store2, orgId, leadId, choice, by, now = Date.now()) {
   await decide(store2, orgId, by, assignment.recommended ? "approved" : "approved_with_edits", `${lead.client} offered to ${member.name}`, now);
   return { ...lead, lane, status: "offered", assignment };
 }
-async function replyToLead(store2, orgId, memberId, leadId, accept, note = "", now = Date.now()) {
+async function replyToLead(store2, orgId, memberId, leadId, accept2, note = "", now = Date.now()) {
   const { desk } = await loadNetworkAndDesk(store2, orgId, now);
   const lead = desk.leads.find((l) => l.id === leadId);
   if (!lead) throw new NetworkError("Lead not found");
@@ -12161,7 +12191,7 @@ async function replyToLead(store2, orgId, memberId, leadId, accept, note = "", n
     if (desk.misses.some((m) => m.leadId === leadId && m.memberId === memberId && m.kind === "accept")) throw new NetworkError(`This lead moved on after ${LEAD_SLA.acceptBusinessHours} business hours without a reply`);
     throw new NetworkError("This lead isn't waiting on you");
   }
-  await record8(store2, orgId, memberId, "network.lead_reply", { leadId, memberId, accept: Boolean(accept), note: text14(note, 300), summary: `${lead.client} consulting lead ${accept ? "accepted" : "declined"}` }, now);
+  await record8(store2, orgId, memberId, "network.lead_reply", { leadId, memberId, accept: Boolean(accept2), note: text14(note, 300), summary: `${lead.client} consulting lead ${accept2 ? "accepted" : "declined"}` }, now);
 }
 async function updateLead(store2, orgId, memberId, leadId, step, findings = "", now = Date.now()) {
   const { desk } = await loadNetworkAndDesk(store2, orgId, now);
@@ -13298,24 +13328,24 @@ async function clientReview(store2, orgId, tok, milestoneId, input, now = Date.n
   if (!p || !m) throw new NetworkError("This milestone is not on your proposal");
   const late = m.work === "accepted" && !m.client;
   if (m.work !== "delivered" && !late) throw new NetworkError("This milestone is not waiting for your review");
-  const accept = input.accept === true;
-  if (late && !accept) throw new NetworkError("This milestone is already signed off. Reply to your SIXXAB contact about any changes");
+  const accept2 = input.accept === true;
+  if (late && !accept2) throw new NetworkError("This milestone is already signed off. Reply to your SIXXAB contact about any changes");
   const score = Math.round(num5(input.score, 0, 5, 0));
-  if (accept && score < 1) throw new NetworkError("Score the work from 1 to 5");
+  if (accept2 && score < 1) throw new NetworkError("Score the work from 1 to 5");
   const note = text15(input.note, 600);
-  if (!accept && note.length < 5) throw new NetworkError("Tell us what to change");
-  await record9(store2, orgId, "client", "network.milestone_client", { milestoneId, accept, score: accept ? score : 0, note, summary: `${p.client} ${accept ? `accepted ${m.label} (${score}/5)` : `asked for changes on ${m.label}`}` }, now);
+  if (!accept2 && note.length < 5) throw new NetworkError("Tell us what to change");
+  await record9(store2, orgId, "client", "network.milestone_client", { milestoneId, accept: accept2, score: accept2 ? score : 0, note, summary: `${p.client} ${accept2 ? `accepted ${m.label} (${score}/5)` : `asked for changes on ${m.label}`}` }, now);
 }
 async function reviewMilestone(store2, orgId, milestoneId, input, by, now = Date.now()) {
   const { engine } = await loadEngine(store2, orgId, now);
   const m = engine.milestones.find((x) => x.id === milestoneId);
   if (!m) throw new NetworkError("Milestone not found");
   if (m.work !== "delivered") throw new NetworkError("Review a milestone once it is delivered");
-  const accept = input.accept === true;
+  const accept2 = input.accept === true;
   const note = text15(input.note, 500);
-  if (!accept && note.length < 5) throw new NetworkError("Say what needs rework");
-  await record9(store2, orgId, by, "network.milestone_review", { milestoneId, accept, note, overrunPct: Math.round(num5(input.overrunPct, 0, 500, 0)), summary: `${m.label}: ${accept ? "signed off" : "sent back for rework"}` }, now);
-  await decision2(store2, orgId, by, "network_qa", accept ? "approved" : "rejected", "network-delivery-qa", m.label, now);
+  if (!accept2 && note.length < 5) throw new NetworkError("Say what needs rework");
+  await record9(store2, orgId, by, "network.milestone_review", { milestoneId, accept: accept2, note, overrunPct: Math.round(num5(input.overrunPct, 0, 500, 0)), summary: `${m.label}: ${accept2 ? "signed off" : "sent back for rework"}` }, now);
+  await decision2(store2, orgId, by, "network_qa", accept2 ? "approved" : "rejected", "network-delivery-qa", m.label, now);
 }
 async function recordOutcome(store2, orgId, milestoneId, met, note, by, now = Date.now()) {
   const { engine } = await loadEngine(store2, orgId, now);
@@ -13769,12 +13799,12 @@ function agentScores(net, now = Date.now(), days = WINDOW_DAYS) {
   for (const list4 of Object.values(net.decisions)) for (const f of list4) if (f.agentId && within(f.at, from, now)) by.set(f.agentId, [...by.get(f.agentId) ?? [], f]);
   const W = AGENT_WEIGHTS;
   return [...by.entries()].map(([agentId, fs]) => {
-    const approved = fs.filter((f) => f.outcome !== "rejected");
+    const approved2 = fs.filter((f) => f.outcome !== "rejected");
     const clean9 = fs.filter((f) => f.outcome === "approved").length;
-    const approval = approved.length / fs.length;
+    const approval = approved2.length / fs.length;
     const card3 = combine([
-      { key: "noRework", label: "Finished without edits", weight: W.noRework, value: approved.length ? clean9 / approved.length : null, detail: `${clean9} of ${approved.length} approved as drafted` },
-      { key: "approval", label: "Approval rate at its gate", weight: W.approval, value: approval, detail: `${approved.length} of ${fs.length} approved` },
+      { key: "noRework", label: "Finished without edits", weight: W.noRework, value: approved2.length ? clean9 / approved2.length : null, detail: `${clean9} of ${approved2.length} approved as drafted` },
+      { key: "approval", label: "Approval rate at its gate", weight: W.approval, value: approval, detail: `${approved2.length} of ${fs.length} approved` },
       { key: "volume", label: "Work handled", weight: W.volume, value: Math.min(1, fs.length / 20), detail: `${fs.length} decision${fs.length === 1 ? "" : "s"} in six months` },
       { key: "cost", label: "Cost per task", weight: W.cost, value: null, detail: "Not measured until run costs are recorded" },
       { key: "qa", label: "Errors caught at QA", weight: W.qa, value: null, detail: "Not measured yet" }
@@ -14076,19 +14106,19 @@ async function setTaxSetAside(store2, orgId, memberId, pctIn, now = Date.now()) 
 }
 function memberMoney(net, league, memberId, now = Date.now()) {
   const q2 = quarterOf(now);
-  let paid = 0, approved = 0, prepared = 0, quarter = 0;
+  let paid = 0, approved2 = 0, prepared = 0, quarter = 0;
   for (const b of net.payouts) {
     const usd = b.lines.filter((l) => l.memberId === memberId).reduce((n, l) => n + l.cents / 100, 0);
     if (!usd) continue;
     if (b.status === "paid") paid += usd;
-    else if (b.status === "approved") approved += usd;
+    else if (b.status === "approved") approved2 += usd;
     else if (b.status === "prepared") prepared += usd;
     if (b.status !== "rejected" && within(b.preparedAt, q2.start, q2.end)) quarter += usd;
   }
   const setAsidePct = league.taxSetAside[memberId] ?? 0;
   return {
     paidUsd: paid,
-    approvedUsd: approved,
+    approvedUsd: approved2,
     preparedUsd: prepared,
     quarterUsd: quarter,
     setAsidePct,
@@ -14330,7 +14360,7 @@ function applicationEmail(m, to, adminUrl) {
     ["LinkedIn", line4(m.linkedin, 200)],
     ["Resume", m.resume ? `${line4(m.resume.name, 120)} (open it from Members in Network admin)` : "none uploaded"]
   ];
-  const text28 = [
+  const text29 = [
     `${name} applied to the SIXXAB CxO Network.`,
     "",
     ...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`),
@@ -14341,7 +14371,7 @@ function applicationEmail(m, to, adminUrl) {
     "You get this email because your address is a SIXXAB admin. Replying goes to the applicant."
   ].join("\n");
   const replyTo = EMAIL4.test(m.email ?? "") ? m.email.trim() : void 0;
-  return { to, subject: line4(`New CxO Network application: ${name} (${level})`, 140), text: text28, ...replyTo ? { replyTo } : {} };
+  return { to, subject: line4(`New CxO Network application: ${name} (${level})`, 140), text: text29, ...replyTo ? { replyTo } : {} };
 }
 
 // server/routes/network.ts
@@ -15729,7 +15759,7 @@ function marketingFlow(i, now = Date.now()) {
   const m = i.marketing;
   const d = i.dashboard;
   const sub = m.subscription?.status === "active" ? m.subscription : null;
-  const approved = i.creatives.creatives.filter((c) => c.status === "approved");
+  const approved2 = i.creatives.creatives.filter((c) => c.status === "approved");
   const drafts = i.posts.filter((p) => p.status === "draft").length;
   const sent = i.posts.filter((p) => p.status === "sent").length;
   const waitingList = unanswered(i.contacts);
@@ -15750,8 +15780,8 @@ function marketingFlow(i, now = Date.now()) {
     if (left) add({ key: "brief_ads", stage: "create", kind: "agent", agentId: "ad-creative-producer", goal: "creatives", count: left, title: "Brief this week's ads", why: `${left} ad${left === 1 ? "" : "s"} left in this month's plan. The Ad Creative Producer writes image and video briefs from the plan and queues them for the studio.`, priority: 22 });
   }
   if (drafts) add({ key: "publish", stage: "publish", kind: "open", target: "mk-publish", count: drafts, title: `Publish ${drafts} post${drafts === 1 ? "" : "s"}`, why: "Drafted from your approved ads, each with a tracked link to your lead form. Each goes out only when you press Publish.", priority: 10 });
-  else if (approved.length && i.goals.publishing) add({ key: "draft_posts", stage: "publish", kind: "agent", agentId: "social-publisher", goal: "publishing", title: "Draft posts from your approved ads", why: "One post per network for each approved ad that has none yet.", priority: 20 });
-  if (approved.length && i.publishConnected && !i.linked) add({ key: "link_social", stage: "publish", kind: "open", target: "mk-publish", title: "Link your social accounts", why: "Posts can go out once your Facebook, Instagram, LinkedIn or other accounts are linked to the publishing service.", priority: 24 });
+  else if (approved2.length && i.goals.publishing) add({ key: "draft_posts", stage: "publish", kind: "agent", agentId: "social-publisher", goal: "publishing", title: "Draft posts from your approved ads", why: "One post per network for each approved ad that has none yet.", priority: 20 });
+  if (approved2.length && i.publishConnected && !i.linked) add({ key: "link_social", stage: "publish", kind: "open", target: "mk-publish", title: "Link your social accounts", why: "Posts can go out once your Facebook, Instagram, LinkedIn or other accounts are linked to the publishing service.", priority: 24 });
   if (i.goals.ads && !i.adsPlan) add({ key: "ads_plan", stage: "promote", kind: "agent", agentId: "ads-manager", goal: "ads", title: "Plan this month's paid ads", why: "The Ads Manager splits your ad budget across one to three campaigns, under the cost-per-lead ceiling. You launch and pay in the ad platform yourself.", priority: 26 });
   if (!i.leadForm) add({ key: "lead_form", stage: "capture", kind: "open", target: "mk-leadform", title: "Set up your lead form", why: "It opens the first time this tab loads. Every post and ad links to it.", priority: 6 });
   else if (!i.leadForm.on) add({ key: "lead_form", stage: "capture", kind: "open", target: "mk-leadform", title: "Turn your lead form back on", why: 'It is off, so links in your posts and ads show "not available".', priority: 6 });
@@ -15761,7 +15791,7 @@ function marketingFlow(i, now = Date.now()) {
   const stats = {
     assess: { value: `${m.readiness.score}/100`, note: m.validation ? "checked online" : "readiness" },
     plan: { value: sub ? sub.planName : "\u2014", note: sub ? m.tailored ? "plan tailored" : "plan active" : "no plan yet" },
-    create: { value: String(approved.length), note: i.creatives.awaiting ? `${i.creatives.awaiting} to approve` : "ads approved" },
+    create: { value: String(approved2.length), note: i.creatives.awaiting ? `${i.creatives.awaiting} to approve` : "ads approved" },
     publish: { value: String(sent), note: drafts ? `${drafts} to publish` : "posts published" },
     promote: { value: i.adsPlan ? String(i.adsPlan.campaigns.length) : "\u2014", note: i.adsPlan ? "campaigns planned" : "no ads plan" },
     capture: { value: String(d.leads30), note: "leads in 30 days" },
@@ -15998,12 +16028,12 @@ async function view(store2, orgId, label5, origin = "https://sixxab.ai") {
   const plan = marketing.tailored ?? marketing.plan30;
   const a5 = marketing.answers;
   const setup = publishSetup(pubEnv());
-  const link = await loadPublishLink(store2, orgId);
-  const linked = linkedNetworks(link, setup);
+  const link2 = await loadPublishLink(store2, orgId);
+  const linked = linkedNetworks(link2, setup);
   const publishing = await loadPublishing(store2, orgId);
   const agency = admin3 ? await agencyCustomers(store2, orgId, label5) : null;
   const [leads, crm, adsPlan, pending] = await Promise.all([loadLeads(store2, orgId), loadCrm(store2, orgId), loadAdsPlan(store2, orgId), pendingRazorpay(store2, orgId, marketing)]);
-  const approved = creatives.creatives.filter((c) => c.status === "approved");
+  const approved2 = creatives.creatives.filter((c) => c.status === "approved");
   const spend = monthlySpend(marketing);
   const dashboard = computeDashboard({
     leads,
@@ -16021,7 +16051,7 @@ async function view(store2, orgId, label5, origin = "https://sixxab.ai") {
     cmo: cmoPlanGoal(marketing, sales),
     creatives: creativesGoal({ business: profile?.name ?? "", offer: a5.services ?? "", bestCustomer: a5.bestCustomer ?? "", voice: a5.voice ?? "", avoid: a5.avoid ?? "", channels: plan.channels, weekFocus: plan.weeks[0]?.focus ?? "", allowance: creatives.allowance }),
     publishing: publishingGoal({ business: profile?.name ?? "", voice: a5.voice ?? "", avoid: a5.avoid ?? "", creatives: creatives.creatives, posts: publishing.posts, networks: linked.length ? linked : channelNetworks(plan.channels) }),
-    ads: adsGoal({ business: profile?.name ?? "", offer: a5.services ?? "", bestCustomer: a5.bestCustomer ?? "", area: a5.location ?? "", currency: marketing.currency, budget: spend.ads, ceiling: marketing.cpl.ceiling, leadsTarget: marketing.cpl.leadsTarget, channels: plan.channels, approved, sales })
+    ads: adsGoal({ business: profile?.name ?? "", offer: a5.services ?? "", bestCustomer: a5.bestCustomer ?? "", area: a5.location ?? "", currency: marketing.currency, budget: spend.ads, ceiling: marketing.cpl.ceiling, leadsTarget: marketing.cpl.leadsTarget, channels: plan.channels, approved: approved2, sales })
   };
   const payments = paymentSetup(payEnv());
   const flow = marketingFlow({
@@ -16057,7 +16087,7 @@ async function view(store2, orgId, label5, origin = "https://sixxab.ai") {
     golive,
     publishing,
     publishSetup: setup,
-    publishLink: publicLink(link),
+    publishLink: publicLink(link2),
     linked,
     bookingLink: await liveFunnelLink(store2, orgId) ?? null,
     dashboard,
@@ -16185,9 +16215,9 @@ var POST9 = handle(async (request) => {
       }
       const target = String(b.orgId ?? "");
       if (!(await store2.listOrgIds()).includes(target)) throw new HttpError(404, "No such business");
-      const link = b.link ?? null;
-      if (link?.provider === "composio") await adminLinkComposio(store2, target, pubEnv(), link.connectedAccountId, label5);
-      else await setPublishLink(store2, target, link, label5);
+      const link2 = b.link ?? null;
+      if (link2?.provider === "composio") await adminLinkComposio(store2, target, pubEnv(), link2.connectedAccountId, label5);
+      else await setPublishLink(store2, target, link2, label5);
       return json(await view(store2, orgId, label5, new URL(request.url).origin));
     }
     if (b.action === "save") {
@@ -16432,7 +16462,7 @@ async function startSchoolPayment(env2, cohort2, en, urls, fetchImpl = fetch) {
     if (!s.url) throw new SchoolError("Card payment did not open; please try again");
     return { url: s.url };
   }
-  const link = await razorpayCall(env2, "/payment_links", {
+  const link2 = await razorpayCall(env2, "/payment_links", {
     json: {
       amount: o.amount * 100,
       currency: "INR",
@@ -16446,8 +16476,8 @@ async function startSchoolPayment(env2, cohort2, en, urls, fetchImpl = fetch) {
       callback_method: "get"
     }
   }, fetchImpl);
-  if (!/^plink_\w+$/.test(link.id ?? "") || !RZP_PAGE2.test(link.short_url ?? "")) throw new SchoolError("UPI payment did not open; please try again");
-  return { url: link.short_url };
+  if (!/^plink_\w+$/.test(link2.id ?? "") || !RZP_PAGE2.test(link2.short_url ?? "")) throw new SchoolError("UPI payment did not open; please try again");
+  return { url: link2.short_url };
 }
 async function confirmSchoolPayment(store2, env2, home, cohort2, en, provider, ref, by, fetchImpl = fetch) {
   const r = String(ref ?? "");
@@ -16460,8 +16490,8 @@ async function confirmSchoolPayment(store2, env2, home, cohort2, en, provider, r
   if (provider === "razorpay") {
     if (!/^plink_\w+$/.test(r)) throw new SchoolError("That payment reference doesn't look right");
     if (!paymentSetup(env2).razorpay.connected) throw new SchoolError("UPI payments aren't connected");
-    const link = await razorpayCall(env2, `/payment_links/${r}`, {}, fetchImpl);
-    return recordRazorpay2(store2, env2, home, cohort2, en.id, { ...link, id: r }, by);
+    const link2 = await razorpayCall(env2, `/payment_links/${r}`, {}, fetchImpl);
+    return recordRazorpay2(store2, env2, home, cohort2, en.id, { ...link2, id: r }, by);
   }
   throw new SchoolError("Unknown payment method");
 }
@@ -16478,15 +16508,15 @@ async function recordStripe(store2, home, cohort2, enrollmentId, s, by) {
   }, by);
   return true;
 }
-async function recordRazorpay2(store2, env2, home, cohort2, enrollmentId, link, by) {
-  const n = Array.isArray(link.notes) ? {} : link.notes ?? {};
+async function recordRazorpay2(store2, env2, home, cohort2, enrollmentId, link2, by) {
+  const n = Array.isArray(link2.notes) ? {} : link2.notes ?? {};
   if (n.kind !== "school" || n.cohortId !== cohort2.id || n.enrollmentId !== enrollmentId) throw new SchoolError("This payment belongs to another sign-up");
-  if (link.status !== "paid") return false;
+  if (link2.status !== "paid") return false;
   await recordSchoolPayment(store2, home, cohort2, enrollmentId, {
     provider: "razorpay",
-    ref: String(link.id ?? ""),
-    amount: typeof link.amount_paid === "number" ? link.amount_paid / 100 : cohort2.priceInr,
-    currency: String(link.currency ?? "INR").toUpperCase(),
+    ref: String(link2.id ?? ""),
+    amount: typeof link2.amount_paid === "number" ? link2.amount_paid / 100 : cohort2.priceInr,
+    currency: String(link2.currency ?? "INR").toUpperCase(),
     mode: paymentSetup(env2).razorpay.mode === "live" ? "live" : "test"
   }, by);
   return true;
@@ -16506,13 +16536,13 @@ async function schoolEvent(provider, event2, env2) {
     return await recordStripe(s, home2, RLF_COHORT_1, m.enrollmentId ?? "", { ...o, livemode: Boolean(event2.livemode) }, "stripe") ? "recorded school payment" : "not paid yet";
   }
   if (event2.event !== "payment_link.paid") return null;
-  const link = event2.payload?.payment_link?.entity ?? {};
-  const n = Array.isArray(link.notes) ? {} : link.notes ?? {};
+  const link2 = event2.payload?.payment_link?.entity ?? {};
+  const n = Array.isArray(link2.notes) ? {} : link2.notes ?? {};
   if (n.kind !== "school") return null;
   if (n.cohortId !== RLF_COHORT_1.id) return "ignored: unknown cohort";
   const home = await findHome(s);
   if (!home) return "ignored: no school home";
-  return await recordRazorpay2(s, env2, home, RLF_COHORT_1, n.enrollmentId ?? "", link, "razorpay") ? "recorded school payment" : "not paid yet";
+  return await recordRazorpay2(s, env2, home, RLF_COHORT_1, n.enrollmentId ?? "", link2, "razorpay") ? "recorded school payment" : "not paid yet";
 }
 var MAX_BODY = 256e3;
 var GET11 = handle(async () => json({ ok: true, accepts: "POST from Stripe, PayPal or Razorpay" }));
@@ -16999,9 +17029,9 @@ async function receiveJustCall(store2, orgId, state, crm, body) {
 // server/call-consent.ts
 var esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 var AI_CONSENT_FIELD = "ai_consent";
-function consentBoxHtml(text28, ticked) {
-  if (!text28) return "";
-  return `<label class="check"><input type="checkbox" name="${AI_CONSENT_FIELD}" value="yes"${ticked ? " checked" : ""}> <span>${esc(text28)} <span class="muted">(Optional.)</span></span></label>`;
+function consentBoxHtml(text29, ticked) {
+  if (!text29) return "";
+  return `<label class="check"><input type="checkbox" name="${AI_CONSENT_FIELD}" value="yes"${ticked ? " checked" : ""}> <span>${esc(text29)} <span class="muted">(Optional.)</span></span></label>`;
 }
 function requestMeta(request) {
   const h = request.headers;
@@ -17643,7 +17673,7 @@ async function adsView(store2, orgId, label5, currency, state, crm, profile) {
   const setup = publishSetup(process.env);
   const linked = linkedNetworks(await loadPublishLink(store2, orgId), setup);
   const funnelOn = Boolean(state.funnel?.on);
-  const link = state.funnel ? funnelUrl(state.funnel) : "";
+  const link2 = state.funnel ? funnelUrl(state.funnel) : "";
   return {
     brief,
     gaps: briefGaps(brief),
@@ -17655,8 +17685,8 @@ async function adsView(store2, orgId, label5, currency, state, crm, profile) {
     publish: { connected: setup.connected, provider: setup.provider, instagram: linked.includes("instagram"), facebook: linked.includes("facebook") },
     funnelOn,
     // Instagram captions can't hold a link, so the bio carries one; paid ads use each ad's own tracked link.
-    bioLink: link ? `${link}?s=instagram&c=bio` : "",
-    links: link ? Object.fromEntries(creatives.creatives.filter((c) => c.status === "approved").map((c) => [c.id, adLink(link, c.id, "instagram")])) : {},
+    bioLink: link2 ? `${link2}?s=instagram&c=bio` : "",
+    links: link2 ? Object.fromEntries(creatives.creatives.filter((c) => c.status === "approved").map((c) => [c.id, adLink(link2, c.id, "instagram")])) : {},
     results: adResults(state, crm.contacts, creatives.creatives)
   };
 }
@@ -18368,9 +18398,9 @@ function checkMessages(raw, turns, userChars, assistantChars, tooLong) {
   for (const [i, m] of raw.entries()) {
     const role = i % 2 === 0 ? "user" : "assistant";
     if (!m || m.role !== role) return { ok: false, status: 400, error: "That conversation could not be read." };
-    const text28 = clean5(m.text, role === "user" ? userChars : assistantChars);
-    if (!text28) return { ok: false, status: 400, error: "Ask a question first." };
-    messages.push({ role, content: text28 });
+    const text29 = clean5(m.text, role === "user" ? userChars : assistantChars);
+    if (!text29) return { ok: false, status: 400, error: "Ask a question first." };
+    messages.push({ role, content: text29 });
   }
   if (messages[messages.length - 1].role !== "user") return { ok: false, status: 400, error: "Ask a question first." };
   return { ok: true, messages };
@@ -18395,15 +18425,15 @@ function checkMemberChat(body) {
 }
 async function memberAnswer(model2, messages, facts) {
   const res = await model2.complete({ tier: "router", system: memberSystem(facts), messages, maxTokens: 800 });
-  const text28 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
-  if (!text28) throw new Error("empty answer");
-  return text28.slice(0, 2400);
+  const text29 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
+  if (!text29) throw new Error("empty answer");
+  return text29.slice(0, 2400);
 }
 async function guestAnswer(model2, messages, profile, lang = "en") {
   const res = await model2.complete({ tier: "router", system: guestSystem(profile, lang), messages, maxTokens: 450 });
-  const text28 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
-  if (!text28) throw new Error("empty answer");
-  return text28.slice(0, 1200);
+  const text29 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
+  if (!text29) throw new Error("empty answer");
+  return text29.slice(0, 1200);
 }
 var GuestLimiter = class {
   constructor(perVisitorHour = 12, perDay = 400) {
@@ -18789,21 +18819,21 @@ function clientCount(practice, net, memberId) {
   return practiceClients(practice, net, memberId).length;
 }
 var RANK_WEIGHTS = { badge: 35, seat: 15, certification: 15, industry: 10, capacity: 10, region: 5, rating: 5, brought: 5 };
-function rankForNeed(need4, net, practice) {
+function rankForNeed(need5, net, practice) {
   const out = [];
   for (const m of net.members) {
     if (m.status !== "active") continue;
-    const r = scoreForNeed(m, need4, net, practice);
+    const r = scoreForNeed(m, need5, net, practice);
     out.push({ memberId: m.id, name: m.name, ...r });
   }
   return out.sort((a5, b) => Number(b.eligible) - Number(a5.eligible) || b.score - a5.score).slice(0, 12);
 }
-function scoreForNeed(m, need4, net, practice) {
+function scoreForNeed(m, need5, net, practice) {
   const no = (blocked) => ({ score: 0, eligible: false, blocked, reasons: [] });
-  const brought = need4.preferredMemberId === m.id;
+  const brought = need5.preferredMemberId === m.id;
   if (!m.available) return no("not available");
-  const client = need4.client.trim().toLowerCase();
-  if (client && m.conflicts.some((c) => c.trim() && sameClient(c, need4.client))) return no("declared a conflict with this client");
+  const client = need5.client.trim().toLowerCase();
+  if (client && m.conflicts.some((c) => c.trim() && sameClient(c, need5.client))) return no("declared a conflict with this client");
   const n = clientCount(practice, net, m.id);
   if (n >= MAX_ACTIVE_CLIENTS) return no(`already has ${n} clients`);
   if (ord3(m.certification) < ord3("practitioner") && !(brought && ord3(m.certification) >= ord3("foundation"))) return no(`needs ${LEVEL_NAME.practitioner}`);
@@ -18811,18 +18841,18 @@ function scoreForNeed(m, need4, net, practice) {
   const prof = practice.profiles[m.id];
   const W = RANK_WEIGHTS;
   const reasons = [];
-  const badge = badges.includes(need4.role) ? 1 : 0;
-  if (badge) reasons.push(`badge: ${roleById(need4.role)?.title ?? need4.role}`);
-  const seat = prof?.primaryRole === need4.role ? 1 : prof?.secondaryRoles.includes(need4.role) ? 0.5 : 0;
+  const badge = badges.includes(need5.role) ? 1 : 0;
+  if (badge) reasons.push(`badge: ${roleById(need5.role)?.title ?? need5.role}`);
+  const seat = prof?.primaryRole === need5.role ? 1 : prof?.secondaryRoles.includes(need5.role) ? 0.5 : 0;
   if (seat === 1) reasons.push("this is their main seat");
   else if (seat) reasons.push("a second seat they offer");
   const cert = m.certification === "lead" ? 1 : m.certification === "practitioner" ? 0.7 : 0.2;
   reasons.push(LEVEL_NAME[m.certification]);
-  const industry = !need4.industry ? 0.5 : m.industries.includes(need4.industry) ? 1 : 0;
-  if (industry === 1) reasons.push(`${need4.industry} experience`);
+  const industry = !need5.industry ? 0.5 : m.industries.includes(need5.industry) ? 1 : 0;
+  if (industry === 1) reasons.push(`${need5.industry} experience`);
   const capacity = 1 - n / MAX_ACTIVE_CLIENTS;
   reasons.push(`${n} of ${MAX_ACTIVE_CLIENTS} clients now`);
-  const region = !need4.region ? 0.5 : m.country === need4.region ? 1 : 0;
+  const region = !need5.region ? 0.5 : m.country === need5.region ? 1 : 0;
   const rating = m.rating ? (m.rating - 1) / 4 : 0.6;
   if (brought) reasons.push("brought this client");
   const score = Math.round(W.badge * badge + W.seat * seat + W.certification * cert + W.industry * industry + W.capacity * capacity + W.region * region + W.rating * rating + W.brought * (brought ? 1 : 0));
@@ -18862,9 +18892,9 @@ async function addNeed(store2, orgId, input, by) {
   const c = cleanNeed(input);
   const practice = await loadPractice(store2, orgId);
   if (c.dealId && practice.needs.some((n) => n.dealId === c.dealId && n.role === c.role && n.status !== "closed")) throw new NetworkError("This deal already has an open need for that seat");
-  const need4 = { id: newId(), ...c, source: "sixxab", sourcedBy: null, preferredMemberId: null, status: "open", requestId: null, offeredTo: null, offeredAt: null, createdAt: nowIso(), by };
-  await record13(store2, orgId, by, "network.practice_need", { need: need4, summary: `Fractional need: ${need4.title} ($${need4.monthlyFeeUsd.toLocaleString("en-US")}/mo)` });
-  return need4;
+  const need5 = { id: newId(), ...c, source: "sixxab", sourcedBy: null, preferredMemberId: null, status: "open", requestId: null, offeredTo: null, offeredAt: null, createdAt: nowIso(), by };
+  await record13(store2, orgId, by, "network.practice_need", { need: need5, summary: `Fractional need: ${need5.title} ($${need5.monthlyFeeUsd.toLocaleString("en-US")}/mo)` });
+  return need5;
 }
 async function bringClient(store2, orgId, memberId, input) {
   const net = await loadNetwork(store2, orgId);
@@ -18886,7 +18916,7 @@ async function bringClient(store2, orgId, memberId, input) {
     notes: c.brief,
     niche: c.industry
   }, memberId, `${me.name} brought in ${c.client} for a fractional ${roleById(c.role).label} seat`);
-  const need4 = {
+  const need5 = {
     id: newId(),
     ...c,
     dealId,
@@ -18900,8 +18930,8 @@ async function bringClient(store2, orgId, memberId, input) {
     createdAt: nowIso(),
     by: memberId
   };
-  await record13(store2, orgId, memberId, "network.practice_need", { need: need4, summary: `${me.name} brought a fractional client: ${need4.title}` });
-  return need4;
+  await record13(store2, orgId, memberId, "network.practice_need", { need: need5, summary: `${me.name} brought a fractional client: ${need5.title}` });
+  return need5;
 }
 async function setNeedStatus(store2, orgId, needId, status, by) {
   const practice = await loadPractice(store2, orgId);
@@ -18913,36 +18943,36 @@ async function setNeedStatus(store2, orgId, needId, status, by) {
 async function offerNeed(store2, orgId, needId, memberId, by) {
   const practice = await loadPractice(store2, orgId);
   let net = await loadNetwork(store2, orgId);
-  const need4 = liveNeeds(practice, net).find((x) => x.id === needId);
-  if (!need4) throw new NetworkError("Need not found");
-  if (need4.status !== "open") throw new NetworkError(need4.status === "offered" ? "This seat is already offered; wait for the answer" : `This need is ${need4.status}`);
-  const ranked = rankForNeed(need4, net, practice).find((r) => r.memberId === memberId) ?? (() => {
+  const need5 = liveNeeds(practice, net).find((x) => x.id === needId);
+  if (!need5) throw new NetworkError("Need not found");
+  if (need5.status !== "open") throw new NetworkError(need5.status === "offered" ? "This seat is already offered; wait for the answer" : `This need is ${need5.status}`);
+  const ranked = rankForNeed(need5, net, practice).find((r) => r.memberId === memberId) ?? (() => {
     const m = net.members.find((x) => x.id === memberId);
-    return m ? { memberId, name: m.name, ...scoreForNeed(m, need4, net, practice) } : null;
+    return m ? { memberId, name: m.name, ...scoreForNeed(m, need5, net, practice) } : null;
   })();
   if (!ranked) throw new NetworkError("Pick an active member");
   if (!ranked.eligible) throw new NetworkError(`${ranked.name} can't take this seat: ${ranked.blocked}`);
-  if (need4.requestId) {
-    const old = net.requests.find((r) => r.id === need4.requestId);
+  if (need5.requestId) {
+    const old = net.requests.find((r) => r.id === need5.requestId);
     if (old && ["open", "proposed", "offered"].includes(old.status)) await setRequestStatus(store2, orgId, old.id, "cancelled", by);
   }
-  const model2 = modelById(need4.model);
+  const model2 = modelById(need5.model);
   const req = await createRequest(store2, orgId, {
-    title: need4.title,
-    client: need4.client,
-    dealId: need4.dealId,
-    industry: need4.industry,
-    brief: `${roleById(need4.role).title}, ${model2.label.toLowerCase()} (${model2.time}), $${need4.monthlyFeeUsd.toLocaleString("en-US")} a month for ${need4.months} month${need4.months === 1 ? "" : "s"}.${need4.brief ? `
+    title: need5.title,
+    client: need5.client,
+    dealId: need5.dealId,
+    industry: need5.industry,
+    brief: `${roleById(need5.role).title}, ${model2.label.toLowerCase()} (${model2.time}), $${need5.monthlyFeeUsd.toLocaleString("en-US")} a month for ${need5.months} month${need5.months === 1 ? "" : "s"}.${need5.brief ? `
 
-${need4.brief}` : ""}`,
+${need5.brief}` : ""}`,
     roles: [{ role: "lead", count: 1, hoursPerWeek: model2.hoursPerWeek }],
-    budgetUsd: need4.monthlyFeeUsd * need4.months,
-    weeks: Math.min(104, need4.months * 4),
-    source: need4.source,
-    sourcedBy: need4.sourcedBy,
+    budgetUsd: need5.monthlyFeeUsd * need5.months,
+    weeks: Math.min(104, need5.months * 4),
+    source: need5.source,
+    sourcedBy: need5.sourcedBy,
     requiredCertification: "none",
     regions: [],
-    startBy: need4.startBy
+    startBy: need5.startBy
   }, by);
   net = await loadNetwork(store2, orgId);
   const match = net.matches.filter((m) => m.requestId === req.id).at(-1);
@@ -18954,7 +18984,7 @@ ${need4.brief}` : ""}`,
     throw new NetworkError("The matcher approved a different team by itself; set the network_match gate back to L2 and offer again");
   }
   await sendOffers(store2, orgId, match.id, by);
-  await record13(store2, orgId, by, "network.practice_need_offer", { needId, requestId: req.id, memberId, summary: `Offered ${need4.title} to ${ranked.name}` });
+  await record13(store2, orgId, by, "network.practice_need_offer", { needId, requestId: req.id, memberId, summary: `Offered ${need5.title} to ${ranked.name}` });
   return { requestId: req.id };
 }
 async function setBadge(store2, orgId, memberId, role, grant, by) {
@@ -29901,11 +29931,11 @@ async function saveLearnerProfile(store2, orgId, userId, raw) {
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: userId, action: "network.academy_profile", taskId: null, detail: { memberId: userId, profile: p, summary: "Academy profile saved" } });
 }
 var lessonIds = new Set(ALL_MODULES.flatMap((m) => m.lessons.map((l) => l.id)));
-async function saveAnswer(store2, orgId, userId, key3, text28) {
+async function saveAnswer(store2, orgId, userId, key3, text29) {
   const k = clean6(key3, 120);
   const ok = lessonIds.has(k) || k.startsWith("assignment:") && Boolean(moduleById(k.slice(11)));
   if (!ok) throw new NetworkError("That exercise was not found");
-  const t = clean6(text28, 8e3);
+  const t = clean6(text29, 8e3);
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: userId, action: "network.academy_exercise", taskId: null, detail: { memberId: userId, key: k, text: t, summary: t ? "Exercise answer saved" : "Exercise answer cleared" } });
 }
 function profileLines(p) {
@@ -30058,9 +30088,9 @@ function checkTurns(raw) {
   for (const [i, t] of turns.entries()) {
     const role = i % 2 === 0 ? "user" : "assistant";
     if (!t || t.role !== role) throw new NetworkError("That conversation could not be read");
-    const text28 = clean7(t.text, role === "user" ? MAX_CHARS2 : 6e3);
-    if (!text28) throw new NetworkError("Ask something first");
-    out.push({ role, content: text28 });
+    const text29 = clean7(t.text, role === "user" ? MAX_CHARS2 : 6e3);
+    if (!text29) throw new NetworkError("Ask something first");
+    out.push({ role, content: text29 });
   }
   return out;
 }
@@ -30076,9 +30106,9 @@ async function guard(store2, orgId, memberId, practice, kind) {
 }
 async function answer(model2, tier2, system, messages, maxTokens) {
   const res = await model2.complete({ tier: tier2, system, messages, maxTokens });
-  const text28 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
-  if (!text28) throw new Error("empty answer");
-  return text28;
+  const text29 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
+  if (!text29) throw new Error("empty answer");
+  return text29;
 }
 async function agentChat(model2, store2, orgId, memberId, practice, clientKey, clientTitle2, turns) {
   const messages = checkTurns(turns);
@@ -30089,8 +30119,8 @@ async function agentDraft(model2, store2, orgId, memberId, practice, clientKey, 
   if (!(kind in DRAFT_KINDS)) throw new NetworkError("Pick what to draft");
   const k = DRAFT_KINDS[kind];
   await guard(store2, orgId, memberId, practice, `draft:${kind}`);
-  const text28 = await answer(model2, "worker", agentSystem(practice, memberId, clientKey, clientTitle2), [{ role: "user", content: k.ask }], 2200);
-  return { title: `${k.label}: ${clientKey === "practice" ? "my practice" : clientTitle2}`, text: text28 };
+  const text29 = await answer(model2, "worker", agentSystem(practice, memberId, clientKey, clientTitle2), [{ role: "user", content: k.ask }], 2200);
+  return { title: `${k.label}: ${clientKey === "practice" ? "my practice" : clientTitle2}`, text: text29 };
 }
 async function coachChat(model2, store2, orgId, memberId, practice, moduleId, turns, profile = "") {
   const messages = checkTurns(turns);
@@ -30847,7 +30877,7 @@ async function approveMatch(store2, orgId, signalId, memberId, by) {
     nextStep: "Confirm the role is still open and who is hiring",
     checkFirst: "Public hiring signal only. Confirm on their site before outreach."
   }, by, `Hiring signal: ${sig.company} (${roleById(sig.role)?.title})`);
-  const need4 = await addNeed(store2, orgId, {
+  const need5 = await addNeed(store2, orgId, {
     client: sig.company,
     dealId,
     role: sig.role,
@@ -30859,8 +30889,8 @@ async function approveMatch(store2, orgId, signalId, memberId, by) {
     brief: signalBrief(sig, r.name)
   }, by);
   await record15(store2, orgId, by, "network.signal_decision", { signalId, memberId, decision: "approved", summary: `Approved ${r.name} for ${sig.company}` });
-  await record15(store2, orgId, by, "network.signal_status", { signalId, status: "approved", needId: need4.id, dealId, memberId, summary: `${sig.company}: need opened for ${r.name}` });
-  return { needId: need4.id, dealId };
+  await record15(store2, orgId, by, "network.signal_status", { signalId, status: "approved", needId: need5.id, dealId, memberId, summary: `${sig.company}: need opened for ${r.name}` });
+  return { needId: need5.id, dealId };
 }
 async function addOutplacementProspect(store2, orgId, signalId, by) {
   const state = await loadSignals(store2, orgId);
@@ -31145,14 +31175,14 @@ var SECTORS = [
     events: ["campus."],
     steps: {
       master: done,
-      site: { state: "part", note: "A demo page out of search, with no switches; the unmerged campus-forms branch adds a closed mode and forms." },
+      site: { state: "part", note: "Out of search. The request forms stay closed until every launch check on its desk is ticked." },
       rules: done,
-      server: { state: "part", note: "Enquiries go through the shared /api/sector route; the unmerged campus-forms branch adds its own desk." },
+      server: { state: "part", note: "Its own desk runs on /api/campus and quick enquiries on the shared /api/sector route. The desk gates are in server code, not yet in database triggers." },
       erasable: noErase,
       agents: { state: "done", note: "In core/agents.ts through core/sector-agents.ts, drafts only." },
-      dashboards: { state: "part", note: "Sample dashboards only." },
+      dashboards: { state: "part", note: "My desk shows real records; the other dashboards are samples." },
       growth: growthDone,
-      languages: { state: "todo", note: "English only; Hindi and Marathi come with the campus-forms merge." },
+      languages: { state: "todo", note: "English only. Hindi and Marathi are not started." },
       design: designCheck,
       data: done,
       launch: lawyer,
@@ -32090,7 +32120,7 @@ function publicView(s, today3) {
     open: openFor(s.settings, today3),
     agentNo: agentValid(s.settings, today3) ? s.settings.agentNo : "",
     consentText: CONSENT_TEXT,
-    listings: s.settings.live ? s.listings.filter((l) => l.status === "approved").map(({ id: id5, kind, title, place: place2, price }) => ({ id: id5, kind, title, place: place2, price })) : [],
+    listings: s.settings.live ? s.listings.filter((l) => l.status === "approved").map(({ id: id5, kind, title, place: place3, price }) => ({ id: id5, kind, title, place: place3, price })) : [],
     // Companies with a signed fee agreement. Never the fee, its reference, a contact or an investor.
     firms: s.firms.filter((f) => f.status === "approved").map(({ id: id5, name, kind, cities }) => ({ id: id5, name, kind, cities })),
     partners: s.suppliers.filter((x) => x.stage === "partner").flatMap((x) => {
@@ -32217,9 +32247,9 @@ async function saveTenancy(store2, home, input, by) {
   need(PHONE.test(t.phone), "That mobile number does not look right");
   need(t.dueDay >= 1 && t.dueDay <= 31, "The rent day is between 1 and 31");
   need(DAY9.test(t.start) && DAY9.test(t.end) && t.end > t.start, "The end date must be after the start date");
-  const limit2 = /* @__PURE__ */ new Date(`${t.start}T00:00:00Z`);
-  limit2.setUTCMonth(limit2.getUTCMonth() + MAX_MONTHS);
-  need(t.end <= limit2.toISOString().slice(0, 10), `A leave and licence agreement runs for up to ${MAX_MONTHS} months`);
+  const limit3 = /* @__PURE__ */ new Date(`${t.start}T00:00:00Z`);
+  limit3.setUTCMonth(limit3.getUTCMonth() + MAX_MONTHS);
+  need(t.end <= limit3.toISOString().slice(0, 10), `A leave and licence agreement runs for up to ${MAX_MONTHS} months`);
   await write3(store2, home, by, "estates.tenancy", { record: t, summary: `Rental ${old ? "updated" : "added"}` });
 }
 async function addRent(store2, home, input, by) {
@@ -32729,11 +32759,220 @@ var POST24 = handle(async (request) => {
   return json({ ok: true, state: viewTech(await loadTech(store2, home), who, today3) });
 });
 
+// server/routes/campus.ts
+var campus_exports = {};
+__export(campus_exports, {
+  GET: () => GET25,
+  POST: () => POST25
+});
+
+// core/campus-store.ts
+var CampusError = class extends Error {
+};
+var CampusLimitError = class extends CampusError {
+};
+var CAMPUS_EVENTS = ["campus.settings", "campus.request", "campus.stage", "campus.offer", "campus.agree", "campus.withdraw", "campus.fee", "campus.partner", "campus.partner_status", "campus.interest"];
+var CONSENT_VERSION2 = "2026-12-25";
+var MAX_FEE3 = 10;
+var LIMITS6 = { perUserDay: 10, perDay: 300 };
+var DAY_MS5 = 864e5;
+var text24 = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+function need3(ok, message) {
+  if (!ok) throw new CampusError(message);
+}
+var PERSONAL2 = /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<!\d)(?:\+?\d[ -]?){10,14}(?!\d)/i;
+var noContact = (v) => {
+  need3(!PERSONAL2.test(v), "Take out the phone number or email address. We reply to the email you signed in with.");
+  return v;
+};
+var place2 = (v, what) => {
+  need3(typeof v === "string" && /^[A-Z]{2}$/.test(v), `Pick the ${what}`);
+  return v;
+};
+var link = (v, what) => {
+  const u = text24(v, 200);
+  need3(/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(u), `Add ${what}, starting with https://`);
+  return u;
+};
+function computeCampus(events) {
+  let gates = {}, cleared = [];
+  const requests = /* @__PURE__ */ new Map(), partners = /* @__PURE__ */ new Map(), interests = [];
+  for (const e of events) {
+    const d = e.detail, r = requests.get(d.id);
+    if (e.action === "campus.settings") {
+      gates = d.gates;
+      cleared = d.cleared;
+    } else if (e.action === "campus.request") requests.set(d.record.id, { ...d.record, at: e.at, stage: "new", offered: [], agreed: [], withdrawn: false, fee: 0 });
+    else if (e.action === "campus.partner") partners.set(d.record.id, { ...d.record, at: e.at, status: "pending" });
+    else if (e.action === "campus.partner_status") {
+      const p = partners.get(d.id);
+      if (p) p.status = d.status;
+    } else if (e.action === "campus.interest") interests.push({ ...d.record, at: e.at });
+    else if (!r) continue;
+    else if (e.action === "campus.stage") r.stage = d.stage;
+    else if (e.action === "campus.offer") {
+      r.offered = [.../* @__PURE__ */ new Set([...r.offered, d.partnerId])];
+      if (d.agreed) r.agreed = [.../* @__PURE__ */ new Set([...r.agreed, d.partnerId])];
+    } else if (e.action === "campus.agree") r.agreed = [.../* @__PURE__ */ new Set([...r.agreed, d.partnerId])];
+    else if (e.action === "campus.withdraw") r.withdrawn = true;
+    else if (e.action === "campus.fee") r.fee = d.fee;
+  }
+  return { gates, cleared, requests: [...requests.values()], partners: [...partners.values()], interests };
+}
+var loadCampus = async (store2, home) => computeCampus(await store2.listAuditByActions(home, [...CAMPUS_EVENTS]));
+var campusOpen = (c) => CAMPUS_GATES.every(([k]) => c.gates[k] === true);
+var write5 = (store2, home, who, action, detail) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.label, action, taskId: null, detail });
+function limit2(c, who, now = Date.now()) {
+  const recent = [...c.requests, ...c.partners, ...c.interests].filter((x) => now - Date.parse(x.at) < DAY_MS5);
+  if (recent.length >= LIMITS6.perDay || recent.filter((x) => x.userId === who.userId).length >= LIMITS6.perUserDay) throw new CampusLimitError("That is a lot for one day. Please try again tomorrow.");
+}
+var accept = (c, who) => {
+  need3(campusOpen(c), "SIXXAB Campus is not open for requests yet");
+  limit2(c, who);
+};
+var findRequest = (c, id5) => {
+  const r = c.requests.find((x) => x.id === id5 && !x.withdrawn);
+  need3(r, "That request was not found");
+  return r;
+};
+var ownRequest = (c, id5, who) => {
+  const r = findRequest(c, id5);
+  need3(r.userId === who.userId, "That request was not found");
+  return r;
+};
+var approved = (c, id5) => {
+  const p = c.partners.find((x) => x.id === id5 && x.status === "approved");
+  need3(p, "Pick an approved institution");
+  return p;
+};
+var MEMBER3 = {
+  async request({ store: store2, home, who, b, c }) {
+    accept(c, who);
+    need3(b.who === "student" || b.who === "parent", "If you are under 18, please ask a parent or guardian to send this request");
+    need3(typeof b.deal === "string" && Object.hasOwn(DEALS, b.deal), "Choose which fits");
+    need3(b.deal !== "school" || b.who === "parent", "A parent or guardian must ask about a school place");
+    need3(b.consent === true, "Please agree to be contacted first");
+    const record16 = { id: newId(), userId: who.userId, by: who.label, who: b.who, from: place2(b.from, "country you live in"), country: place2(b.country, "country to study in"), deal: b.deal, want: noContact(text24(b.want, 200)), inst: noContact(text24(b.inst, 160)), consent: CONSENT_VERSION2 };
+    need3(record16.want.length >= 3, "Add the course and start date");
+    await write5(store2, home, who, "campus.request", { record: record16, summary: "New study request" });
+  },
+  async agree({ store: store2, home, who, b, c }) {
+    const r = ownRequest(c, b.id, who);
+    need3(r.offered.includes(b.partnerId), "That institution was not found");
+    approved(c, b.partnerId);
+    await write5(store2, home, who, "campus.agree", { id: r.id, partnerId: b.partnerId, consent: CONSENT_VERSION2, summary: "Student agreed to be passed on" });
+  },
+  async withdraw({ store: store2, home, who, b, c }) {
+    const r = ownRequest(c, b.id, who);
+    await write5(store2, home, who, "campus.withdraw", { id: r.id, summary: "Request withdrawn" });
+  },
+  async partner({ store: store2, home, who, b, c }) {
+    accept(c, who);
+    need3(!c.partners.some((x) => x.userId === who.userId && x.status !== "declined"), "You have already sent your institution");
+    need3(PARTNER_KINDS.includes(b.kind), "Pick the type");
+    const record16 = { id: newId(), userId: who.userId, by: who.label, name: noContact(text24(b.name, 120)), kind: b.kind, country: place2(b.country, "country"), web: link(b.web, "the website"), proof: link(b.proof, "the regulator\u2019s or board\u2019s page that lists you"), need: noContact(text24(b.need, 200)) };
+    need3(record16.name.length >= 2, "Add the name");
+    await write5(store2, home, who, "campus.partner", { record: record16, summary: `${record16.name} asked to join SIXXAB Campus` });
+  },
+  async interest({ store: store2, home, who, b, c }) {
+    accept(c, who);
+    const record16 = { id: newId(), userId: who.userId, by: who.label, want: noContact(text24(b.want, 200)), ticket: noContact(text24(b.ticket, 60)) };
+    need3(record16.want.length >= 3, "Say what you are looking for");
+    await write5(store2, home, who, "campus.interest", { record: record16, summary: "Investor interest" });
+  }
+};
+var ADMIN3 = {
+  async settings({ store: store2, home, who, b }) {
+    const g = b.gates ?? {}, list4 = Array.isArray(b.cleared) ? b.cleared : [];
+    const cleared = [...new Set(list4)].filter((k) => typeof k === "string" && successFee(k.split(":")[0] ?? "", k.split(":")[1] ?? "").ok === "yes");
+    await write5(store2, home, who, "campus.settings", { gates: Object.fromEntries(CAMPUS_GATES.map(([k]) => [k, g[k] === true])), cleared, summary: "Launch checks saved" });
+  },
+  async stage({ store: store2, home, who, b, c }) {
+    const r = findRequest(c, b.id);
+    need3(LEAD.includes(b.stage), "Pick a stage");
+    await write5(store2, home, who, "campus.stage", { id: r.id, stage: b.stage, summary: `Request moved to ${b.stage}` });
+  },
+  async offer({ store: store2, home, who, b, c }) {
+    const r = findRequest(c, b.id), p = approved(c, b.partnerId), agreed = !!r.inst && nameKey(r.inst) === nameKey(p.name);
+    await write5(store2, home, who, "campus.offer", { id: r.id, partnerId: p.id, agreed, summary: agreed ? `Request passed to ${p.name}` : `Asked the student about ${p.name}` });
+  },
+  async partner_review({ store: store2, home, who, b, c }) {
+    const p = c.partners.find((x) => x.id === b.id);
+    need3(p, "That institution was not found");
+    need3(b.status === "approved" || b.status === "declined", "Pick approve or decline");
+    need3(b.status === "declined" || b.checked === true, "Check its recognition on the regulator\u2019s page first");
+    await write5(store2, home, who, "campus.partner_status", { id: p.id, status: b.status, summary: `${p.name}: ${b.status}` });
+  },
+  async fee({ store: store2, home, who, b, c }) {
+    const r = findRequest(c, b.id), p = approved(c, b.partnerId), rule = successFee(r.country, r.deal), tuition = Number(b.tuition), pct2 = Number(b.pct);
+    need3(r.stage === "enrolled", "The student has not enrolled yet");
+    need3(r.agreed.includes(p.id), "This student was not passed to that institution");
+    need3(!r.fee, "A fee is already recorded");
+    need3(rule.ok === "yes", `No success fee here. ${rule.why}`);
+    need3(c.cleared.includes(`${r.country}:${r.deal}`), "A lawyer has not cleared success fees for this route yet");
+    need3(tuition > 0 && tuition <= 1e9, "Check the first-year tuition");
+    need3(pct2 > 0 && pct2 <= MAX_FEE3, `The fee must be ${MAX_FEE3}% or less`);
+    await write5(store2, home, who, "campus.fee", { id: r.id, partnerId: p.id, tuition, pct: pct2, fee: Math.round(tuition * pct2 / 100), summary: `Success fee recorded for ${p.name}` });
+  }
+};
+async function actCampus(store2, home, who, b) {
+  const name = String(b.action), member = Object.hasOwn(MEMBER3, name);
+  need3(member || Object.hasOwn(ADMIN3, name) && who.admin, "You cannot do that");
+  await (member ? MEMBER3 : ADMIN3)[name]({ store: store2, home, who, b, c: await loadCampus(store2, home) });
+}
+function viewCampus(c, who) {
+  const admin3 = who?.admin ?? false, live = c.requests.filter((r) => !r.withdrawn), names = new Map(c.partners.map((p) => [p.id, p]));
+  const institutions = (r) => r.offered.flatMap((id5) => {
+    const p = names.get(id5);
+    return p?.status === "approved" ? [{ id: id5, name: p.name, country: p.country, web: p.web, agreed: r.agreed.includes(id5) }] : [];
+  });
+  const show = (r) => ({ id: r.id, at: r.at, who: r.who, from: r.from, country: r.country, deal: r.deal, want: r.want, inst: r.inst, stage: r.stage, institutions: institutions(r), contact: admin3 ? r.by : "", fee: admin3 ? r.fee : 0 });
+  const mine2 = who ? c.partners.filter((p) => p.userId === who.userId) : [], ok = new Set(mine2.filter((p) => p.status === "approved").map((p) => p.id));
+  return {
+    open: campusOpen(c),
+    admin: admin3,
+    me: who?.label ?? "",
+    requests: who ? live.filter((r) => admin3 || r.userId === who.userId).map((r) => ({ ...show(r), mine: r.userId === who.userId })) : [],
+    students: live.filter((r) => r.agreed.some((id5) => ok.has(id5))).map((r) => ({ id: r.id, want: r.want, from: r.from, country: r.country, who: r.who, stage: r.stage, contact: r.by })),
+    partners: (admin3 ? c.partners : mine2).map(({ userId, by, ...p }) => ({ ...p, contact: admin3 ? by : "", mine: userId === who?.userId })),
+    interests: admin3 ? c.interests.map(({ by, want, ticket, id: id5 }) => ({ id: id5, want, ticket, contact: by })) : [],
+    gates: admin3 ? c.gates : {},
+    cleared: admin3 ? c.cleared : []
+  };
+}
+
+// server/routes/campus.ts
+var signedIn3 = (r) => /^Bearer\s+\S/i.test(r.headers.get("authorization") ?? "");
+async function caller3(request) {
+  if (!signedIn3(request)) {
+    const s = store();
+    return { store: s, home: await findHome(s), who: null };
+  }
+  const { store: store2, userId, orgId, label: label5 } = await requireUser(request), admin3 = isAdmin(label5, process.env.ADMIN_EMAILS);
+  return { store: store2, home: admin3 ? await claimHome(store2, orgId, label5) : await findHome(store2), who: { userId, orgId, label: label5, admin: admin3 } };
+}
+var GET25 = handle(async (request) => {
+  const { store: store2, home, who } = await caller3(request);
+  return json(viewCampus(home ? await loadCampus(store2, home) : computeCampus([]), who));
+});
+var POST25 = handle(async (request) => {
+  if (!signedIn3(request)) throw new HttpError(401, "Please sign in");
+  const b = await readJson(request, 8e3), { store: store2, home, who } = await caller3(request);
+  if (!home || !who) throw new HttpError(503, "SIXXAB Campus opens soon");
+  try {
+    await actCampus(store2, home, who, b);
+  } catch (e) {
+    if (e instanceof CampusError) throw new HttpError(e instanceof CampusLimitError ? 429 : 400, e.message);
+    throw e;
+  }
+  return json({ ok: true, state: viewCampus(await loadCampus(store2, home), who) });
+});
+
 // server/routes/care.ts
 var care_exports = {};
 __export(care_exports, {
-  GET: () => GET25,
-  POST: () => POST25,
+  GET: () => GET26,
+  POST: () => POST26,
   healthStore: () => healthStore,
   sharedDatabase: () => sharedDatabase
 });
@@ -32762,14 +33001,14 @@ var HealthRestStore = class {
       ...init,
       headers: { apikey: this.key, ...isLegacyJwt(this.key) ? { authorization: `Bearer ${this.key}` } : {}, "content-type": "application/json", prefer: "return=representation" }
     });
-    const text28 = await res.text();
+    const text29 = await res.text();
     if (res.ok) {
-      const out = text28 ? JSON.parse(text28) : [];
+      const out = text29 ? JSON.parse(text29) : [];
       return Array.isArray(out) ? out : [];
     }
     let e = {};
     try {
-      e = JSON.parse(text28);
+      e = JSON.parse(text29);
     } catch {
     }
     if (e.code === "P0001" && e.message) throw new HealthError(e.message, 409);
@@ -32812,11 +33051,11 @@ var HealthRestStore = class {
 var NEEDS = ["Eye", "Dental", "Mother and child", "Bones and joints", "Heart", "Kidney", "Cancer", "Brain and mind", "ENT", "Skin", "Tests and scans", "AYUSH", "Diabetes", "Physiotherapy and rehab", "Not sure"];
 var LANGS = ["English", "Hindi", "Marathi"];
 var SUPPLY_FEE_PCT = 7;
-var CONSENT_VERSION2 = "draft-1";
+var CONSENT_VERSION3 = "draft-1";
 var CONSENT = "SIXXAB Health may contact me and share this request with the clinic I chose. I can withdraw at any time and my details will be erased.";
 var UUID2 = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 var EMAIL6 = /^[^\s@,;"<>]{1,80}@[^\s@,;"<>]{1,100}\.[a-z]{2,24}$/;
-var text24 = (v, what, min, max) => {
+var text25 = (v, what, min, max) => {
   const s = typeof v === "string" ? v.trim() : "";
   if (s.length < min || s.length > max) throw new HealthError(`${what}: use ${min} to ${max} characters`);
   return s;
@@ -32894,16 +33133,16 @@ function firstReply(lang, city, c) {
   return `Hello. Thank you for contacting our hospital in ${city}. Which day and time suit you? If it is urgent, do not wait for our answer. ${country2(c).sos}.`;
 }
 function safeReply(v, c) {
-  const t = text24(v, "Reply", 5, 1500), n = sosNumbers(c);
+  const t = text25(v, "Reply", 5, 1500), n = sosNumbers(c);
   if (n.length && !n.some((x) => new RegExp(`(?<!\\d)${x}(?!\\d)`).test(t))) throw new HealthError(`Keep the emergency number in the reply: ${n.join(" or ")}`);
   return t;
 }
 async function addSample(s, desk, b, actor) {
   if (!desk.sample) throw new HealthError("Only a sample desk takes sample enquiries");
-  const need4 = oneOf4(b.need, NEEDS, "service"), lang = oneOf4(b.lang, LANGS, "language"), code = crypto.randomUUID();
-  const c = await s.add("contacts", { country: desk.country, sample: true, name: `Sample person ${Math.floor(Math.random() * 9e3) + 1e3}`, phone: "555 0100", consent_text: CONSENT, consent_lang: "English", consent_version: CONSENT_VERSION2, withdraw_hash: await sha(code) });
+  const need5 = oneOf4(b.need, NEEDS, "service"), lang = oneOf4(b.lang, LANGS, "language"), code = crypto.randomUUID();
+  const c = await s.add("contacts", { country: desk.country, sample: true, name: `Sample person ${Math.floor(Math.random() * 9e3) + 1e3}`, phone: "555 0100", consent_text: CONSENT, consent_lang: "English", consent_version: CONSENT_VERSION3, withdraw_hash: await sha(code) });
   try {
-    const r = await s.add("requests", { desk_id: desk.id, contact_id: c.id, need: need4, city: desk.city, lang });
+    const r = await s.add("requests", { desk_id: desk.id, contact_id: c.id, need: need5, city: desk.city, lang });
     await log(s, actor, "request_added", desk.id, String(r.id));
   } catch (e) {
     await s.erase(String(c.id), actor);
@@ -32952,7 +33191,7 @@ var ACTIONS = {
   },
   async rfq(s, who, b) {
     const d = await deskOf(s, who, b.desk, "hospital");
-    const r = await s.add("rfqs", { desk_id: d.id, cat: Math.trunc(num10(b.cat, "Category", 0, 30)), what: text24(b.what, "What you need", 4, 200), city: d.city, pct: SUPPLY_FEE_PCT });
+    const r = await s.add("rfqs", { desk_id: d.id, cat: Math.trunc(num10(b.cat, "Category", 0, 30)), what: text25(b.what, "What you need", 4, 200), city: d.city, pct: SUPPLY_FEE_PCT });
     await log(s, who.email, "supply_requested", d.id, String(r.id));
   },
   async order(s, who, b) {
@@ -32961,7 +33200,7 @@ var ACTIONS = {
     await log(s, who.email, "supply_ordered", d.id, String(r.id));
   },
   async post(s, who, b) {
-    const d = await deskOf(s, who, b.desk, "hospital"), t = text24(b.text, "Post", 5, 3e3), title = text24(b.title, "Title", 2, 120);
+    const d = await deskOf(s, who, b.desk, "hospital"), t = text25(b.text, "Post", 5, 3e3), title = text25(b.title, "Title", 2, 120);
     const reg = typeof b.reg === "string" ? b.reg.trim().slice(0, 60) : "";
     const p = await s.add("posts", { desk_id: d.id, title, text: t, reg, problems: checkAd2(adText({ title, text: t }), { c: d.country, reg }).length });
     await log(s, who.email, "post_written", d.id, String(p.id));
@@ -32987,7 +33226,7 @@ var ACTIONS = {
     await desk("hospital", "Sample test laboratory", "Sangli");
     await desk("supplier", "Sample supplier North", "Pune");
     await desk("supplier", "Sample supplier West", "Mumbai");
-    for (const [need4, lang] of [["Bones and joints", "Marathi"], ["Physiotherapy and rehab", "Hindi"]]) await addSample(s, h, { need: need4, lang }, who.email);
+    for (const [need5, lang] of [["Bones and joints", "Marathi"], ["Physiotherapy and rehab", "Hindi"]]) await addSample(s, h, { need: need5, lang }, who.email);
     await s.add("rfqs", { desk_id: h.id, cat: 0, what: "2 patient monitors, 5-para", city: h.city, pct: SUPPLY_FEE_PCT });
     await log(s, who.email, "samples_added", null);
   },
@@ -32995,9 +33234,9 @@ var ACTIONS = {
     needAdmin(who);
     const c = countryId2(b.country), sample = b.sample !== false;
     if (!sample && !await isOpen3(s, c)) throw new HealthError("This country is not open yet, so only sample desks can be added", 409);
-    const emails2 = [...new Set(text24(b.emails, "Emails", 5, 1e3).toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+    const emails2 = [...new Set(text25(b.emails, "Emails", 5, 1e3).toLowerCase().split(/[\s,;]+/).filter(Boolean))];
     if (emails2.length > 10 || emails2.some((e) => !EMAIL6.test(e))) throw new HealthError("Add 1 to 10 valid emails");
-    const d = await s.add("desks", { kind: oneOf4(b.kind, ["hospital", "supplier"], "kind"), name: text24(b.name, "Name", 2, 120), city: text24(b.city, "Town", 2, 80), country: c, sample, status: "approved", approved_by: who.email });
+    const d = await s.add("desks", { kind: oneOf4(b.kind, ["hospital", "supplier"], "kind"), name: text25(b.name, "Name", 2, 120), city: text25(b.city, "Town", 2, 80), country: c, sample, status: "approved", approved_by: who.email });
     for (const email of emails2) await s.add("members", { desk_id: d.id, email });
     await log(s, who.email, "desk_added", String(d.id));
   },
@@ -33007,14 +33246,14 @@ var ACTIONS = {
   },
   async member_add(s, who, b) {
     needAdmin(who);
-    const email = text24(b.email, "Email", 5, 200).toLowerCase();
+    const email = text25(b.email, "Email", 5, 200).toLowerCase();
     if (!EMAIL6.test(email)) throw new HealthError("Check the email address");
     await s.add("members", { desk_id: id2(b.id), email });
     await log(s, who.email, "member_added", id2(b.id));
   },
   async member_remove(s, who, b) {
     needAdmin(who);
-    moved(await s.removeMember(id2(b.id), text24(b.email, "Email", 5, 200).toLowerCase()));
+    moved(await s.removeMember(id2(b.id), text25(b.email, "Email", 5, 200).toLowerCase()));
     await log(s, who.email, "member_removed", id2(b.id));
   },
   async check(s, who, b) {
@@ -33070,11 +33309,11 @@ async function told(f) {
     throw e;
   }
 }
-var GET25 = handle(async (request) => {
+var GET26 = handle(async (request) => {
   const who = await whoIs(request);
   return json(await told(() => view6(healthStore(), who, new URL(request.url).searchParams.get("desk"))));
 });
-var POST25 = handle(async (request) => {
+var POST26 = handle(async (request) => {
   const b = await readJson(request, 16e3);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
   if (b.action === "withdraw") return json({ ok: true, ...await told(() => withdraw2(healthStore(), b)) });
@@ -33089,8 +33328,8 @@ var POST25 = handle(async (request) => {
 // server/routes/sector.ts
 var sector_exports = {};
 __export(sector_exports, {
-  GET: () => GET26,
-  POST: () => POST26,
+  GET: () => GET27,
+  POST: () => POST27,
   sectorStore: () => sectorStore
 });
 
@@ -33113,7 +33352,7 @@ var ROLES2 = {
   bazaar: ["shop", "wholesaler", "brand"],
   campus: ["student", "parent", "college", "coaching"]
 };
-var CONSENT_VERSION3 = "draft-1";
+var CONSENT_VERSION4 = "draft-1";
 function consentText2(sectorName, lang) {
   if (lang === "hi") return `\u092E\u0948\u0902 \u0938\u0939\u092E\u0924 \u0939\u0942\u0901 \u0915\u093F ${sectorName} \u0907\u0938 \u0905\u0928\u0941\u0930\u094B\u0927 \u0915\u0947 \u092C\u093E\u0930\u0947 \u092E\u0947\u0902 \u092E\u0941\u091D\u0938\u0947 \u0938\u0902\u092A\u0930\u094D\u0915 \u0915\u0930 \u0938\u0915\u0924\u093E \u0939\u0948 \u0914\u0930 \u0907\u0938\u0947 \u092E\u0947\u0932 \u0916\u093E\u0924\u0947 \u0938\u093E\u091D\u0947\u0926\u093E\u0930\u094B\u0902 \u0915\u094B \u092D\u0947\u091C \u0938\u0915\u0924\u093E \u0939\u0948\u0964 \u092E\u0948\u0902 \u0915\u092D\u0940 \u092D\u0940 \u0938\u0939\u092E\u0924\u093F \u0935\u093E\u092A\u0938 \u0932\u0947 \u0938\u0915\u0924\u093E \u0939\u0942\u0901\u0964`;
   if (lang === "mr") return `\u092F\u093E \u0935\u093F\u0928\u0902\u0924\u0940\u092C\u0926\u094D\u0926\u0932 ${sectorName} \u0928\u0947 \u092E\u093E\u091D\u094D\u092F\u093E\u0936\u0940 \u0938\u0902\u092A\u0930\u094D\u0915 \u0915\u0930\u093E\u0935\u093E \u0906\u0923\u093F \u092F\u094B\u0917\u094D\u092F \u092D\u093E\u0917\u0940\u0926\u093E\u0930\u093E\u0902\u0928\u093E \u0924\u0940 \u092A\u093E\u0920\u0935\u093E\u0935\u0940 \u092F\u093E\u0938 \u092E\u093E\u091D\u0940 \u0938\u0902\u092E\u0924\u0940 \u0906\u0939\u0947. \u092E\u0940 \u0938\u0902\u092E\u0924\u0940 \u0915\u0927\u0940\u0939\u0940 \u092E\u093E\u0917\u0947 \u0918\u0947\u090A \u0936\u0915\u0924\u094B.`;
@@ -33126,47 +33365,47 @@ var SectorError = class extends Error {
   }
   status;
 };
-var need3 = (ok, msg, status = 400) => {
+var need4 = (ok, msg, status = 400) => {
   if (!ok) throw new SectorError(msg, status);
 };
-var text25 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+var text26 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 var EMAIL7 = /^[^\s@]{1,64}@[^\s@]{1,100}\.[a-z]{2,}$/i;
 var PHONE2 = /^\+?[0-9 ()-]{7,18}$/;
 var REGION = /^[a-z]{2}(-[a-z]{2})?$/;
 function checkEnquiry(input) {
-  const sector = SECTORS.find((s) => s.id === text25(input.sector, 20).toLowerCase());
-  need3(sector, "Pick a SIXXAB platform");
+  const sector = SECTORS.find((s) => s.id === text26(input.sector, 20).toLowerCase());
+  need4(sector, "Pick a SIXXAB platform");
   const roles = ROLES2[sector.id] ?? [];
   const e = {
     sector: sector.id,
-    region: text25(input.region, 5).toLowerCase(),
+    region: text26(input.region, 5).toLowerCase(),
     sample: input.sample === true,
-    role: text25(input.role, 20).toLowerCase(),
-    name: text25(input.name, 80),
-    phone: text25(input.phone, 18),
-    email: text25(input.email, 120).toLowerCase(),
-    need: text25(input.need, 300),
+    role: text26(input.role, 20).toLowerCase(),
+    name: text26(input.name, 80),
+    phone: text26(input.phone, 18),
+    email: text26(input.email, 120).toLowerCase(),
+    need: text26(input.need, 300),
     lang: ["hi", "mr"].includes(String(input.lang)) ? input.lang : "en",
-    source: text25(input.source, 40).toLowerCase().replace(/[^a-z0-9-]/g, "") || "site"
+    source: text26(input.source, 40).toLowerCase().replace(/[^a-z0-9-]/g, "") || "site"
   };
-  need3(REGION.test(e.region), "Pick where you are");
-  need3(roles.includes(e.role), `Pick who you are: ${roles.join(", ").replace(/_/g, " ")}`);
-  need3(e.name.length >= 2, "Please add your name");
-  need3(e.phone || e.email, "Add a phone number or an email");
-  need3(!e.phone || PHONE2.test(e.phone), "That phone number does not look right");
-  need3(!e.email || EMAIL7.test(e.email), "That email does not look right");
-  need3(e.need.length >= 5, "Tell us in a few words what you need");
-  need3(input.consent === true, "Please tick the consent box so we may contact you");
+  need4(REGION.test(e.region), "Pick where you are");
+  need4(roles.includes(e.role), `Pick who you are: ${roles.join(", ").replace(/_/g, " ")}`);
+  need4(e.name.length >= 2, "Please add your name");
+  need4(e.phone || e.email, "Add a phone number or an email");
+  need4(!e.phone || PHONE2.test(e.phone), "That phone number does not look right");
+  need4(!e.email || EMAIL7.test(e.email), "That email does not look right");
+  need4(e.need.length >= 5, "Tell us in a few words what you need");
+  need4(input.consent === true, "Please tick the consent box so we may contact you");
   return e;
 }
 var enquiryNiche = (e) => `${SECTORS.find((s) => s.id === e.sector).line}: ${e.role.replace(/_/g, " ")} enquiry`;
 function checkRegionChange(input, current) {
   const checks = Object.fromEntries(CHECKS2.map((c) => [c, typeof input.checks?.[c] === "boolean" ? Boolean(input.checks[c]) : current.checks[c]]));
   const open3 = typeof input.open === "boolean" ? input.open : current.open && CHECKS2.every((c) => checks[c]);
-  need3(!open3 || CHECKS2.every((c) => checks[c]), "Finish all six launch checks first", 409);
+  need4(!open3 || CHECKS2.every((c) => checks[c]), "Finish all six launch checks first", 409);
   return { checks, open: open3 };
 }
-var LIMITS6 = { perHour: 30, perDay: 200 };
+var LIMITS7 = { perHour: 30, perDay: 200 };
 var toRegion = (r) => ({
   sector: String(r.sector),
   region: String(r.region),
@@ -33209,12 +33448,12 @@ var SectorRestStore = class {
   }
   async setRegion(sector, region, c, by) {
     const rows = await this.req(`sixxab_sector_regions?sector=eq.${encodeURIComponent(sector)}&region=eq.${encodeURIComponent(region)}`, { method: "PATCH", body: JSON.stringify({ ...c.checks, open: c.open, changed_by: by }) });
-    need3(rows[0], "That region was not found", 404);
+    need4(rows[0], "That region was not found", 404);
     await this.log(sector, by, c.open ? "open" : "checks", region);
     return toRegion(rows[0]);
   }
   async addContact(e, consent) {
-    const row = { sector: e.sector, region: e.region, sample: e.sample, role: e.role, name: e.name, phone: e.phone || null, email: e.email || null, need: e.need, lang: e.lang, consent_text: consent, consent_version: CONSENT_VERSION3, source: e.source };
+    const row = { sector: e.sector, region: e.region, sample: e.sample, role: e.role, name: e.name, phone: e.phone || null, email: e.email || null, need: e.need, lang: e.lang, consent_text: consent, consent_version: CONSENT_VERSION4, source: e.source };
     const out = (await this.req("sixxab_sector_contacts", { method: "POST", body: JSON.stringify(row) }))[0];
     await this.log(e.sector, "site", e.sample ? "sample_enquiry" : "enquiry", out.id);
     return out;
@@ -33222,8 +33461,8 @@ var SectorRestStore = class {
   async linkCrm(id5, crmId) {
     await this.req(`sixxab_sector_contacts?id=eq.${encodeURIComponent(id5)}`, { method: "PATCH", body: JSON.stringify({ crm_contact_id: crmId }) });
   }
-  async contacts(sector, limit2 = 200) {
-    return await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&select=*&order=created_at.desc&limit=${Math.min(500, limit2)}`);
+  async contacts(sector, limit3 = 200) {
+    return await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&select=*&order=created_at.desc&limit=${Math.min(500, limit3)}`);
   }
   async recentCount(sector, sinceIso) {
     return (await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&created_at=gte.${encodeURIComponent(sinceIso)}&select=id&limit=1000`)).length;
@@ -33238,11 +33477,11 @@ var SectorRestStore = class {
 async function takeEnquiry(kit, crm, input, now = Date.now()) {
   const e = checkEnquiry(input);
   const region = (await kit.regions(e.sector)).find((r) => r.region === e.region);
-  need3(region, "This platform does not cover that place yet");
-  need3(e.sample || region.open, "This platform is not open here yet. Please check back soon.", 409);
+  need4(region, "This platform does not cover that place yet");
+  need4(e.sample || region.open, "This platform is not open here yet. Please check back soon.", 409);
   const hour = await kit.recentCount(e.sector, new Date(now - 36e5).toISOString());
   const day2 = await kit.recentCount(e.sector, new Date(now - 864e5).toISOString());
-  need3(hour < LIMITS6.perHour && day2 < LIMITS6.perDay, "We have had many requests just now. Please try again in an hour.", 429);
+  need4(hour < LIMITS7.perHour && day2 < LIMITS7.perDay, "We have had many requests just now. Please try again in an hour.", 429);
   const name = SECTORS.find((s) => s.id === e.sector).name;
   const row = await kit.addContact(e, consentText2(name, e.lang));
   let linked = false;
@@ -33270,9 +33509,9 @@ async function takeEnquiry(kit, crm, input, now = Date.now()) {
 }
 async function publicStatus(kit, sector) {
   const s = SECTORS.find((x) => x.id === sector);
-  need3(s, "Pick a SIXXAB platform", 404);
+  need4(s, "Pick a SIXXAB platform", 404);
   const regions = await kit.regions(sector);
-  return { sector, name: s.name, roles: ROLES2[sector] ?? [], regions: regions.map((r) => ({ region: r.region, open: r.open })), consent: { en: consentText2(s.name, "en"), hi: consentText2(s.name, "hi"), mr: consentText2(s.name, "mr"), version: CONSENT_VERSION3 } };
+  return { sector, name: s.name, roles: ROLES2[sector] ?? [], regions: regions.map((r) => ({ region: r.region, open: r.open })), consent: { en: consentText2(s.name, "en"), hi: consentText2(s.name, "hi"), mr: consentText2(s.name, "mr"), version: CONSENT_VERSION4 } };
 }
 async function adminView2(kit, sector) {
   const regions = await kit.regions(sector);
@@ -33299,7 +33538,7 @@ async function admin2(request) {
   if (!isAdmin(label5, process.env.ADMIN_EMAILS)) throw new HttpError(403, "Only SIXXAB admins can do that");
   return label5.toLowerCase();
 }
-var GET26 = handle(async (request) => {
+var GET27 = handle(async (request) => {
   const p = new URL(request.url).searchParams, sector = (p.get("s") ?? "").toLowerCase();
   if (p.get("admin") === "1") {
     await admin2(request);
@@ -33307,7 +33546,7 @@ var GET26 = handle(async (request) => {
   }
   return json(await told2(() => publicStatus(sectorStore(), sector)));
 });
-var POST26 = handle(async (request) => {
+var POST27 = handle(async (request) => {
   const b = await readJson(request, 8e3);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
   const kit = sectorStore();
@@ -33334,8 +33573,8 @@ var POST26 = handle(async (request) => {
 // server/routes/bazaar.ts
 var bazaar_exports = {};
 __export(bazaar_exports, {
-  GET: () => GET27,
-  POST: () => POST27,
+  GET: () => GET28,
+  POST: () => POST28,
   bazaarStore: () => bazaarStore
 });
 
@@ -33365,14 +33604,14 @@ var BazaarRestStore = class {
       ...init,
       headers: { apikey: this.key, ...isLegacyJwt(this.key) ? { authorization: `Bearer ${this.key}` } : {}, "content-type": "application/json", prefer: "return=representation" }
     });
-    const text28 = await res.text();
+    const text29 = await res.text();
     if (res.ok) {
-      const out = text28 ? JSON.parse(text28) : [];
+      const out = text29 ? JSON.parse(text29) : [];
       return Array.isArray(out) ? out : [];
     }
     let e = {};
     try {
-      e = JSON.parse(text28);
+      e = JSON.parse(text29);
     } catch {
     }
     if (e.code === "P0001" && e.message) throw new BazaarError(e.message, 409);
@@ -33418,8 +33657,8 @@ var BazaarRestStore = class {
   async removeMember(desk, email, by) {
     await this.run("member_remove", { p_desk: desk, p_email: email, p_by: by });
   }
-  async decline(need4, desk, by) {
-    await this.run("decline", { p_need: need4, p_desk: desk, p_by: by });
+  async decline(need5, desk, by) {
+    await this.run("decline", { p_need: need5, p_desk: desk, p_by: by });
   }
   async closeDesk(desk, by) {
     await this.run("close", { p_desk: desk, p_by: by });
@@ -33437,7 +33676,7 @@ var HISTORY = 100;
 var LIVE = 500;
 var DAY10 = 864e5;
 var YEAR = 366 * DAY10;
-var text26 = (v, what, min, max) => {
+var text27 = (v, what, min, max) => {
   const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
   if (s.length < min || s.length > max) throw new BazaarError(`${what}: use ${min} to ${max} characters`);
   return s;
@@ -33463,7 +33702,7 @@ function day(v, what) {
   return v;
 }
 var emails = (v) => {
-  const out = [...new Set(text26(v, "Emails", 5, 1e3).toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+  const out = [...new Set(text27(v, "Emails", 5, 1e3).toLowerCase().split(/[\s,;]+/).filter(Boolean))];
   if (out.length > 10 || out.some((e) => !EMAIL8.test(e))) throw new BazaarError("Add 1 to 10 valid emails");
   return out;
 };
@@ -33535,7 +33774,7 @@ var moved2 = (rows) => {
 var minor = (v, what, min) => Math.round(num11(v, what, min, 1e9) * 100);
 async function addNeed3(s, d, b, by) {
   if ((await s.list("needs", { desk_id: d.id, stage: "open" })).length >= MAX_OPEN) throw new BazaarError(`Close some requests first: ${MAX_OPEN} can be open at once`, 429);
-  const want = text26(b.want, "Product", 3, 160);
+  const want = text27(b.want, "Product", 3, 160);
   if (CONTACT.test(want)) throw new BazaarError("Leave out phone numbers and emails. The seller you choose will see your shop\u2019s name");
   const qty = Math.round(num11(b.qty, "Quantity", 0.01, 1e7) * 100) / 100;
   return s.add("needs", { desk_id: d.id, posted_by: by, want, grp: group(b.grp ?? d.grp), qty, unit: oneOf5(b.unit, UNITS, "unit"), city: d.city, state: d.state, by_date: day(b.by_date, "Needed by") });
@@ -33598,7 +33837,7 @@ var ACTIONS2 = {
   },
   async desk_add(s, who, b) {
     needAdmin2(who);
-    await s.addDesk({ kind: oneOf5(b.kind, ["shop", "wholesaler", "brand"], "kind"), name: text26(b.name, "Name", 2, 120), city: text26(b.city, "Town", 2, 80), state: text26(b.state, "State", 2, 80), grp: group(b.grp), sample: b.sample !== false }, emails(b.emails), who.email);
+    await s.addDesk({ kind: oneOf5(b.kind, ["shop", "wholesaler", "brand"], "kind"), name: text27(b.name, "Name", 2, 120), city: text27(b.city, "Town", 2, 80), state: text27(b.state, "State", 2, 80), grp: group(b.grp), sample: b.sample !== false }, emails(b.emails), who.email);
   },
   async papers(s, who, b) {
     needAdmin2(who);
@@ -33615,7 +33854,7 @@ var ACTIONS2 = {
   },
   async member_remove(s, who, b) {
     needAdmin2(who);
-    await s.removeMember(id3(b.id), text26(b.email, "Email", 5, 200).toLowerCase(), who.email);
+    await s.removeMember(id3(b.id), text27(b.email, "Email", 5, 200).toLowerCase(), who.email);
   }
 };
 async function act3(s, who, b) {
@@ -33642,11 +33881,11 @@ async function told3(f) {
     throw e;
   }
 }
-var GET27 = handle(async (request) => {
+var GET28 = handle(async (request) => {
   const who = await whoIs2(request);
   return json(await told3(() => view7(bazaarStore(), who, new URL(request.url).searchParams.get("desk"))));
 });
-var POST27 = handle(async (request) => {
+var POST28 = handle(async (request) => {
   const who = await whoIs2(request), b = await readJson(request, 16e3);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
   return json(await told3(async () => {
@@ -33660,7 +33899,7 @@ var POST27 = handle(async (request) => {
 var helpdesk_exports = {};
 __export(helpdesk_exports, {
   OPTIONS: () => OPTIONS,
-  POST: () => POST28
+  POST: () => POST29
 });
 
 // core/helpdesk.ts
@@ -33719,20 +33958,20 @@ function checkHelpChat(body) {
   for (const [i, m] of raw.entries()) {
     const role = i % 2 === 0 ? "user" : "assistant";
     if (!m || m.role !== role) return { ok: false, status: 400, error: "That conversation could not be read." };
-    const text28 = clean8(m.text, role === "user" ? HELP_MAX_CHARS : 900);
-    if (!text28) return { ok: false, status: 400, error: "Ask a question first." };
-    messages.push({ role, content: text28 });
+    const text29 = clean8(m.text, role === "user" ? HELP_MAX_CHARS : 900);
+    if (!text29) return { ok: false, status: 400, error: "Ask a question first." };
+    messages.push({ role, content: text29 });
   }
   if (messages[messages.length - 1].role !== "user") return { ok: false, status: 400, error: "Ask a question first." };
   return { ok: true, messages, portal: portalById(body.portal) };
 }
 async function helpAnswer(model2, messages, portal) {
   const res = await model2.complete({ tier: "router", system: helpRules(portal), messages, maxTokens: 350 });
-  let text28 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
-  const handoff = text28.includes(PERSON_TOKEN);
-  text28 = text28.split(PERSON_TOKEN).join("").trim();
-  if (!text28) throw new Error("empty answer");
-  return { answer: text28.slice(0, 900), handoff };
+  let text29 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
+  const handoff = text29.includes(PERSON_TOKEN);
+  text29 = text29.split(PERSON_TOKEN).join("").trim();
+  if (!text29) throw new Error("empty answer");
+  return { answer: text29.slice(0, 900), handoff };
 }
 function fallbackAnswer(portal) {
   const own3 = portal.facts.slice(SIXXAB.length).trim().split(/(?<=\.)\s/)[0] ?? "";
@@ -33833,13 +34072,13 @@ Open the Support tab in sixxab.ai/app to reply.` }, process.env, fetch, process.
     return json(fallbackAnswer(checked.portal));
   }
 });
-var POST28 = async (request) => withCors(request, await ask(request));
+var POST29 = async (request) => withCors(request, await ask(request));
 
 // server/routes/finserv.ts
 var finserv_exports = {};
 __export(finserv_exports, {
-  GET: () => GET28,
-  POST: () => POST29,
+  GET: () => GET29,
+  POST: () => POST30,
   finservStore: () => finservStore,
   sharedDatabase: () => sharedDatabase2
 });
@@ -33877,9 +34116,9 @@ var FinservRestStore = class {
   fetchImpl;
   async req(path, init = {}) {
     const headers = { apikey: this.key, ...isLegacyJwt(this.key) ? { authorization: `Bearer ${this.key}` } : {}, "content-type": "application/json", prefer: "return=representation" };
-    const res = await this.fetchImpl(`${this.url}/rest/v1/${path}`, { ...init, headers }), text28 = await res.text();
-    if (!res.ok) throw refusal(res.status, text28);
-    const out = text28 ? JSON.parse(text28) : [];
+    const res = await this.fetchImpl(`${this.url}/rest/v1/${path}`, { ...init, headers }), text29 = await res.text();
+    if (!res.ok) throw refusal(res.status, text29);
+    const out = text29 ? JSON.parse(text29) : [];
     return Array.isArray(out) ? out : [];
   }
   query(where) {
@@ -33927,14 +34166,14 @@ var NEEDS2 = {
   "Shop or crop insurance": { kind: "cover", papers: [...BASE, "Shop or land papers"] }
 };
 var POLICIES = Object.keys(NEEDS2).filter((n) => NEEDS2[n].kind === "cover");
-var CONSENT_VERSION4 = "draft-1";
+var CONSENT_VERSION5 = "draft-1";
 var CONSENT2 = "This adviser may contact me about my request. They must ask me again before any bank or insurer sees it. I can withdraw at any time and my details will be erased.";
 var UUID5 = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 var EMAIL10 = /^[^\s@,;"<>]{1,80}@[^\s@,;"<>]{1,100}\.[a-z]{2,24}$/;
-var DAY_MS5 = 864e5;
+var DAY_MS6 = 864e5;
 var INDIA_MS = 5.5 * 36e5;
 var MAX_EMAILS = 10;
-var text27 = (v, what, min, max) => {
+var text28 = (v, what, min, max) => {
   const s = typeof v === "string" ? v.trim() : "";
   if (s.length < min || s.length > max) throw new FinservError(`${what}: use ${min} to ${max} characters`);
   return s;
@@ -33951,8 +34190,8 @@ var sha2 = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256",
 var log3 = (s, actor, action, desk, ref = null) => s.add("log", { actor, action, desk_id: desk, ref });
 var newest3 = { order: "created_at.desc" };
 var todayIndia3 = (now = Date.now()) => new Date(now + INDIA_MS).toISOString().slice(0, 10);
-var addDays2 = (day2, n) => new Date(Date.parse(day2) + n * DAY_MS5).toISOString().slice(0, 10);
-var daysLeft = (due, today3 = todayIndia3()) => Math.round((Date.parse(due.slice(0, 10)) - Date.parse(today3)) / DAY_MS5);
+var addDays2 = (day2, n) => new Date(Date.parse(day2) + n * DAY_MS6).toISOString().slice(0, 10);
+var daysLeft = (due, today3 = todayIndia3()) => Math.round((Date.parse(due.slice(0, 10)) - Date.parse(today3)) / DAY_MS6);
 async function desksFor3(s, who) {
   if (who.admin) return await s.list("desks", { sample: "true", status: "approved" }, newest3);
   const mine2 = (await s.list("members", { email: who.email })).map((m) => String(m.desk_id));
@@ -33993,8 +34232,8 @@ async function adminView4(s) {
   const [countries, desks, members, entries] = await Promise.all([s.list("countries", {}), s.list("desks", {}, { ...newest3, limit: 500 }), s.list("members", {}, { limit: 1e3 }), s.list("log", {}, { order: "at.desc", limit: 50 })]);
   return { countries, checks: GATES3, desks: desks.map((d) => ({ ...d, members: members.filter((m) => m.desk_id === d.id).map((m) => m.email) })), log: entries };
 }
-function firstReply2(lang, need4) {
-  const cover = NEEDS2[need4]?.kind === "cover";
+function firstReply2(lang, need5) {
+  const cover = NEEDS2[need5]?.kind === "cover";
   if (lang === "Marathi") return `\u0928\u092E\u0938\u094D\u0915\u093E\u0930, \u0924\u0941\u092E\u091A\u0940 \u0935\u093F\u0928\u0902\u0924\u0940 \u092E\u093F\u0933\u093E\u0932\u0940. \u0915\u094B\u0923\u0924\u094D\u092F\u093E \u0926\u093F\u0935\u0936\u0940 \u0906\u0923\u093F \u0915\u094B\u0923\u0924\u094D\u092F\u093E \u0935\u0947\u0933\u0940 \u092B\u094B\u0928 \u0915\u0930\u0942? ${cover ? "\u0924\u0941\u092E\u091A\u0940 \u0938\u0927\u094D\u092F\u093E\u091A\u0940 \u092A\u0949\u0932\u093F\u0938\u0940 \u0905\u0938\u0932\u094D\u092F\u093E\u0938 \u091C\u0935\u0933 \u0920\u0947\u0935\u093E." : "\u0938\u093E\u0927\u093E\u0930\u0923 \u0915\u093F\u0924\u0940 \u0930\u0915\u092E\u0947\u091A\u0940 \u0917\u0930\u091C \u0906\u0939\u0947?"} \u0915\u0943\u092A\u092F\u093E \u0906\u0927\u093E\u0930, \u092A\u0945\u0928, \u0916\u093E\u0924\u0947 \u0915\u094D\u0930\u092E\u093E\u0902\u0915 \u0915\u093F\u0902\u0935\u093E OTP \u092A\u093E\u0920\u0935\u0942 \u0928\u0915\u093E.`;
   if (lang === "Hindi") return `\u0928\u092E\u0938\u094D\u0924\u0947, \u0906\u092A\u0915\u093E \u0905\u0928\u0941\u0930\u094B\u0927 \u092E\u093F\u0932\u093E\u0964 \u0915\u093F\u0938 \u0926\u093F\u0928 \u0914\u0930 \u0915\u093F\u0938 \u0938\u092E\u092F \u092B\u093C\u094B\u0928 \u0915\u0930\u0947\u0902? ${cover ? "\u0905\u0917\u0930 \u0905\u092D\u0940 \u0915\u094B\u0908 \u092A\u0949\u0932\u093F\u0938\u0940 \u0939\u0948 \u0924\u094B \u0909\u0938\u0947 \u092A\u093E\u0938 \u0930\u0916\u0947\u0902\u0964" : "\u0932\u0917\u092D\u0917 \u0915\u093F\u0924\u0928\u0940 \u0930\u093E\u0936\u093F \u091A\u093E\u0939\u093F\u090F?"} \u0915\u0943\u092A\u092F\u093E \u0906\u0927\u093E\u0930, \u092A\u0948\u0928, \u0916\u093E\u0924\u093E \u0928\u0902\u092C\u0930 \u092F\u093E OTP \u0928 \u092D\u0947\u091C\u0947\u0902\u0964`;
   return `Hello, we have your request. Which day and time may we call? ${cover ? "If you have a policy now, please keep it nearby." : "Roughly how much do you need?"} Please do not send Aadhaar, PAN, account numbers or any OTP.`;
@@ -34008,21 +34247,21 @@ function reminder(lang, due) {
 function typed(v, d, standard) {
   if (v === void 0) return standard;
   if (d.sample) throw new FinservError("Sample desks use the standard message, so nobody types real details here");
-  const t = text27(v, "Message", 5, 1500), bad = checkAd3(t, { kind: "know" })[0];
+  const t = text28(v, "Message", 5, 1500), bad = checkAd3(t, { kind: "know" })[0];
   if (bad) throw new FinservError(`\u201C${bad.word}\u201D: ${bad.say}`);
   return t;
 }
 async function samplePerson(s, desk) {
   if (!desk.sample) throw new FinservError("Only a sample desk takes sample people");
   const code = crypto.randomUUID();
-  const c = await s.add("contacts", { country: desk.country, sample: true, name: `Sample person ${Math.floor(Math.random() * 9e3) + 1e3}`, phone: "555 0100", consent_text: CONSENT2, consent_lang: "English", consent_version: CONSENT_VERSION4, withdraw_hash: await sha2(code) });
+  const c = await s.add("contacts", { country: desk.country, sample: true, name: `Sample person ${Math.floor(Math.random() * 9e3) + 1e3}`, phone: "555 0100", consent_text: CONSENT2, consent_lang: "English", consent_version: CONSENT_VERSION5, withdraw_hash: await sha2(code) });
   return { contact: String(c.id), code };
 }
 async function addRequest(s, desk, b, actor) {
-  const need4 = oneOf6(b.need, Object.keys(NEEDS2), "need"), lang = oneOf6(b.lang, LANGS2, "language"), { contact: contact2, code } = await samplePerson(s, desk);
+  const need5 = oneOf6(b.need, Object.keys(NEEDS2), "need"), lang = oneOf6(b.lang, LANGS2, "language"), { contact: contact2, code } = await samplePerson(s, desk);
   try {
-    const r = await s.add("requests", { desk_id: desk.id, contact_id: contact2, kind: NEEDS2[need4].kind, need: need4, city: desk.city, lang });
-    for (const item of NEEDS2[need4].papers) await s.add("papers", { request_id: r.id, item });
+    const r = await s.add("requests", { desk_id: desk.id, contact_id: contact2, kind: NEEDS2[need5].kind, need: need5, city: desk.city, lang });
+    for (const item of NEEDS2[need5].papers) await s.add("papers", { request_id: r.id, item });
     await log3(s, actor, "request_added", desk.id, String(r.id));
   } catch (e) {
     await s.erase(contact2, actor);
@@ -34050,7 +34289,7 @@ var moved3 = (rows) => {
   if (!rows.length) throw new FinservError("This changed while you were looking. Reload and try again.", 409);
 };
 var readEmails = (v) => {
-  const e = [...new Set(text27(v, "Emails", 5, 1e3).toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+  const e = [...new Set(text28(v, "Emails", 5, 1e3).toLowerCase().split(/[\s,;]+/).filter(Boolean))];
   if (e.length > MAX_EMAILS || e.some((x) => !EMAIL10.test(x))) throw new FinservError(`Add 1 to ${MAX_EMAILS} valid emails`);
   return e;
 };
@@ -34077,7 +34316,7 @@ var DESK_ACTIONS = {
   // The person approves the words they read: if the saved message differs, the database refuses.
   async approve_reply(s, who, b) {
     const d = await deskOf3(s, who, b.desk), r = await own2(s, "requests", b.id, d);
-    moved3(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "new" }, { stage: "replied", approved_by: who.email, draft: text27(b.text, "Reply", 5, 1500) }));
+    moved3(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "new" }, { stage: "replied", approved_by: who.email, draft: text28(b.text, "Reply", 5, 1500) }));
     await log3(s, who.email, "reply_approved", d.id, String(r.id));
   },
   async paper(s, who, b) {
@@ -34089,7 +34328,7 @@ var DESK_ACTIONS = {
   async pass(s, who, b) {
     const d = await deskOf3(s, who, b.desk), r = await own2(s, "requests", b.id, d);
     if (b.agreed !== true) throw new FinservError("Ask the person first, and tick that they agreed to this bank or insurer");
-    moved3(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "replied" }, { stage: "passed", passed_to: text27(b.to, "Bank or insurer", 2, 120), agreed_by: who.email }));
+    moved3(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "replied" }, { stage: "passed", passed_to: text28(b.to, "Bank or insurer", 2, 120), agreed_by: who.email }));
     await log3(s, who.email, "request_passed", d.id, String(r.id));
   },
   async done(s, who, b) {
@@ -34104,7 +34343,7 @@ var DESK_ACTIONS = {
   },
   async approve_reminder(s, who, b) {
     const d = await deskOf3(s, who, b.desk), r = await own2(s, "renewals", b.id, d);
-    moved3(await s.change("renewals", { id: String(r.id), desk_id: d.id, stage: "due" }, { stage: "reminded", approved_by: who.email, draft: text27(b.text, "Reminder", 5, 1500) }));
+    moved3(await s.change("renewals", { id: String(r.id), desk_id: d.id, stage: "due" }, { stage: "reminded", approved_by: who.email, draft: text28(b.text, "Reminder", 5, 1500) }));
     await log3(s, who.email, "reminder_approved", d.id, String(r.id));
   },
   async renewal_end(s, who, b) {
@@ -34123,14 +34362,14 @@ var ADMIN_ACTIONS = {
     const desk = async (name, loan_ref, irdai_reg) => await s.add("desks", { name, city: "Sangli", country: "in", loan_ref, irdai_reg, sample: true, status: "approved", approved_by: who.email });
     const both = await desk("Sample loan and insurance adviser", "SAMPLE-LENDER", "SAMPLE-IRDAI");
     await desk("Sample loan adviser", "SAMPLE-LENDER", "");
-    for (const [need4, lang] of [["Business loan", "Marathi"], ["Vehicle or tractor loan", "Hindi"], ["Health insurance", "English"]]) await addRequest(s, both, { need: need4, lang }, who.email);
+    for (const [need5, lang] of [["Business loan", "Marathi"], ["Vehicle or tractor loan", "Hindi"], ["Health insurance", "English"]]) await addRequest(s, both, { need: need5, lang }, who.email);
     for (const [policy, lang, days] of [["Motor insurance", "Marathi", 5], ["Health insurance", "English", 24]]) await addRenewal(s, both, { policy, lang, days }, who.email);
     await log3(s, who.email, "samples_added", null);
   },
   async desk_add(s, who, b) {
     const emails2 = readEmails(b.emails), opt = (v) => typeof v === "string" ? v.trim().slice(0, 80) : "", loan_ref = opt(b.loan_ref), irdai_reg = opt(b.irdai_reg);
     if (!loan_ref && !irdai_reg) throw new FinservError("Add the adviser\u2019s lender agreement, their IRDAI registration number, or both");
-    const d = await s.add("desks", { name: text27(b.name, "Name", 2, 120), city: text27(b.city, "Town", 2, 80), country: "in", loan_ref, irdai_reg, sample: b.sample !== false, status: "approved", approved_by: who.email });
+    const d = await s.add("desks", { name: text28(b.name, "Name", 2, 120), city: text28(b.city, "Town", 2, 80), country: "in", loan_ref, irdai_reg, sample: b.sample !== false, status: "approved", approved_by: who.email });
     for (const email of emails2) await s.add("members", { desk_id: d.id, email });
     await log3(s, who.email, "desk_added", String(d.id));
   },
@@ -34144,7 +34383,7 @@ var ADMIN_ACTIONS = {
     await log3(s, who.email, "member_added", id4(b.id));
   },
   async member_remove(s, who, b) {
-    moved3(await s.removeMember(id4(b.id), text27(b.email, "Email", 5, 200).toLowerCase()));
+    moved3(await s.removeMember(id4(b.id), text28(b.email, "Email", 5, 200).toLowerCase()));
     await log3(s, who.email, "member_removed", id4(b.id));
   },
   async check(s, who, b) {
@@ -34199,11 +34438,11 @@ async function told4(f) {
     throw e;
   }
 }
-var GET28 = handle(async (request) => {
+var GET29 = handle(async (request) => {
   const who = await whoIs3(request);
   return json(await told4(() => view8(finservStore(), who, new URL(request.url).searchParams.get("desk"))));
 });
-var POST29 = handle(async (request) => {
+var POST30 = handle(async (request) => {
   const b = await readJson(request, MAX_BYTES);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
   if (b.action === "withdraw") return json({ ok: true, ...await told4(() => withdraw3(finservStore(), b)) });
@@ -34216,7 +34455,7 @@ var POST29 = handle(async (request) => {
 });
 
 // server/api/platform.ts
-var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, practice: practice_exports, signals: signals_exports, pulse: pulse_exports, school: school_exports, estates: estates_exports, tech: tech_exports, care: care_exports, sector: sector_exports, bazaar: bazaar_exports, helpdesk: helpdesk_exports, finserv: finserv_exports };
+var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, practice: practice_exports, signals: signals_exports, pulse: pulse_exports, school: school_exports, estates: estates_exports, tech: tech_exports, campus: campus_exports, care: care_exports, sector: sector_exports, bazaar: bazaar_exports, helpdesk: helpdesk_exports, finserv: finserv_exports };
 function dispatch(method) {
   return async (request) => {
     const url2 = new URL(request.url);
@@ -34228,11 +34467,11 @@ function dispatch(method) {
     return handler(request);
   };
 }
-var GET29 = dispatch("GET");
-var POST30 = dispatch("POST");
+var GET30 = dispatch("GET");
+var POST31 = dispatch("POST");
 var OPTIONS2 = dispatch("OPTIONS");
 export {
-  GET29 as GET,
+  GET30 as GET,
   OPTIONS2 as OPTIONS,
-  POST30 as POST
+  POST31 as POST
 };
