@@ -1,6 +1,7 @@
 // SIXXAB Estates market analysis: every property type, one method. Pure functions over the project list, so the browser,
 // the city pages and the agents all give the same answer. It describes what the register shows; it never forecasts a price.
-export interface Project { r: string; i: string; n: string; d: string; l?: string | null; t?: string | null; D: string; y: 'R' | 'M' | 'C' | 'P'; u: number; s: number; p?: number | null; a?: number | null; b?: number | null; m: number; x: number; e?: string | null; g?: string | null }
+/** S is set for a state other than Maharashtra: only register facts are known there, not sales or reports. */
+export interface Project { S?: string; r: string; i: string; n: string; d: string; l?: string | null; t?: string | null; D: string; y: 'R' | 'M' | 'C' | 'P'; u: number; s: number; p?: number | null; a?: number | null; b?: number | null; m: number; x: number; e?: string | null; g?: string | null }
 export type MarketType = 'R' | 'M' | 'C' | 'P';
 export const TYPE_NAME: Record<MarketType, string> = { R: 'Homes', M: 'Mixed use', C: 'Shops and offices', P: 'Land: registered plots' };
 

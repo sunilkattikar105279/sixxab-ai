@@ -17,6 +17,9 @@ Homes, builders, partners and deals for Maharashtra. No new database tables, sec
 | Build and city pages | `scripts/build-estates.mjs` (`npm run build:estates`, also part of `npm run build`) |
 | Tests | `tests/estates.test.ts`, `tests/estates-market.test.ts`, `tests/estates-platform.test.ts`, `node --import tsx tests/estates-e2e.ts` |
 
+## Other states
+Each state is a file in `content/estates/more/` plus a line in `site.json` (`more`), kept apart from Maharashtra because its licence and facts differ. Karnataka comes from github.com/Vonter/karnataka-rera-projects (Open Database License 1.0): credit it, link the licence, and keep our shortened files downloadable. Refresh: `python3 scripts/import-karnataka.py <rera-projects.csv.zip> <today>`, then update `read`. These rows have no sales, prices or missed reports, and the app says so. No visits, deals or ads there until we hold that state's agent registration. Do not load a list whose owner gives no licence.
+
 ## Launch
 1. Merge. The pages work but stay out of search.
 2. Sign in with an address in `ADMIN_EMAILS`, open My dashboard, then Launch checks. Rent and resale open after the lawyer and privacy checks. Builder projects also need our MahaRERA agent number.

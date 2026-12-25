@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import { checkAd, checkPayment, checkProject, companyKey, draft, leaseCost, readCompanies, readLeads, rentDue, rentReturn, replyStats, scoreNeed, waLink } from '../core/estates-assist.js';
 import { deskWork } from '../core/estates-agents.js';
-import { addNeed, loadEstates, withdrawNeed } from '../core/estates.js';
+import { addClaim, addNeed, loadEstates, saveDeal, withdrawNeed } from '../core/estates.js';
 import { MemoryStore } from '../core/store.js';
 import type { Project } from '../core/estates-market.js';
 import { act, resolveDesk, view, type Caller } from '../server/routes/estates.js';
@@ -167,4 +167,23 @@ test('front-page features follow one rule, and each picture exists', () => {
   for (const p of ps) assert.ok(p.D === 'Pune' && p.y === 'R' && p.u >= 100 && p.s >= 5 && p.s < 100 && !p.m && !p.x && !p.z && p.p! >= top, p.n);
   for (const x of f) for (const k of ['building', 'community', 'facilities']) assert.ok(fs.statSync(`content/estates/art/${x.art}-${k}.jpg`).size > 10_000, `${x.art} ${k}`);
   assert.match(fs.readFileSync('src/entries/estates.js', 'utf8'), /AI picture, not the actual project/);
+});
+
+test('Karnataka: register facts only, companies only, and no person named', async () => {
+  const site = JSON.parse(fs.readFileSync('content/estates/site.json', 'utf8')), m = site.more[0];
+  const ka = JSON.parse(fs.readFileSync(`content/estates/more/${m.file}.json`, 'utf8')) as (Project & { z: number })[], b = JSON.parse(fs.readFileSync(`content/estates/more/${m.file}-builders.json`, 'utf8')) as { i: string; n: string; c: number; a: number }[];
+  assert.ok(ka.length > 2000 && b.length > 3000); assert.equal(new Set(ka.map((p) => p.r)).size, ka.length); assert.equal(new Set(b.map((x) => x.i)).size, b.length);
+  const mh = new Set(P.map((p) => p.r));
+  for (const p of ka) { assert.match(p.r, /^(?:TOR\/)?PRM\/KA\/RERA\//); assert.ok(!mh.has(p.r) && p.S === 'KA' && p.e! >= '2026-12-25' && /^\d{4}-\d\d-\d\d$/.test(p.e!), p.r); assert.ok(p.s === undefined && p.m === undefined && p.p === undefined, 'unknown sales are never written as zero'); if (p.z) assert.equal(p.d, 'Individual promoter'); }
+  assert.doesNotMatch(JSON.stringify([ka, b]), /\w@\w+\.\w|\b[6-9]\d{9}\b|proprietor of/i);
+  for (const k of ['source', 'licenceUrl', 'credit']) assert.ok(m[k], k);
+  const c = checkProject(ka[0], ka, '2026-12-25'); assert.equal(c.verdict, 'Ask before you visit'); assert.doesNotMatch(c.good.join(), /missed|moved/);
+});
+
+test('a builder may claim a Karnataka project, but no deal opens there', async () => {
+  const s = new MemoryStore(), who = { userId: 'u', label: 'b@example.com' }, reraId = 'PRM/KA/RERA/1251/309/PR/131126/009097';
+  await addClaim(s, 'h', who, { reraId, company: 'Example Homes Limited', role: 'Sales head', phone: '9800000001' });
+  await assert.rejects(addClaim(s, 'h', who, { reraId: 'PRM/XX/1', company: 'Example Homes Limited', role: 'Sales head', phone: '9800000001' }), /RERA project number/);
+  const n = await addNeed(s, 'h', { role: 'buyer', want: '2 BHK in Yelahanka', name: 'Asha', phone: '9800000001', consent: true });
+  await assert.rejects(saveDeal(s, 'h', { needId: n.id, kind: 'project', refId: reraId }, 'a', '2026-12-25'), /MahaRERA/);
 });

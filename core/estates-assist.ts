@@ -153,6 +153,12 @@ export interface ProjectCheck { verdict: 'Nothing flagged' | 'Ask before you vis
 /** What the register says about one project, and what to ask. No flag is not a promise that a project is safe. */
 export function checkProject(p: Project, all: Project[], asOf: string): ProjectCheck {
   const flags: string[] = [], good: string[] = [], ask: string[] = []; let heavy = 0;
+  if (p.S) {
+    if (p.e && p.e < asOf) { flags.push('Registered completion date has passed'); ask.push('Is there an occupancy certificate? Ask for a copy.'); heavy++; } else good.push('Registered and approved', 'Completion date is still ahead');
+    flags.push('We do not have sales, prices or progress reports for this state');
+    ask.push('How many homes have registered agreements?', 'Ask for the price in writing, per sq ft of carpet area.', 'Show me the latest quarterly report on the register.', 'Show me the title report, the approved plan and the commencement certificate.');
+    return { verdict: heavy ? 'Slow down' : 'Ask before you visit', flags, good, ask };
+  }
   if (p.m > 0) { flags.push(`${p.m} quarterly ${p.m === 1 ? 'report' : 'reports'} missed`); ask.push('Why were the quarterly reports to MahaRERA missed?'); if (p.m > 1) heavy++; } else good.push('No missed quarterly reports');
   if (p.x > 0) { flags.push(`Completion moved by ${Math.max(1, Math.round(p.x / 30))} months`); ask.push('What delayed completion, and what is finished today?'); if (p.x > 180) heavy++; } else good.push('Completion date has not moved');
   if (p.e && p.e < asOf) { flags.push('Registered completion date has passed'); ask.push('Is there an occupancy certificate? Ask for a copy.'); heavy++; }

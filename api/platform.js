@@ -9099,10 +9099,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T05:16:00.568Z",
+  "builtAt": "2026-12-25T07:48:45.302Z",
   "files": 248,
-  "lines": 48111,
-  "tests": 488,
+  "lines": 48127,
+  "tests": 490,
   "e2e": 17,
   "rlsTables": 11,
   "cspHeader": true,
@@ -30839,6 +30839,7 @@ var LIMITS4 = { perHour: 40, perDay: 250 };
 var PHONE = /^\+?[0-9][0-9 -]{8,16}$/;
 var EMAIL5 = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 var RERA = /^P[A-Z]?[0-9]{11,13}$/;
+var ANY_RERA = /^(?:P[A-Z]?[0-9]{11,13}|(?:TOR\/)?PRM\/KA\/RERA\/[0-9]{3,4}\/[0-9]{2,4}\/PR\/[0-9A-Z]{4,8}\/[0-9]{4,8})$/;
 var DAY9 = /^\d{4}-\d{2}-\d{2}$/;
 var NONE = { agentNo: "", agentExpiry: "", legal: false, privacy: false, gst: false, live: false };
 var text22 = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
@@ -30973,8 +30974,8 @@ async function addListing(store2, home, who, input) {
   return { ...l, at: nowIso(), status: "pending" };
 }
 async function addClaim(store2, home, who, input) {
-  const c = { id: newId(), userId: who.userId, by: who.label, reraId: text22(input.reraId, 16).toUpperCase(), company: text22(input.company, 140), supplierId: text22(input.supplierId, 20), role: text22(input.role, 80), phone: text22(input.phone, 18) };
-  need(RERA.test(c.reraId), "Add the MahaRERA project number, for example P51800028936");
+  const c = { id: newId(), userId: who.userId, by: who.label, reraId: text22(input.reraId, 50).toUpperCase(), company: text22(input.company, 140), supplierId: text22(input.supplierId, 60), role: text22(input.role, 80), phone: text22(input.phone, 18) };
+  need(ANY_RERA.test(c.reraId), "Add the RERA project number, for example P51800028936");
   need(c.company.length >= 3 && c.role.length >= 2, "Add the company and your role in it");
   contact(c.phone);
   await write3(store2, home, who.label, "estates.claim", { record: c, summary: `${c.company} asked to manage ${c.reraId}` });
