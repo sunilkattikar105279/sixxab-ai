@@ -40,7 +40,7 @@ async function send(b){const init={method:'POST',body:JSON.stringify(b)};
   if(session){const r=await api(url(),init);if(r.state)A=r.state;return r}
   const r=await fetch(url(),{...init,headers:{'content-type':'application/json'}}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not send. Please try again.');return d}
 /* ---------- matching ---------- */
-const STOP=new Set('in at near the a an for under below upto up to within flat flats home homes house bhk sale buy rent lakh lakhs lac cr crore crores l budget with and or of project projects property properties investment invest office shop plot plots villa villas commercial residential new east west north south road nagar village mumbai pune city'.split(' '));
+const STOP=new Set('in at near the a an for under below upto up to within flat flats home homes house apartment apartments premium luxury bhk sale buy rent lakh lakhs lac cr crore crores l budget with and or of project projects property properties investment invest office shop plot plots villa villas commercial residential new east west north south road nagar village mumbai pune city'.split(' '));
 const norm=s=>(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const CITY={'navi mumbai':p=>/panvel|uran/i.test(p.t)||/ghansoli|vashi|nerul|airoli|belapur|kharghar|ulwe|koparkhairane|sanpada|turbhe/i.test(p.l),mumbai:p=>/^Mumbai/i.test(p.D),bengaluru:p=>/^Bengaluru/i.test(p.D),bangalore:p=>/^Bengaluru/i.test(p.D),mysuru:p=>p.D==='Mysore',mangaluru:p=>/^Mangal/i.test(p.t),mangalore:p=>/^Mangal/i.test(p.t),hubli:p=>/^Hub/i.test(p.t),hubballi:p=>/^Hub/i.test(p.t),karnataka:p=>p.S==='KA',maharashtra:p=>!p.S,pcmc:p=>/wakad|ravet|punawale|tathawade|chinchwad|pimpri|moshi|chikhali|akurdi|nigdi/i.test(p.l),aurangabad:p=>/aurangabad|sambhaji/i.test(p.D),sambhajinagar:p=>/aurangabad|sambhaji/i.test(p.D)};
 function parse(s){const t=norm(s.replace(/(\d)[,](\d)/g,'$1$2')),r={raw:s};let m;
@@ -50,7 +50,9 @@ function parse(s){const t=norm(s.replace(/(\d)[,](\d)/g,'$1$2')),r={raw:s};let m
   for(const k in CITY)if(t.includes(k)){r.city=k;break}
   if(!r.city)for(const d of [...Object.keys(DD),...Object.keys(DX)])if(t.includes(norm(d))){r.dist=d;break}
   r.words=t.split(' ').filter(w=>w.length>3&&!STOP.has(w)&&!/^\d/.test(w)&&w!==norm(r.dist||'')&&!(r.city||'').includes(w));
-  r.words=r.words.filter(w=>P.some(p=>p.k.includes(w))||X.some(p=>p.k.includes(w)));
+  /* Project and builder names count only when one project has every word; otherwise everyday words ("live", "apartments") would hide the right place. */
+  const all=r.words,hit=t=>P.some(t)||X.some(t);r.named=all.length>0&&hit(p=>all.every(w=>p.q.includes(w)));
+  if(!r.named)r.words=all.filter(w=>hit(p=>p.k.includes(w)));
   /* A city we know but hold no projects for: say so, never show other places instead. */
   const c=cityIn(t);if(c&&(!covered(c)||!r.city&&!r.dist&&!r.words.length))r.away=c;return r}
 const covered=c=>c.st==='Maharashtra'||SITE.more.some(m=>m.name===c.st);
@@ -60,7 +62,7 @@ const regHits=s=>[...new Set((String(s).toUpperCase().match(/PRM\/KA\/RERA\/[0-9
 function match(s,lim=24){const hits=regHits(s);if(hits.length)return{f:{raw:s,words:[],reg:hits.map(p=>p.r)},total:hits.length,list:hits.map(p=>({p,sc:99,why:[`registration ${p.r}`],warn:[p.m&&`${p.m} quarterly reports missed`,p.x&&`completion moved ${Math.round(p.x/30)} months`].filter(Boolean)}))};
   const f=parse(s),out=[];if(f.away)return{f,total:0,list:[]};
   for(const p of X.length?P.concat(X):P){let sc=0,why=[],warn=[];
-    if(f.words.length){const h=f.words.filter(w=>p.k.includes(w)).length;if(!h)continue;sc+=45*h/f.words.length;why.push(p.l||p.t)}
+    if(f.words.length){const h=f.words.filter(w=>(f.named?p.q:p.k).includes(w)).length;if(!h||f.named&&h<f.words.length)continue;sc+=45*h/f.words.length;why.push(p.l||p.t)}
     else if(f.city){if(!CITY[f.city](p))continue;sc+=38;why.push(p.l||p.t)}
     else if(f.dist){if(p.D!==f.dist)continue;sc+=38;why.push(p.D)}else sc+=15;
     if(f.dist&&f.words.length&&p.D!==f.dist)continue;
@@ -362,7 +364,7 @@ let dt;document.addEventListener('input',e=>{const x=e.target;if(/^dh-/.test(x.i
  const waiting=load(),more=Promise.all(SITE.more.map(m=>fetch(`/estates/${m.file}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]))).then(a=>{X=a.flat()});
  const [ok]=await Promise.all([fetch('/estates/projects.json').then(r=>r.json()).then(x=>{P=x;return true}).catch(()=>false),more]);
  if(!ok){$('#main').innerHTML='<p class="w band err">The project list did not load. Reload the page.</p>';return}
- const m={};for(const p of P.concat(X)){p.k=norm([p.l,p.w,p.t,p.D,p.n,p.d].join(' '));byId[p.r]=p;const dd=p.S?DX:DD;dd[p.D]=(dd[p.D]||0)+1;const s=m[p.i]??={i:p.i,d:p.d,c:0,un:0,D:new Set,ind:p.z,st:p.S};s.c++;if(!p.S)s.un+=Math.round((p.u||0)*(1-(p.s||0)/100));s.D.add(p.D)}
+ const m={};for(const p of P.concat(X)){p.k=norm([p.l,p.w,p.t,p.D].join(' '));p.q=p.k+' '+norm(p.n+' '+p.d);byId[p.r]=p;const dd=p.S?DX:DD;dd[p.D]=(dd[p.D]||0)+1;const s=m[p.i]??={i:p.i,d:p.d,c:0,un:0,D:new Set,ind:p.z,st:p.S};s.c++;if(!p.S)s.un+=Math.round((p.u||0)*(1-(p.s||0)/100));s.D.add(p.D)}
  S=Object.values(m).sort((x,y)=>y.c-x.c||y.un-x.un);
  if(params.get('q')&&!location.hash)history.replaceState(null,'','#match');
  /* Public pages need only the lists, so they show before the server answers. A second draw never wipes what someone has started to type. */
