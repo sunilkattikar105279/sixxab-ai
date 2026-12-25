@@ -26,7 +26,7 @@ export async function buildEstates(dist = path.join(root, 'dist')) {
   fs.cpSync(path.join(src, 'art'), path.join(out, 'art'), { recursive: true });
   await esbuild.build({ entryPoints: ['src/entries/estates.js'], outfile: path.join(out, 'app.js'), bundle: true, minify: true, format: 'esm', target: ['es2021'], legalComments: 'none', logLevel: 'warning', absWorkingDir: root });
 
-  const nav = [['home', 'Home'], ['match', 'Find a property'], ['market', 'Market'], ['tools', 'Tools'], ['homes', 'Rent and resale'], ['builders', 'For builders'], ['agencies', 'For agencies'], ['me', 'My dashboard']];
+  const nav = [['home', 'Home'], ['match', 'Find a property'], ['cities', 'Cities'], ['market', 'Market'], ['tools', 'Tools'], ['homes', 'Rent and resale'], ['builders', 'For builders'], ['agencies', 'For agencies'], ['me', 'My dashboard']];
   const page = ({ title, desc, pathName, main, app = false, index = site.public }) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">${index ? '' : '<meta name="robots" content="noindex">'}
