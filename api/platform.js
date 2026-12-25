@@ -30997,7 +30997,7 @@ var SECTORS = [
     line: "SIXXAB Tech",
     name: "SIXXAB Tech",
     path: "/tech",
-    stage: "closed",
+    stage: "demo",
     pitch: "IT services marketplace: briefs, proposals and engineers, earning 5 to 10% on paid milestones",
     events: ["tech."],
     steps: {
@@ -33335,7 +33335,7 @@ var PORTALS = [
   { id: "finserv", name: "SIXXAB Finserv", facts: `${SIXXAB} SIXXAB Finserv is not open yet; the team is finishing legal and privacy checks. SIXXAB is not a bank, lender or insurance seller. Never give financial, investment, loan or insurance advice.` },
   { id: "health", name: "SIXXAB Health", health: true, facts: `${SIXXAB} SIXXAB Health is not open yet; the team is finishing legal and privacy checks. It is not an emergency service.` },
   { id: "agri", name: "SIXXAB Agri", facts: `${SIXXAB} SIXXAB Agri is not open yet; the team is finishing legal and privacy checks. For crop problems in India, the free Kisan Call Centre is on 1800-180-1551.` },
-  { id: "tech", name: "SIXXAB Tech", facts: `${SIXXAB} SIXXAB Tech is not open yet. Soon people can describe an IT problem in plain words and compare proposals from checked companies.` },
+  { id: "tech", name: "SIXXAB Tech", facts: `${SIXXAB} At sixxab.ai/tech people can write a brief for an IT problem, see a likely price and search a public list of IT companies. Sending a brief and company sign-up are not open yet. A listed company has not joined unless the page says so. IT companies that want to be among the first ten can write to support@sunilkattikar.com.` },
   { id: "bazaar", name: "SIXXAB Bazaar", facts: `${SIXXAB} SIXXAB Bazaar is not open yet; the team is finishing legal and tax checks for shops, wholesalers and brands.` },
   { id: "relaunch", name: "SIXXAB Revive", facts: `${SIXXAB} SIXXAB Revive (relaunch your business): AI agents audit how customers find a business on Google, in AI answers and on its website, then SIXXAB relaunches it in about 30 days, and the owner approves every change. Prices are on the page; do not quote numbers.` },
   { id: "automation", name: "SIXXAB AI Automation", facts: `${SIXXAB} AI Automation projects: a business's busiest process automated in weeks by a certified pod of fractional leaders and AI agents, with the owner approving every step. Prices are on the page; do not quote numbers.` },
