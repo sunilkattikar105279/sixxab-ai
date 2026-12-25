@@ -179,14 +179,14 @@ export const SECTORS: Sector[] = [
     events: ['campus.'],
     steps: {
       master: done,
-      site: { state: 'part', note: 'A demo page out of search, with no switches; the unmerged campus-forms branch adds a closed mode and forms.' },
+      site: { state: 'part', note: 'Out of search. The request forms stay closed until every launch check on its desk is ticked.' },
       rules: done,
-      server: { state: 'part', note: 'Enquiries go through the shared /api/sector route; the unmerged campus-forms branch adds its own desk.' },
+      server: { state: 'part', note: 'Its own desk runs on /api/campus and quick enquiries on the shared /api/sector route. The desk gates are in server code, not yet in database triggers.' },
       erasable: noErase,
       agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
-      dashboards: { state: 'part', note: 'Sample dashboards only.' },
+      dashboards: { state: 'part', note: 'My desk shows real records; the other dashboards are samples.' },
       growth: growthDone,
-      languages: { state: 'todo', note: 'English only; Hindi and Marathi come with the campus-forms merge.' },
+      languages: { state: 'todo', note: 'English only. Hindi and Marathi are not started.' },
       design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
     },
 
