@@ -2,6 +2,7 @@
 // members accept offers, delivery is rated, and payouts are prepared for a person to approve. Every step is an
 // append-only audit event; nothing pays, sends or posts by itself, and money never runs above L2.
 import { test } from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { MemoryStore } from '../core/store.js';
 import {
