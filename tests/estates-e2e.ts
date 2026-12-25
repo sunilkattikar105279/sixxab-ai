@@ -13,7 +13,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
 const csp = JSON.parse(fs.readFileSync('vercel.json', 'utf8')).headers[0].headers.find((h: { key: string }) => h.key === 'Content-Security-Policy').value;
 const store = new MemoryStore();
 const USERS: Record<string, Caller> = { admin: { userId: 'a', orgId: 'home', label: 'admin@example.com', admin: true }, owner: { userId: 'o', orgId: 'org-o', label: 'owner@example.com', admin: false }, staff: { userId: 's', orgId: 'org-s', label: 'staff@example.com', admin: false } };
-const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg' };
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url!, 'http://x'), p = u.pathname;
   if (p === '/api/config') return void res.writeHead(200, { 'content-type': 'application/json' }).end('{}');
@@ -57,6 +57,9 @@ const toast = (p: Page) => p.locator('#toast').innerText();
 let n = 0; const ok = (m: string) => console.log(`ok ${++n} - ${m}`);
 
 const guest = await open(null); await guest.locator('#featured').scrollIntoViewIfNeeded(); await guest.waitForTimeout(400); assert.equal(await guest.locator('.poster').count(), 4); assert.ok(await guest.locator('.poster img').evaluateAll((a) => a.every((i) => (i as HTMLImageElement).naturalWidth > 0))); assert.match(await guest.locator('#featured').innerText(), /Free feature[\s\S]*PR1262022501044/); await shot(guest, 'home'); await guest.locator('#featured').screenshot({ path: `${process.argv[2]}/featured.png` }); const small = await open(null, 390, 'dark'); await small.locator('#featured').scrollIntoViewIfNeeded(); await small.waitForTimeout(400); await small.locator('#featured').screenshot({ path: `${process.argv[2]}/featured-m.png` }); await small.context().close();
+await guest.locator('.poster').first().locator('[data-k=facilities]').click(); await guest.waitForTimeout(300); assert.ok(await guest.locator('.poster img').first().evaluate((i) => (i as HTMLImageElement).src.endsWith('-facilities.jpg') && (i as HTMLImageElement).naturalWidth > 0)); ok('each featured project shows building, community and facilities pictures');
+assert.match(await guest.locator('#wall').innerText(), /have not signed with SIXXAB/); assert.equal(await guest.locator('.wall .tag').count(), 0); await guest.click('[data-a=allb]'); assert.ok(await guest.locator('.wall li').count() >= 30); await guest.locator('#wall').screenshot({ path: `${process.argv[2]}/wall.png` });
+await guest.locator('.wall button').nth(6).click(); assert.match(await guest.locator('#dlg [name=want]').inputValue(), /^Homes by /); await guest.locator('#dlg [data-a=close]').click(); ok('a visitor can ask for any builder on the front page');
 await guest.fill('#ask', '2 BHK in Wakad under 1 cr'); await guest.press('#ask', 'Enter'); await guest.waitForTimeout(200);
 assert.ok(await guest.locator('article.card').count() > 5); await shot(guest, 'match'); ok('search returns matches');
 await guest.locator('[data-a=visit]').first().click();

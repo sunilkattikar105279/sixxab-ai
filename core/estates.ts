@@ -254,6 +254,8 @@ export function publicView(s: Estates, today: string) {
   return {
     open: openFor(s.settings, today), agentNo: agentValid(s.settings, today) ? s.settings.agentNo : '', consentText: CONSENT_TEXT,
     listings: s.settings.live ? s.listings.filter((l) => l.status === 'approved').map(({ id, kind, title, place, price }) => ({ id, kind, title, place, price })) : [],
+    // Companies with a signed fee agreement. Never the fee, its reference, a contact or an investor.
+    partners: s.suppliers.filter((x) => x.stage === 'partner').flatMap((x) => { const c = s.companies.find((y) => y.id === x.id); return c?.kind === 'investor' ? [] : [{ id: x.id, name: c?.name ?? '', city: c?.city ?? '' }]; }),
   };
 }
 

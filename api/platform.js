@@ -9099,9 +9099,9 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T04:53:59.998Z",
+  "builtAt": "2026-12-25T05:16:00.568Z",
   "files": 248,
-  "lines": 48108,
+  "lines": 48111,
   "tests": 488,
   "e2e": 17,
   "rlsTables": 11,
@@ -31066,7 +31066,12 @@ function publicView(s, today2) {
     open: openFor(s.settings, today2),
     agentNo: agentValid(s.settings, today2) ? s.settings.agentNo : "",
     consentText: CONSENT_TEXT,
-    listings: s.settings.live ? s.listings.filter((l) => l.status === "approved").map(({ id: id2, kind, title, place: place2, price }) => ({ id: id2, kind, title, place: place2, price })) : []
+    listings: s.settings.live ? s.listings.filter((l) => l.status === "approved").map(({ id: id2, kind, title, place: place2, price }) => ({ id: id2, kind, title, place: place2, price })) : [],
+    // Companies with a signed fee agreement. Never the fee, its reference, a contact or an investor.
+    partners: s.suppliers.filter((x) => x.stage === "partner").flatMap((x) => {
+      const c = s.companies.find((y) => y.id === x.id);
+      return c?.kind === "investor" ? [] : [{ id: x.id, name: c?.name ?? "", city: c?.city ?? "" }];
+    })
   };
 }
 function memberView2(s, userId, today2) {

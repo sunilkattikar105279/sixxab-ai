@@ -165,5 +165,6 @@ test('front-page features follow one rule, and each picture exists', () => {
   const pune = P.filter((p) => p.D === 'Pune' && p.y === 'R' && p.p).map((p) => p.p!).sort((a, b) => a - b), top = pune[Math.floor(pune.length * 0.9)];
   assert.equal(f.length, 4); assert.equal(new Set(f.map((x) => x.area)).size, 4); assert.equal(new Set(ps.map((p) => p.i)).size, 4);
   for (const p of ps) assert.ok(p.D === 'Pune' && p.y === 'R' && p.u >= 100 && p.s >= 5 && p.s < 100 && !p.m && !p.x && !p.z && p.p! >= top, p.n);
-  for (const x of f) assert.match(fs.readFileSync(`content/estates/art/${x.art}`, 'utf8'), /<title>Illustration/);
+  for (const x of f) for (const k of ['building', 'community', 'facilities']) assert.ok(fs.statSync(`content/estates/art/${x.art}-${k}.jpg`).size > 10_000, `${x.art} ${k}`);
+  assert.match(fs.readFileSync('src/entries/estates.js', 'utf8'), /AI picture, not the actual project/);
 });

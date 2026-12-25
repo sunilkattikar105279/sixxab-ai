@@ -80,7 +80,9 @@ test('a builder deal needs our agent registration, a signed builder and a valid 
   await saveSettings(s, H, live, A);
   await assert.rejects(saveDeal(s, H, { id: d.id, stage: 'visit' }, A, T), /fee agreement/);
   await assert.rejects(saveSupplier(s, H, { id: '9', stage: 'partner' }, A), /signed fee agreement/);
+  assert.deepEqual(publicView(await loadEstates(s, H), T).partners, []);
   await saveSupplier(s, H, { id: '9', stage: 'partner', feePercent: 3, agreementRef: 'SE-001' }, A);
+  assert.deepEqual(publicView(await loadEstates(s, H), T).partners, [{ id: '9', name: '', city: '' }], 'the public sees who signed, never the fee or its reference');
   await saveDeal(s, H, { id: d.id, stage: 'visit' }, A, T);
   await assert.rejects(addPartner(s, H, owner, { name: 'Ravi', agentNo: 'A51800099999', expiry: '2020-01-01', districts: 'Pune', phone: '9800000002' }, T), /expired/);
   await addPartner(s, H, owner, { name: 'Ravi', agentNo: 'A51800099999', expiry: '2029-01-01', districts: 'Pune', phone: '9800000002' }, T);
