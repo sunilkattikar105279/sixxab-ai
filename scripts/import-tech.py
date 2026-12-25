@@ -1,0 +1,39 @@
+# Builds content/tech/companies.json and stats.json. Needs PyYAML and two clones in one folder:
+#   git clone https://github.com/yc-oss/api   and   git clone https://github.com/cncf/landscape cncf
+# Usage: python3 scripts/import-tech.py <folder>
+import json,yaml,re,collections,sys
+from urllib.parse import urlparse
+D=sys.argv[1].rstrip('/')+'/'; out=[]; seen=set()
+KINDS=['Custom software and apps','Cloud and platforms','AI and automation','Data and analytics','Cybersecurity','ERP and CRM','Testing and quality','Support and managed IT','Engineering and chips','Business process services','Finance and payments software','Sales and marketing software','HR and hiring software','Developer tools']
+def dom(u):
+    h=(urlparse(u if '//' in u else 'https://'+u).hostname or '').lower(); return h[4:] if h.startswith('www.') else h
+def add(n,t,city,country,k,site,src):
+    n=re.sub(r'\s+',' ',n).strip(); d=dom(site) if site else ''; key=re.sub(r'\W','',n.lower())
+    if not n or key in seen or (d and d in seen): return
+    seen.add(key); d and seen.add(d); out.append([n,t,city,country,sorted(set(k)),d,src])
+IN='''Tata Consultancy Services|Mumbai|0,1,2,5,7;Infosys|Bengaluru|0,1,2,5,7;Wipro|Bengaluru|0,1,2,4,7;HCLTech|Noida|0,1,2,7,8;Tech Mahindra|Pune|0,1,2,7,9;LTM|Mumbai|0,1,3,5;L&T Technology Services|Vadodara|8,2;Mphasis|Bengaluru|0,1,2;Coforge|Noida|0,1,2,6;Persistent Systems|Pune|0,1,2,3;Hexaware|Navi Mumbai|0,1,2;Birlasoft|Pune|5,1,0;Zensar Technologies|Pune|0,1,3;Cyient|Hyderabad|8;KPIT Technologies|Pune|8;Sonata Software|Bengaluru|0,1,5;Happiest Minds|Bengaluru|0,1,4;Tata Elxsi|Bengaluru|8;Tata Technologies|Pune|8;Sasken Technologies|Bengaluru|8;Microland|Bengaluru|1,7;Firstsource|Mumbai|9;WNS|Mumbai|9,3;eClerx|Mumbai|9,3;Mastek|Mumbai|0,1,5;Datamatics|Mumbai|2,9;3i Infotech|Mumbai|7,1;Nucleus Software|Noida|10P;Newgen Software|New Delhi|2P;Ramco Systems|Chennai|5P;Intellect Design Arena|Chennai|10P;Zoho|Chennai|5P;Tally Solutions|Bengaluru|10P;Saksoft|Chennai|0,3,6;Aspire Systems|Chennai|0,5,6;Ideas2IT|Chennai|0,2;Kellton|Hyderabad|0,1;Innominds|Hyderabad|0,8;Quick Heal Technologies|Pune|4P;Aurionpro|Navi Mumbai|10P;R Systems|Noida|0,3;InfoBeans|Indore|0,1;Systango|Indore|0,2;Cybage|Pune|0,6;Nagarro in India|Gurugram|0,1,2;GlobalLogic in India|Noida|0,8;TO THE NEW|Noida|0,1;Nitor Infotech|Pune|0,2;Harbinger Group|Pune|0,2;e-Zest Solutions|Pune|0;Mobisoft Infotech|Pune|0;Thinkitive|Pune|0;Josh Software|Pune|0;Druva|Pune|4P;Icertis in India|Pune|2P;Searce|Pune|1,2;BlazeClan|Pune|1;Rapyder Cloud Solutions|Bengaluru|1;CloudThat|Bengaluru|1;Minfy|Hyderabad|1;Locuz|Hyderabad|1,7;QualityKiosk Technologies|Navi Mumbai|6;TestingXperts|Chandigarh|6;Radixweb|Ahmedabad|0;Azilen Technologies|Ahmedabad|0;Simform|Ahmedabad|0,1;OpenXcell|Ahmedabad|0;TatvaSoft|Ahmedabad|0;Bacancy|Ahmedabad|0,1;Crest Data|Ahmedabad|3,4;eInfochips|Ahmedabad|8;MindInventory|Ahmedabad|0;Silver Touch Technologies|Ahmedabad|0,5;UST in India|Thiruvananthapuram|0,1,2;IBS Software|Thiruvananthapuram|0P;QBurst|Thiruvananthapuram|0,1;SunTec Business Solutions|Thiruvananthapuram|10P;Experion Technologies|Thiruvananthapuram|0;Fingent|Kochi|0;Webandcrafts|Thrissur|0;Indium|Chennai|2,3,6;KaarTech|Chennai|5;LatentView Analytics|Chennai|3;Tiger Analytics|Chennai|3,2;Fractal Analytics|Mumbai|3,2;Quantiphi|Mumbai|2,3;MathCo|Bengaluru|3;Mu Sigma|Bengaluru|3;Sigmoid|Bengaluru|3;Tredence|Bengaluru|3;Robosoft Technologies|Udupi|0;Mindfire Solutions|Bhubaneswar|0;CSM Technologies|Bhubaneswar|0;Indus Net Technologies|Kolkata|0;Capital Numbers|Kolkata|0;RS Software|Kolkata|10;Embee Software|Kolkata|1,7;Ksolves|Noida|0,3;Progressive Infotech|Noida|7;Daffodil Software|Gurugram|0;Damco Solutions|Faridabad|0,5;Net Solutions|Chandigarh|0;Seasia Infotech|Mohali|0;Sequretek|Mumbai|4;Network Intelligence|Mumbai|4;SISA|Bengaluru|4;K7 Computing|Chennai|4P;Seclore|Mumbai|4P;ESDS Software Solution|Nashik|1,7;CtrlS Datacenters|Hyderabad|1,7;NxtGen|Bengaluru|1;Sify Technologies|Chennai|1,7;Yotta Data Services|Navi Mumbai|1;Allied Digital Services|Mumbai|7;Dynacons Systems|Mumbai|7;Orient Technologies|Mumbai|7,1;Team Computers|New Delhi|7;Frappe|Mumbai|5P;Unicommerce|Gurugram|11P;LeadSquared|Bengaluru|11P;Darwinbox|Hyderabad|12P;Keka|Hyderabad|12P;greytHR|Bengaluru|12P;Haptik|Mumbai|2P;Yellow.ai|Bengaluru|2P;Uniphore|Chennai|2P;Gnani.ai|Bengaluru|2P;Postman|Bengaluru|13P;BrowserStack|Mumbai|6P;CleverTap|Mumbai|11P;WebEngage|Mumbai|11P;MoEngage|Bengaluru|11P;Exotel|Bengaluru|11P;Ozonetel|Hyderabad|11P;Kovai.co|Coimbatore|13P'''
+for r in IN.split(';'):
+    n,c,k=r.split('|'); add(n,'P' if 'P' in k else 'S',c,'India',[int(x) for x in k.replace('P','').split(',')],'','in')
+CC={'de':'Germany','nl':'Netherlands','jp':'Japan','in':'India','uk':'United Kingdom','fr':'France','ch':'Switzerland','se':'Sweden','no':'Norway','dk':'Denmark','fi':'Finland','br':'Brazil','au':'Australia','cn':'China','it':'Italy','es':'Spain','pl':'Poland','cz':'Czechia','at':'Austria','be':'Belgium','kr':'South Korea','si':'Slovenia','mx':'Mexico','id':'Indonesia','tw':'Taiwan','ca':'Canada','ie':'Ireland','sg':'Singapore','tr':'Turkey','hu':'Hungary','il':'Israel','nz':'New Zealand','my':'Malaysia','vn':'Vietnam','th':'Thailand','ae':'United Arab Emirates','za':'South Africa'}
+L=yaml.safe_load(open(D+'cncf/landscape.yml'))['landscape']
+for c in L:
+    for s in c['subcategories']:
+        if s['name'] in('Kubernetes Certified Service Provider','Kubernetes and Cloud Native Training Partner'):
+            for i in s['items']:
+                u=i['homepage_url']; add(re.sub(r'\s*\((KCSP|KTP|.*Training.*)\)','',i['name']),'S','',CC.get(dom(u).split('.')[-1],'Country not stated'),[1],u,'cncf')
+SUB={'Infrastructure':1,'Security':4,'Analytics':3,'Finance and Accounting':10,'Marketing':11,'Sales':11,'Human Resources':12,'Recruiting and Talent':12,'Engineering, Product and Design':13,'Payments':10,'Operations':2}
+TAG={'AI':2,'Generative AI':2,'AI Assistant':2,'Machine Learning':2,'Workflow Automation':2,'Robotic Process Automation':2,'Developer Tools':13,'DevOps':13,'API':13,'Security':4,'Cybersecurity':4,'DevSecOps':4,'Cloud Computing':1,'Infrastructure':1,'Analytics':3,'Data Engineering':3,'Databases':3,'Big Data':3,'HR Tech':12,'Recruiting':12,'Sales':11,'Marketing':11,'Sales Enablement':11,'Payments':10,'Finance':10,'Customer Support':11,'IT Services':7}
+FIX={'USA':'United States','UAE':'United Arab Emirates'}
+for x in sorted(json.load(open(D+'api/companies/all.json')),key=lambda x:x['name'].lower()):
+    if x['status'] not in('Active','Public') or x['industry']!='B2B': continue
+    sub=x['subindustry'].split('-> ')[-1]
+    if sub in('Supply Chain and Logistics','Retail','Office Management','Legal'): continue
+    k=[SUB[sub]] if sub in SUB else []; k+=[TAG[t] for t in x['tags'] if t in TAG]
+    if not k: k=[0]
+    loc=[p for p in x['all_locations'].split('; ') if p and 'Remote' not in p]; pick=next((p for p in loc if p.endswith('India')),loc[0] if loc else '')
+    p=pick.split(', '); co=FIX.get(p[-1],p[-1]) or 'Country not stated'; st=['MH','KA','TN','TG','UP','HR','DL','GJ']; city=p[0] if len(p)>1 and p[0] not in st else ''
+    add(x['name'],'P',{'Bangalore':'Bengaluru'}.get(city,city),co,list(dict.fromkeys(k))[:4],x['website'] or '','yc')
+S='content/tech/'
+open(S+'companies.json','w').write('[\n'+',\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in out)+'\n]\n')
+c=collections.Counter(r[3] for r in out); print(len(out),collections.Counter(r[6] for r in out),collections.Counter(r[1] for r in out),c.most_common(14)); print(collections.Counter(r[2] for r in out if r[3]=='India').most_common(15))
+print(collections.Counter(k for r in out for k in r[4])); json.dump(dict(total=len(out),india=c['India'],countries=len([k for k in c if k!='Country not stated']),s=sum(r[1]=='S' for r in out)),open(S+'stats.json','w'))
