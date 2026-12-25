@@ -12,6 +12,7 @@ import { buildFinserv } from './build-finserv.mjs';
 import { buildHealth } from './build-health.mjs';
 import { buildAgri } from './build-agri.mjs';
 import { buildTech } from './build-tech.mjs';
+import { HOME_FAQ } from '../src/landing/faq.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -28,6 +29,24 @@ fs.mkdirSync(path.join(dist, 'icons'), { recursive: true });
 fs.cpSync(path.join(root, 'content', 'media'), path.join(dist, 'media'), { recursive: true });
 // SIXXAB Brands (brands.sixxab.ai): a static launch page with no build step; vercel.json sends that host's / to /brands.
 fs.cpSync(path.join(root, 'content', 'brands'), path.join(dist, 'brands'), { recursive: true });
+// Brands questions are kept in brands.js (which translates them on the page); write the English text into the
+// HTML too, with FAQPage and Organization data, so search engines and AI crawlers that don't run scripts can read it.
+{
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const src = fs.readFileSync(path.join(root, 'content', 'brands', 'brands.js'), 'utf8');
+  const m = src.match(/const FAQ=(\[\[[\s\S]*?\]\]);/);
+  if (!m) throw new Error('brands.js FAQ list not found');
+  const brandFaq = new Function(`return ${m[1]}`)();
+  const file = path.join(dist, 'brands', 'index.html');
+  let html = fs.readFileSync(file, 'utf8');
+  const slot = '<div id="faqs" style="margin-top:18px"></div>';
+  if (!html.includes(slot)) throw new Error('brands FAQ slot not found');
+  html = html.replace(slot, `<div id="faqs" style="margin-top:18px">${brandFaq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`);
+  const brandOrg = { '@context': 'https://schema.org', '@type': 'Organization', name: 'SIXXAB Brands', url: 'https://brands.sixxab.ai/brands', description: 'Start, scale and run your D2C brand from India: an AI brand co-founder, verified Indian makers, your own website and stores, operations and customer CRM.', parentOrganization: { '@type': 'Organization', name: 'SIXXAB AI', url: 'https://sixxab.ai' }, founder: { '@type': 'Person', name: 'Sunil Kattikar' } };
+  const brandFaqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: brandFaq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
+  html = html.replace('</head>', `<script type="application/ld+json">${JSON.stringify(brandOrg)}</script>\n<script type="application/ld+json">${JSON.stringify(brandFaqLd)}</script>\n</head>`);
+  fs.writeFileSync(file, html);
+}
 
 const common = { bundle: true, minify: true, sourcemap: false, target: ['es2020'], jsx: 'automatic', legalComments: 'none', logLevel: 'warning', define: { 'process.env.NODE_ENV': '"production"' } };
 
@@ -109,7 +128,8 @@ ${script ? `<script type="module" src="${script}"></script>` : ''}
 `;
 
 const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'SIXXAB AI', url: SITE, slogan: 'Grow your revenue with AI agents. You approve every move.', description: DESC, logo: `${SITE}/icons/icon-512.png`, email: 'support@sunilkattikar.com', founder: { '@type': 'Person', name: 'Sunil Kattikar' } });
-fs.writeFileSync(path.join(dist, 'index.html'), page({ body: landingHtml, script: asset('src/entries/landing.tsx'), css: lcName }).replace('</head>', `<script type="application/ld+json">${ld}</script>\n</head>`));
+const faqLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: HOME_FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+fs.writeFileSync(path.join(dist, 'index.html'), page({ body: landingHtml, script: asset('src/entries/landing.tsx'), css: lcName }).replace('</head>', `<script type="application/ld+json">${ld}</script>\n<script type="application/ld+json">${faqLd}</script>\n</head>`));
 fs.writeFileSync(path.join(dist, 'login.html'), page({ title: 'Sign in | SIXXAB AI', pathName: '/login', body: '', script: asset('src/entries/login.tsx'), css: acName }));
 fs.mkdirSync(path.join(dist, 'app'), { recursive: true });
 fs.writeFileSync(path.join(dist, 'app', 'index.html'), page({ title: 'Workspace | SIXXAB AI', pathName: '/app', body: '', script: asset('src/entries/app.tsx'), css: acName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
