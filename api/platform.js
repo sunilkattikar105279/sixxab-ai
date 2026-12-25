@@ -33363,7 +33363,7 @@ var BazaarRestStore = class {
     } catch {
     }
     if (e.code === "P0001" && e.message) throw new BazaarError(e.message, 409);
-    if (e.code === "23505") throw new BazaarError(path.startsWith(TABLES2.members) ? "That email is already on this desk" : "That was already sent", 409);
+    if (e.code === "23505") throw new BazaarError("That was already sent", 409);
     if (["23514", "22P02", "22003", "22007", "22008", "23503"].includes(e.code ?? "")) throw new BazaarError("Some details are not valid");
     if (["PGRST205", "42P01", "PGRST202"].includes(e.code ?? "")) throw new BazaarError("The SIXXAB Bazaar database is not set up yet", 503);
     throw new Error(`Bazaar database ${res.status} ${String(e.code ?? "").slice(0, 10)}`);
@@ -33393,14 +33393,23 @@ var BazaarRestStore = class {
     if (!Object.keys(where).length) throw new Error("A change needs a filter");
     return this.req(`${TABLES2[table]}?${this.query(where).join("&")}`, { method: "PATCH", body: JSON.stringify(patch) });
   }
-  async removeMember(desk, email) {
-    return this.req(`${TABLES2.members}?${this.query({ desk_id: desk, email }).join("&")}`, { method: "DELETE" });
+  async run(fn, args) {
+    await this.req(`rpc/sixxab_bazaar_${fn}`, { method: "POST", body: JSON.stringify(args) });
+  }
+  async addDesk(d, emails2, by) {
+    await this.run("desk_add", { p_kind: d.kind, p_name: d.name, p_city: d.city, p_state: d.state, p_grp: d.grp, p_sample: d.sample, p_emails: emails2.join(" "), p_by: by });
+  }
+  async addMembers(desk, emails2, by) {
+    await this.run("members_add", { p_desk: desk, p_emails: emails2.join(" "), p_by: by });
+  }
+  async removeMember(desk, email, by) {
+    await this.run("member_remove", { p_desk: desk, p_email: email, p_by: by });
   }
   async decline(need4, desk, by) {
-    await this.req("rpc/sixxab_bazaar_decline", { method: "POST", body: JSON.stringify({ p_need: need4, p_desk: desk, p_by: by }) });
+    await this.run("decline", { p_need: need4, p_desk: desk, p_by: by });
   }
   async closeDesk(desk, by) {
-    await this.req("rpc/sixxab_bazaar_close", { method: "POST", body: JSON.stringify({ p_desk: desk, p_by: by }) });
+    await this.run("close", { p_desk: desk, p_by: by });
   }
 };
 
@@ -33409,7 +33418,10 @@ var GROUPS = ["Food and grocery", "Fashion and jewellery", "Home and hardware", 
 var UNITS = ["kg", "tonnes", "pieces", "boxes", "tins", "litres", "metres"];
 var MAX_OPEN = 50;
 var UUID3 = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-var EMAIL8 = /^[^\s@,;"<>]{1,80}@[^\s@,;"<>]{1,100}\.[a-z]{2,24}$/;
+var EMAIL8 = /^[^\s@,;"<>|]{1,80}@[^\s@,;"<>|]{1,100}\.[a-z]{2,24}$/;
+var CONTACT = /\S+@\S+\.\S+|(?:\d[\s().-]?){10,}/;
+var HISTORY = 100;
+var LIVE = 500;
 var DAY10 = 864e5;
 var YEAR = 366 * DAY10;
 var text26 = (v, what, min, max) => {
@@ -33462,26 +33474,33 @@ async function view7(s, who, wanted) {
   if (!desk) return base2;
   return { ...base2, needs: desk.kind === "shop" ? await shopNeeds(s, desk) : await sellerNeeds(s, desk) };
 }
+var today2 = (add = 0) => new Date(Date.now() + add * DAY10).toISOString().slice(0, 10);
+var expired = (n) => String(n.by_date) < today2(-1);
+var merge = (...lists) => [...new Map(lists.flat().map((r) => [r.id, r])).values()];
 async function shopNeeds(s, desk) {
-  const needs = await s.list("needs", { desk_id: desk.id }, newest2);
-  const quotes = await s.list("quotes", { need_id: needs.map((n) => String(n.id)) }, { limit: 1e3 });
-  const sellers = new Map((await s.list("desks", { id: [...new Set(quotes.map((q2) => String(q2.desk_id)))] }, { limit: 1e3 })).map((d) => [d.id, d]));
-  return needs.map((n) => ({ ...needView(n), win: n.win, quotes: quotes.filter((q2) => q2.need_id === n.id).map((q2) => {
+  const [live, past] = await Promise.all([s.list("needs", { desk_id: desk.id, stage: ["open", "chosen", "ordered"] }, { ...newest2, limit: LIVE }), s.list("needs", { desk_id: desk.id, stage: ["delivered", "cancelled"] }, { ...newest2, limit: HISTORY })]);
+  const needs = [...live, ...past], quotes = await s.list("quotes", { need_id: needs.map((n) => String(n.id)) }, { ...newest2, limit: 5e3 });
+  const sellers = new Map((await s.list("desks", { id: [...new Set(quotes.map((q2) => String(q2.desk_id)))] }, { limit: 5e3 })).map((d) => [d.id, d]));
+  const usable = (q2) => {
+    const d = sellers.get(q2.desk_id);
+    return q2.declined_at == null && d?.status === "approved" && (d.sample === true || d.papers_by != null);
+  };
+  return needs.map((n) => ({ ...needView(n), expired: n.stage === "open" && expired(n), win: n.win, quotes: quotes.filter((q2) => q2.need_id === n.id && (q2.id === n.win || usable(q2))).map((q2) => {
     const d = sellers.get(q2.desk_id);
     return { ...quoteView2(q2), name: d?.name ?? "Seller", city: d?.city ?? "", papers: d?.papers_by != null };
   }) }));
 }
 async function sellerNeeds(s, desk) {
-  const mine2 = await s.list("quotes", { desk_id: desk.id }, { ...newest2, limit: 500 });
-  const inTrade = await s.list("needs", { stage: "open", grp: String(desk.grp) }, { ...newest2, limit: 500 });
-  const quotedOn = await s.list("needs", { id: mine2.map((q2) => String(q2.need_id)) }, { ...newest2, limit: 500 });
-  const shops = await s.list("desks", { id: [...new Set([...inTrade, ...quotedOn].map((n) => String(n.desk_id)))] }, { limit: 1e3 });
-  const from = new Set(shops.filter((d) => d.sample === desk.sample && d.status === "approved").map((d) => d.id)), open3 = inTrade.filter((n) => from.has(n.desk_id));
-  const all = [...new Map([...open3, ...quotedOn].map((n) => [n.id, n])).values()];
-  return all.map((n) => {
-    const q2 = mine2.find((x) => x.need_id === n.id), won = !!q2 && n.win === q2.id, declined = q2?.declined_at != null;
-    const stage = won || n.stage === "open" ? n.stage : n.stage === "cancelled" && n.win == null ? "cancelled" : "lost";
-    return { ...needView(n), stage, won, declined, buyer: won ? shops.find((d) => d.id === n.desk_id)?.name ?? "The shop" : "A shop", quotes: q2 ? [quoteView2(q2)] : [] };
+  const [inTrade, won, recent] = await Promise.all([s.list("needs", { stage: "open", grp: String(desk.grp) }, { ...newest2, limit: LIVE }), s.list("needs", { win_desk: desk.id, stage: ["chosen", "ordered"] }, { ...newest2, limit: LIVE }), s.list("quotes", { desk_id: desk.id }, { ...newest2, limit: HISTORY })]);
+  const quotedOn = await s.list("needs", { id: recent.map((q2) => String(q2.need_id)) }, { ...newest2, limit: HISTORY });
+  const shops = await s.list("desks", { id: [...new Set([...inTrade, ...won, ...quotedOn].map((n) => String(n.desk_id)))] }, { limit: 5e3 });
+  const from = new Set(shops.filter((d) => d.sample === desk.sample && d.status === "approved").map((d) => d.id));
+  const all = merge(won, inTrade.filter((n) => from.has(n.desk_id)), quotedOn);
+  const mine2 = new Map((await s.list("quotes", { desk_id: desk.id, need_id: all.map((n) => String(n.id)) }, { limit: 5e3 })).map((q2) => [q2.need_id, q2]));
+  return all.filter((n) => mine2.has(n.id) || !expired(n)).map((n) => {
+    const q2 = mine2.get(n.id), mineWon = !!q2 && n.win === q2.id, declined = q2?.declined_at != null;
+    const stage = mineWon || n.stage === "open" && !q2 || n.stage === "cancelled" ? n.stage : declined ? "declined" : ["open", "chosen"].includes(String(n.stage)) ? "waiting" : "lost";
+    return { ...needView(n), stage, won: mineWon, declined, buyer: mineWon ? shops.find((d) => d.id === n.desk_id)?.name ?? "The shop" : "A shop", quotes: q2 ? [quoteView2(q2)] : [] };
   });
 }
 async function adminView3(s) {
@@ -33503,24 +33522,22 @@ var moved2 = (rows) => {
 var minor = (v, what, min) => Math.round(num11(v, what, min, 1e9) * 100);
 async function addNeed3(s, d, b, by) {
   if ((await s.list("needs", { desk_id: d.id, stage: "open" })).length >= MAX_OPEN) throw new BazaarError(`Close some requests first: ${MAX_OPEN} can be open at once`, 429);
+  const want = text26(b.want, "Product", 3, 160);
+  if (CONTACT.test(want)) throw new BazaarError("Leave out phone numbers and emails. The seller you choose will see your shop\u2019s name");
   const qty = Math.round(num11(b.qty, "Quantity", 0.01, 1e7) * 100) / 100;
-  const n = await s.add("needs", { desk_id: d.id, want: text26(b.want, "Product", 3, 160), grp: group(b.grp ?? d.grp), qty, unit: oneOf5(b.unit, UNITS, "unit"), city: d.city, state: d.state, by_date: day(b.by_date, "Needed by") });
-  await log2(s, by, "need_posted", n.id);
-  return n;
+  return s.add("needs", { desk_id: d.id, posted_by: by, want, grp: group(b.grp ?? d.grp), qty, unit: oneOf5(b.unit, UNITS, "unit"), city: d.city, state: d.state, by_date: day(b.by_date, "Needed by") });
 }
 async function openNeed(s, d, v) {
   const n = (await s.list("needs", { id: id3(v), stage: "open", grp: String(d.grp) }))[0];
   const shop = n && (await s.list("desks", { id: String(n.desk_id), kind: "shop", sample: String(d.sample), status: "approved" }))[0];
-  if (!n || !shop) throw new BazaarError("This request is no longer open", 409);
+  if (!n || !shop || expired(n)) throw new BazaarError("This request is no longer open", 409);
   return n;
 }
 async function addQuote(s, d, b, by) {
   if (!d.sample && !d.papers_by) throw new BazaarError("SIXXAB has not checked your papers yet, so you cannot quote", 409);
   const n = await openNeed(s, d, b.id);
-  const q2 = await s.add("quotes", { need_id: n.id, desk_id: d.id, price_minor: minor(b.price, "Price", 0.01), gst: num11(b.gst, "GST", 0, 40), freight_minor: minor(b.freight, "Freight", 0), days: Math.trunc(num11(b.days, "Credit days", 0, 180)), waste: num11(b.waste, "Waste", 0, 90), deliver_on: day(b.deliver_on, "Delivery") });
-  await log2(s, by, "quote_sent", q2.id);
+  await s.add("quotes", { need_id: n.id, desk_id: d.id, sent_by: by, price_minor: minor(b.price, "Price", 0.01), gst: num11(b.gst, "GST", 0, 40), freight_minor: minor(b.freight, "Freight", 0), days: Math.trunc(num11(b.days, "Credit days", 0, 180)), waste: num11(b.waste, "Waste", 0, 90), deliver_on: day(b.deliver_on, "Delivery") });
 }
-var today2 = (add = 0) => new Date(Date.now() + add * DAY10).toISOString().slice(0, 10);
 var ACTIONS2 = {
   // ---- shop ----
   async need(s, who, b) {
@@ -33530,17 +33547,14 @@ var ACTIONS2 = {
     const d = await deskOf2(s, who, b.desk, false), n = id3(b.id), q2 = (await s.list("quotes", { id: id3(b.quote), need_id: n }))[0];
     if (!q2 || q2.declined_at != null) throw new BazaarError("Choose one of this request\u2019s live quotes", 409);
     moved2(await s.change("needs", { id: n, desk_id: d.id, stage: "open" }, { stage: "chosen", win: String(q2.id), chosen_by: who.email }));
-    await log2(s, who.email, "quote_chosen", n);
   },
   async received(s, who, b) {
     const d = await deskOf2(s, who, b.desk, false), n = id3(b.id);
     moved2(await s.change("needs", { id: n, desk_id: d.id, stage: "ordered" }, { stage: "delivered", received_by: who.email }));
-    await log2(s, who.email, "order_received", n);
   },
   async cancel(s, who, b) {
     const d = await deskOf2(s, who, b.desk, false), n = id3(b.id);
-    moved2(await s.change("needs", { id: n, desk_id: d.id, stage: ["open", "chosen"] }, { stage: "cancelled" }));
-    await log2(s, who.email, "need_cancelled", n);
+    moved2(await s.change("needs", { id: n, desk_id: d.id, stage: ["open", "chosen"] }, { stage: "cancelled", cancelled_by: who.email }));
   },
   // ---- wholesaler or brand ----
   async quote(s, who, b) {
@@ -33550,7 +33564,6 @@ var ACTIONS2 = {
     const d = await deskOf2(s, who, b.desk, true), n = id3(b.id), q2 = (await s.list("quotes", { need_id: n, desk_id: d.id }))[0];
     if (!q2) throw new BazaarError("Not found", 404);
     moved2(await s.change("needs", { id: n, stage: "chosen", win: String(q2.id) }, { stage: "ordered", confirmed_by: who.email }));
-    await log2(s, who.email, "order_confirmed", n);
   },
   async decline(s, who, b) {
     const d = await deskOf2(s, who, b.desk, true);
@@ -33572,15 +33585,12 @@ var ACTIONS2 = {
   },
   async desk_add(s, who, b) {
     needAdmin2(who);
-    const list4 = emails(b.emails);
-    const d = await s.add("desks", { kind: oneOf5(b.kind, ["shop", "wholesaler", "brand"], "kind"), name: text26(b.name, "Name", 2, 120), city: text26(b.city, "Town", 2, 80), state: text26(b.state, "State", 2, 80), grp: group(b.grp), sample: b.sample !== false, approved_by: who.email });
-    for (const email of list4) await s.add("members", { desk_id: d.id, email });
-    await log2(s, who.email, "desk_added", d.id);
+    await s.addDesk({ kind: oneOf5(b.kind, ["shop", "wholesaler", "brand"], "kind"), name: text26(b.name, "Name", 2, 120), city: text26(b.city, "Town", 2, 80), state: text26(b.state, "State", 2, 80), grp: group(b.grp), sample: b.sample !== false }, emails(b.emails), who.email);
   },
   async papers(s, who, b) {
     needAdmin2(who);
+    await log2(s, who.email, b.on === true ? "papers_checked" : "papers_unchecked", id3(b.id));
     moved2(await s.change("desks", { id: id3(b.id), status: "approved" }, { papers_by: b.on === true ? who.email : null }));
-    await log2(s, who.email, b.on === true ? "papers_checked" : "papers_unchecked", b.id);
   },
   async desk_close(s, who, b) {
     needAdmin2(who);
@@ -33588,15 +33598,11 @@ var ACTIONS2 = {
   },
   async member_add(s, who, b) {
     needAdmin2(who);
-    const d = (await s.list("desks", { id: id3(b.id), status: "approved" }))[0];
-    if (!d) throw new BazaarError("That desk was not found", 404);
-    for (const email of emails(b.email)) await s.add("members", { desk_id: d.id, email });
-    await log2(s, who.email, "member_added", d.id);
+    await s.addMembers(id3(b.id), emails(b.email), who.email);
   },
   async member_remove(s, who, b) {
     needAdmin2(who);
-    moved2(await s.removeMember(id3(b.id), text26(b.email, "Email", 5, 200).toLowerCase()));
-    await log2(s, who.email, "member_removed", b.id);
+    await s.removeMember(id3(b.id), text26(b.email, "Email", 5, 200).toLowerCase(), who.email);
   }
 };
 async function act3(s, who, b) {
