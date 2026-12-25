@@ -9508,12 +9508,12 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T15:12:37.802Z",
-  "files": 274,
-  "lines": 50933,
-  "tests": 595,
+  "builtAt": "2026-12-25T15:36:47.379Z",
+  "files": 277,
+  "lines": 51260,
+  "tests": 615,
   "e2e": 17,
-  "rlsTables": 14,
+  "rlsTables": 18,
   "cspHeader": true,
   "apiRoutes": 12
 };
@@ -33100,6 +33100,8 @@ var ROLES2 = {
   bazaar: ["shop", "wholesaler", "brand"],
   campus: ["student", "parent", "college", "coaching"]
 };
+var OWN_DESK_ONLY = ["health"];
+var kitOnly = (sector) => need3(!OWN_DESK_ONLY.includes(sector), "SIXXAB Health takes requests only through its own desk", 409);
 var CONSENT_VERSION3 = "draft-1";
 function consentText2(sectorName, lang) {
   if (lang === "hi") return `\u092E\u0948\u0902 \u0938\u0939\u092E\u0924 \u0939\u0942\u0901 \u0915\u093F ${sectorName} \u0907\u0938 \u0905\u0928\u0941\u0930\u094B\u0927 \u0915\u0947 \u092C\u093E\u0930\u0947 \u092E\u0947\u0902 \u092E\u0941\u091D\u0938\u0947 \u0938\u0902\u092A\u0930\u094D\u0915 \u0915\u0930 \u0938\u0915\u0924\u093E \u0939\u0948 \u0914\u0930 \u0907\u0938\u0947 \u092E\u0947\u0932 \u0916\u093E\u0924\u0947 \u0938\u093E\u091D\u0947\u0926\u093E\u0930\u094B\u0902 \u0915\u094B \u092D\u0947\u091C \u0938\u0915\u0924\u093E \u0939\u0948\u0964 \u092E\u0948\u0902 \u0915\u092D\u0940 \u092D\u0940 \u0938\u0939\u092E\u0924\u093F \u0935\u093E\u092A\u0938 \u0932\u0947 \u0938\u0915\u0924\u093E \u0939\u0942\u0901\u0964`;
@@ -33123,6 +33125,7 @@ var REGION = /^[a-z]{2}(-[a-z]{2})?$/;
 function checkEnquiry(input) {
   const sector = SECTORS.find((s) => s.id === text25(input.sector, 20).toLowerCase());
   need3(sector, "Pick a SIXXAB platform");
+  kitOnly(sector.id);
   const roles = ROLES2[sector.id] ?? [];
   const e = {
     sector: sector.id,
@@ -33148,6 +33151,7 @@ function checkEnquiry(input) {
 }
 var enquiryNiche = (e) => `${SECTORS.find((s) => s.id === e.sector).line}: ${e.role.replace(/_/g, " ")} enquiry`;
 function checkRegionChange(input, current) {
+  if (input.open === true) kitOnly(current.sector);
   const checks = Object.fromEntries(CHECKS2.map((c) => [c, typeof input.checks?.[c] === "boolean" ? Boolean(input.checks[c]) : current.checks[c]]));
   const open3 = typeof input.open === "boolean" ? input.open : current.open && CHECKS2.every((c) => checks[c]);
   need3(!open3 || CHECKS2.every((c) => checks[c]), "Finish all six launch checks first", 409);
