@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import { api } from '../lib/auth';
 import type { AdGoal } from '../../core/adbrief';
+import { sectorOf } from '../../core/sectors';
 import { budgetLimits, budgetSplit, clampBudget, landingLink, LINE_PRESETS, maxCostPerLead, presetFor, startingBudget } from '../../core/oneclick';
 import type { AdsView } from './AdsFlow';
 import { Fold } from './Fold';
@@ -95,6 +96,8 @@ export function OneClickAds({ a, currency, reload }: { a: AdsView; currency: 'US
         </div>
 
         <p className="oc-site small">Ads send people to <b>{site}</b>, {p.short}'s own site. <button type="button" className="btn-ghost small" onClick={copyLink}>{copied ? 'Copied' : 'Copy tagged link for Ads Manager'}</button></p>
+
+        {sectorOf(line) && sectorOf(line)!.stage !== 'open' && <p className="oc-guard">{sectorOf(line)!.name} isn't open yet, so its page says "not open yet". Ads made now wait in the studio until it opens.</p>}
 
         <p className="oc-guard">Pauses any campaign once a lead costs more than {cash(cap, currency)}, and tells you. Raising a budget always waits for you.</p>
 

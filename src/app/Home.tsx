@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../lib/auth';
 import type { PulseView } from '../../core/pulse';
+import { SECTORS, SIX_S, sectorOf } from '../../core/sectors';
 import { Spinner } from './ui';
 
 export const ONECLICK_LINE_KEY = 'sixxab.oneclick.line';
@@ -46,6 +47,16 @@ const LINES: Line[] = [
   },
   { line: 'SIXXAB Relaunch', name: 'Audit and Relaunch', site: 'sixxab.ai/relaunch', href: 'https://sixxab.ai/relaunch', stat: () => 'Business audits from $299 · relaunch in 30 days' },
   { line: 'Sunil Kattikar', name: 'Sunil Kattikar', site: 'sunilkattikar.com', href: 'https://sunilkattikar.com/', stat: () => 'Survival Kits and the book writing service' },
+  // The sector platforms built on the Estates model (core/sectors.ts): prospects in their CRM line, and whether the platform is open yet.
+  ...SECTORS.map((x): Line => ({
+    line: x.line, name: x.name, site: `sixxab.ai${x.path}`, href: `https://sixxab.ai${x.path}`,
+    stat: (p) => {
+      const r = p.sectors?.find((y) => y.id === x.id);
+      const state = x.stage === 'open' ? 'open, out of search' : x.stage === 'demo' ? 'demo' : 'not open yet';
+      return `${r ? plural(r.prospects, 'prospect') : '0 prospects'} · ${state}`;
+    },
+    ...(x.id === 'tech' ? { extra: { label: 'Desk', href: '/tech/desk' } } : x.id === 'health' ? { extra: { label: 'Desk', href: '/health/desk' } } : {}),
+  })),
 ];
 
 function greeting(d = new Date()) {
@@ -57,6 +68,7 @@ export function Home({ pending, onPending, go }: { pending: number; onPending: (
   useEffect(() => { api<{ approvals: unknown[] }>('/api/approvals').then((r) => onPending(r.approvals.length)).catch(() => undefined); }, [onPending]);
   const [pulse, setPulse] = useState<PulseView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [ladder, setLadder] = useState<string | null>(null);
   useEffect(() => { api<PulseView>('/api/pulse').then(setPulse).catch((e) => setError(e instanceof Error ? e.message : 'Could not load the numbers.')); }, []);
 
   const ads = (line: string) => {
@@ -89,11 +101,20 @@ export function Home({ pending, onPending, go }: { pending: number; onPending: (
               <button type="button" className="ph-act" onClick={() => go('crm')}>Leads</button>
               {l.extra ? <a className="ph-act" href={l.extra.href}>{l.extra.label}</a> : <button type="button" className="ph-act" onClick={() => go('approvals')}>Inbox</button>}
               <a className="ph-act" href={l.href} target="_blank" rel="noopener noreferrer">Site</a>
+              {sectorOf(l.line) && <button type="button" className="ph-act" aria-expanded={ladder === l.line} onClick={() => setLadder(ladder === l.line ? null : l.line)}>6S</button>}
             </div>
+            {ladder === l.line && sectorOf(l.line) && (
+              <div className="ph-sixs">
+                <p className="small muted">{sectorOf(l.line)!.climbers} on the 6S stages, by monthly revenue:</p>
+                <ol>
+                  {SIX_S.map((x) => <li key={x.key} className="small"><b>{x.name} · {x.level}</b> {sectorOf(l.line)!.sixS[x.key]}</li>)}
+                </ol>
+              </div>
+            )}
           </article>
         ))}
       </div>
-      <p className="muted small">Ads opens one-click ads for that line on the CRM tab. Nothing here posts, sends or spends.</p>
+      <p className="muted small">Ads opens one-click ads for that line on the CRM tab. 6S shows what each sector platform gives a business at each stage, from Startup ($0) to SIXXAB ($10M a month). Nothing here posts, sends or spends.</p>
     </section>
   );
 }

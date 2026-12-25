@@ -3,6 +3,7 @@
 // enquiry still waiting gets a first reply drafted. All drafts land on the leads in the CRM; nothing is sent from here.
 import React, { useEffect, useState } from 'react';
 import { api } from '../lib/auth';
+import { sectorOf } from '../../core/sectors';
 import { BATCH_DEFAULT, BATCH_SIZES, OUTREACH_PRESETS, outboundSequence, outreachPreset, sampleLead } from '../../core/oneclick-outreach';
 import type { OutreachCounts } from '../../core/oneclick-outreach-run';
 import { Fold } from './Fold';
@@ -74,6 +75,7 @@ export function OneClickOutreach({ reload, showLine }: { reload: () => void; sho
             ))}
           </div>
           <p className="oc-offer">{fresh == null ? ' ' : <><b>{fresh.toLocaleString('en-US')}</b> new {p.short} lead{fresh === 1 ? '' : 's'} in the CRM.</>}</p>
+          {sectorOf(line) && sectorOf(line)!.stage !== 'open' && <p className="small muted">{sectorOf(line)!.name} isn't open yet, so the link in these drafts shows "not open yet". Send them once it opens, or say so in your own words.</p>}
           <div className="oc-row" role="group" aria-label="How many leads">
             {BATCH_SIZES.map((n) => <button key={n} type="button" className={`oc-chip${n === size ? ' on' : ''}`} aria-pressed={n === size} onClick={() => setSize(n)}>{n} leads</button>)}
           </div>
