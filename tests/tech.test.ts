@@ -66,6 +66,7 @@ test('a company is approved only after its registration and reference are checke
 test('a brief cannot carry a password or contact details', async () => {
   const { act } = await running();
   for (const x of ['the admin password is hunter22', 'call me on +91 98000 00001', 'write to me@example.com']) await assert.rejects(act(buyer, 'brief', { ...BRIEF, need: `We need a new website and ${x}` }), /Take out/);
+  await assert.rejects(act(buyer, 'brief', { ...BRIEF, city: 'Pune 98000 00001' }), /Take out/);
 });
 
 test('only invited companies bid, and rivals and the customer’s name stay hidden', async () => {

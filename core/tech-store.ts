@@ -96,7 +96,7 @@ const MEMBER: Record<string, Act> = {
   },
   async brief({ store, home, who, b, t }) {
     const c = countryId(b.c), gov = b.gov === true; mustOpen(t, c, 'project'); limit(t, who);
-    const need_ = shared(lines(b.need, 1200)), record = { id: newId(), userId: who.userId, by: who.label, c, kind: kindId(b.kind), title: need_.length > 70 ? `${need_.slice(0, 67)}…` : need_, who: shared(text(b.who, 80)), city: text(b.city, 60), text: need_, gov, pct: gov ? 0 : 7 };
+    const need_ = shared(lines(b.need, 1200)), record = { id: newId(), userId: who.userId, by: who.label, c, kind: kindId(b.kind), title: need_.length > 70 ? `${need_.slice(0, 67)}…` : need_, who: shared(text(b.who, 80)), city: shared(text(b.city, 60)), text: need_, gov, pct: gov ? 0 : 7 };
     need(need_.length >= 20, 'Describe the problem in a sentence or two'); need(record.city.length >= 2, 'Add your city');
     await write(store, home, who.label, 'tech.brief', { record, summary: `New brief: ${record.title}` });
   },
@@ -122,7 +122,7 @@ const MEMBER: Record<string, Act> = {
   async bench({ store, home, who, b, t }) {
     const co = active(t, who); mustOpen(t, co.c, 'bench'); limit(t, who);
     need(b.consent === true, 'The engineer must agree before you add them');
-    const record = { id: newId(), userId: who.userId, companyId: co.id, skill: shared(text(b.skill, 40)), years: num(b.years, 0, 50, 'years'), city: text(b.city, 60), rate: num(b.rate, 1, 1e8, 'monthly rate'), from: text(b.from, 10) };
+    const record = { id: newId(), userId: who.userId, companyId: co.id, skill: shared(text(b.skill, 40)), years: num(b.years, 0, 50, 'years'), city: shared(text(b.city, 60)), rate: num(b.rate, 1, 1e8, 'monthly rate'), from: text(b.from, 10) };
     need(record.skill.length >= 2 && record.city.length >= 2, 'Add a skill and a city'); need(/^\d{4}-\d{2}-\d{2}$/.test(record.from), 'Add the date they are free');
     await write(store, home, who.label, 'tech.bench', { record, summary: `${co.name} listed an engineer, with consent` });
   },
