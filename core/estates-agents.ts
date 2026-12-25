@@ -1,5 +1,6 @@
 // The SIXXAB Estates agent team. The desk (deskWork) runs on rules with no AI cost: it reads the records and says what to do next.
 // The role cards let the same agents write and research inside a workspace; they only draft, and a person sends.
+import { BUILD_STAGES, jobStatus } from './estates-build.js';
 import { rentDue } from './estates-assist.js';
 import type { Estates } from './estates.js';
 import type { RoleCard } from './types.js';
@@ -29,11 +30,12 @@ export const ESTATE_AGENTS: RoleCard[] = [
   card('estate-marketing', 'Listing and Ads Agent', 'estate-desk-manager', 'Writes listings, posts and search ads that meet MahaRERA rules.', 'Write one rental listing, one reel script and one search ad for a 2 BHK, with [PRICE] and [AREA] left open. Save them as a note titled "Listing pack".', 'Lead with facts a buyer can check: carpet area, floor, date, distance. No "best", "guaranteed" or countdowns.'),
   card('estate-deals', 'Deal and Paperwork Agent', 'estate-desk-manager', 'Tracks each deal’s next document, date and fee, and drafts reminders.', 'Make a document checklist for a rental, a resale and a new home, from first visit to fee invoice. Save it as a note titled "Deal checklists".', 'A fee is due only after both sides saw it in writing and the agreement is registered. Flag any request to pay more than 10% before a registered agreement for sale.'),
   card('estate-rentals', 'Rental Manager', 'estate-desk-manager', 'Looks after let homes: rent due, renewals, police intimation and repairs.', 'Write a rent reminder, a renewal offer and a repair update, in English and Marathi. Save them as a note titled "Rental messages".', 'Be polite about late rent and never threaten. Rent changes, notices and deposit deductions need the owner’s decision and the registered agreement in hand.'),
+  card('estate-construction', 'Construction Manager', 'estate-desk-manager', 'Runs building work: scope, quotes, stage payments, delays and site photos.', 'Write a request for quotes for a two-storey house: scope, drawings needed, items each contractor must price, stage payments and questions to ask. Save it as a note titled "Quote request".', 'Compare quotes item by item, never by total alone. Money follows finished stages. Flag any payment ahead of work, any missing permit and any change without a written price. Structural safety is decided only by a licensed engineer.'),
   card('estate-compliance', 'Compliance Agent', 'estate-desk-manager', 'Watches registrations, consent, advertising rules and expiry dates.', 'List what a Maharashtra property agency must have before it advertises a project, with the official page for each rule. Save it as a note titled "Compliance list".', 'Give the issuing body and official page for each rule. When in doubt, stop the work and name the person who must decide.', ['web_search']),
 ];
 
 export type Urgency = 'now' | 'today' | 'week';
-export interface Job { agent: string; urgency: Urgency; text: string; tab: 'requests' | 'reviews' | 'suppliers' | 'launch' | 'ads' | 'rentals'; id?: string }
+export interface Job { agent: string; urgency: Urgency; text: string; tab: 'requests' | 'reviews' | 'suppliers' | 'launch' | 'ads' | 'rentals' | 'works'; id?: string }
 export interface SupplyLead { id: string; name: string; unsold: number; asks: number }
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 
@@ -65,7 +67,15 @@ export function deskWork(s: Estates, supply: SupplyLead[], now: number): Job[] {
     if (!t.agreementNo && t.start <= today) add('estate-rentals', 'today', `${t.place}: register the agreement and save its number`, 'rentals', t.id);
   }
   for (const r of s.repairs) if (!r.done && s.tenancies.some((t) => t.id === r.tenancyId && !t.ended)) add('estate-rentals', r.urgent ? 'now' : 'week', `Repair at ${s.tenancies.find((t) => t.id === r.tenancyId)!.place}: ${r.what}`, 'rentals', r.id);
-  const pending = [...s.listings, ...s.claims, ...s.partners].filter((x) => x.status === 'pending').length;
+  for (const j of s.jobs) {
+    if (j.closed) continue;
+    const st = jobStatus(j, today), money = (n: number) => `${j.currency} ${n.toLocaleString(j.currency === 'INR' ? 'en-IN' : 'en-US')}`;
+    if (st.ahead > j.value * 0.05) add('estate-construction', 'now', `${j.client}, ${j.place}: ${money(st.ahead)} paid ahead of finished work`, 'works', j.id);
+    if (st.late) add('estate-construction', 'today', `${j.client}, ${j.place}: past its finish date of ${j.due}`, 'works', j.id);
+    if (st.owed > j.value * 0.05) add('estate-construction', 'today', `${j.client}, ${j.place}: ${money(st.owed)} due for ${j.stagesDone === BUILD_STAGES.length ? 'finished work' : `${BUILD_STAGES[j.stagesDone - 1].name.toLowerCase()} and earlier`}`, 'works', j.id);
+    if (!j.contractRef && j.start <= today) add('estate-construction', 'today', `${j.client}, ${j.place}: no signed contract yet`, 'works', j.id);
+  }
+  const pending = [...s.listings, ...s.claims, ...s.firms, ...s.partners].filter((x) => x.status === 'pending').length;
   if (pending) add('estate-compliance', 'today', `Check ${pending} new ${pending === 1 ? 'record' : 'records'} before it goes live`.replace('records before it goes', 'records before they go'), 'reviews');
   for (const p of s.partners) if (p.status === 'approved' && p.expiry <= soon) add('estate-compliance', p.expiry < today ? 'now' : 'week', `${p.name}: MahaRERA registration ${p.expiry < today ? 'expired' : 'expires'} on ${p.expiry}`, 'reviews', p.id);
   if (!s.settings.live) add('estate-compliance', 'today', 'Finish the launch checks', 'launch');
