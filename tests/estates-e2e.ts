@@ -172,6 +172,11 @@ await nav(hindi, 'homes'); await fill(hindi, 'form[data-f=need]', { want: 'क�
 await hindi.goto(`${base}/estates/pune`); await hindi.waitForTimeout(400); assert.match(await hindi.locator('h1').innerText(), /पुणे/); await shot(hindi, 'hindi-city');
 await hindi.goto(`${base}/estates#dream`); await hindi.waitForTimeout(500); await hindi.fill('#dh-p-income', '200000'); assert.match(await hindi.locator('#dh-p-out').innerText(), /[\u0900-\u097f]/); assert.doesNotMatch(await hindi.locator('#dh-p-out').innerText(), /\b(your|month|deposit|loan)\b/i); await shot(hindi, 'hindi-dream');
 await hindi.goto(`${base}/estates/dream-home`); await hindi.waitForTimeout(400); assert.match(await hindi.locator('h1').innerText(), /[\u0900-\u097f]/); await shot(hindi, 'hindi-dream-home');
+await hindi.goto(`${base}/estates?q=homes%20in%20Mulshi#match`); await hindi.waitForTimeout(500);
+await hindi.evaluate(() => { const d = document.createElement('div'); d.id = 'odd'; d.innerHTML = '<p>constructor</p><p>__proto__</p><p></p><p>Home</p>'; d.children[2].textContent = 'Open '.repeat(4000); document.body.append(d); });
+await hindi.waitForTimeout(200); const odd = await hindi.locator('#odd p').allInnerTexts(); assert.deepEqual([odd[0], odd[1]], ['constructor', '__proto__']); assert.match(odd[3], /[\u0900-\u097f]/); ok('odd or very long text neither breaks nor garbles the translation');
+const titles = await hindi.locator('.card h3 [translate=no]').allInnerTexts(); assert.ok(titles.length > 3); assert.ok(titles.every((t) => !/[\u0900-\u097f]/.test(t))); ok('register names are never translated');
+await hindi.evaluate(() => localStorage.setItem('sixxab-lang', 'constructor')); await hindi.reload(); await hindi.waitForTimeout(300); assert.match(await hindi.evaluate(() => document.documentElement.lang), /^en/); await hindi.selectOption('#lang-pick', 'hi'); await hindi.waitForTimeout(300); assert.match(await hindi.locator('h1').innerText(), /[\u0900-\u097f]/); ok('a bad stored language falls back to English');
 await hindi.goto(`${base}/estates/terms`); assert.equal(await hindi.locator('#lang-pick').count(), 0); ok('Hindi on every public page, a request sent in Hindi, legal pages left in English');
 for (const [w, sc] of [[390, 'dark'], [720, 'light']] as const) {
   const p = await open('admin', w, sc);
