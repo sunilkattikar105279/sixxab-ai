@@ -39,11 +39,11 @@ test('the work queue puts a waiting person first and names real agents', () => {
   for (const a of AGENTS) assert.ok(TEAMS[a.team] && a.never);
 });
 
-test('Health stays closed: no app or listings are published, and sample records can never go public', async () => {
+test('Health stays closed: only a closed page and an empty sign-in page are published, and sample records can never go public', async () => {
   const { healthMode } = await import('../scripts/' + 'build-health.mjs');
   assert.equal(healthMode({ public: false }), 'closed');
   assert.throws(() => healthMode({ public: true, liveRecords: false }), /sample records/);
-  if (!JSON.parse(fs.readFileSync('content/health/site.json', 'utf8')).public) assert.deepEqual(fs.readdirSync('dist/health'), ['index.html']);
+  if (!JSON.parse(fs.readFileSync('content/health/site.json', 'utf8')).public) assert.deepEqual(fs.readdirSync('dist/health', { recursive: true }).map(String).sort(), ['desk', 'desk/app.js', 'desk/index.html', 'index.html']);
 });
 
 test('listings hold a name, a place and no phone numbers', () => {

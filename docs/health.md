@@ -1,6 +1,6 @@
 # SIXXAB Health (sixxab.ai/health)
 
-A healthcare marketplace: patient search, a hospital desk, supplies quotes, checked clinic posts and country partners. India first. **Closed**: only a "not open yet" page is published.
+A healthcare marketplace: patient search, a hospital desk, supplies quotes, checked clinic posts and country partners. India first. **Closed**: the public sees only a "not open yet" page.
 
 | Part | File |
 | --- | --- |
@@ -19,11 +19,46 @@ See it: `node scripts/build-health.mjs --preview`, `node scripts/dev-server.mjs 
 - A post that fails the checker cannot be approved. The checker finds common words, not every problem.
 - "ask" in a country pack means closed until a local lawyer agrees. Nobody has checked law in African countries yet.
 
-## Before launch
-1. Build `/api/care` (`/api/health` is the uptime check) with sign-in, desks, and the gates in `core/health.ts` enforced on the server and in Postgres triggers.
-2. Keep names and phones in a table that can be erased, in an India-region project. Do not put them in `audit_log`, which is append-only. India's data rules take full effect in May 2027.
-3. Replace `sample.js` with server records, then set `liveRecords`. Take the preview strip out of `preview.html`.
-4. Finish the six launch checks for the country, then set `public`. The build refuses `public` while records are samples.
+## The pilot desks (sixxab.ai/health/desk)
+Sign-in only, not linked from anywhere, not indexed. Clinics approve replies, ask for quotes and check posts. Suppliers quote. SIXXAB admins (`ADMIN_EMAILS`) add desks and tick launch checks. **Sample records only.**
+
+| Part | File |
+| --- | --- |
+| Database and its rules | `supabase/health/0001_health.sql` |
+| What each person may see and do | `core/health-desk.ts` |
+| Database client | `core/health-store.ts` |
+| Endpoint | `server/routes/care.ts` (`/api/care`; `/api/health` is the uptime check) |
+| Page | `src/entries/health-desk.js` |
+| Tests | `tests/health-care.test.ts`, `tests/health-db.test.sql` |
+
+### Switch it on (about 15 minutes)
+1. supabase.com: New project, name `sixxab-health`, region **Mumbai (ap-south-1)**. Not the project sixxab.ai uses: the server refuses that one.
+2. In the new project, SQL Editor: paste all of `supabase/health/0001_health.sql` and run it once.
+3. In the new project, Project Settings, API keys: copy the project URL and the secret key.
+4. Vercel, sixxab-ai, Settings, Environment Variables, Production: add `HEALTH_SUPABASE_URL` and `HEALTH_SUPABASE_SERVICE_ROLE_KEY`, then redeploy. Never paste the key in a chat or commit it.
+5. In the **main** project, Authentication, Email: check "Confirm email" is on. Sign-in trusts the email address, for admins too.
+6. Open sixxab.ai/health/desk, sign in with an admin email, press "Add four sample desks to try".
+
+### What Postgres itself refuses
+A real person or business while the country is closed; opening a country before all six checks; a reply, order or post without a named approver, or a reply that differs from the saved one; a post with checker problems; a fee outside 5 to 10%, or one the caller worked out; a supplier closed since quoting; changing the log; closing a desk that still holds people's details.
+
+### Erasing
+Erasing blanks the name, phone, reply, service, language and exact time in one step. The log keeps ids and staff emails only. Closing a desk erases its people. SIXXAB admins cannot open a real desk, even if listed on it.
+
+### Not built, needed before any real person is saved
+- A public enquiry form: verify the phone number by code, limit by visitor, show the emergency number at once.
+- The lawyer's approved notice in English, Hindi and Marathi, in place of `draft-1`.
+- A set time after which details are erased without being asked, and a scheduled job to do it.
+- Log lines for changes written by the database in the same step (now the server writes them just after).
+- Sending: approved replies and posts are not sent or published. A person does that.
+- Run `security-reviewer` and `healthcare-reviewer` again on those pieces.
+
+Run the desk tests against a real Postgres: load the migration in a scratch database with roles `anon`, `authenticated` and `service_role`, then `HEALTH_TEST_DB=1 node --import tsx --test tests/health-care.test.ts` and `psql -v ON_ERROR_STOP=1 -f tests/health-db.test.sql`.
+
+## Before the public site opens
+1. Everything above.
+2. Replace `sample.js` with server records, then set `liveRecords`. Take the preview strip out of `preview.html`.
+3. Finish the six launch checks for the country, then set `public`. The build refuses `public` while records are samples.
 
 ## Listings
 Shortened and tidied; no phone numbers or contact names kept. Refresh from the owner's own file, then run `scripts/import-health.py`.
