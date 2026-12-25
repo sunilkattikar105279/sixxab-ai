@@ -172,4 +172,5 @@ test('the desk is reachable at /api/finserv, and its page carries no records', (
   assert.match(fs.readFileSync('vercel.json', 'utf8'), /[|(]finserv[|)]/);
   assert.match(fs.readFileSync('server/api/platform.ts', 'utf8'), /ROUTES[^\n]*\bfinserv\b/);
   assert.doesNotMatch(fs.readFileSync('dist/finserv/desk/index.html', 'utf8'), /Sample person|555 0100/);
+  assert.match(fs.readFileSync('dist/finserv/desk/index.html', 'utf8'), /button\[hidden\]\{display:none\}/, 'Sign out stays hidden until someone signs in');
 });
