@@ -69,7 +69,7 @@ test('an order needs the shop to choose, the chosen seller to confirm and the sh
   await assert.rejects(act(s, shop, { action: 'choose', desk: D.shop, id, quote: q }), /Reload/);
   let mine = (await see(s, seller)).needs[0], theirs = (await see(s, rival)).needs[0];
   assert.deepEqual([mine.stage, mine.won, mine.buyer], ['chosen', true, 'Test Kirana']);
-  assert.deepEqual([theirs.stage, theirs.won, theirs.buyer], ['lost', false, 'A shop']);
+  assert.deepEqual([theirs.stage, theirs.won, theirs.buyer], ['waiting', false, 'A shop'], 'nobody else learns a choice was made until it is confirmed');
   await assert.rejects(act(s, rival, { action: 'confirm', desk: D.rival, id }), /Reload/);
   await assert.rejects(act(s, shop, { action: 'received', desk: D.shop, id }), /Reload/);
   await act(s, seller, { action: 'confirm', desk: D.seller, id });
@@ -87,7 +87,9 @@ test('a declined order opens again without the seller who declined, and a cancel
   const q = await quoteId(id, 'Seller One');
   await act(s, shop, { action: 'choose', desk: D.shop, id, quote: q });
   await assert.rejects(act(s, rival, { action: 'decline', desk: D.rival, id }), /no order here/);
+  const before = (await see(s, rival)).needs[0];
   await act(s, seller, { action: 'decline', desk: D.seller, id });
+  assert.deepEqual((await see(s, rival)).needs[0], before, 'the other seller cannot tell that someone declined');
   assert.equal((await see(s, shop)).needs[0].stage, 'open'); assert.equal((await see(s, seller)).needs[0].declined, true);
   await assert.rejects(act(s, shop, { action: 'choose', desk: D.shop, id, quote: q }), /live quotes/);
   await act(s, shop, { action: 'choose', desk: D.shop, id, quote: await quoteId(id, 'Seller Two') });
@@ -105,7 +107,7 @@ test('a quote from another request cannot be chosen', async () => {
 test('bad input is refused in plain words', async () => {
   const { s, D, post, quote } = await setUp(), id = await post();
   for (const over of [{ price: 0 }, { price: 'abc' }, { price: Infinity }, { price: -5 }, { gst: 41 }, { waste: 91 }, { days: 999 }, { deliver_on: '2026-02-31' }, { deliver_on: inDays(-9) }, { freight: null }]) await assert.rejects(quote(seller, D.seller, id, over), /use |pick a date/, JSON.stringify(over));
-  for (const over of [{ qty: 0 }, { qty: '' }, { want: 'x' }, { unit: 'bags' }, { by_date: 'soon' }, { grp: 99 }]) await assert.rejects(post(over), /use |pick a date|Choose a/, JSON.stringify(over));
+  for (const over of [{ qty: 0 }, { qty: '' }, { want: 'x' }, { want: 'Dal, call 98765 43210' }, { want: 'Dal a@b.com' }, { unit: 'bags' }, { by_date: 'soon' }, { grp: 99 }]) await assert.rejects(post(over), /use |pick a date|Choose a|Leave out/, JSON.stringify(over));
   await assert.rejects(act(s, shop, { action: 'cancel', desk: D.shop, id: "x' or 1=1" }), /Not found/);
   await assert.rejects(act(s, boss, { action: 'desk_add', kind: 'shop', name: 'N1', city: 'Pu', state: 'MH', grp: 0, emails: 'not-an-email' }), /valid emails/);
 });
@@ -128,6 +130,36 @@ test('someone removed loses the desk at once, and closing a desk ends its open b
   assert.equal((await see(s, seller)).desk, null); assert.equal((await see(s, shop)).needs[0].stage, 'open');
   await act(s, boss, { action: 'desk_close', id: D.shop });
   await assert.rejects(quote(rival, D.rival, id), /no longer open/);
+});
+
+test('the log says who was given access, even when one of the emails was already there', async () => {
+  const { s, D } = await setUp();
+  await act(s, boss, { action: 'member_add', id: D.shop, email: `new@x.com, ${shop.email}` });
+  const log = (await see(s, boss)).admin!.log;
+  assert.equal(log.filter((l) => l.action === 'member_added' && l.about === 'new@x.com' && l.actor === boss.email).length, 1);
+  await act(s, boss, { action: 'member_remove', id: D.shop, email: 'new@x.com' });
+  assert.ok((await see(s, boss)).admin!.log.some((l) => l.action === 'member_removed' && l.about === 'new@x.com'));
+  await assert.rejects(act(s, boss, { action: 'member_remove', id: D.shop, email: 'new@x.com' }), /not on this desk/);
+  await act(s, boss, { action: 'desk_close', id: D.shop });
+  await assert.rejects(act(s, boss, { action: 'member_add', id: D.shop, email: 'late@x.com' }), /closed/);
+  await assert.rejects(act(s, boss, { action: 'member_add', id: D.other, email: 'a|b@x.com' }), /valid emails/);
+});
+
+test('an old order stays in view however many newer requests were cancelled', { skip: process.env.BAZAAR_TEST_DB ? 'slow against psql' : false }, async () => {
+  const { s, D, post, quote, quoteId } = await setUp(), id = await post();
+  await quote(seller, D.seller, id);
+  await act(s, shop, { action: 'choose', desk: D.shop, id, quote: await quoteId(id, 'Seller One') });
+  await act(s, seller, { action: 'confirm', desk: D.seller, id });
+  for (let i = 0; i < 230; i++) await act(s, shop, { action: 'cancel', desk: D.shop, id: await post({ want: `Item ${i}` }) });
+  assert.ok((await see(s, shop)).needs.some((n) => n.id === id && n.stage === 'ordered'));
+  assert.ok((await see(s, seller)).needs.some((n) => n.id === id && n.won));
+});
+
+test('a quote from a seller who can no longer trade is not offered to the shop', async () => {
+  const { s, D, post, quote } = await setUp(false), id = await post();
+  await act(s, boss, { action: 'papers', id: D.seller, on: true }); await quote(seller, D.seller, id);
+  await act(s, boss, { action: 'papers', id: D.seller, on: false });
+  assert.equal((await see(s, shop)).needs[0].quotes.length, 0);
 });
 
 test('one shop cannot flood sellers with open requests', { skip: process.env.BAZAAR_TEST_DB ? 'slow against psql' : false }, async () => {

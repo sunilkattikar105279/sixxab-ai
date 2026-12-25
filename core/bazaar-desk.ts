@@ -11,7 +11,10 @@ export const GROUPS = ['Food and grocery', 'Fashion and jewellery', 'Home and ha
 export const UNITS = ['kg', 'tonnes', 'pieces', 'boxes', 'tins', 'litres', 'metres'];
 export const MAX_OPEN = 50;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const EMAIL = /^[^\s@,;"<>]{1,80}@[^\s@,;"<>]{1,100}\.[a-z]{2,24}$/;
+const EMAIL = /^[^\s@,;"<>|]{1,80}@[^\s@,;"<>|]{1,100}\.[a-z]{2,24}$/;
+// Every seller in the trade reads the product line, so it must not carry a person's contact details.
+const CONTACT = /\S+@\S+\.\S+|(?:\d[\s().-]?){10,}/;
+const HISTORY = 100, LIVE = 500;
 const DAY = 864e5, YEAR = 366 * DAY;
 
 const text = (v: unknown, what: string, min: number, max: number): string => {
@@ -64,26 +67,34 @@ export async function view(s: BazaarStore, who: Who, wanted?: string | null) {
   return { ...base, needs: desk.kind === 'shop' ? await shopNeeds(s, desk) : await sellerNeeds(s, desk) };
 }
 
+const today = (add = 0) => new Date(Date.now() + add * DAY).toISOString().slice(0, 10);
+/** Yesterday still counts: it may be yesterday somewhere. */
+const expired = (n: Row) => String(n.by_date) < today(-1);
+const merge = (...lists: Row[][]) => [...new Map(lists.flat().map((r) => [r.id, r])).values()];
+
 async function shopNeeds(s: BazaarStore, desk: Desk): Promise<Row[]> {
-  const needs = await s.list('needs', { desk_id: desk.id }, newest);
-  const quotes = await s.list('quotes', { need_id: needs.map((n) => String(n.id)) }, { limit: 1000 });
-  const sellers = new Map((await s.list('desks', { id: [...new Set(quotes.map((q) => String(q.desk_id)))] }, { limit: 1000 })).map((d) => [d.id, d]));
-  return needs.map((n) => ({ ...needView(n), win: n.win, quotes: quotes.filter((q) => q.need_id === n.id).map((q) => { const d = sellers.get(q.desk_id); return { ...quoteView(q), name: d?.name ?? 'Seller', city: d?.city ?? '', papers: d?.papers_by != null }; }) }));
+  // Everything still moving, then recent history, so an old order never drops off the end of a long list.
+  const [live, past] = await Promise.all([s.list('needs', { desk_id: desk.id, stage: ['open', 'chosen', 'ordered'] }, { ...newest, limit: LIVE }), s.list('needs', { desk_id: desk.id, stage: ['delivered', 'cancelled'] }, { ...newest, limit: HISTORY })]);
+  const needs = [...live, ...past], quotes = await s.list('quotes', { need_id: needs.map((n) => String(n.id)) }, { ...newest, limit: 5000 });
+  const sellers = new Map((await s.list('desks', { id: [...new Set(quotes.map((q) => String(q.desk_id)))] }, { limit: 5000 })).map((d) => [d.id, d]));
+  // A quote nobody can accept any more (declined, seller closed or papers withdrawn) is left out, unless it won.
+  const usable = (q: Row) => { const d = sellers.get(q.desk_id); return q.declined_at == null && d?.status === 'approved' && (d.sample === true || d.papers_by != null); };
+  return needs.map((n) => ({ ...needView(n), expired: n.stage === 'open' && expired(n), win: n.win, quotes: quotes.filter((q) => q.need_id === n.id && (q.id === n.win || usable(q))).map((q) => { const d = sellers.get(q.desk_id); return { ...quoteView(q), name: d?.name ?? 'Seller', city: d?.city ?? '', papers: d?.papers_by != null }; }) }));
 }
 
 /** A seller sees open requests in their own trade, and their own quotes. Never another seller, a rival price or how many quoted. */
 async function sellerNeeds(s: BazaarStore, desk: Desk): Promise<Row[]> {
-  const mine = await s.list('quotes', { desk_id: desk.id }, { ...newest, limit: 500 });
-  const inTrade = await s.list('needs', { stage: 'open', grp: String(desk.grp) }, { ...newest, limit: 500 });
-  const quotedOn = await s.list('needs', { id: mine.map((q) => String(q.need_id)) }, { ...newest, limit: 500 });
-  const shops = await s.list('desks', { id: [...new Set([...inTrade, ...quotedOn].map((n) => String(n.desk_id)))] }, { limit: 1000 });
-  const from = new Set(shops.filter((d) => d.sample === desk.sample && d.status === 'approved').map((d) => d.id)), open = inTrade.filter((n) => from.has(n.desk_id));
-  const all = [...new Map([...open, ...quotedOn].map((n) => [n.id, n])).values()];
-  return all.map((n) => {
-    const q = mine.find((x) => x.need_id === n.id), won = !!q && n.win === q.id, declined = q?.declined_at != null;
-    // After choosing, the others learn only that it went elsewhere: not to whom, nor how that order is going.
-    const stage = won || n.stage === 'open' ? n.stage : n.stage === 'cancelled' && n.win == null ? 'cancelled' : 'lost';
-    return { ...needView(n), stage, won, declined, buyer: won ? shops.find((d) => d.id === n.desk_id)?.name ?? 'The shop' : 'A shop', quotes: q ? [quoteView(q)] : [] };
+  const [inTrade, won, recent] = await Promise.all([s.list('needs', { stage: 'open', grp: String(desk.grp) }, { ...newest, limit: LIVE }), s.list('needs', { win_desk: desk.id, stage: ['chosen', 'ordered'] }, { ...newest, limit: LIVE }), s.list('quotes', { desk_id: desk.id }, { ...newest, limit: HISTORY })]);
+  const quotedOn = await s.list('needs', { id: recent.map((q) => String(q.need_id)) }, { ...newest, limit: HISTORY });
+  const shops = await s.list('desks', { id: [...new Set([...inTrade, ...won, ...quotedOn].map((n) => String(n.desk_id)))] }, { limit: 5000 });
+  const from = new Set(shops.filter((d) => d.sample === desk.sample && d.status === 'approved').map((d) => d.id));
+  const all = merge(won, inTrade.filter((n) => from.has(n.desk_id)), quotedOn);
+  const mine = new Map((await s.list('quotes', { desk_id: desk.id, need_id: all.map((n) => String(n.id)) }, { limit: 5000 })).map((q) => [q.need_id, q]));
+  return all.filter((n) => mine.has(n.id) || !expired(n)).map((n) => {
+    const q = mine.get(n.id), mineWon = !!q && n.win === q.id, declined = q?.declined_at != null;
+    // Until an order is confirmed, everyone who quoted sees the same "waiting", so a choice and a refusal stay between those two.
+    const stage = mineWon || (n.stage === 'open' && !q) || n.stage === 'cancelled' ? n.stage : declined ? 'declined' : ['open', 'chosen'].includes(String(n.stage)) ? 'waiting' : 'lost';
+    return { ...needView(n), stage, won: mineWon, declined, buyer: mineWon ? shops.find((d) => d.id === n.desk_id)?.name ?? 'The shop' : 'A shop', quotes: q ? [quoteView(q)] : [] };
   });
 }
 
@@ -101,25 +112,23 @@ const minor = (v: unknown, what: string, min: number) => Math.round(num(v, what,
 
 async function addNeed(s: BazaarStore, d: Desk, b: Row, by: string): Promise<Row> {
   if ((await s.list('needs', { desk_id: d.id, stage: 'open' })).length >= MAX_OPEN) throw new BazaarError(`Close some requests first: ${MAX_OPEN} can be open at once`, 429);
+  const want = text(b.want, 'Product', 3, 160);
+  if (CONTACT.test(want)) throw new BazaarError('Leave out phone numbers and emails. The seller you choose will see your shop’s name');
   const qty = Math.round(num(b.qty, 'Quantity', 0.01, 1e7) * 100) / 100;
-  const n = await s.add('needs', { desk_id: d.id, want: text(b.want, 'Product', 3, 160), grp: group(b.grp ?? d.grp), qty, unit: oneOf(b.unit, UNITS, 'unit'), city: d.city, state: d.state, by_date: day(b.by_date, 'Needed by') });
-  await log(s, by, 'need_posted', n.id);
-  return n;
+  return s.add('needs', { desk_id: d.id, posted_by: by, want, grp: group(b.grp ?? d.grp), qty, unit: oneOf(b.unit, UNITS, 'unit'), city: d.city, state: d.state, by_date: day(b.by_date, 'Needed by') });
 }
 /** The request a seller may quote on. Another trade's request, or a closed one, looks the same as a missing one. */
 async function openNeed(s: BazaarStore, d: Desk, v: unknown): Promise<Row> {
   const n = (await s.list('needs', { id: id(v), stage: 'open', grp: String(d.grp) }))[0];
   const shop = n && (await s.list('desks', { id: String(n.desk_id), kind: 'shop', sample: String(d.sample), status: 'approved' }))[0];
-  if (!n || !shop) throw new BazaarError('This request is no longer open', 409);
+  if (!n || !shop || expired(n)) throw new BazaarError('This request is no longer open', 409);
   return n;
 }
 async function addQuote(s: BazaarStore, d: Desk, b: Row, by: string): Promise<void> {
   if (!d.sample && !d.papers_by) throw new BazaarError('SIXXAB has not checked your papers yet, so you cannot quote', 409);
   const n = await openNeed(s, d, b.id);
-  const q = await s.add('quotes', { need_id: n.id, desk_id: d.id, price_minor: minor(b.price, 'Price', 0.01), gst: num(b.gst, 'GST', 0, 40), freight_minor: minor(b.freight, 'Freight', 0), days: Math.trunc(num(b.days, 'Credit days', 0, 180)), waste: num(b.waste, 'Waste', 0, 90), deliver_on: day(b.deliver_on, 'Delivery') });
-  await log(s, by, 'quote_sent', q.id);
+  await s.add('quotes', { need_id: n.id, desk_id: d.id, sent_by: by, price_minor: minor(b.price, 'Price', 0.01), gst: num(b.gst, 'GST', 0, 40), freight_minor: minor(b.freight, 'Freight', 0), days: Math.trunc(num(b.days, 'Credit days', 0, 180)), waste: num(b.waste, 'Waste', 0, 90), deliver_on: day(b.deliver_on, 'Delivery') });
 }
-const today = (add = 0) => new Date(Date.now() + add * DAY).toISOString().slice(0, 10);
 
 const ACTIONS: Record<string, Act> = {
   // ---- shop ----
@@ -128,17 +137,14 @@ const ACTIONS: Record<string, Act> = {
     const d = await deskOf(s, who, b.desk, false), n = id(b.id), q = (await s.list('quotes', { id: id(b.quote), need_id: n }))[0];
     if (!q || q.declined_at != null) throw new BazaarError('Choose one of this request’s live quotes', 409);
     moved(await s.change('needs', { id: n, desk_id: d.id, stage: 'open' }, { stage: 'chosen', win: String(q.id), chosen_by: who.email }));
-    await log(s, who.email, 'quote_chosen', n);
   },
   async received(s, who, b) {
     const d = await deskOf(s, who, b.desk, false), n = id(b.id);
     moved(await s.change('needs', { id: n, desk_id: d.id, stage: 'ordered' }, { stage: 'delivered', received_by: who.email }));
-    await log(s, who.email, 'order_received', n);
   },
   async cancel(s, who, b) {
     const d = await deskOf(s, who, b.desk, false), n = id(b.id);
-    moved(await s.change('needs', { id: n, desk_id: d.id, stage: ['open', 'chosen'] }, { stage: 'cancelled' }));
-    await log(s, who.email, 'need_cancelled', n);
+    moved(await s.change('needs', { id: n, desk_id: d.id, stage: ['open', 'chosen'] }, { stage: 'cancelled', cancelled_by: who.email }));
   },
   // ---- wholesaler or brand ----
   async quote(s, who, b) { await addQuote(s, await deskOf(s, who, b.desk, true), b, who.email); },
@@ -146,7 +152,6 @@ const ACTIONS: Record<string, Act> = {
     const d = await deskOf(s, who, b.desk, true), n = id(b.id), q = (await s.list('quotes', { need_id: n, desk_id: d.id }))[0];
     if (!q) throw new BazaarError('Not found', 404);
     moved(await s.change('needs', { id: n, stage: 'chosen', win: String(q.id) }, { stage: 'ordered', confirmed_by: who.email }));
-    await log(s, who.email, 'order_confirmed', n);
   },
   async decline(s, who, b) { const d = await deskOf(s, who, b.desk, true); await s.decline(id(b.id), d.id, who.email); },
   // ---- SIXXAB admin ----
@@ -165,29 +170,16 @@ const ACTIONS: Record<string, Act> = {
   },
   async desk_add(s, who, b) {
     needAdmin(who);
-    const list = emails(b.emails);
-    const d = await s.add('desks', { kind: oneOf(b.kind, ['shop', 'wholesaler', 'brand'], 'kind'), name: text(b.name, 'Name', 2, 120), city: text(b.city, 'Town', 2, 80), state: text(b.state, 'State', 2, 80), grp: group(b.grp), sample: b.sample !== false, approved_by: who.email });
-    for (const email of list) await s.add('members', { desk_id: d.id, email });
-    await log(s, who.email, 'desk_added', d.id);
+    await s.addDesk({ kind: oneOf(b.kind, ['shop', 'wholesaler', 'brand'], 'kind'), name: text(b.name, 'Name', 2, 120), city: text(b.city, 'Town', 2, 80), state: text(b.state, 'State', 2, 80), grp: group(b.grp), sample: b.sample !== false }, emails(b.emails), who.email);
   },
   async papers(s, who, b) {
     needAdmin(who);
+    await log(s, who.email, b.on === true ? 'papers_checked' : 'papers_unchecked', id(b.id)); // logged first: no log, no change
     moved(await s.change('desks', { id: id(b.id), status: 'approved' }, { papers_by: b.on === true ? who.email : null }));
-    await log(s, who.email, b.on === true ? 'papers_checked' : 'papers_unchecked', b.id);
   },
   async desk_close(s, who, b) { needAdmin(who); await s.closeDesk(id(b.id), who.email); },
-  async member_add(s, who, b) {
-    needAdmin(who);
-    const d = (await s.list('desks', { id: id(b.id), status: 'approved' }))[0];
-    if (!d) throw new BazaarError('That desk was not found', 404);
-    for (const email of emails(b.email)) await s.add('members', { desk_id: d.id, email });
-    await log(s, who.email, 'member_added', d.id);
-  },
-  async member_remove(s, who, b) {
-    needAdmin(who);
-    moved(await s.removeMember(id(b.id), text(b.email, 'Email', 5, 200).toLowerCase()));
-    await log(s, who.email, 'member_removed', b.id);
-  },
+  async member_add(s, who, b) { needAdmin(who); await s.addMembers(id(b.id), emails(b.email), who.email); },
+  async member_remove(s, who, b) { needAdmin(who); await s.removeMember(id(b.id), text(b.email, 'Email', 5, 200).toLowerCase(), who.email); },
 };
 
 export async function act(s: BazaarStore, who: Who, b: Row): Promise<void> {

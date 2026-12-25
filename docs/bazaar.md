@@ -23,6 +23,8 @@ A shop posts a request. Sellers in the same trade quote once. The shop compares 
 
 - **Sellers** never see a rival, a rival's price or how many quoted. They see the town, and the shop's name only once chosen.
 - **SIXXAB admins** add desks and people, check a seller's papers and tick launch checks. They can open sample desks only, never a real one, though they do see desk names, staff emails and what was ordered.
+- **Limits:** 50 open requests per shop and 100 a day. A request can no longer be quoted or chosen once its date has passed. Phone numbers and emails are refused in the product line.
+- **The log** is written by the database together with each change, and names anyone added to or removed from a desk.
 - **Real desks** are refused by the database until all six launch checks are done and Bazaar is opened.
 
 Switch it on (owner, about 5 minutes), in the main sixxab.ai Supabase project, SQL Editor:
@@ -44,7 +46,7 @@ Database tests against Postgres 16, in a scratch database with roles `anon`, `au
 
 ## Before launch
 1. Switch on the desks (above) and try them with sample records.
-2. Business names and staff emails: decide how a closed desk's name is erased. Closing a desk deletes its emails; the name stays on past orders, and emails stay in the log. A sole trader's name is personal data.
+2. Business names and staff emails: decide how a closed desk's name is erased. Closing a desk deletes its emails; the name stays on past orders, and staff emails stay in the log and on each step they took. A sole trader's name is personal data.
 3. A way for the shop and the chosen seller to exchange phone numbers after an order is confirmed. Today they see only each other's business name.
 4. Replace `sample.js` with server records, then set `liveRecords`. Take the preview strip out of `preview.html`; the dashboard then needs its role from sign-in, because the strip holds the role and records switches.
 5. Finish the launch checks in the admin dashboard, then set `public`. The build refuses `public` until `liveRecords` is set and the app no longer loads `sample.js`.

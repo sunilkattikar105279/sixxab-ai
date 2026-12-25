@@ -11,7 +11,10 @@ export interface BazaarStore {
   add(table: Table, row: Row): Promise<Row>;
   /** Changes the rows that match and returns them; an empty list means someone else got there first. */
   change(table: Table, where: Where, patch: Row): Promise<Row[]>;
-  removeMember(desk: string, email: string): Promise<Row[]>;
+  /** These run whole or not at all in the database, and write the log themselves. */
+  addDesk(d: { kind: string; name: string; city: string; state: string; grp: number; sample: boolean }, emails: string[], by: string): Promise<void>;
+  addMembers(desk: string, emails: string[], by: string): Promise<void>;
+  removeMember(desk: string, email: string, by: string): Promise<void>;
   decline(need: string, desk: string, by: string): Promise<void>;
   closeDesk(desk: string, by: string): Promise<void>;
 }
@@ -39,7 +42,7 @@ export class BazaarRestStore implements BazaarStore {
     try { e = JSON.parse(text); } catch { /* not JSON: use the status alone */ }
     // P0001 is a rule in our own migration, worded for people. Anything else may quote the row, so only its code is kept.
     if (e.code === 'P0001' && e.message) throw new BazaarError(e.message, 409);
-    if (e.code === '23505') throw new BazaarError(path.startsWith(TABLES.members) ? 'That email is already on this desk' : 'That was already sent', 409);
+    if (e.code === '23505') throw new BazaarError('That was already sent', 409);
     if (['23514', '22P02', '22003', '22007', '22008', '23503'].includes(e.code ?? '')) throw new BazaarError('Some details are not valid');
     if (['PGRST205', '42P01', 'PGRST202'].includes(e.code ?? '')) throw new BazaarError('The SIXXAB Bazaar database is not set up yet', 503);
     throw new Error(`Bazaar database ${res.status} ${String(e.code ?? '').slice(0, 10)}`);
@@ -68,7 +71,10 @@ export class BazaarRestStore implements BazaarStore {
     if (!Object.keys(where).length) throw new Error('A change needs a filter');
     return this.req(`${TABLES[table]}?${this.query(where).join('&')}`, { method: 'PATCH', body: JSON.stringify(patch) });
   }
-  async removeMember(desk: string, email: string) { return this.req(`${TABLES.members}?${this.query({ desk_id: desk, email }).join('&')}`, { method: 'DELETE' }); }
-  async decline(need: string, desk: string, by: string) { await this.req('rpc/sixxab_bazaar_decline', { method: 'POST', body: JSON.stringify({ p_need: need, p_desk: desk, p_by: by }) }); }
-  async closeDesk(desk: string, by: string) { await this.req('rpc/sixxab_bazaar_close', { method: 'POST', body: JSON.stringify({ p_desk: desk, p_by: by }) }); }
+  private async run(fn: string, args: Row) { await this.req(`rpc/sixxab_bazaar_${fn}`, { method: 'POST', body: JSON.stringify(args) }); }
+  async addDesk(d: { kind: string; name: string; city: string; state: string; grp: number; sample: boolean }, emails: string[], by: string) { await this.run('desk_add', { p_kind: d.kind, p_name: d.name, p_city: d.city, p_state: d.state, p_grp: d.grp, p_sample: d.sample, p_emails: emails.join(' '), p_by: by }); }
+  async addMembers(desk: string, emails: string[], by: string) { await this.run('members_add', { p_desk: desk, p_emails: emails.join(' '), p_by: by }); }
+  async removeMember(desk: string, email: string, by: string) { await this.run('member_remove', { p_desk: desk, p_email: email, p_by: by }); }
+  async decline(need: string, desk: string, by: string) { await this.run('decline', { p_need: need, p_desk: desk, p_by: by }); }
+  async closeDesk(desk: string, by: string) { await this.run('close', { p_desk: desk, p_by: by }); }
 }

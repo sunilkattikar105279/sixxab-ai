@@ -17,9 +17,9 @@ create function pg_temp.i(text) returns text language sql as $$ select quote_lit
 create function pg_temp.desk(k text, kind text, grp int, sample boolean) returns text language sql as $$
   select format('insert into public.sixxab_bazaar_desks (id, kind, name, city, state, grp, sample, approved_by) values (%s, %L, %L, ''Sangli'', ''Maharashtra'', %s, %L, ''boss@x.com'')', pg_temp.i(k), kind, k || ' desk', grp, sample) $$;
 create function pg_temp.need(k text, d text) returns text language sql as $$
-  select format('insert into public.sixxab_bazaar_needs (id, desk_id, want, grp, qty, unit, city, state, by_date) values (%s, %s, ''Toor dal'', 0, 5, ''kg'', ''Sangli'', ''Maharashtra'', current_date + 5)', pg_temp.i(k), pg_temp.i(d)) $$;
+  select format('insert into public.sixxab_bazaar_needs (id, desk_id, want, grp, qty, unit, city, state, by_date, posted_by) values (%s, %s, ''Toor dal'', 0, 5, ''kg'', ''Sangli'', ''Maharashtra'', current_date + 5, ''s@x.com'')', pg_temp.i(k), pg_temp.i(d)) $$;
 create function pg_temp.quote(k text, n text, d text) returns text language sql as $$
-  select format('insert into public.sixxab_bazaar_quotes (id, need_id, desk_id, price_minor, gst, freight_minor, days, waste, deliver_on) values (%s, %s, %s, 11800, 5, 0, 0, 1, current_date + 3)', pg_temp.i(k), pg_temp.i(n), pg_temp.i(d)) $$;
+  select format('insert into public.sixxab_bazaar_quotes (id, need_id, desk_id, price_minor, gst, freight_minor, days, waste, deliver_on, sent_by) values (%s, %s, %s, 11800, 5, 0, 0, 1, current_date + 3, ''w@x.com'')', pg_temp.i(k), pg_temp.i(n), pg_temp.i(d)) $$;
 create function pg_temp.up(n text, sets text) returns text language sql as $$ select format('update public.sixxab_bazaar_needs set %s where id = %s', sets, pg_temp.i(n)) $$;
 create function pg_temp.go(sql text) returns void language plpgsql as $$ begin execute sql; end $$;
 
@@ -53,6 +53,14 @@ select pg_temp.refused(pg_temp.up('need', 'stage = ''cancelled'''), 'not possibl
 select pg_temp.refused(pg_temp.up('need', 'stage = ''delivered'''), 'named person');
 select pg_temp.go(pg_temp.up('need', 'stage = ''delivered'', received_by = ''s@x.com'''));
 
+-- Limits, people and the log
+select pg_temp.refused('insert into public.sixxab_bazaar_needs (desk_id, want, grp, qty, unit, city, state, by_date, posted_by) select id, ''Item'', 0, 1, ''kg'', ''Sangli'', ''Maharashtra'', current_date, ''s@x.com'' from ids, generate_series(1, 60) where k = ''shop''', '50 can be open');
+select pg_temp.refused(pg_temp.up('need2', 'stage = ''cancelled'''), 'named person must cancel');
+select pg_temp.refused('insert into public.sixxab_bazaar_members select id, ''Upper@x.com'' from ids where k = ''one''', 'check constraint');
+do $$ begin
+  if (select string_agg(action, ',' order by id) from public.sixxab_sector_log where ref = (select id::text from ids where k = 'need')) <> 'need_posted,quote_chosen,order_confirmed,order_received' then raise exception 'The log missed a step'; end if;
+end $$;
+
 -- Closing cancels what is open and removes sign-ins; a closed desk stays closed
 insert into public.sixxab_bazaar_members select id, 's@x.com' from ids where k = 'shop';
 select public.sixxab_bazaar_close((select id from ids where k = 'shop'), 'boss@x.com');
@@ -60,6 +68,8 @@ do $$ begin
   if (select count(*) from public.sixxab_bazaar_members) <> 0 or (select count(*) from public.sixxab_bazaar_needs where stage = 'cancelled') <> 1 then raise exception 'Closing left something behind'; end if;
 end $$;
 select pg_temp.refused('update public.sixxab_bazaar_desks set status = ''approved'' where status = ''closed''', 'closed');
+
+select pg_temp.refused('insert into public.sixxab_bazaar_members select id, ''s@x.com'' from ids where k = ''shop''', 'closed');
 
 -- Browsers cannot read or call any of it
 do $$ declare r text; t text; begin
@@ -69,6 +79,7 @@ do $$ declare r text; t text; begin
     end loop;
     if has_function_privilege(r, 'public.sixxab_bazaar_close(uuid, text)', 'execute') or has_function_privilege(r, 'public.sixxab_bazaar_decline(uuid, uuid, text)', 'execute') then raise exception '% can call a function', r; end if;
   end loop;
+  if has_table_privilege('service_role', 'public.sixxab_bazaar_needs', 'truncate') or has_table_privilege('service_role', 'public.sixxab_sector_log', 'truncate') then raise exception 'The server can truncate'; end if;
 end $$;
 rollback;
 \echo Bazaar database rules hold

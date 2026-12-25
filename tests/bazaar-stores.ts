@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { BazaarError, BazaarRestStore, type BazaarStore, type Row, type Table, type Where } from '../core/bazaar-store.js';
 
-const DEFAULTS: Partial<Record<Table, Row>> = { desks: { status: 'approved', papers_by: null }, needs: { stage: 'open', win: null, chosen_by: null, confirmed_by: null, received_by: null }, quotes: { declined_at: null } };
+const DEFAULTS: Partial<Record<Table, Row>> = { desks: { status: 'approved', papers_by: null }, needs: { stage: 'open', win: null, win_desk: null, cancelled_by: null, chosen_by: null, confirmed_by: null, received_by: null }, quotes: { declined_at: null } };
 
 export class MemoryBazaarStore implements BazaarStore {
   t: Record<Table, Row[]> = { regions: [{ sector: 'bazaar', region: 'in', open: false }], desks: [], members: [], needs: [], quotes: [], log: [] };
@@ -11,17 +11,39 @@ export class MemoryBazaarStore implements BazaarStore {
   async list(t: Table, where: Where, o: { limit?: number } = {}) { return this.t[t].filter(this.hit(where)).slice(0, o.limit ?? 200).map((r) => ({ ...r })); }
   async add(t: Table, row: Row) {
     if (t === 'desks' && !row.sample && !this.t.regions[0].open) throw new BazaarError('SIXXAB Bazaar is not open yet, so only sample desks can be added', 409);
-    if ((t === 'quotes' && this.t.quotes.some((q) => q.need_id === row.need_id && q.desk_id === row.desk_id)) || (t === 'members' && this.t.members.some((m) => m.email === row.email && m.desk_id === row.desk_id))) throw new BazaarError('That was already sent', 409);
+    if ((t === 'quotes' && this.t.quotes.some((q) => q.need_id === row.need_id && q.desk_id === row.desk_id))) throw new BazaarError('That was already sent', 409);
     const r = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...DEFAULTS[t], ...row };
     this.t[t].push(r);
+    if (t === 'needs') this.note(row.posted_by, 'need_posted', r.id);
+    if (t === 'quotes') this.note(row.sent_by, 'quote_sent', r.id);
     return { ...r };
   }
-  async change(t: Table, where: Where, patch: Row) { const rows = this.t[t].filter(this.hit(where)); for (const r of rows) Object.assign(r, patch); return rows.map((r) => ({ ...r })); }
-  async removeMember(desk: string, email: string) { const hit = this.hit({ desk_id: desk, email }), gone = this.t.members.filter(hit); this.t.members = this.t.members.filter((m) => !hit(m)); return gone; }
+  private note(actor: unknown, action: string, ref: unknown, about?: string) { this.t.log.push({ sector: 'bazaar', actor, action, ref, about }); }
+  async change(t: Table, where: Where, patch: Row) {
+    const rows = this.t[t].filter(this.hit(where));
+    for (const r of rows) {
+      Object.assign(r, patch);
+      if (t !== 'needs') continue;
+      r.win_desk = this.t.quotes.find((q) => q.id === r.win)?.desk_id ?? null;
+      const said = ({ chosen: [r.chosen_by, 'quote_chosen'], ordered: [r.confirmed_by, 'order_confirmed'], delivered: [r.received_by, 'order_received'], cancelled: [r.cancelled_by, 'need_cancelled'] } as Record<string, unknown[]>)[String(patch.stage)];
+      if (said) this.note(said[0], String(said[1]), r.id);
+    }
+    return rows.map((r) => ({ ...r }));
+  }
+  async addDesk(d: Row, emails: string[], by: string) { const r = await this.add('desks', { ...d, approved_by: by }); this.note(by, 'desk_added', r.id); await this.addMembers(String(r.id), emails, by); }
+  async addMembers(desk: string, emails: string[], by: string) {
+    if (!this.t.desks.some((d) => d.id === desk && d.status === 'approved')) throw new BazaarError('This desk is closed', 409);
+    for (const email of emails) if (!this.t.members.some((m) => m.email === email && m.desk_id === desk)) { this.t.members.push({ desk_id: desk, email }); this.note(by, 'member_added', desk, email); }
+  }
+  async removeMember(desk: string, email: string, by: string) {
+    const hit = this.hit({ desk_id: desk, email });
+    if (!this.t.members.some(hit)) throw new BazaarError('That person is not on this desk', 409);
+    this.t.members = this.t.members.filter((m) => !hit(m)); this.note(by, 'member_removed', desk, email);
+  }
   async decline(need: string, desk: string, by: string) {
     const n = this.t.needs.find((x) => x.id === need && x.stage === 'chosen'), q = this.t.quotes.find((x) => x.id === n?.win && x.desk_id === desk);
     if (!n || !q) throw new BazaarError('There is no order here to decline', 409);
-    q.declined_at = 'now'; Object.assign(n, { stage: 'open', win: null, chosen_by: null });
+    q.declined_at = 'now'; Object.assign(n, { stage: 'open', win: null, win_desk: null, cancelled_by: null, chosen_by: null });
     this.t.log.push({ sector: 'bazaar', actor: by, action: 'order_declined', ref: need });
   }
   async closeDesk(desk: string, by: string) {
@@ -34,7 +56,7 @@ export class MemoryBazaarStore implements BazaarStore {
 
 const lit = (v: unknown): string => (v === null || v === undefined ? 'null' : typeof v === 'number' || typeof v === 'boolean' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
 const psql = (sql: string[]) => execFileSync('psql', ['-qtAX', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose', ...sql.flatMap((q) => ['-c', q])], { encoding: 'utf8', stdio: 'pipe' }).trim();
-/** Just enough of PostgREST to answer the client: filters, limit, order, insert, update, delete and the two functions. */
+/** Just enough of PostgREST to answer the client: filters, limit, order, insert, update, delete and our functions. */
 export const postgres: typeof fetch = async (input, init) => {
   const u = new URL(String(input)), name = u.pathname.split('/').pop()!, body = init?.body ? (JSON.parse(String(init.body)) as Row) : {}, keys = Object.keys(body);
   const where: string[] = [], opt: Record<string, string> = {};
