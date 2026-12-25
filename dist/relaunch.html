@@ -122,6 +122,11 @@ html{scrollbar-color:var(--color-accent-strong) var(--color-background)}
 @media (max-width:960px){.rl .hero,.rl .head,.rl .split,.rl .close{grid-template-columns:minmax(0,1fr)}.rl ol.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.rl ol.steps li:nth-child(3){padding-left:0;border-left:0}}
 @media (max-width:640px){.rl dl.terms{grid-template-columns:minmax(0,1fr)}.rl dl.terms div{grid-template-columns:minmax(0,1fr);gap:var(--spacing-2)}.rl ol.steps,.rl ul.covers{grid-template-columns:minmax(0,1fr)}.rl ol.steps li+li{padding-left:0;border-left:0}.rl .links a:not(.btn){display:none}.rl th:nth-child(3),.rl td:nth-child(3){display:none}}
 @media (prefers-reduced-motion:reduce){.rl .btn{transition:none}.rl .btn.primary:active{transform:none}}
+.rl .label{margin:0 0 var(--spacing-4);font-size:.9375rem;font-weight:600;color:var(--color-accent-strong)}
+.rl ul.trust{list-style:none;margin:0;padding:var(--spacing-6) 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--spacing-6);border-top:1px solid var(--color-border)}
+.rl ul.trust li{display:flex;flex-direction:column;gap:4px}.rl ul.trust b{font-size:.9375rem;color:var(--color-text)}.rl ul.trust span{font-size:.875rem;line-height:1.45;color:var(--color-text-secondary)}
+@media (max-width:960px){.rl ul.trust{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.rl ul.trust{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div class="rl">
 <div class="wrap">
@@ -132,7 +137,8 @@ html{scrollbar-color:var(--color-accent-strong) var(--color-background)}
 
 <header class="hero">
 <div>
-<h1>SIXXAB Revive. Relaunch your business and get found again.</h1>
+<p class="label">SIXXAB Revive</p>
+<h1>Relaunch your business and get found again.</h1>
 <p class="lead">We audit how customers find you, then relaunch what holds you back.</p>
 <div class="actions"><a class="btn primary" href="/appointments/book">Book a free 20-minute call</a><a class="btn quiet" href="#pricing">See the prices</a></div>
 </div>
@@ -141,6 +147,7 @@ html{scrollbar-color:var(--color-accent-strong) var(--color-background)}
 <figcaption>Move across it: crooked lines snap square. That is the relaunch.</figcaption>
 </figure>
 </header>
+<ul class="trust" aria-label="What you can count on"><li><b>A free first call</b><span>20 minutes, then a one-week audit with your fixes ranked</span></li><li><b>No passwords needed</b><span>You add us as a user and can remove us at any time</span></li><li><b>Your yes first</b><span>Agents draft the fixes and messages; you approve them</span></li><li><b>Built by Sunil Kattikar</b><span>26 years leading digital transformation, cloud and AI programs</span></li></ul>
 </div>
 
 <section id="how">
