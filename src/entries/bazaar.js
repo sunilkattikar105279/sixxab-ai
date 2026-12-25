@@ -1,4 +1,5 @@
 // The SIXXAB Bazaar browser app. Sample records only: nothing here is sent or saved on a server yet (see docs/bazaar.md).
+import { daily } from '../live-data.js';
 import { AGENTS, HOUSE, MODELS, NEED, PARTNER, SRC, checkAd, deskWork, duties, feeCheck, landed, lateDays, match, reorder } from '../../core/bazaar.js';
 import { readSearch } from '../../core/bazaar-search.js';
 import { KINDS, sampleRecords } from '../../content/bazaar/sample.js';
@@ -190,7 +191,7 @@ addEventListener('hashchange', () => go(location.hash.slice(1) || 'home'));
 new MutationObserver(() => { for (const c of document.querySelectorAll('.stack td:not([data-l])')) c.dataset.l = c.closest('table').rows[0].cells[c.cellIndex]?.textContent || '' }).observe(document, { childList: true, subtree: true });
 
 try {
-  [M, B, K] = await Promise.all(['meta', 'brands', 'markets'].map(f => fetch(`/bazaar/${f}.json`).then(r => { if (!r.ok) throw Error(f); return r.json() })));
+  [M, B, K] = await daily('bazaar', ['meta.json', 'brands.json', 'markets.json']);
   if (!Object.hasOwn(D, role)) role = 'shop';
   if ($('#as')) $('#as').value = role;
   go(location.hash.slice(1) || 'home');

@@ -1,4 +1,5 @@
 // SIXXAB Agri browser app: prices, trade, supplies, storage, promote, dashboards. Sample records only, saved in this browser; nothing is sent.
+import { daily } from '../live-data.js';
 import { AGENTS, GATES, GOALS, PACKS, SRC, STREAMS, TEAMS, TRUCK, checkAd, commission, gateOpen, match, monthly, pack, packOf, roadKm, sellPlan, workQueue, writePosts } from '../../core/agri.js';
 import { BUYERS, CATS, LEAD, SUPPLIERS, sample } from '../../content/agri/sample.js';
 
@@ -186,5 +187,5 @@ document.addEventListener('change', (e) => { const t = e.target;
 addEventListener('hashchange', () => render(true));
 $('#srcs').innerHTML = `Prices: <a href="https://data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi" rel="noopener">Agmarknet, through data.gov.in</a> (Government Open Data License India), read from the <a href="https://github.com/vivekg7/mandi" rel="noopener">vivekg7/mandi</a> copy on 25 December 2026. Monthly history: <a href="https://todaymarketrates.com/data/" rel="noopener">Today Market Rates</a>, from Agmarknet. Warehouses: Warehousing Development and Regulatory Authority register, 2025 copy. District positions: <a href="https://www.geoboundaries.org" rel="noopener">geoBoundaries</a> (Open Database License). Support prices: central government announcements for the 2026-27 seasons. We dropped prices that were far out of line and tidied names.`;
 const boot = (d) => { if (d?.s) s = d.s; if (d?.sell) Object.assign(sell, d.sell); if (d?.ad) { Object.assign(ad, d.ad); adText = d.adText; } render(); };
-try { [meta, D, K, P, W] = await Promise.all(['meta', 'districts', 'crops', 'prices', 'storage'].map(async (f) => { const r = await fetch(`/agri/${f}.json`); if (!r.ok) throw new Error(f); return r.json(); })); if (cropI(sell.crop) < 0) sell.crop = 'Onion'; if (!distOf(sell.dist)) sell.dist = 'Sangli|Maharashtra'; } catch { failed = true; K = []; }
+try { [meta, D, K, P, W] = await daily('agri', ['meta.json', 'districts.json', 'crops.json', 'prices.json', 'storage.json']); if (cropI(sell.crop) < 0) sell.crop = 'Onion'; if (!distOf(sell.dist)) sell.dist = 'Sangli|Maharashtra'; } catch { failed = true; K = []; }
 window.claude?.hot?.snapshot?.(() => ({ s, sell, ad, adText })); if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
