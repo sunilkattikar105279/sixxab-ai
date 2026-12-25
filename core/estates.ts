@@ -51,6 +51,8 @@ const LIMITS = { perHour: 40, perDay: 250 };
 export const PHONE = /^\+?[0-9][0-9 -]{8,16}$/;
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RERA = /^P[A-Z]?[0-9]{11,13}$/;
+/** Any state's project number, for a builder's claim only. Deals still need a MahaRERA number: we hold no other state's agent registration. */
+const ANY_RERA = /^(?:P[A-Z]?[0-9]{11,13}|(?:TOR\/)?PRM\/KA\/RERA\/[0-9]{3,4}\/[0-9]{2,4}\/PR\/[0-9A-Z]{4,8}\/[0-9]{4,8})$/;
 export const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const NONE: Settings = { agentNo: '', agentExpiry: '', legal: false, privacy: false, gst: false, live: false };
 
@@ -158,8 +160,8 @@ export async function addListing(store: Store, home: string, who: Who, input: Re
 }
 
 export async function addClaim(store: Store, home: string, who: Who, input: Record<string, unknown>): Promise<void> {
-  const c = { id: newId(), userId: who.userId, by: who.label, reraId: text(input.reraId, 16).toUpperCase(), company: text(input.company, 140), supplierId: text(input.supplierId, 20), role: text(input.role, 80), phone: text(input.phone, 18) };
-  need(RERA.test(c.reraId), 'Add the MahaRERA project number, for example P51800028936');
+  const c = { id: newId(), userId: who.userId, by: who.label, reraId: text(input.reraId, 50).toUpperCase(), company: text(input.company, 140), supplierId: text(input.supplierId, 60), role: text(input.role, 80), phone: text(input.phone, 18) };
+  need(ANY_RERA.test(c.reraId), 'Add the RERA project number, for example P51800028936');
   need(c.company.length >= 3 && c.role.length >= 2, 'Add the company and your role in it');
   contact(c.phone);
   await write(store, home, who.label, 'estates.claim', { record: c, summary: `${c.company} asked to manage ${c.reraId}` });
