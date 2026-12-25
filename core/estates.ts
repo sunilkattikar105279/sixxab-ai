@@ -21,7 +21,11 @@ export type DealStage = (typeof DEAL_STAGES)[number];
 export type NeedRole = 'buyer' | 'renter' | 'investor' | 'build';
 export type Review = 'pending' | 'approved' | 'declined';
 
-export interface Settings { agentNo: string; agentExpiry: string; legal: boolean; privacy: boolean; gst: boolean; live: boolean }
+export interface Settings {
+  agentNo: string; agentExpiry: string; legal: boolean; privacy: boolean; gst: boolean; live: boolean;
+  /** Set by the server, never saved: whether the shared Maharashtra launch checks are all ticked (platform standard, Wave 3). Unset means not checked here. */
+  region?: boolean;
+}
 export interface Need { id: string; at: string; role: NeedRole; want: string; name: string; phone: string; email: string; source: string; userId: string; consentText: string; withdrawn: boolean }
 export interface Listing { id: string; at: string; userId: string; by: string; kind: 'sale' | 'rent'; title: string; place: string; price: number; phone: string; status: Review }
 export interface Claim { id: string; at: string; userId: string; by: string; reraId: string; company: string; supplierId: string; role: string; phone: string; status: Review }
@@ -119,13 +123,15 @@ export const write = (store: Store, home: string, by: string, action: (typeof ES
 
 export { agentValid };
 /** Homes for rent and resale can open first; builder projects also need our own MahaRERA registration. */
-export const openFor = (s: Settings, today: string) => ({ homes: s.live, projects: s.live && agentValid(s, today) });
+export const openFor = (s: Settings, today: string) => { const homes = s.live && s.region !== false; return { homes, projects: homes && agentValid(s, today) }; };
 
-export async function saveSettings(store: Store, home: string, input: Record<string, unknown>, by: string): Promise<Settings> {
+/** regionOpen: whether the shared Maharashtra launch checks are all ticked; agency desks pass true, as they trade under their own registration. */
+export async function saveSettings(store: Store, home: string, input: Record<string, unknown>, by: string, regionOpen = true): Promise<Settings> {
   const s: Settings = { agentNo: text(input.agentNo, 20).toUpperCase(), agentExpiry: text(input.agentExpiry, 10), legal: input.legal === true, privacy: input.privacy === true, gst: input.gst === true, live: input.live === true };
   need(!s.agentNo || AGENT.test(s.agentNo), 'A MahaRERA agent number starts with A');
   need(!s.agentNo || DAY.test(s.agentExpiry), 'Add the date the agent registration expires');
   need(!s.live || (s.legal && s.privacy), 'Going live needs the lawyer check and the approved privacy notice');
+  need(!s.live || regionOpen, 'Going live needs all six Maharashtra launch checks ticked first');
   await write(store, home, by, 'estates.settings', { record: s, summary: `Estates settings saved, ${s.live ? 'live' : 'not live'}` });
   return s;
 }
@@ -227,7 +233,7 @@ export async function reviewAgency(store: Store, home: string, input: Record<str
 export const agencyOpen = (a: Agency | undefined, today: string): a is Agency => Boolean(a && a.status === 'approved' && a.until >= today);
 
 /** Creates or moves a deal. Every later stage keeps the checks of the stages before it. */
-export async function saveDeal(store: Store, home: string, input: Record<string, unknown>, by: string, today: string): Promise<Deal> {
+export async function saveDeal(store: Store, home: string, input: Record<string, unknown>, by: string, today: string, regionOpen = true): Promise<Deal> {
   const s = await loadEstates(store, home);
   const old = s.deals.find((x) => x.id === input.id);
   need(!input.id || old, 'That deal was not found');
@@ -243,7 +249,7 @@ export async function saveDeal(store: Store, home: string, input: Record<string,
   need(n!.role !== 'build', 'This is building work: start a construction job for it');
   if (d.stage !== 'lost') {
     need(!n!.withdrawn, 'This person withdrew consent: close the deal as lost');
-    const open = openFor(s.settings, today);
+    const open = openFor({ ...s.settings, region: regionOpen }, today);
     const step = DEAL_STAGES.indexOf(d.stage);
     if (d.partnerId) need(s.partners.some((p) => p.id === d.partnerId && p.status === 'approved' && p.expiry >= today), 'That partner has no valid, approved MahaRERA registration');
     if (d.kind === 'project') need(RERA.test(d.refId), 'Add the MahaRERA project number');
@@ -265,7 +271,7 @@ export const feeOf = (d: Pick<Deal, 'value' | 'feePercent'>, gst: boolean) => { 
 export function publicView(s: Estates, today: string) {
   return {
     open: openFor(s.settings, today), agentNo: agentValid(s.settings, today) ? s.settings.agentNo : '', consentText: CONSENT_TEXT,
-    listings: s.settings.live ? s.listings.filter((l) => l.status === 'approved').map(({ id, kind, title, place, price }) => ({ id, kind, title, place, price })) : [],
+    listings: openFor(s.settings, today).homes ? s.listings.filter((l) => l.status === 'approved').map(({ id, kind, title, place, price }) => ({ id, kind, title, place, price })) : [],
     // Companies with a signed fee agreement. Never the fee, its reference, a contact or an investor.
     firms: s.firms.filter((f) => f.status === 'approved').map(({ id, name, kind, cities }) => ({ id, name, kind, cities })),
     partners: s.suppliers.filter((x) => x.stage === 'partner').flatMap((x) => { const c = s.companies.find((y) => y.id === x.id); return c?.kind === 'investor' ? [] : [{ id: x.id, name: c?.name ?? '', city: c?.city ?? '' }]; }),

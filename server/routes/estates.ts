@@ -13,7 +13,15 @@ import {
 import { addCompanies, addFirm, addRent, importLeads, logContact, saveJob, saveRepair, saveStaff, saveTenancy } from '../../core/estates-ops.js';
 import type { Store } from '../../core/store.js';
 import { HttpError, handle, json, readJson, requireUser, store as platformStore } from '../context.js';
+import { CHECK_NAME, type Region } from '../../core/sector-kit.js';
 import { claimHome, findHome } from './network.js';
+import { sectorStore } from './sector.js';
+
+/** SIXXAB's own Estates opens in Maharashtra only once the shared launch checks there are all ticked (platform standard, Wave 3).
+ *  An unreachable database reads as closed. Tests swap the lookup. */
+let regionLookup = async (): Promise<Region | null> => (await sectorStore().regions('estates')).find((r) => r.region === 'in-mh') ?? null;
+export const setRegionLookup = (f: () => Promise<Region | null>) => { regionLookup = f; };
+const mhRegion = async (): Promise<Region | null> => { try { return await regionLookup(); } catch { return null; } };
 
 // The business day in India, where every agreement and registration date is read.
 const todayIndia = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
@@ -45,9 +53,11 @@ const onStaff = (a: { staff: string[] }, who: Caller) => a.staff.includes(who.la
 export async function view(store: Store, home: string, who: Caller | null, desk: Desk = { home, admin: who?.admin ?? false, agency: null }, today = todayIndia()) {
   const s = await loadEstates(store, desk.home);
   const root = !desk.agency ? s : who ? await loadEstates(store, home) : null;
+  const mh = desk.agency ? null : await mhRegion();
+  if (!desk.agency) s.settings.region = !!mh?.open;
   const mine = who ? root!.agencies.filter((a) => a.orgId === who.orgId).pop() ?? root!.agencies.find((a) => a.status === 'approved' && onStaff(a, who)) ?? null : null;
   const agency = mine && who && mine.orgId !== who.orgId ? { ...mine, staff: [], phone: '', by: '' } : mine;
-  return { ...publicView(s, today), desk: desk.agency && { ...desk.agency, owner: desk.owner ?? false }, admin: desk.admin, me: who ? { ...memberView(s, who.userId, today), agency } : null, all: desk.admin ? s : null };
+  return { ...publicView(s, today), desk: desk.agency && { ...desk.agency, owner: desk.owner ?? false }, admin: desk.admin, me: who ? { ...memberView(s, who.userId, today), agency } : null, all: desk.admin ? s : null, ...(desk.admin && !desk.agency ? { mh: { open: !!mh?.open, checks: mh?.checks ?? null, changedBy: mh?.changedBy ?? null, changedAt: mh?.changedAt ?? null, names: CHECK_NAME } } : {}) };
 }
 
 export async function act(store: Store, root: string, who: Caller | null, b: Record<string, unknown>, desk: Desk = { home: root, admin: who?.admin ?? false, agency: null }, today = todayIndia()): Promise<Record<string, unknown>> {
@@ -79,10 +89,10 @@ export async function act(store: Store, root: string, who: Caller | null, b: Rec
     else if (b.action === 'rent') await addRent(store, home, b, who.label);
     else if (b.action === 'repair') await saveRepair(store, home, b, who.label);
     else if (b.action === 'staff') { if (!desk.agency) throw new HttpError(400, 'Staff belong to an agency desk'); await saveStaff(store, root, home, b, who.label); }
-    else if (b.action === 'settings') await saveSettings(store, home, b, who.label);
+    else if (b.action === 'settings') await saveSettings(store, home, b, who.label, desk.agency ? true : !!(await mhRegion())?.open);
     else if (b.action === 'review') await reviewRecord(store, home, b.kind, b.id, b.status, who.label, today);
     else if (b.action === 'supplier') await saveSupplier(store, home, b, who.label);
-    else if (b.action === 'deal') await saveDeal(store, home, b, who.label, today);
+    else if (b.action === 'deal') await saveDeal(store, home, b, who.label, today, desk.agency ? true : !!(await mhRegion())?.open);
     else throw new HttpError(400, 'Unknown action');
     return { ok: true };
   } catch (e) {

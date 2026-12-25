@@ -9578,10 +9578,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T16:16:38.950Z",
-  "files": 282,
-  "lines": 51835,
-  "tests": 638,
+  "builtAt": "2026-12-25T16:23:25.904Z",
+  "files": 285,
+  "lines": 52085,
+  "tests": 650,
   "e2e": 17,
   "rlsTables": 18,
   "cspHeader": true,
@@ -31864,10 +31864,11 @@ var POST22 = handle(async (request) => {
 // server/routes/estates.ts
 var estates_exports = {};
 __export(estates_exports, {
-  GET: () => GET23,
-  POST: () => POST23,
+  GET: () => GET24,
+  POST: () => POST24,
   act: () => act,
   resolveDesk: () => resolveDesk,
+  setRegionLookup: () => setRegionLookup,
   view: () => view5
 });
 
@@ -31991,12 +31992,16 @@ function computeEstates(events) {
 }
 var loadEstates = async (store2, home) => computeEstates(await store2.listAuditByActions(home, [...ESTATES_EVENTS]));
 var write3 = (store2, home, by, action, detail) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: by, action, taskId: null, detail });
-var openFor = (s, today3) => ({ homes: s.live, projects: s.live && agentValid(s, today3) });
-async function saveSettings3(store2, home, input, by) {
+var openFor = (s, today3) => {
+  const homes = s.live && s.region !== false;
+  return { homes, projects: homes && agentValid(s, today3) };
+};
+async function saveSettings3(store2, home, input, by, regionOpen = true) {
   const s = { agentNo: text22(input.agentNo, 20).toUpperCase(), agentExpiry: text22(input.agentExpiry, 10), legal: input.legal === true, privacy: input.privacy === true, gst: input.gst === true, live: input.live === true };
   need(!s.agentNo || AGENT_NO.test(s.agentNo), "A MahaRERA agent number starts with A");
   need(!s.agentNo || DAY9.test(s.agentExpiry), "Add the date the agent registration expires");
   need(!s.live || s.legal && s.privacy, "Going live needs the lawyer check and the approved privacy notice");
+  need(!s.live || regionOpen, "Going live needs all six Maharashtra launch checks ticked first");
   await write3(store2, home, by, "estates.settings", { record: s, summary: `Estates settings saved, ${s.live ? "live" : "not live"}` });
   return s;
 }
@@ -32102,7 +32107,7 @@ async function reviewAgency(store2, home, input, by, today3) {
   await write3(store2, home, by, "estates.agency_status", { id: a5.id, status, plan, until, summary: `Agency desk for ${a5.name}: ${status}` });
 }
 var agencyOpen = (a5, today3) => Boolean(a5 && a5.status === "approved" && a5.until >= today3);
-async function saveDeal(store2, home, input, by, today3) {
+async function saveDeal(store2, home, input, by, today3, regionOpen = true) {
   const s = await loadEstates(store2, home);
   const old = s.deals.find((x) => x.id === input.id);
   need(!input.id || old, "That deal was not found");
@@ -32127,7 +32132,7 @@ async function saveDeal(store2, home, input, by, today3) {
   need(n.role !== "build", "This is building work: start a construction job for it");
   if (d.stage !== "lost") {
     need(!n.withdrawn, "This person withdrew consent: close the deal as lost");
-    const open3 = openFor(s.settings, today3);
+    const open3 = openFor({ ...s.settings, region: regionOpen }, today3);
     const step = DEAL_STAGES2.indexOf(d.stage);
     if (d.partnerId) need(s.partners.some((p) => p.id === d.partnerId && p.status === "approved" && p.expiry >= today3), "That partner has no valid, approved MahaRERA registration");
     if (d.kind === "project") need(RERA.test(d.refId), "Add the MahaRERA project number");
@@ -32147,7 +32152,7 @@ function publicView(s, today3) {
     open: openFor(s.settings, today3),
     agentNo: agentValid(s.settings, today3) ? s.settings.agentNo : "",
     consentText: CONSENT_TEXT,
-    listings: s.settings.live ? s.listings.filter((l) => l.status === "approved").map(({ id: id5, kind, title, place: place3, price }) => ({ id: id5, kind, title, place: place3, price })) : [],
+    listings: openFor(s.settings, today3).homes ? s.listings.filter((l) => l.status === "approved").map(({ id: id5, kind, title, place: place3, price }) => ({ id: id5, kind, title, place: place3, price })) : [],
     // Companies with a signed fee agreement. Never the fee, its reference, a contact or an investor.
     firms: s.firms.filter((f) => f.status === "approved").map(({ id: id5, name, kind, cities }) => ({ id: id5, name, kind, cities })),
     partners: s.suppliers.filter((x) => x.stage === "partner").flatMap((x) => {
@@ -32355,7 +32360,261 @@ async function saveJob(store2, home, input, by) {
   await write3(store2, home, by, "estates.job", { record: j, summary: `Construction job ${old ? "updated" : "added"}` });
 }
 
+// core/sector-kit.ts
+var CHECKS2 = ["law", "privacy", "grievance", "data", "ads", "pay"];
+var CHECK_NAME = {
+  law: "A local lawyer cleared the rules pack",
+  privacy: "The privacy notice is approved",
+  grievance: "A grievance officer is named",
+  data: "Data storage and erasure are checked",
+  ads: "Advert rules are checked",
+  pay: "Fees and invoices are checked by an accountant"
+};
+var ROLES2 = {
+  estates: ["buyer", "renter", "investor", "builder", "agency"],
+  tech: ["customer", "it_company"],
+  health: ["clinic", "hospital", "supplier"],
+  agri: ["farmer", "farmer_group", "buyer", "supplier", "storage"],
+  finserv: ["customer", "adviser", "bank", "vendor"],
+  bazaar: ["shop", "wholesaler", "brand"],
+  campus: ["student", "parent", "college", "coaching"]
+};
+var CONSENT_VERSION2 = "draft-1";
+function consentText2(sectorName, lang) {
+  if (lang === "hi") return `\u092E\u0948\u0902 \u0938\u0939\u092E\u0924 \u0939\u0942\u0901 \u0915\u093F ${sectorName} \u0907\u0938 \u0905\u0928\u0941\u0930\u094B\u0927 \u0915\u0947 \u092C\u093E\u0930\u0947 \u092E\u0947\u0902 \u092E\u0941\u091D\u0938\u0947 \u0938\u0902\u092A\u0930\u094D\u0915 \u0915\u0930 \u0938\u0915\u0924\u093E \u0939\u0948 \u0914\u0930 \u0907\u0938\u0947 \u092E\u0947\u0932 \u0916\u093E\u0924\u0947 \u0938\u093E\u091D\u0947\u0926\u093E\u0930\u094B\u0902 \u0915\u094B \u092D\u0947\u091C \u0938\u0915\u0924\u093E \u0939\u0948\u0964 \u092E\u0948\u0902 \u0915\u092D\u0940 \u092D\u0940 \u0938\u0939\u092E\u0924\u093F \u0935\u093E\u092A\u0938 \u0932\u0947 \u0938\u0915\u0924\u093E \u0939\u0942\u0901\u0964`;
+  if (lang === "mr") return `\u092F\u093E \u0935\u093F\u0928\u0902\u0924\u0940\u092C\u0926\u094D\u0926\u0932 ${sectorName} \u0928\u0947 \u092E\u093E\u091D\u094D\u092F\u093E\u0936\u0940 \u0938\u0902\u092A\u0930\u094D\u0915 \u0915\u0930\u093E\u0935\u093E \u0906\u0923\u093F \u092F\u094B\u0917\u094D\u092F \u092D\u093E\u0917\u0940\u0926\u093E\u0930\u093E\u0902\u0928\u093E \u0924\u0940 \u092A\u093E\u0920\u0935\u093E\u0935\u0940 \u092F\u093E\u0938 \u092E\u093E\u091D\u0940 \u0938\u0902\u092E\u0924\u0940 \u0906\u0939\u0947. \u092E\u0940 \u0938\u0902\u092E\u0924\u0940 \u0915\u0927\u0940\u0939\u0940 \u092E\u093E\u0917\u0947 \u0918\u0947\u090A \u0936\u0915\u0924\u094B.`;
+  return `I agree that ${sectorName} may contact me about this request and share it with matched partners. I can withdraw at any time.`;
+}
+var SectorError = class extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+  status;
+};
+var need2 = (ok, msg, status = 400) => {
+  if (!ok) throw new SectorError(msg, status);
+};
+var text23 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+var EMAIL6 = /^[^\s@]{1,64}@[^\s@]{1,100}\.[a-z]{2,}$/i;
+var PHONE2 = /^\+?[0-9 ()-]{7,18}$/;
+var REGION = /^[a-z]{2}(-[a-z]{2})?$/;
+function checkEnquiry(input) {
+  const sector = SECTORS.find((s) => s.id === text23(input.sector, 20).toLowerCase());
+  need2(sector, "Pick a SIXXAB platform");
+  const roles = ROLES2[sector.id] ?? [];
+  const e = {
+    sector: sector.id,
+    region: text23(input.region, 5).toLowerCase(),
+    sample: input.sample === true,
+    role: text23(input.role, 20).toLowerCase(),
+    name: text23(input.name, 80),
+    phone: text23(input.phone, 18),
+    email: text23(input.email, 120).toLowerCase(),
+    need: text23(input.need, 300),
+    lang: ["hi", "mr"].includes(String(input.lang)) ? input.lang : "en",
+    source: text23(input.source, 40).toLowerCase().replace(/[^a-z0-9-]/g, "") || "site"
+  };
+  need2(REGION.test(e.region), "Pick where you are");
+  need2(roles.includes(e.role), `Pick who you are: ${roles.join(", ").replace(/_/g, " ")}`);
+  need2(e.name.length >= 2, "Please add your name");
+  need2(e.phone || e.email, "Add a phone number or an email");
+  need2(!e.phone || PHONE2.test(e.phone), "That phone number does not look right");
+  need2(!e.email || EMAIL6.test(e.email), "That email does not look right");
+  need2(e.need.length >= 5, "Tell us in a few words what you need");
+  need2(input.consent === true, "Please tick the consent box so we may contact you");
+  return e;
+}
+var enquiryNiche = (e) => `${SECTORS.find((s) => s.id === e.sector).line}: ${e.role.replace(/_/g, " ")} enquiry`;
+function checkRegionChange(input, current) {
+  const checks = Object.fromEntries(CHECKS2.map((c) => [c, typeof input.checks?.[c] === "boolean" ? Boolean(input.checks[c]) : current.checks[c]]));
+  const open3 = typeof input.open === "boolean" ? input.open : current.open && CHECKS2.every((c) => checks[c]);
+  need2(!open3 || CHECKS2.every((c) => checks[c]), "Finish all six launch checks first", 409);
+  return { checks, open: open3 };
+}
+var LIMITS5 = { perHour: 30, perDay: 200 };
+var toRegion = (r) => ({
+  sector: String(r.sector),
+  region: String(r.region),
+  open: r.open === true,
+  checks: Object.fromEntries(CHECKS2.map((c) => [c, r[c] === true])),
+  changedBy: r.changed_by ?? null,
+  changedAt: r.changed_at ?? null
+});
+var SectorRestStore = class {
+  constructor(url2, key3, fetchImpl = fetch) {
+    this.url = url2;
+    this.key = key3;
+    this.fetchImpl = fetchImpl;
+  }
+  url;
+  key;
+  fetchImpl;
+  async req(path, init = {}) {
+    const res = await this.fetchImpl(`${this.url}/rest/v1/${path}`, {
+      ...init,
+      headers: { apikey: this.key, ...isLegacyJwt(this.key) ? { authorization: `Bearer ${this.key}` } : {}, "content-type": "application/json", prefer: "return=representation,count=exact" }
+    });
+    const body = await res.text();
+    if (res.ok) {
+      const out = body ? JSON.parse(body) : [];
+      return Array.isArray(out) ? out : [];
+    }
+    let e = {};
+    try {
+      e = JSON.parse(body);
+    } catch {
+    }
+    if (e.code === "P0001" && e.message) throw new SectorError(e.message, 409);
+    if (e.code === "23514" || e.code === "22P02" || e.code === "23503") throw new SectorError("Some details are not valid");
+    if (e.code === "PGRST205" || e.code === "42P01" || e.code === "PGRST202") throw new SectorError("The shared sector database is not set up yet", 503);
+    throw new Error(`Sector database ${res.status} ${String(e.code ?? "").slice(0, 10)}`);
+  }
+  async regions(sector) {
+    return (await this.req(`sixxab_sector_regions?select=*${sector ? `&sector=eq.${encodeURIComponent(sector)}` : ""}&order=sector,region`)).map(toRegion);
+  }
+  async setRegion(sector, region, c, by) {
+    const rows = await this.req(`sixxab_sector_regions?sector=eq.${encodeURIComponent(sector)}&region=eq.${encodeURIComponent(region)}`, { method: "PATCH", body: JSON.stringify({ ...c.checks, open: c.open, changed_by: by }) });
+    need2(rows[0], "That region was not found", 404);
+    await this.log(sector, by, c.open ? "open" : "checks", region);
+    return toRegion(rows[0]);
+  }
+  async addContact(e, consent) {
+    const row = { sector: e.sector, region: e.region, sample: e.sample, role: e.role, name: e.name, phone: e.phone || null, email: e.email || null, need: e.need, lang: e.lang, consent_text: consent, consent_version: CONSENT_VERSION2, source: e.source };
+    const out = (await this.req("sixxab_sector_contacts", { method: "POST", body: JSON.stringify(row) }))[0];
+    await this.log(e.sector, "site", e.sample ? "sample_enquiry" : "enquiry", out.id);
+    return out;
+  }
+  async linkCrm(id5, crmId) {
+    await this.req(`sixxab_sector_contacts?id=eq.${encodeURIComponent(id5)}`, { method: "PATCH", body: JSON.stringify({ crm_contact_id: crmId }) });
+  }
+  async contacts(sector, limit4 = 200) {
+    return await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&select=*&order=created_at.desc&limit=${Math.min(500, limit4)}`);
+  }
+  async recentCount(sector, sinceIso) {
+    return (await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&created_at=gte.${encodeURIComponent(sinceIso)}&select=id&limit=1000`)).length;
+  }
+  async erase(id5, by) {
+    await this.req("rpc/sixxab_sector_erase", { method: "POST", body: JSON.stringify({ p_id: id5, p_by: by }) });
+  }
+  async log(sector, actor, action, ref = "") {
+    await this.req("sixxab_sector_log", { method: "POST", body: JSON.stringify({ sector, actor: actor.slice(0, 200), action, ref: ref.slice(0, 80) || null }) });
+  }
+};
+async function takeEnquiry(kit, crm, input, now = Date.now()) {
+  const e = checkEnquiry(input);
+  const region = (await kit.regions(e.sector)).find((r) => r.region === e.region);
+  need2(region, "This platform does not cover that place yet");
+  need2(e.sample || region.open, "This platform is not open here yet. Please check back soon.", 409);
+  const hour = await kit.recentCount(e.sector, new Date(now - 36e5).toISOString());
+  const day2 = await kit.recentCount(e.sector, new Date(now - 864e5).toISOString());
+  need2(hour < LIMITS5.perHour && day2 < LIMITS5.perDay, "We have had many requests just now. Please try again in an hour.", 429);
+  const name = SECTORS.find((s) => s.id === e.sector).name;
+  const row = await kit.addContact(e, consentText2(name, e.lang));
+  let linked = false;
+  if (!e.sample && crm.home) {
+    const { contactId: contactId4 } = await recordEnquiry(crm.store, crm.home, {
+      name: e.name,
+      email: e.email,
+      phone: e.phone,
+      message: `${e.role.replace(/_/g, " ")}: ${e.need}`,
+      contactSource: "website",
+      what: `${name} site`,
+      leadSource: "direct",
+      paid: false,
+      postId: "",
+      formId: "",
+      channel: "form",
+      ref: row.id,
+      by: `${name} site`,
+      niche: enquiryNiche(e)
+    });
+    await kit.linkCrm(row.id, contactId4);
+    linked = true;
+  }
+  return { id: row.id, sample: e.sample, crm: linked };
+}
+async function publicStatus(kit, sector) {
+  const s = SECTORS.find((x) => x.id === sector);
+  need2(s, "Pick a SIXXAB platform", 404);
+  const regions = await kit.regions(sector);
+  return { sector, name: s.name, roles: ROLES2[sector] ?? [], regions: regions.map((r) => ({ region: r.region, open: r.open })), consent: { en: consentText2(s.name, "en"), hi: consentText2(s.name, "hi"), mr: consentText2(s.name, "mr"), version: CONSENT_VERSION2 } };
+}
+async function adminView(kit, sector) {
+  const regions = await kit.regions(sector);
+  const rows = await kit.contacts(sector, 200);
+  return { regions, checkNames: CHECK_NAME, contacts: rows.map((r) => ({ ...r, phone: r.phone, email: r.email })) };
+}
+
+// server/routes/sector.ts
+var sector_exports = {};
+__export(sector_exports, {
+  GET: () => GET23,
+  POST: () => POST23,
+  sectorStore: () => sectorStore
+});
+function sectorStore(env2 = process.env) {
+  const url2 = normalizeSupabaseUrl(env2.SUPABASE_URL), key3 = env2.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url2 || !key3) throw new HttpError(503, "The shared sector database is not set up yet");
+  return new SectorRestStore(url2, key3);
+}
+async function told(f) {
+  try {
+    return await f();
+  } catch (e) {
+    if (e instanceof SectorError) throw new HttpError(e.status, e.message);
+    throw e;
+  }
+}
+async function admin2(request) {
+  const { label: label5 } = await requireUser(request);
+  if (!isAdmin(label5, process.env.ADMIN_EMAILS)) throw new HttpError(403, "Only SIXXAB admins can do that");
+  return label5.toLowerCase();
+}
+var GET23 = handle(async (request) => {
+  const p = new URL(request.url).searchParams, sector = (p.get("s") ?? "").toLowerCase();
+  if (p.get("admin") === "1") {
+    await admin2(request);
+    return json(await told(() => adminView(sectorStore(), sector)));
+  }
+  return json(await told(() => publicStatus(sectorStore(), sector)));
+});
+var POST23 = handle(async (request) => {
+  const b = await readJson(request, 8e3);
+  if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
+  const kit = sectorStore();
+  if (b.action === "enquiry") {
+    const s = store(), home = b.sample === true ? null : await findHome(s);
+    return json({ ok: true, ...await told(() => takeEnquiry(kit, { store: s, home }, b)) });
+  }
+  const by = await admin2(request);
+  const sector = String(b.s ?? "").toLowerCase();
+  if (b.action === "checks") {
+    return json({ ok: true, region: await told(async () => {
+      const cur = (await kit.regions(sector)).find((r) => r.region === String(b.region ?? ""));
+      if (!cur) throw new SectorError("That region was not found", 404);
+      return kit.setRegion(sector, cur.region, checkRegionChange(b, cur), by);
+    }) });
+  }
+  if (b.action === "erase") {
+    await told(() => kit.erase(String(b.id ?? ""), by));
+    return json({ ok: true });
+  }
+  throw new HttpError(400, "Unknown action");
+});
+
 // server/routes/estates.ts
+var regionLookup = async () => (await sectorStore().regions("estates")).find((r) => r.region === "in-mh") ?? null;
+var setRegionLookup = (f) => {
+  regionLookup = f;
+};
+var mhRegion = async () => {
+  try {
+    return await regionLookup();
+  } catch {
+    return null;
+  }
+};
 var todayIndia = () => new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);
 var signedIn = (r) => /^Bearer\s+\S/i.test(r.headers.get("authorization") ?? "");
 async function caller(request) {
@@ -32381,9 +32640,11 @@ var onStaff = (a5, who) => a5.staff.includes(who.label.toLowerCase());
 async function view5(store2, home, who, desk = { home, admin: who?.admin ?? false, agency: null }, today3 = todayIndia()) {
   const s = await loadEstates(store2, desk.home);
   const root = !desk.agency ? s : who ? await loadEstates(store2, home) : null;
+  const mh = desk.agency ? null : await mhRegion();
+  if (!desk.agency) s.settings.region = !!mh?.open;
   const mine2 = who ? root.agencies.filter((a5) => a5.orgId === who.orgId).pop() ?? root.agencies.find((a5) => a5.status === "approved" && onStaff(a5, who)) ?? null : null;
   const agency = mine2 && who && mine2.orgId !== who.orgId ? { ...mine2, staff: [], phone: "", by: "" } : mine2;
-  return { ...publicView(s, today3), desk: desk.agency && { ...desk.agency, owner: desk.owner ?? false }, admin: desk.admin, me: who ? { ...memberView2(s, who.userId, today3), agency } : null, all: desk.admin ? s : null };
+  return { ...publicView(s, today3), desk: desk.agency && { ...desk.agency, owner: desk.owner ?? false }, admin: desk.admin, me: who ? { ...memberView2(s, who.userId, today3), agency } : null, all: desk.admin ? s : null, ...desk.admin && !desk.agency ? { mh: { open: !!mh?.open, checks: mh?.checks ?? null, changedBy: mh?.changedBy ?? null, changedAt: mh?.changedAt ?? null, names: CHECK_NAME } } : {} };
 }
 async function act(store2, root, who, b, desk = { home: root, admin: who?.admin ?? false, agency: null }, today3 = todayIndia()) {
   const home = desk.home;
@@ -32434,10 +32695,10 @@ async function act(store2, root, who, b, desk = { home: root, admin: who?.admin 
     else if (b.action === "staff") {
       if (!desk.agency) throw new HttpError(400, "Staff belong to an agency desk");
       await saveStaff(store2, root, home, b, who.label);
-    } else if (b.action === "settings") await saveSettings3(store2, home, b, who.label);
+    } else if (b.action === "settings") await saveSettings3(store2, home, b, who.label, desk.agency ? true : !!(await mhRegion())?.open);
     else if (b.action === "review") await reviewRecord(store2, home, b.kind, b.id, b.status, who.label, today3);
     else if (b.action === "supplier") await saveSupplier(store2, home, b, who.label);
-    else if (b.action === "deal") await saveDeal(store2, home, b, who.label, today3);
+    else if (b.action === "deal") await saveDeal(store2, home, b, who.label, today3, desk.agency ? true : !!(await mhRegion())?.open);
     else throw new HttpError(400, "Unknown action");
     return { ok: true };
   } catch (e) {
@@ -32445,12 +32706,12 @@ async function act(store2, root, who, b, desk = { home: root, admin: who?.admin 
     throw e;
   }
 }
-var GET23 = handle(async (request) => {
+var GET24 = handle(async (request) => {
   const { store: store2, home, who } = await caller(request);
   if (!home) return json({ open: { homes: false, projects: false }, agentNo: "", consentText: "", listings: [], admin: who?.admin ?? false, me: null, all: null });
   return json(await view5(store2, home, who, await resolveDesk(store2, home, who, new URL(request.url).searchParams)));
 });
-var POST23 = handle(async (request) => {
+var POST24 = handle(async (request) => {
   const b = await readJson(request, 16e3);
   const { store: store2, home, who } = await caller(request);
   if (!home) throw new HttpError(503, "SIXXAB Estates opens soon");
@@ -32462,8 +32723,8 @@ var POST23 = handle(async (request) => {
 // server/routes/tech.ts
 var tech_exports = {};
 __export(tech_exports, {
-  GET: () => GET24,
-  POST: () => POST24
+  GET: () => GET25,
+  POST: () => POST25
 });
 
 // core/tech-store.ts
@@ -32476,23 +32737,23 @@ var LEAD_STAGES = ["found", "contacted", "meeting", "checked", "joined"];
 var MIN_FEE = 5;
 var MAX_FEE2 = 10;
 var MAX_INVITED = 6;
-var LIMITS5 = { perUserDay: 20, perDay: 400 };
+var LIMITS6 = { perUserDay: 20, perDay: 400 };
 var DAY_MS4 = 864e5;
-var text23 = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+var text24 = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
 var lines = (v, max) => typeof v === "string" ? v.replace(/[^\S\n]+/g, " ").trim().slice(0, max) : "";
-function need2(ok, message) {
+function need3(ok, message) {
   if (!ok) throw new TechError(message);
 }
 var num9 = (v, min, max, what) => {
   const n = Math.round(Number(v));
-  need2(v !== "" && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`);
+  need3(v !== "" && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`);
   return n;
 };
 var SECRET = /\b(?:password|passwd|passcode|api[ _-]?key|secret key|private key|access token)\s*(?:is|:|=)|-----BEGIN|\bAKIA[0-9A-Z]{16}\b/i;
 var PERSONAL = /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<!\d)(?:\+?\d[ -]?){10,14}(?!\d)/i;
 var shared = (v) => {
-  need2(!SECRET.test(v), "Take out the password or key. Never put one in a brief.");
-  need2(!PERSONAL.test(v), "Take out the phone number or email address. We connect you after you choose.");
+  need3(!SECRET.test(v), "Take out the password or key. Never put one in a brief.");
+  need3(!PERSONAL.test(v), "Take out the phone number or email address. We connect you after you choose.");
   return v;
 };
 function computeTech(events) {
@@ -32557,90 +32818,90 @@ function streamOpen(s, c, stream) {
   const can = country(c).can[stream];
   return isOpen2(s, c) && (can === "yes" || can === "ask" && (s.cleared[c] ?? []).includes(stream));
 }
-var mustOpen = (t, c, stream) => need2(streamOpen(t.settings, c, stream), `SIXXAB Tech is not open for this in ${country(c).n} yet`);
+var mustOpen = (t, c, stream) => need3(streamOpen(t.settings, c, stream), `SIXXAB Tech is not open for this in ${country(c).n} yet`);
 var countryId = (v) => {
-  need2(COUNTRIES.some((c) => c.id === v), "Pick a country");
+  need3(COUNTRIES.some((c) => c.id === v), "Pick a country");
   return v;
 };
 var kindId = (v) => num9(v, 0, KINDS.length - 1, "type of work");
 var active = (t, who) => {
   const x = t.companies.find((y) => y.userId === who.userId && y.status === "approved");
-  need2(x, "Your company has not been approved yet");
+  need3(x, "Your company has not been approved yet");
   return x;
 };
 function limit(t, who, now = Date.now()) {
   const all = [...t.companies, ...t.briefs, ...t.bench, ...t.posts].filter((x) => now - Date.parse(x.at) < DAY_MS4);
-  if (all.length >= LIMITS5.perDay || all.filter((x) => x.userId === who.userId).length >= LIMITS5.perUserDay) throw new TechLimitError("That is a lot for one day. Please try again tomorrow.");
+  if (all.length >= LIMITS6.perDay || all.filter((x) => x.userId === who.userId).length >= LIMITS6.perUserDay) throw new TechLimitError("That is a lot for one day. Please try again tomorrow.");
 }
 var plusDays = (day2, n) => new Date(Date.parse(`${day2}T00:00:00Z`) + n * DAY_MS4).toISOString().slice(0, 10);
 var MEMBER2 = {
   async company({ store: store2, home, who, b, t }) {
     const c = countryId(b.c);
-    need2(isOpen2(t.settings, c), `SIXXAB Tech is not open in ${country(c).n} yet`);
+    need3(isOpen2(t.settings, c), `SIXXAB Tech is not open in ${country(c).n} yet`);
     limit(t, who);
-    need2(!t.companies.some((x) => x.userId === who.userId && x.status !== "declined"), "You have already sent your company");
+    need3(!t.companies.some((x) => x.userId === who.userId && x.status !== "declined"), "You have already sent your company");
     const kinds = [...new Set((Array.isArray(b.kinds) ? b.kinds : []).map(kindId))].slice(0, 5);
-    const record16 = { id: newId(), userId: who.userId, by: who.label, name: text23(b.name, 100), c, city: text23(b.city, 60), web: text23(b.web, 120).replace(/^https?:\/\//i, "").toLowerCase(), regNo: text23(b.regNo, 40).toUpperCase(), reference: text23(b.reference, 200), kinds };
-    need2(record16.name.length >= 2 && record16.city.length >= 2, "Add the company name and city");
-    need2(/^[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/.test(record16.web), "Add the company website");
-    need2(record16.regNo.length >= 5, "Add the company registration number");
-    need2(record16.reference.length >= 10, "Describe one finished project we can check");
-    need2(kinds.length, "Pick at least one service");
+    const record16 = { id: newId(), userId: who.userId, by: who.label, name: text24(b.name, 100), c, city: text24(b.city, 60), web: text24(b.web, 120).replace(/^https?:\/\//i, "").toLowerCase(), regNo: text24(b.regNo, 40).toUpperCase(), reference: text24(b.reference, 200), kinds };
+    need3(record16.name.length >= 2 && record16.city.length >= 2, "Add the company name and city");
+    need3(/^[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/.test(record16.web), "Add the company website");
+    need3(record16.regNo.length >= 5, "Add the company registration number");
+    need3(record16.reference.length >= 10, "Describe one finished project we can check");
+    need3(kinds.length, "Pick at least one service");
     await write4(store2, home, who.label, "tech.company", { record: record16, summary: `${record16.name} asked to join SIXXAB Tech` });
   },
   async brief({ store: store2, home, who, b, t }) {
     const c = countryId(b.c), gov = b.gov === true;
     mustOpen(t, c, "project");
     limit(t, who);
-    const need_ = shared(lines(b.need, 1200)), record16 = { id: newId(), userId: who.userId, by: who.label, c, kind: kindId(b.kind), title: need_.length > 70 ? `${need_.slice(0, 67)}\u2026` : need_, who: shared(text23(b.who, 80)), city: shared(text23(b.city, 60)), text: need_, gov, pct: gov ? 0 : 7 };
-    need2(need_.length >= 20, "Describe the problem in a sentence or two");
-    need2(record16.city.length >= 2, "Add your city");
+    const need_ = shared(lines(b.need, 1200)), record16 = { id: newId(), userId: who.userId, by: who.label, c, kind: kindId(b.kind), title: need_.length > 70 ? `${need_.slice(0, 67)}\u2026` : need_, who: shared(text24(b.who, 80)), city: shared(text24(b.city, 60)), text: need_, gov, pct: gov ? 0 : 7 };
+    need3(need_.length >= 20, "Describe the problem in a sentence or two");
+    need3(record16.city.length >= 2, "Add your city");
     await write4(store2, home, who.label, "tech.brief", { record: record16, summary: `New brief: ${record16.title}` });
   },
   async proposal({ store: store2, home, who, b, t }) {
     const co = active(t, who), p = t.briefs.find((x) => x.id === b.id);
-    need2(p && p.invited.includes(co.id), "That brief was not found");
-    need2(p.status === "open", "This brief is closed");
+    need3(p && p.invited.includes(co.id), "That brief was not found");
+    need3(p.status === "open", "This brief is closed");
     mustOpen(t, p.c, "project");
-    const record16 = { id: newId(), companyId: co.id, price: num9(b.price, 1, 1e11, "price"), tax: num9(b.tax, 0, 40, "tax"), weeks: num9(b.weeks, 1, 260, "weeks"), proof: num9(b.proof, 0, 500, "number of similar projects"), care: num9(b.care, 0, 60, "support months"), gap: shared(text23(b.gap, 200)) };
-    need2(record16.gap.length >= 3, "Say what the price leaves out");
+    const record16 = { id: newId(), companyId: co.id, price: num9(b.price, 1, 1e11, "price"), tax: num9(b.tax, 0, 40, "tax"), weeks: num9(b.weeks, 1, 260, "weeks"), proof: num9(b.proof, 0, 500, "number of similar projects"), care: num9(b.care, 0, 60, "support months"), gap: shared(text24(b.gap, 200)) };
+    need3(record16.gap.length >= 3, "Say what the price leaves out");
     await write4(store2, home, who.label, "tech.proposal", { briefId: p.id, record: record16, summary: `${co.name} sent a proposal` });
   },
   async choose({ store: store2, home, who, b, t, today: today3 }) {
     const p = t.briefs.find((x) => x.id === b.id && x.userId === who.userId), q2 = p?.proposals.find((x) => x.id === b.proposalId);
-    need2(p && q2, "That proposal was not found");
-    need2(p.status === "open", "You have already chosen");
+    need3(p && q2, "That proposal was not found");
+    need3(p.status === "open", "You have already chosen");
     mustOpen(t, p.c, "project");
-    need2(t.companies.some((x) => x.id === q2.companyId && x.status === "approved"), "That company is no longer approved");
+    need3(t.companies.some((x) => x.id === q2.companyId && x.status === "approved"), "That company is no longer approved");
     const v = Math.floor(q2.price / 3), miles = ["Plan and first version", "Full version in use", "Handover"].map((n, i) => ({ n, v: i === 2 ? q2.price - 2 * v : v, due: plusDays(today3, Math.round(q2.weeks * 7 * (i + 1) / 3)), state: i ? "next" : "doing" }));
     await write4(store2, home, who.label, "tech.choose", { id: p.id, proposalId: q2.id, miles, summary: `Chose a company for ${p.title}` });
   },
   async accept({ store: store2, home, who, b, t }) {
     const p = t.briefs.find((x) => x.id === b.id && x.userId === who.userId), i = num9(b.index, 0, 20, "milestone"), m = p?.miles[i];
-    need2(p && m, "That milestone was not found");
-    need2(m.state === "doing", "This milestone is not waiting for you");
-    need2(b.paid === true, "Confirm that you have paid the company");
+    need3(p && m, "That milestone was not found");
+    need3(m.state === "doing", "This milestone is not waiting for you");
+    need3(b.paid === true, "Confirm that you have paid the company");
     await write4(store2, home, who.label, "tech.milestone", { id: p.id, index: i, state: "paid", summary: `Accepted ${m.n}` });
   },
   async bench({ store: store2, home, who, b, t }) {
     const co = active(t, who);
     mustOpen(t, co.c, "bench");
     limit(t, who);
-    need2(b.consent === true, "The engineer must agree before you add them");
-    const record16 = { id: newId(), userId: who.userId, companyId: co.id, skill: shared(text23(b.skill, 40)), years: num9(b.years, 0, 50, "years"), city: shared(text23(b.city, 60)), rate: num9(b.rate, 1, 1e8, "monthly rate"), from: text23(b.from, 10) };
-    need2(record16.skill.length >= 2 && record16.city.length >= 2, "Add a skill and a city");
-    need2(/^\d{4}-\d{2}-\d{2}$/.test(record16.from), "Add the date they are free");
+    need3(b.consent === true, "The engineer must agree before you add them");
+    const record16 = { id: newId(), userId: who.userId, companyId: co.id, skill: shared(text24(b.skill, 40)), years: num9(b.years, 0, 50, "years"), city: shared(text24(b.city, 60)), rate: num9(b.rate, 1, 1e8, "monthly rate"), from: text24(b.from, 10) };
+    need3(record16.skill.length >= 2 && record16.city.length >= 2, "Add a skill and a city");
+    need3(/^\d{4}-\d{2}-\d{2}$/.test(record16.from), "Add the date they are free");
     await write4(store2, home, who.label, "tech.bench", { record: record16, summary: `${co.name} listed an engineer, with consent` });
   },
   async bench_hide({ store: store2, home, who, b, t }) {
     const x = t.bench.find((y) => y.id === b.id && y.userId === who.userId);
-    need2(x, "That profile was not found");
+    need3(x, "That profile was not found");
     await write4(store2, home, who.label, "tech.bench_status", { id: x.id, status: "hidden", summary: "Hid a bench profile" });
   },
   async bench_ask({ store: store2, home, who, b, t }) {
     const co = active(t, who), x = t.bench.find((y) => y.id === b.id && y.status === "shown"), lender = t.companies.find((y) => y.id === x?.companyId);
-    need2(x && lender?.status === "approved" && lender.id !== co.id, "That profile was not found");
-    need2(!x.askedBy, "Someone has already asked");
+    need3(x && lender?.status === "approved" && lender.id !== co.id, "That profile was not found");
+    need3(!x.askedBy, "Someone has already asked");
     mustOpen(t, co.c, "bench");
     mustOpen(t, lender.c, "bench");
     await write4(store2, home, who.label, "tech.bench_status", { id: x.id, askedBy: co.id, summary: `${co.name} asked for an engineer` });
@@ -32649,9 +32910,9 @@ var MEMBER2 = {
     const co = active(t, who);
     mustOpen(t, co.c, "promo");
     limit(t, who);
-    const record16 = { id: newId(), userId: who.userId, companyId: co.id, title: text23(b.title, 120), text: lines(b.text, 3e3) }, bad = checkAd(record16.text);
-    need2(record16.title && record16.text.length >= 20, "Write the post first");
-    need2(!bad.length, bad[0] ? `\u201C${bad[0].word}\u201D: ${bad[0].say}` : "");
+    const record16 = { id: newId(), userId: who.userId, companyId: co.id, title: text24(b.title, 120), text: lines(b.text, 3e3) }, bad = checkAd(record16.text);
+    need3(record16.title && record16.text.length >= 20, "Write the post first");
+    need3(!bad.length, bad[0] ? `\u201C${bad[0].word}\u201D: ${bad[0].say}` : "");
     await write4(store2, home, who.label, "tech.post", { record: record16, summary: `${co.name} sent a post for approval` });
   }
 };
@@ -32663,45 +32924,45 @@ var ADMIN2 = {
   },
   async company_review({ store: store2, home, who, b, t }) {
     const x = t.companies.find((y) => y.id === b.id);
-    need2(x, "That company was not found");
-    need2(b.status === "approved" || b.status === "declined", "Pick approve or decline");
-    need2(b.status !== "approved" || b.checkedReg === true && b.checkedRef === true, "Check the registration and the reference first");
+    need3(x, "That company was not found");
+    need3(b.status === "approved" || b.status === "declined", "Pick approve or decline");
+    need3(b.status !== "approved" || b.checkedReg === true && b.checkedRef === true, "Check the registration and the reference first");
     await write4(store2, home, who.label, "tech.company_status", { id: x.id, status: b.status, own: b.own === true, summary: `${x.name}: ${b.status}` });
   },
   async brief_review({ store: store2, home, who, b, t }) {
     const p = t.briefs.find((x) => x.id === b.id);
-    need2(p, "That brief was not found");
-    need2(p.status === "review" || p.status === "open", "This brief can no longer change");
+    need3(p, "That brief was not found");
+    need3(p.status === "review" || p.status === "open", "This brief can no longer change");
     if (b.status === "closed") {
       await write4(store2, home, who.label, "tech.brief_status", { id: p.id, status: "closed", summary: "Closed a brief" });
       return;
     }
     const invited = [...new Set(Array.isArray(b.invited) ? b.invited : [])].filter((id5) => t.companies.some((x) => x.id === id5 && x.status === "approved" && x.userId !== p.userId)), gov = p.gov || b.gov === true;
-    need2(invited.length >= 1 && invited.length <= MAX_INVITED, `Invite 1 to ${MAX_INVITED} approved companies`);
-    need2(p.invited.every((id5) => invited.includes(id5)), "You cannot take back an invitation");
+    need3(invited.length >= 1 && invited.length <= MAX_INVITED, `Invite 1 to ${MAX_INVITED} approved companies`);
+    need3(p.invited.every((id5) => invited.includes(id5)), "You cannot take back an invitation");
     const pct2 = gov ? 0 : p.status === "open" ? p.pct : num9(b.pct ?? p.pct, MIN_FEE, MAX_FEE2, "fee");
     await write4(store2, home, who.label, "tech.brief_status", { id: p.id, status: "open", invited, gov, pct: pct2, summary: `Invited ${invited.length} to ${p.title}` });
   },
   async invoice({ store: store2, home, who, b, t }) {
     const p = t.briefs.find((x) => x.id === b.id), i = num9(b.index, 0, 20, "milestone"), m = p?.miles[i];
-    need2(p && m, "That milestone was not found");
-    need2(!p.gov, "No fee applies to government work");
-    need2(m.state === "paid", "The customer has not paid this milestone");
+    need3(p && m, "That milestone was not found");
+    need3(!p.gov, "No fee applies to government work");
+    need3(m.state === "paid", "The customer has not paid this milestone");
     await write4(store2, home, who.label, "tech.milestone", { id: p.id, index: i, state: "invoiced", fee: fee(m.v, p.pct, p.gov), summary: `Fee invoiced on ${m.n}` });
   },
   async post_review({ store: store2, home, who, b, t }) {
     const p = t.posts.find((x) => x.id === b.id);
-    need2(p, "That post was not found");
-    need2(b.status === "approved" || b.status === "back", "Pick approve or send back");
-    need2(b.status === "back" || !checkAd(p.text).length, "This post fails the claim check");
+    need3(p, "That post was not found");
+    need3(b.status === "approved" || b.status === "back", "Pick approve or send back");
+    need3(b.status === "back" || !checkAd(p.text).length, "This post fails the claim check");
     await write4(store2, home, who.label, "tech.post_status", { id: p.id, status: b.status, summary: `${p.title}: ${b.status}` });
   },
   async leads({ store: store2, home, who, b, t }) {
     const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 41);
-    need2(rows.length >= 1 && rows.length <= 40, "Send 1 to 40 companies at a time");
+    need3(rows.length >= 1 && rows.length <= 40, "Send 1 to 40 companies at a time");
     const known = new Set(t.leads.map((l) => l.name.toLowerCase()));
     for (const r of rows) {
-      const name = text23(r.name, 100), city = text23(r.city, 60);
+      const name = text24(r.name, 100), city = text24(r.city, 60);
       if (name.length < 2 || known.has(name.toLowerCase()) || PERSONAL.test(name) || PERSONAL.test(city)) continue;
       known.add(name.toLowerCase());
       await write4(store2, home, who.label, "tech.lead", { record: { id: newId(), name, city, stage: "found" }, summary: `Added ${name}` });
@@ -32709,14 +32970,14 @@ var ADMIN2 = {
   },
   async lead({ store: store2, home, who, b, t }) {
     const l = t.leads.find((x) => x.id === b.id);
-    need2(l, "That company was not found");
-    need2(LEAD_STAGES.includes(b.stage), "Pick a stage");
+    need3(l, "That company was not found");
+    need3(LEAD_STAGES.includes(b.stage), "Pick a stage");
     await write4(store2, home, who.label, "tech.lead", { record: { ...l, stage: b.stage }, summary: `${l.name}: ${b.stage}` });
   }
 };
 async function actTech(store2, home, who, b, today3) {
   const name = String(b.action), own3 = (o) => Object.prototype.hasOwnProperty.call(o, name);
-  need2(own3(MEMBER2) || own3(ADMIN2) && who.admin, "You cannot do that");
+  need3(own3(MEMBER2) || own3(ADMIN2) && who.admin, "You cannot do that");
   await (own3(MEMBER2) ? MEMBER2 : ADMIN2)[name]({ store: store2, home, who, b, t: await loadTech(store2, home), today: today3 });
 }
 function viewTech(t, who, today3) {
@@ -32769,11 +33030,11 @@ async function caller2(request) {
   const { store: store2, userId, orgId, label: label5 } = await requireUser(request), admin3 = isAdmin(label5, process.env.ADMIN_EMAILS);
   return { store: store2, home: admin3 ? await claimHome(store2, orgId, label5) : await findHome(store2), who: { userId, orgId, label: label5, admin: admin3 } };
 }
-var GET24 = handle(async (request) => {
+var GET25 = handle(async (request) => {
   const { store: store2, home, who } = await caller2(request), today3 = todayIndia2();
   return json(viewTech(home ? await loadTech(store2, home) : computeTech([]), who, today3));
 });
-var POST24 = handle(async (request) => {
+var POST25 = handle(async (request) => {
   if (!signedIn2(request)) throw new HttpError(401, "Please sign in");
   const b = await readJson(request, 16e3), { store: store2, home, who } = await caller2(request), today3 = todayIndia2();
   if (!home || !who) throw new HttpError(503, "SIXXAB Tech opens soon");
@@ -32789,8 +33050,8 @@ var POST24 = handle(async (request) => {
 // server/routes/campus.ts
 var campus_exports = {};
 __export(campus_exports, {
-  GET: () => GET25,
-  POST: () => POST25
+  GET: () => GET26,
+  POST: () => POST26
 });
 
 // core/campus-store.ts
@@ -32799,26 +33060,26 @@ var CampusError = class extends Error {
 var CampusLimitError = class extends CampusError {
 };
 var CAMPUS_EVENTS = ["campus.settings", "campus.request", "campus.stage", "campus.offer", "campus.agree", "campus.withdraw", "campus.fee", "campus.partner", "campus.partner_status", "campus.interest"];
-var CONSENT_VERSION2 = "2026-12-25";
+var CONSENT_VERSION3 = "2026-12-25";
 var MAX_FEE3 = 10;
-var LIMITS6 = { perUserDay: 10, perDay: 300 };
+var LIMITS7 = { perUserDay: 10, perDay: 300 };
 var DAY_MS5 = 864e5;
-var text24 = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
-function need3(ok, message) {
+var text25 = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+function need4(ok, message) {
   if (!ok) throw new CampusError(message);
 }
 var PERSONAL2 = /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<!\d)(?:\+?\d[ -]?){10,14}(?!\d)/i;
 var noContact = (v) => {
-  need3(!PERSONAL2.test(v), "Take out the phone number or email address. We reply to the email you signed in with.");
+  need4(!PERSONAL2.test(v), "Take out the phone number or email address. We reply to the email you signed in with.");
   return v;
 };
 var place2 = (v, what) => {
-  need3(typeof v === "string" && /^[A-Z]{2}$/.test(v), `Pick the ${what}`);
+  need4(typeof v === "string" && /^[A-Z]{2}$/.test(v), `Pick the ${what}`);
   return v;
 };
 var link = (v, what) => {
-  const u = text24(v, 200);
-  need3(/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(u), `Add ${what}, starting with https://`);
+  const u = text25(v, 200);
+  need4(/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(u), `Add ${what}, starting with https://`);
   return u;
 };
 function computeCampus(events) {
@@ -32851,43 +33112,43 @@ var campusOpen = (c) => CAMPUS_GATES.every(([k]) => c.gates[k] === true);
 var write5 = (store2, home, who, action, detail) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.label, action, taskId: null, detail });
 function limit2(c, who, now = Date.now()) {
   const recent = [...c.requests, ...c.partners, ...c.interests].filter((x) => now - Date.parse(x.at) < DAY_MS5);
-  if (recent.length >= LIMITS6.perDay || recent.filter((x) => x.userId === who.userId).length >= LIMITS6.perUserDay) throw new CampusLimitError("That is a lot for one day. Please try again tomorrow.");
+  if (recent.length >= LIMITS7.perDay || recent.filter((x) => x.userId === who.userId).length >= LIMITS7.perUserDay) throw new CampusLimitError("That is a lot for one day. Please try again tomorrow.");
 }
 var accept = (c, who) => {
-  need3(campusOpen(c), "SIXXAB Campus is not open for requests yet");
+  need4(campusOpen(c), "SIXXAB Campus is not open for requests yet");
   limit2(c, who);
 };
 var findRequest = (c, id5) => {
   const r = c.requests.find((x) => x.id === id5 && !x.withdrawn);
-  need3(r, "That request was not found");
+  need4(r, "That request was not found");
   return r;
 };
 var ownRequest = (c, id5, who) => {
   const r = findRequest(c, id5);
-  need3(r.userId === who.userId, "That request was not found");
+  need4(r.userId === who.userId, "That request was not found");
   return r;
 };
 var approved = (c, id5) => {
   const p = c.partners.find((x) => x.id === id5 && x.status === "approved");
-  need3(p, "Pick an approved institution");
+  need4(p, "Pick an approved institution");
   return p;
 };
 var MEMBER3 = {
   async request({ store: store2, home, who, b, c }) {
     accept(c, who);
-    need3(b.who === "student" || b.who === "parent", "If you are under 18, please ask a parent or guardian to send this request");
-    need3(typeof b.deal === "string" && Object.hasOwn(DEALS, b.deal), "Choose which fits");
-    need3(b.deal !== "school" || b.who === "parent", "A parent or guardian must ask about a school place");
-    need3(b.consent === true, "Please agree to be contacted first");
-    const record16 = { id: newId(), userId: who.userId, by: who.label, who: b.who, from: place2(b.from, "country you live in"), country: place2(b.country, "country to study in"), deal: b.deal, want: noContact(text24(b.want, 200)), inst: noContact(text24(b.inst, 160)), consent: CONSENT_VERSION2 };
-    need3(record16.want.length >= 3, "Add the course and start date");
+    need4(b.who === "student" || b.who === "parent", "If you are under 18, please ask a parent or guardian to send this request");
+    need4(typeof b.deal === "string" && Object.hasOwn(DEALS, b.deal), "Choose which fits");
+    need4(b.deal !== "school" || b.who === "parent", "A parent or guardian must ask about a school place");
+    need4(b.consent === true, "Please agree to be contacted first");
+    const record16 = { id: newId(), userId: who.userId, by: who.label, who: b.who, from: place2(b.from, "country you live in"), country: place2(b.country, "country to study in"), deal: b.deal, want: noContact(text25(b.want, 200)), inst: noContact(text25(b.inst, 160)), consent: CONSENT_VERSION3 };
+    need4(record16.want.length >= 3, "Add the course and start date");
     await write5(store2, home, who, "campus.request", { record: record16, summary: "New study request" });
   },
   async agree({ store: store2, home, who, b, c }) {
     const r = ownRequest(c, b.id, who);
-    need3(r.offered.includes(b.partnerId), "That institution was not found");
+    need4(r.offered.includes(b.partnerId), "That institution was not found");
     approved(c, b.partnerId);
-    await write5(store2, home, who, "campus.agree", { id: r.id, partnerId: b.partnerId, consent: CONSENT_VERSION2, summary: "Student agreed to be passed on" });
+    await write5(store2, home, who, "campus.agree", { id: r.id, partnerId: b.partnerId, consent: CONSENT_VERSION3, summary: "Student agreed to be passed on" });
   },
   async withdraw({ store: store2, home, who, b, c }) {
     const r = ownRequest(c, b.id, who);
@@ -32895,16 +33156,16 @@ var MEMBER3 = {
   },
   async partner({ store: store2, home, who, b, c }) {
     accept(c, who);
-    need3(!c.partners.some((x) => x.userId === who.userId && x.status !== "declined"), "You have already sent your institution");
-    need3(PARTNER_KINDS.includes(b.kind), "Pick the type");
-    const record16 = { id: newId(), userId: who.userId, by: who.label, name: noContact(text24(b.name, 120)), kind: b.kind, country: place2(b.country, "country"), web: link(b.web, "the website"), proof: link(b.proof, "the regulator\u2019s or board\u2019s page that lists you"), need: noContact(text24(b.need, 200)) };
-    need3(record16.name.length >= 2, "Add the name");
+    need4(!c.partners.some((x) => x.userId === who.userId && x.status !== "declined"), "You have already sent your institution");
+    need4(PARTNER_KINDS.includes(b.kind), "Pick the type");
+    const record16 = { id: newId(), userId: who.userId, by: who.label, name: noContact(text25(b.name, 120)), kind: b.kind, country: place2(b.country, "country"), web: link(b.web, "the website"), proof: link(b.proof, "the regulator\u2019s or board\u2019s page that lists you"), need: noContact(text25(b.need, 200)) };
+    need4(record16.name.length >= 2, "Add the name");
     await write5(store2, home, who, "campus.partner", { record: record16, summary: `${record16.name} asked to join SIXXAB Campus` });
   },
   async interest({ store: store2, home, who, b, c }) {
     accept(c, who);
-    const record16 = { id: newId(), userId: who.userId, by: who.label, want: noContact(text24(b.want, 200)), ticket: noContact(text24(b.ticket, 60)) };
-    need3(record16.want.length >= 3, "Say what you are looking for");
+    const record16 = { id: newId(), userId: who.userId, by: who.label, want: noContact(text25(b.want, 200)), ticket: noContact(text25(b.ticket, 60)) };
+    need4(record16.want.length >= 3, "Say what you are looking for");
     await write5(store2, home, who, "campus.interest", { record: record16, summary: "Investor interest" });
   }
 };
@@ -32916,7 +33177,7 @@ var ADMIN3 = {
   },
   async stage({ store: store2, home, who, b, c }) {
     const r = findRequest(c, b.id);
-    need3(LEAD.includes(b.stage), "Pick a stage");
+    need4(LEAD.includes(b.stage), "Pick a stage");
     await write5(store2, home, who, "campus.stage", { id: r.id, stage: b.stage, summary: `Request moved to ${b.stage}` });
   },
   async offer({ store: store2, home, who, b, c }) {
@@ -32925,26 +33186,26 @@ var ADMIN3 = {
   },
   async partner_review({ store: store2, home, who, b, c }) {
     const p = c.partners.find((x) => x.id === b.id);
-    need3(p, "That institution was not found");
-    need3(b.status === "approved" || b.status === "declined", "Pick approve or decline");
-    need3(b.status === "declined" || b.checked === true, "Check its recognition on the regulator\u2019s page first");
+    need4(p, "That institution was not found");
+    need4(b.status === "approved" || b.status === "declined", "Pick approve or decline");
+    need4(b.status === "declined" || b.checked === true, "Check its recognition on the regulator\u2019s page first");
     await write5(store2, home, who, "campus.partner_status", { id: p.id, status: b.status, summary: `${p.name}: ${b.status}` });
   },
   async fee({ store: store2, home, who, b, c }) {
     const r = findRequest(c, b.id), p = approved(c, b.partnerId), rule = successFee(r.country, r.deal), tuition = Number(b.tuition), pct2 = Number(b.pct);
-    need3(r.stage === "enrolled", "The student has not enrolled yet");
-    need3(r.agreed.includes(p.id), "This student was not passed to that institution");
-    need3(!r.fee, "A fee is already recorded");
-    need3(rule.ok === "yes", `No success fee here. ${rule.why}`);
-    need3(c.cleared.includes(`${r.country}:${r.deal}`), "A lawyer has not cleared success fees for this route yet");
-    need3(tuition > 0 && tuition <= 1e9, "Check the first-year tuition");
-    need3(pct2 > 0 && pct2 <= MAX_FEE3, `The fee must be ${MAX_FEE3}% or less`);
+    need4(r.stage === "enrolled", "The student has not enrolled yet");
+    need4(r.agreed.includes(p.id), "This student was not passed to that institution");
+    need4(!r.fee, "A fee is already recorded");
+    need4(rule.ok === "yes", `No success fee here. ${rule.why}`);
+    need4(c.cleared.includes(`${r.country}:${r.deal}`), "A lawyer has not cleared success fees for this route yet");
+    need4(tuition > 0 && tuition <= 1e9, "Check the first-year tuition");
+    need4(pct2 > 0 && pct2 <= MAX_FEE3, `The fee must be ${MAX_FEE3}% or less`);
     await write5(store2, home, who, "campus.fee", { id: r.id, partnerId: p.id, tuition, pct: pct2, fee: Math.round(tuition * pct2 / 100), summary: `Success fee recorded for ${p.name}` });
   }
 };
 async function actCampus(store2, home, who, b) {
   const name = String(b.action), member2 = Object.hasOwn(MEMBER3, name);
-  need3(member2 || Object.hasOwn(ADMIN3, name) && who.admin, "You cannot do that");
+  need4(member2 || Object.hasOwn(ADMIN3, name) && who.admin, "You cannot do that");
   await (member2 ? MEMBER3 : ADMIN3)[name]({ store: store2, home, who, b, c: await loadCampus(store2, home) });
 }
 function viewCampus(c, who) {
@@ -32978,11 +33239,11 @@ async function caller3(request) {
   const { store: store2, userId, orgId, label: label5 } = await requireUser(request), admin3 = isAdmin(label5, process.env.ADMIN_EMAILS);
   return { store: store2, home: admin3 ? await claimHome(store2, orgId, label5) : await findHome(store2), who: { userId, orgId, label: label5, admin: admin3 } };
 }
-var GET25 = handle(async (request) => {
+var GET26 = handle(async (request) => {
   const { store: store2, home, who } = await caller3(request);
   return json(viewCampus(home ? await loadCampus(store2, home) : computeCampus([]), who));
 });
-var POST25 = handle(async (request) => {
+var POST26 = handle(async (request) => {
   if (!signedIn3(request)) throw new HttpError(401, "Please sign in");
   const b = await readJson(request, 8e3), { store: store2, home, who } = await caller3(request);
   if (!home || !who) throw new HttpError(503, "SIXXAB Campus opens soon");
@@ -32998,8 +33259,8 @@ var POST25 = handle(async (request) => {
 // server/routes/care.ts
 var care_exports = {};
 __export(care_exports, {
-  GET: () => GET26,
-  POST: () => POST26,
+  GET: () => GET27,
+  POST: () => POST27,
   healthStore: () => healthStore,
   sharedDatabase: () => sharedDatabase
 });
@@ -33078,11 +33339,11 @@ var HealthRestStore = class {
 var NEEDS = ["Eye", "Dental", "Mother and child", "Bones and joints", "Heart", "Kidney", "Cancer", "Brain and mind", "ENT", "Skin", "Tests and scans", "AYUSH", "Diabetes", "Physiotherapy and rehab", "Not sure"];
 var LANGS = ["English", "Hindi", "Marathi"];
 var SUPPLY_FEE_PCT = 7;
-var CONSENT_VERSION3 = "draft-1";
+var CONSENT_VERSION4 = "draft-1";
 var CONSENT = "SIXXAB Health may contact me and share this request with the clinic I chose. I can withdraw at any time and my details will be erased.";
 var UUID2 = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-var EMAIL6 = /^[^\s@,;"<>]{1,80}@[^\s@,;"<>]{1,100}\.[a-z]{2,24}$/;
-var text25 = (v, what, min, max) => {
+var EMAIL7 = /^[^\s@,;"<>]{1,80}@[^\s@,;"<>]{1,100}\.[a-z]{2,24}$/;
+var text26 = (v, what, min, max) => {
   const s = typeof v === "string" ? v.trim() : "";
   if (s.length < min || s.length > max) throw new HealthError(`${what}: use ${min} to ${max} characters`);
   return s;
@@ -33128,7 +33389,7 @@ ${String(p.text)}`;
 var quoteView = (q2) => ({ id: q2.id, price: Number(q2.price_minor) / 100, tax: Number(q2.tax), warranty: q2.warranty, days: q2.days, service: q2.service });
 async function view6(s, who, wanted) {
   const desks = await desksFor(s, who), desk = desks.find((d) => d.id === wanted) ?? desks[0] ?? null;
-  const base2 = { me: who, desks, desk, needs: NEEDS, langs: LANGS, consent: CONSENT, admin: who.admin ? await adminView(s) : null };
+  const base2 = { me: who, desks, desk, needs: NEEDS, langs: LANGS, consent: CONSENT, admin: who.admin ? await adminView2(s) : null };
   if (!desk) return base2;
   if (desk.kind === "hospital") {
     if (!desk.sample) await log(s, who.email, "enquiries_viewed", desk.id);
@@ -33148,7 +33409,7 @@ async function view6(s, who, wanted) {
   }) };
 }
 var rfqView = (r) => ({ id: r.id, cat: r.cat, what: r.what, city: r.city, pct: Number(r.pct), stage: r.stage, win: r.win, fee: r.fee_minor == null ? null : Number(r.fee_minor) / 100 });
-async function adminView(s) {
+async function adminView2(s) {
   const [countries, desks, members, orders, entries] = await Promise.all([s.list("countries", {}), s.list("desks", {}, { ...newest, limit: 500 }), s.list("members", {}, { limit: 1e3 }), s.list("rfqs", { stage: ["ordered", "invoiced"] }, newest), s.list("log", {}, { order: "at.desc", limit: 50 })]);
   return { countries, checks: GATES2, desks: desks.map((d) => ({ ...d, members: members.filter((m) => m.desk_id === d.id).map((m) => m.email) })), orders: orders.map(rfqView), log: entries };
 }
@@ -33160,14 +33421,14 @@ function firstReply(lang, city, c) {
   return `Hello. Thank you for contacting our hospital in ${city}. Which day and time suit you? If it is urgent, do not wait for our answer. ${country2(c).sos}.`;
 }
 function safeReply(v, c) {
-  const t = text25(v, "Reply", 5, 1500), n = sosNumbers(c);
+  const t = text26(v, "Reply", 5, 1500), n = sosNumbers(c);
   if (n.length && !n.some((x) => new RegExp(`(?<!\\d)${x}(?!\\d)`).test(t))) throw new HealthError(`Keep the emergency number in the reply: ${n.join(" or ")}`);
   return t;
 }
 async function addSample(s, desk, b, actor) {
   if (!desk.sample) throw new HealthError("Only a sample desk takes sample enquiries");
   const need6 = oneOf4(b.need, NEEDS, "service"), lang = oneOf4(b.lang, LANGS, "language"), code = crypto.randomUUID();
-  const c = await s.add("contacts", { country: desk.country, sample: true, name: `Sample person ${Math.floor(Math.random() * 9e3) + 1e3}`, phone: "555 0100", consent_text: CONSENT, consent_lang: "English", consent_version: CONSENT_VERSION3, withdraw_hash: await sha(code) });
+  const c = await s.add("contacts", { country: desk.country, sample: true, name: `Sample person ${Math.floor(Math.random() * 9e3) + 1e3}`, phone: "555 0100", consent_text: CONSENT, consent_lang: "English", consent_version: CONSENT_VERSION4, withdraw_hash: await sha(code) });
   try {
     const r = await s.add("requests", { desk_id: desk.id, contact_id: c.id, need: need6, city: desk.city, lang });
     await log(s, actor, "request_added", desk.id, String(r.id));
@@ -33218,7 +33479,7 @@ var ACTIONS = {
   },
   async rfq(s, who, b) {
     const d = await deskOf(s, who, b.desk, "hospital");
-    const r = await s.add("rfqs", { desk_id: d.id, cat: Math.trunc(num10(b.cat, "Category", 0, 30)), what: text25(b.what, "What you need", 4, 200), city: d.city, pct: SUPPLY_FEE_PCT });
+    const r = await s.add("rfqs", { desk_id: d.id, cat: Math.trunc(num10(b.cat, "Category", 0, 30)), what: text26(b.what, "What you need", 4, 200), city: d.city, pct: SUPPLY_FEE_PCT });
     await log(s, who.email, "supply_requested", d.id, String(r.id));
   },
   async order(s, who, b) {
@@ -33227,7 +33488,7 @@ var ACTIONS = {
     await log(s, who.email, "supply_ordered", d.id, String(r.id));
   },
   async post(s, who, b) {
-    const d = await deskOf(s, who, b.desk, "hospital"), t = text25(b.text, "Post", 5, 3e3), title = text25(b.title, "Title", 2, 120);
+    const d = await deskOf(s, who, b.desk, "hospital"), t = text26(b.text, "Post", 5, 3e3), title = text26(b.title, "Title", 2, 120);
     const reg = typeof b.reg === "string" ? b.reg.trim().slice(0, 60) : "";
     const p = await s.add("posts", { desk_id: d.id, title, text: t, reg, problems: checkAd2(adText({ title, text: t }), { c: d.country, reg }).length });
     await log(s, who.email, "post_written", d.id, String(p.id));
@@ -33261,9 +33522,9 @@ var ACTIONS = {
     needAdmin(who);
     const c = countryId2(b.country), sample = b.sample !== false;
     if (!sample && !await isOpen3(s, c)) throw new HealthError("This country is not open yet, so only sample desks can be added", 409);
-    const emails2 = [...new Set(text25(b.emails, "Emails", 5, 1e3).toLowerCase().split(/[\s,;]+/).filter(Boolean))];
-    if (emails2.length > 10 || emails2.some((e) => !EMAIL6.test(e))) throw new HealthError("Add 1 to 10 valid emails");
-    const d = await s.add("desks", { kind: oneOf4(b.kind, ["hospital", "supplier"], "kind"), name: text25(b.name, "Name", 2, 120), city: text25(b.city, "Town", 2, 80), country: c, sample, status: "approved", approved_by: who.email });
+    const emails2 = [...new Set(text26(b.emails, "Emails", 5, 1e3).toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+    if (emails2.length > 10 || emails2.some((e) => !EMAIL7.test(e))) throw new HealthError("Add 1 to 10 valid emails");
+    const d = await s.add("desks", { kind: oneOf4(b.kind, ["hospital", "supplier"], "kind"), name: text26(b.name, "Name", 2, 120), city: text26(b.city, "Town", 2, 80), country: c, sample, status: "approved", approved_by: who.email });
     for (const email of emails2) await s.add("members", { desk_id: d.id, email });
     await log(s, who.email, "desk_added", String(d.id));
   },
@@ -33273,14 +33534,14 @@ var ACTIONS = {
   },
   async member_add(s, who, b) {
     needAdmin(who);
-    const email = text25(b.email, "Email", 5, 200).toLowerCase();
-    if (!EMAIL6.test(email)) throw new HealthError("Check the email address");
+    const email = text26(b.email, "Email", 5, 200).toLowerCase();
+    if (!EMAIL7.test(email)) throw new HealthError("Check the email address");
     await s.add("members", { desk_id: id2(b.id), email });
     await log(s, who.email, "member_added", id2(b.id));
   },
   async member_remove(s, who, b) {
     needAdmin(who);
-    moved(await s.removeMember(id2(b.id), text25(b.email, "Email", 5, 200).toLowerCase()));
+    moved(await s.removeMember(id2(b.id), text26(b.email, "Email", 5, 200).toLowerCase()));
     await log(s, who.email, "member_removed", id2(b.id));
   },
   async check(s, who, b) {
@@ -33328,7 +33589,7 @@ async function whoIs(request) {
   const { label: label5 } = await requireUser(request);
   return { email: label5.toLowerCase(), admin: isAdmin(label5, process.env.ADMIN_EMAILS) };
 }
-async function told(f) {
+async function told2(f) {
   try {
     return await f();
   } catch (e) {
@@ -33336,17 +33597,17 @@ async function told(f) {
     throw e;
   }
 }
-var GET26 = handle(async (request) => {
+var GET27 = handle(async (request) => {
   const who = await whoIs(request);
-  return json(await told(() => view6(healthStore(), who, new URL(request.url).searchParams.get("desk"))));
+  return json(await told2(() => view6(healthStore(), who, new URL(request.url).searchParams.get("desk"))));
 });
-var POST26 = handle(async (request) => {
+var POST27 = handle(async (request) => {
   const b = await readJson(request, 16e3);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
-  if (b.action === "withdraw") return json({ ok: true, ...await told(() => withdraw2(healthStore(), b)) });
+  if (b.action === "withdraw") return json({ ok: true, ...await told2(() => withdraw2(healthStore(), b)) });
   const who = await whoIs(request);
   if (b.action === "open" && b.on === true && who.admin && sharedDatabase()) throw new HttpError(409, "Real people need a separate SIXXAB Health database first. This one is for samples.");
-  return json(await told(async () => {
+  return json(await told2(async () => {
     const s = healthStore(), out = await act2(s, who, b);
     return { ok: true, ...out, state: await view6(s, who, typeof b.desk === "string" ? b.desk : null) };
   }));
@@ -33355,8 +33616,8 @@ var POST26 = handle(async (request) => {
 // server/routes/agri.ts
 var agri_exports = {};
 __export(agri_exports, {
-  GET: () => GET27,
-  POST: () => POST27
+  GET: () => GET28,
+  POST: () => POST28
 });
 
 // core/agri-feed.ts
@@ -33417,21 +33678,21 @@ var AgriLimitError = class extends AgriError {
 };
 var AGRI_EVENTS = ["agri.checks", "agri.group", "agri.group_status", "agri.lot", "agri.withdraw", "agri.sale"];
 var PILOT_CHECKS = ["law", "privacy", "grievance", "data"];
-var LIMITS7 = { perUserDay: 30, perDay: 600 };
+var LIMITS8 = { perUserDay: 30, perDay: 600 };
 var DAY_MS6 = 864e5;
 var PERSONAL3 = /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<!\d)(?:\+?\d[ -]?){10,14}(?!\d)/i;
-function need4(ok, message) {
+function need5(ok, message) {
   if (!ok) throw new AgriError(message);
 }
-var text26 = (v, min, max, what) => {
+var text27 = (v, min, max, what) => {
   const t = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
-  need4(t.length >= min, `Add the ${what}`);
-  need4(!PERSONAL3.test(t), "Take out the phone number or email address");
+  need5(t.length >= min, `Add the ${what}`);
+  need5(!PERSONAL3.test(t), "Take out the phone number or email address");
   return t;
 };
 var num11 = (v, min, max, what) => {
   const n = Math.round(Number(v));
-  need4(v !== "" && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`);
+  need5(v !== "" && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`);
   return n;
 };
 var groupCode = (userId) => userId.replace(/[^a-z0-9]/gi, "").slice(0, 8).toUpperCase();
@@ -33472,46 +33733,46 @@ function maySeePrices(d, who) {
 }
 function member(d, who) {
   const g = latestGroup(d, who);
-  need4(g?.status === "approved", "Your group has not been approved yet");
-  need4(stateOpen(d, g.state), `The price desk is not open in ${g.state}`);
+  need5(g?.status === "approved", "Your group has not been approved yet");
+  need5(stateOpen(d, g.state), `The price desk is not open in ${g.state}`);
   return g;
 }
 function limit3(d, who, now = Date.now()) {
   const day2 = [...d.groups, ...d.lots, ...d.sales].filter((x) => now - Date.parse(x.at) < DAY_MS6);
-  if (day2.length >= LIMITS7.perDay || day2.filter((x) => x.userId === who.userId).length >= LIMITS7.perUserDay) throw new AgriLimitError("That is a lot for one day. Please try again tomorrow.");
+  if (day2.length >= LIMITS8.perDay || day2.filter((x) => x.userId === who.userId).length >= LIMITS8.perUserDay) throw new AgriLimitError("That is a lot for one day. Please try again tomorrow.");
 }
 var MEMBER4 = {
   async group({ write: write6, who, b, d }) {
     const state = String(b.state ?? "");
-    need4(stateOpen(d, state), "The price desk is not open in this state yet");
+    need5(stateOpen(d, state), "The price desk is not open in this state yet");
     limit3(d, who);
-    need4(b.agree === true, "Please agree to the notice first");
+    need5(b.agree === true, "Please agree to the notice first");
     const old = latestGroup(d, who);
-    need4(!old || old.status === "declined", "You have already sent your group");
-    const record16 = { id: newId(), userId: who.userId, name: text26(b.name, 3, 100, "name of the group"), town: text26(b.town, 2, 60, "town"), district: text26(b.district, 2, 60, "district"), state, members: num11(b.members, 1, 1e5, "number of farmers") };
+    need5(!old || old.status === "declined", "You have already sent your group");
+    const record16 = { id: newId(), userId: who.userId, name: text27(b.name, 3, 100, "name of the group"), town: text27(b.town, 2, 60, "town"), district: text27(b.district, 2, 60, "district"), state, members: num11(b.members, 1, 1e5, "number of farmers") };
     await write6("agri.group", { record: record16, summary: `${record16.name} asked to join the price desk` });
   },
   async lot({ write: write6, who, b, d }) {
     member(d, who);
     limit3(d, who);
     const crop = String(b.crop ?? "");
-    need4(CROP_ID.test(crop) && crop.length <= 80, "Pick a crop from the list");
-    const record16 = { id: newId(), userId: who.userId, crop, qty: num11(b.qty, 1, 1e5, "quantity"), grade: text26(b.grade, 1, 60, "grade"), ask: num11(b.ask, 1, 1e7, "price you hope for"), days: num11(b.days, 0, 365, "days until ready") };
+    need5(CROP_ID.test(crop) && crop.length <= 80, "Pick a crop from the list");
+    const record16 = { id: newId(), userId: who.userId, crop, qty: num11(b.qty, 1, 1e5, "quantity"), grade: text27(b.grade, 1, 60, "grade"), ask: num11(b.ask, 1, 1e7, "price you hope for"), days: num11(b.days, 0, 365, "days until ready") };
     await write6("agri.lot", { record: record16, summary: "Saved a crop lot" });
   },
   async withdraw({ write: write6, who, b, d }) {
     const l = d.lots.find((x) => x.id === b.id && x.userId === who.userId);
-    need4(l, "That lot was not found");
-    need4(l.status === "open", "This lot is already closed");
+    need5(l, "That lot was not found");
+    need5(l.status === "open", "This lot is already closed");
     await write6("agri.withdraw", { id: l.id, summary: "Took back a crop lot" });
   },
   async sale({ write: write6, who, b, d, lookup }) {
     member(d, who);
     limit3(d, who);
     const l = d.lots.find((x) => x.id === b.id && x.userId === who.userId);
-    need4(l, "That lot was not found");
-    need4(l.status === "open", "This lot is already closed");
-    const market = text26(b.market, 2, 120, "market"), district = text26(b.district, 2, 60, "district"), state = text26(b.state, 2, 60, "state"), got = num11(b.got, 1, 1e7, "price you were paid");
+    need5(l, "That lot was not found");
+    need5(l.status === "open", "This lot is already closed");
+    const market = text27(b.market, 2, 120, "market"), district = text27(b.district, 2, 60, "district"), state = text27(b.state, 2, 60, "state"), got = num11(b.got, 1, 1e7, "price you were paid");
     const seen = (await lookup(l.crop).catch(() => [])).find((p) => p.m === market && p.dist === district && p.st === state);
     const record16 = { id: newId(), userId: who.userId, lotId: l.id, crop: l.crop, qty: l.qty, market, district, state, got, shown: seen?.price ?? null, shownOn: seen?.date ?? "" };
     await write6("agri.sale", { record: record16, summary: "Recorded a sale" });
@@ -33520,20 +33781,20 @@ var MEMBER4 = {
 var ADMIN4 = {
   async checks({ write: write6, b }) {
     const p = PACKS.find((x) => x.id === b.state);
-    need4(p && readStates.includes(p), "We have not read the law in this state, so it cannot open");
+    need5(p && readStates.includes(p), "We have not read the law in this state, so it cannot open");
     const c = b.checks ?? {};
     await write6("agri.checks", { state: p.id, checks: Object.fromEntries(GATES3.map(([k]) => [k, c[k] === true])), summary: `Launch checks saved for ${p.n}` });
   },
   async group_review({ write: write6, b, d }) {
     const g = d.groups.find((x) => x.id === b.id);
-    need4(g, "That group was not found");
-    need4(b.status === "approved" || b.status === "declined", "Pick approve or decline");
+    need5(g, "That group was not found");
+    need5(b.status === "approved" || b.status === "declined", "Pick approve or decline");
     await write6("agri.group_status", { id: g.id, status: b.status, summary: `${g.name}: ${b.status}` });
   }
 };
 async function actAgri(store2, home, who, b, lookup) {
   const name = String(b.action), own3 = (o) => Object.prototype.hasOwnProperty.call(o, name);
-  need4(own3(MEMBER4) || own3(ADMIN4) && who.admin, "You cannot do that");
+  need5(own3(MEMBER4) || own3(ADMIN4) && who.admin, "You cannot do that");
   const write6 = (action, detail) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.admin ? who.label : `Agri group ${groupCode(who.userId)}`, action, taskId: null, detail });
   await (own3(MEMBER4) ? MEMBER4 : ADMIN4)[name]({ write: write6, who, b, d: await loadAgri(store2, home), lookup });
 }
@@ -33558,7 +33819,7 @@ async function caller4(request) {
   const { store: store2, userId, orgId, label: label5 } = await requireUser(request), admin3 = isAdmin(label5, process.env.ADMIN_EMAILS);
   return { store: store2, home: admin3 ? await claimHome(store2, orgId, label5) : await findHome(store2), who: { userId, label: label5, admin: admin3 } };
 }
-var GET27 = handle(async (request) => {
+var GET28 = handle(async (request) => {
   const { store: store2, home, who } = await caller4(request), desk = home ? await loadAgri(store2, home) : computeAgri([]), crop = new URL(request.url).searchParams.get("crop");
   if (crop === null) return json(viewAgri(desk, who));
   if (!who) throw new HttpError(401, "Please sign in");
@@ -33570,7 +33831,7 @@ var GET27 = handle(async (request) => {
     throw e;
   }
 });
-var POST27 = handle(async (request) => {
+var POST28 = handle(async (request) => {
   if (!signedIn4(request)) throw new HttpError(401, "Please sign in");
   const b = await readJson(request, 8e3), { store: store2, home, who } = await caller4(request);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
@@ -33582,251 +33843,6 @@ var POST27 = handle(async (request) => {
     throw e;
   }
   return json({ ok: true, state: viewAgri(await loadAgri(store2, home), who) });
-});
-
-// server/routes/sector.ts
-var sector_exports = {};
-__export(sector_exports, {
-  GET: () => GET28,
-  POST: () => POST28,
-  sectorStore: () => sectorStore
-});
-
-// core/sector-kit.ts
-var CHECKS2 = ["law", "privacy", "grievance", "data", "ads", "pay"];
-var CHECK_NAME = {
-  law: "A local lawyer cleared the rules pack",
-  privacy: "The privacy notice is approved",
-  grievance: "A grievance officer is named",
-  data: "Data storage and erasure are checked",
-  ads: "Advert rules are checked",
-  pay: "Fees and invoices are checked by an accountant"
-};
-var ROLES2 = {
-  estates: ["buyer", "renter", "investor", "builder", "agency"],
-  tech: ["customer", "it_company"],
-  health: ["clinic", "hospital", "supplier"],
-  agri: ["farmer", "farmer_group", "buyer", "supplier", "storage"],
-  finserv: ["customer", "adviser", "bank", "vendor"],
-  bazaar: ["shop", "wholesaler", "brand"],
-  campus: ["student", "parent", "college", "coaching"]
-};
-var CONSENT_VERSION4 = "draft-1";
-function consentText2(sectorName, lang) {
-  if (lang === "hi") return `\u092E\u0948\u0902 \u0938\u0939\u092E\u0924 \u0939\u0942\u0901 \u0915\u093F ${sectorName} \u0907\u0938 \u0905\u0928\u0941\u0930\u094B\u0927 \u0915\u0947 \u092C\u093E\u0930\u0947 \u092E\u0947\u0902 \u092E\u0941\u091D\u0938\u0947 \u0938\u0902\u092A\u0930\u094D\u0915 \u0915\u0930 \u0938\u0915\u0924\u093E \u0939\u0948 \u0914\u0930 \u0907\u0938\u0947 \u092E\u0947\u0932 \u0916\u093E\u0924\u0947 \u0938\u093E\u091D\u0947\u0926\u093E\u0930\u094B\u0902 \u0915\u094B \u092D\u0947\u091C \u0938\u0915\u0924\u093E \u0939\u0948\u0964 \u092E\u0948\u0902 \u0915\u092D\u0940 \u092D\u0940 \u0938\u0939\u092E\u0924\u093F \u0935\u093E\u092A\u0938 \u0932\u0947 \u0938\u0915\u0924\u093E \u0939\u0942\u0901\u0964`;
-  if (lang === "mr") return `\u092F\u093E \u0935\u093F\u0928\u0902\u0924\u0940\u092C\u0926\u094D\u0926\u0932 ${sectorName} \u0928\u0947 \u092E\u093E\u091D\u094D\u092F\u093E\u0936\u0940 \u0938\u0902\u092A\u0930\u094D\u0915 \u0915\u0930\u093E\u0935\u093E \u0906\u0923\u093F \u092F\u094B\u0917\u094D\u092F \u092D\u093E\u0917\u0940\u0926\u093E\u0930\u093E\u0902\u0928\u093E \u0924\u0940 \u092A\u093E\u0920\u0935\u093E\u0935\u0940 \u092F\u093E\u0938 \u092E\u093E\u091D\u0940 \u0938\u0902\u092E\u0924\u0940 \u0906\u0939\u0947. \u092E\u0940 \u0938\u0902\u092E\u0924\u0940 \u0915\u0927\u0940\u0939\u0940 \u092E\u093E\u0917\u0947 \u0918\u0947\u090A \u0936\u0915\u0924\u094B.`;
-  return `I agree that ${sectorName} may contact me about this request and share it with matched partners. I can withdraw at any time.`;
-}
-var SectorError = class extends Error {
-  constructor(message, status = 400) {
-    super(message);
-    this.status = status;
-  }
-  status;
-};
-var need5 = (ok, msg, status = 400) => {
-  if (!ok) throw new SectorError(msg, status);
-};
-var text27 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
-var EMAIL7 = /^[^\s@]{1,64}@[^\s@]{1,100}\.[a-z]{2,}$/i;
-var PHONE2 = /^\+?[0-9 ()-]{7,18}$/;
-var REGION = /^[a-z]{2}(-[a-z]{2})?$/;
-function checkEnquiry(input) {
-  const sector = SECTORS.find((s) => s.id === text27(input.sector, 20).toLowerCase());
-  need5(sector, "Pick a SIXXAB platform");
-  const roles = ROLES2[sector.id] ?? [];
-  const e = {
-    sector: sector.id,
-    region: text27(input.region, 5).toLowerCase(),
-    sample: input.sample === true,
-    role: text27(input.role, 20).toLowerCase(),
-    name: text27(input.name, 80),
-    phone: text27(input.phone, 18),
-    email: text27(input.email, 120).toLowerCase(),
-    need: text27(input.need, 300),
-    lang: ["hi", "mr"].includes(String(input.lang)) ? input.lang : "en",
-    source: text27(input.source, 40).toLowerCase().replace(/[^a-z0-9-]/g, "") || "site"
-  };
-  need5(REGION.test(e.region), "Pick where you are");
-  need5(roles.includes(e.role), `Pick who you are: ${roles.join(", ").replace(/_/g, " ")}`);
-  need5(e.name.length >= 2, "Please add your name");
-  need5(e.phone || e.email, "Add a phone number or an email");
-  need5(!e.phone || PHONE2.test(e.phone), "That phone number does not look right");
-  need5(!e.email || EMAIL7.test(e.email), "That email does not look right");
-  need5(e.need.length >= 5, "Tell us in a few words what you need");
-  need5(input.consent === true, "Please tick the consent box so we may contact you");
-  return e;
-}
-var enquiryNiche = (e) => `${SECTORS.find((s) => s.id === e.sector).line}: ${e.role.replace(/_/g, " ")} enquiry`;
-function checkRegionChange(input, current) {
-  const checks = Object.fromEntries(CHECKS2.map((c) => [c, typeof input.checks?.[c] === "boolean" ? Boolean(input.checks[c]) : current.checks[c]]));
-  const open3 = typeof input.open === "boolean" ? input.open : current.open && CHECKS2.every((c) => checks[c]);
-  need5(!open3 || CHECKS2.every((c) => checks[c]), "Finish all six launch checks first", 409);
-  return { checks, open: open3 };
-}
-var LIMITS8 = { perHour: 30, perDay: 200 };
-var toRegion = (r) => ({
-  sector: String(r.sector),
-  region: String(r.region),
-  open: r.open === true,
-  checks: Object.fromEntries(CHECKS2.map((c) => [c, r[c] === true])),
-  changedBy: r.changed_by ?? null,
-  changedAt: r.changed_at ?? null
-});
-var SectorRestStore = class {
-  constructor(url2, key3, fetchImpl = fetch) {
-    this.url = url2;
-    this.key = key3;
-    this.fetchImpl = fetchImpl;
-  }
-  url;
-  key;
-  fetchImpl;
-  async req(path, init = {}) {
-    const res = await this.fetchImpl(`${this.url}/rest/v1/${path}`, {
-      ...init,
-      headers: { apikey: this.key, ...isLegacyJwt(this.key) ? { authorization: `Bearer ${this.key}` } : {}, "content-type": "application/json", prefer: "return=representation,count=exact" }
-    });
-    const body = await res.text();
-    if (res.ok) {
-      const out = body ? JSON.parse(body) : [];
-      return Array.isArray(out) ? out : [];
-    }
-    let e = {};
-    try {
-      e = JSON.parse(body);
-    } catch {
-    }
-    if (e.code === "P0001" && e.message) throw new SectorError(e.message, 409);
-    if (e.code === "23514" || e.code === "22P02" || e.code === "23503") throw new SectorError("Some details are not valid");
-    if (e.code === "PGRST205" || e.code === "42P01" || e.code === "PGRST202") throw new SectorError("The shared sector database is not set up yet", 503);
-    throw new Error(`Sector database ${res.status} ${String(e.code ?? "").slice(0, 10)}`);
-  }
-  async regions(sector) {
-    return (await this.req(`sixxab_sector_regions?select=*${sector ? `&sector=eq.${encodeURIComponent(sector)}` : ""}&order=sector,region`)).map(toRegion);
-  }
-  async setRegion(sector, region, c, by) {
-    const rows = await this.req(`sixxab_sector_regions?sector=eq.${encodeURIComponent(sector)}&region=eq.${encodeURIComponent(region)}`, { method: "PATCH", body: JSON.stringify({ ...c.checks, open: c.open, changed_by: by }) });
-    need5(rows[0], "That region was not found", 404);
-    await this.log(sector, by, c.open ? "open" : "checks", region);
-    return toRegion(rows[0]);
-  }
-  async addContact(e, consent) {
-    const row = { sector: e.sector, region: e.region, sample: e.sample, role: e.role, name: e.name, phone: e.phone || null, email: e.email || null, need: e.need, lang: e.lang, consent_text: consent, consent_version: CONSENT_VERSION4, source: e.source };
-    const out = (await this.req("sixxab_sector_contacts", { method: "POST", body: JSON.stringify(row) }))[0];
-    await this.log(e.sector, "site", e.sample ? "sample_enquiry" : "enquiry", out.id);
-    return out;
-  }
-  async linkCrm(id5, crmId) {
-    await this.req(`sixxab_sector_contacts?id=eq.${encodeURIComponent(id5)}`, { method: "PATCH", body: JSON.stringify({ crm_contact_id: crmId }) });
-  }
-  async contacts(sector, limit4 = 200) {
-    return await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&select=*&order=created_at.desc&limit=${Math.min(500, limit4)}`);
-  }
-  async recentCount(sector, sinceIso) {
-    return (await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&created_at=gte.${encodeURIComponent(sinceIso)}&select=id&limit=1000`)).length;
-  }
-  async erase(id5, by) {
-    await this.req("rpc/sixxab_sector_erase", { method: "POST", body: JSON.stringify({ p_id: id5, p_by: by }) });
-  }
-  async log(sector, actor, action, ref = "") {
-    await this.req("sixxab_sector_log", { method: "POST", body: JSON.stringify({ sector, actor: actor.slice(0, 200), action, ref: ref.slice(0, 80) || null }) });
-  }
-};
-async function takeEnquiry(kit, crm, input, now = Date.now()) {
-  const e = checkEnquiry(input);
-  const region = (await kit.regions(e.sector)).find((r) => r.region === e.region);
-  need5(region, "This platform does not cover that place yet");
-  need5(e.sample || region.open, "This platform is not open here yet. Please check back soon.", 409);
-  const hour = await kit.recentCount(e.sector, new Date(now - 36e5).toISOString());
-  const day2 = await kit.recentCount(e.sector, new Date(now - 864e5).toISOString());
-  need5(hour < LIMITS8.perHour && day2 < LIMITS8.perDay, "We have had many requests just now. Please try again in an hour.", 429);
-  const name = SECTORS.find((s) => s.id === e.sector).name;
-  const row = await kit.addContact(e, consentText2(name, e.lang));
-  let linked = false;
-  if (!e.sample && crm.home) {
-    const { contactId: contactId4 } = await recordEnquiry(crm.store, crm.home, {
-      name: e.name,
-      email: e.email,
-      phone: e.phone,
-      message: `${e.role.replace(/_/g, " ")}: ${e.need}`,
-      contactSource: "website",
-      what: `${name} site`,
-      leadSource: "direct",
-      paid: false,
-      postId: "",
-      formId: "",
-      channel: "form",
-      ref: row.id,
-      by: `${name} site`,
-      niche: enquiryNiche(e)
-    });
-    await kit.linkCrm(row.id, contactId4);
-    linked = true;
-  }
-  return { id: row.id, sample: e.sample, crm: linked };
-}
-async function publicStatus(kit, sector) {
-  const s = SECTORS.find((x) => x.id === sector);
-  need5(s, "Pick a SIXXAB platform", 404);
-  const regions = await kit.regions(sector);
-  return { sector, name: s.name, roles: ROLES2[sector] ?? [], regions: regions.map((r) => ({ region: r.region, open: r.open })), consent: { en: consentText2(s.name, "en"), hi: consentText2(s.name, "hi"), mr: consentText2(s.name, "mr"), version: CONSENT_VERSION4 } };
-}
-async function adminView2(kit, sector) {
-  const regions = await kit.regions(sector);
-  const rows = await kit.contacts(sector, 200);
-  return { regions, checkNames: CHECK_NAME, contacts: rows.map((r) => ({ ...r, phone: r.phone, email: r.email })) };
-}
-
-// server/routes/sector.ts
-function sectorStore(env2 = process.env) {
-  const url2 = normalizeSupabaseUrl(env2.SUPABASE_URL), key3 = env2.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!url2 || !key3) throw new HttpError(503, "The shared sector database is not set up yet");
-  return new SectorRestStore(url2, key3);
-}
-async function told2(f) {
-  try {
-    return await f();
-  } catch (e) {
-    if (e instanceof SectorError) throw new HttpError(e.status, e.message);
-    throw e;
-  }
-}
-async function admin2(request) {
-  const { label: label5 } = await requireUser(request);
-  if (!isAdmin(label5, process.env.ADMIN_EMAILS)) throw new HttpError(403, "Only SIXXAB admins can do that");
-  return label5.toLowerCase();
-}
-var GET28 = handle(async (request) => {
-  const p = new URL(request.url).searchParams, sector = (p.get("s") ?? "").toLowerCase();
-  if (p.get("admin") === "1") {
-    await admin2(request);
-    return json(await told2(() => adminView2(sectorStore(), sector)));
-  }
-  return json(await told2(() => publicStatus(sectorStore(), sector)));
-});
-var POST28 = handle(async (request) => {
-  const b = await readJson(request, 8e3);
-  if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
-  const kit = sectorStore();
-  if (b.action === "enquiry") {
-    const s = store(), home = b.sample === true ? null : await findHome(s);
-    return json({ ok: true, ...await told2(() => takeEnquiry(kit, { store: s, home }, b)) });
-  }
-  const by = await admin2(request);
-  const sector = String(b.s ?? "").toLowerCase();
-  if (b.action === "checks") {
-    return json({ ok: true, region: await told2(async () => {
-      const cur = (await kit.regions(sector)).find((r) => r.region === String(b.region ?? ""));
-      if (!cur) throw new SectorError("That region was not found", 404);
-      return kit.setRegion(sector, cur.region, checkRegionChange(b, cur), by);
-    }) });
-  }
-  if (b.action === "erase") {
-    await told2(() => kit.erase(String(b.id ?? ""), by));
-    return json({ ok: true });
-  }
-  throw new HttpError(400, "Unknown action");
 });
 
 // server/routes/bazaar.ts

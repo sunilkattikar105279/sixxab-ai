@@ -104,3 +104,29 @@ test('a builder sees its own deals only after its claim is approved, without the
   assert.equal(v.builderDeals.length, 1);
   assert.doesNotMatch(JSON.stringify(v.builderDeals), /Asha|9800000000/);
 });
+
+test('SIXXAB Estates stays closed until the six shared Maharashtra launch checks are ticked', async () => {
+  const s = new MemoryStore();
+  await assert.rejects(saveSettings(s, H, live, A, false), /six Maharashtra launch checks/);
+  await saveSettings(s, H, live, A, true);
+  const e = await loadEstates(s, H);
+  e.settings.region = false; // the checks were unticked after going live
+  assert.deepEqual(publicView(e, T).open, { homes: false, projects: false });
+  e.settings.region = true;
+  assert.deepEqual(publicView(e, T).open, { homes: true, projects: true });
+});
+
+test('the Estates route reads the shared Maharashtra gate and shows it to admins', async () => {
+  const { setRegionLookup, view } = await import('../server/routes/estates.js');
+  const s = new MemoryStore(), admin = { userId: 'a', orgId: H, label: A, admin: true };
+  await saveSettings(s, H, live, A, true);
+  const checks = { law: true, privacy: true, grievance: true, data: true, ads: true, pay: false };
+  setRegionLookup(async () => ({ sector: 'estates', region: 'in-mh', open: false, checks, changedBy: A, changedAt: null }));
+  const closed = await view(s, H, admin, undefined, T) as { open: { homes: boolean }; mh: { open: boolean; checks: unknown } };
+  assert.equal(closed.open.homes, false); assert.equal(closed.mh.open, false); assert.deepEqual(closed.mh.checks, checks);
+  setRegionLookup(async () => { throw new Error('database down'); });
+  assert.equal((await view(s, H, null, undefined, T)).open.homes, false, 'an unreachable database reads as closed');
+  setRegionLookup(async () => ({ sector: 'estates', region: 'in-mh', open: true, checks: { ...checks, pay: true }, changedBy: A, changedAt: null }));
+  assert.equal((await view(s, H, null, undefined, T)).open.homes, true);
+  assert.equal('mh' in (await view(s, H, null, undefined, T)), false, 'only admins see the checks');
+});

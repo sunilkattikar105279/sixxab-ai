@@ -6,7 +6,10 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium, type Page } from 'playwright';
 import { MemoryStore } from '../core/store.js';
-import { act, resolveDesk, view, type Caller } from '../server/routes/estates.js';
+import { act, resolveDesk, setRegionLookup, view, type Caller } from '../server/routes/estates.js';
+
+// The shared Maharashtra launch checks are all ticked here, so the Estates flows below can open.
+setRegionLookup(async () => ({ sector: 'estates', region: 'in-mh', open: true, checks: { law: true, privacy: true, grievance: true, data: true, ads: true, pay: true }, changedBy: 'test', changedAt: null }));
 
 const shots = process.argv[2];
 if (shots) fs.mkdirSync(shots, { recursive: true });
