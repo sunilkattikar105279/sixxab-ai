@@ -371,6 +371,12 @@ test('cxo.sixxab.com short links rewrite to real pages (with cleanUrls, a destin
   }
 });
 
+test('vercel.json: main always deploys, and other branches do not use up the daily deployment limit', () => {
+  const cfg = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  // Vercel deploys a branch when at least one matching rule is true, so main wins over the catch-all.
+  assert.deepEqual(cfg.git.deploymentEnabled, { '**': false, main: true });
+});
+
 test('vercel.json: with clean URLs on, no rewrite points at an .html file (Vercel answers those with Not found)', async () => {
   const fs = await import('node:fs');
   const cfg = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
