@@ -1,6 +1,6 @@
 # Rebuilds content/agri/*.json. Usage: python3 scripts/import-agri.py <folder with the source copies> [output folder]
 # Sources, licences and folder names: docs/agri.md
-import ast,csv,json,collections,re,sys,difflib,math,statistics as st
+import ast,csv,os,json,collections,re,sys,difflib,math,statistics as st
 from datetime import date
 G=sys.argv[1].rstrip('/')+'/'; O=(sys.argv[2] if len(sys.argv)>2 else 'content/agri').rstrip('/')+'/'
 src=open(G+'Below-MSP-Distress-Sale-Early-Warning/below_msp/geo.py').read()
@@ -68,6 +68,11 @@ def mk(c):
         if k in mon: return mon[k]
     m=difflib.get_close_matches(sl(nice(c)),list(mon),1,.9); return mon[m[0]] if m else None
 months=[f'{y}-{m:02d}' for y in range(2021,2027) for m in range(1,13)]
+# the source's own file name for each crop: the price desk reads that file
+SLUG={}
+for f in os.listdir(G+'mandidata/commodities'):
+    j=json.load(open(G+'mandidata/commodities/'+f))
+    if j['rows']: SLUG[j['rows'][0][3]]=f[:-5]
 K=[];nomon=[]
 for c in crops:
     g=[r for r in good if r[3]==c]; n=len({(r[0],r[2]) for r in g}); ms=mk(c) if n>=15 else None
@@ -77,7 +82,7 @@ for c in crops:
         mm=collections.defaultdict(list)
         for r in g: mm[(r[0],r[2])].append(r[9])
         below=sum(st.median(v)<msp[c] for v in mm.values())
-    K.append({'n':nice(c),'l':LOC.get(nice(c),''),'m':n,'med':round(st.median([r[9] for r in g])) if g else 0,'w':change(c,6,9),'mo':change(c,24,30),'msp':msp.get(c),'below':below,'h':[ms.get(x) for x in months] if ms else None})
+    K.append({'n':nice(c),'s':SLUG[c],'l':LOC.get(nice(c),''),'m':n,'med':round(st.median([r[9] for r in g])) if g else 0,'w':change(c,6,9),'mo':change(c,24,30),'msp':msp.get(c),'below':below,'h':[ms.get(x) for x in months] if ms else None})
 print('no monthly',nomon)
 W=[];M={m:i for i,m in enumerate('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(),1)}
 for x in ['mh','br','ka','kl','pb']:
