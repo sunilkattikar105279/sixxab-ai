@@ -1,5 +1,28 @@
 [
  {
+  "id": "brief-1225g",
+  "type": "global",
+  "date": "2026-12-25",
+  "title": "Global Brief: Christmas Eve rally, Nifty slips",
+  "url": "https://www.instagram.com/reel/DhWmqUyhO2e/",
+  "account": "sixxab_money",
+  "topics": [
+   "global-brief",
+   "markets",
+   "us",
+   "india"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/06fa846c-f1ea-4c2b-8f20-22ed5d87d6a0.jpg",
+  "story": "daily-brief/g-1225/story.json",
+  "stage": "The lower high",
+  "links": {
+   "instagram": "https://www.instagram.com/reel/DhWmqUyhO2e/",
+   "instagram_personal": "https://www.instagram.com/reel/DhWmy9IslSJ/",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7542040336160907264/",
+   "x": "https://x.com/i/status/2136274725395476687"
+  }
+ },
+ {
   "id": "brief-1224g",
   "type": "global",
   "date": "2026-12-24",
