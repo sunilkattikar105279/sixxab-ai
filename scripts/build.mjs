@@ -18,7 +18,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const apiOut = path.join(root, 'api');
 const SITE = 'https://sixxab.ai';
-const TITLE = 'SIXXAB AI | Grow your business and revenue with AI agents';
+const TITLE = 'SIXXAB AI | More customers. More revenue. One AI executive team.';
 const DESC = 'AI agents that win customers and grow revenue for founders and small businesses: marketing, sales, operations and finance, run every day. You approve every move.';
 
 fs.rmSync(dist, { recursive: true, force: true });
@@ -127,7 +127,7 @@ ${script ? `<script type="module" src="${script}"></script>` : ''}
 </html>
 `;
 
-const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'SIXXAB AI', url: SITE, slogan: 'Grow more customers and revenue with AI. You approve every move.', description: DESC, logo: `${SITE}/icons/icon-512.png`, email: 'support@sunilkattikar.com', founder: { '@type': 'Person', name: 'Sunil Kattikar' } });
+const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'SIXXAB AI', url: SITE, slogan: 'More customers. More revenue. One AI executive team. You approve every move.', description: DESC, logo: `${SITE}/icons/icon-512.png`, email: 'support@sunilkattikar.com', founder: { '@type': 'Person', name: 'Sunil Kattikar' } });
 const faqLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: HOME_FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
 fs.writeFileSync(path.join(dist, 'index.html'), page({ body: landingHtml, script: asset('src/entries/landing.tsx'), css: lcName }).replace('</head>', `<script type="application/ld+json">${ld}</script>\n<script type="application/ld+json">${faqLd}</script>\n</head>`));
 fs.writeFileSync(path.join(dist, 'login.html'), page({ title: 'Sign in | SIXXAB AI', pathName: '/login', body: '', script: asset('src/entries/login.tsx'), css: acName }));
