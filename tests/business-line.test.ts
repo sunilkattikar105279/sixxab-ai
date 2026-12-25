@@ -2,7 +2,7 @@
 // and a lead with no line prefix shows under Other. Counts stay right on a board of thousands of leads.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_LINES, BUSINESS_LINES, OTHER_LINE, businessLineCounts, businessLineOf, inBusinessLine } from '../core/business-line.js';
+import { ALL_LINES, BUSINESS_LINES, OTHER_LINE, PLANNED_SECTOR_LINES, businessLineCounts, businessLineOf, inBusinessLine } from '../core/business-line.js';
 
 test('reads the line from the niche prefix', () => {
   assert.equal(businessLineOf('SIXXAB Money: Financial coaching'), 'SIXXAB Money');
@@ -24,6 +24,16 @@ test('older prefixes and odd spacing or case land in the right line', () => {
   assert.equal(businessLineOf('SIXXAB MONEY:Wealth'), 'SIXXAB Money');
 });
 
+test('each sector platform has its own line, and the short names mean the same', () => {
+  assert.equal(businessLineOf('SIXXAB Estates: construction request'), 'SIXXAB Estates');
+  assert.equal(businessLineOf('Estates: builder'), 'SIXXAB Estates');
+  assert.equal(businessLineOf('SIXXAB Tech: software agency'), 'SIXXAB Tech');
+  assert.equal(businessLineOf('SIXXAB Health: hospital supplier'), 'SIXXAB Health');
+  assert.equal(businessLineOf('campus: college'), 'SIXXAB Campus');
+  assert.equal(businessLineOf('Tech: SaaS'), OTHER_LINE, 'a bare "Tech" is too common to mean the platform');
+  assert.equal(businessLineOf('Health: clinic'), OTHER_LINE, 'a bare "Health" is too common to mean the platform');
+});
+
 test('a lead with no line prefix is Other', () => {
   for (const n of ['Roofing', 'Med spa', '', null, undefined, ': no prefix', 'Dental: implants', 'SIXXAB Moneyish: x']) {
     assert.equal(businessLineOf(n), OTHER_LINE, String(n));
@@ -41,6 +51,19 @@ test('filters and counts a large board', () => {
     ...Array.from({ length: 500 }, () => ({ niche: 'Sunil Kattikar: executive coach' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'AI automation: roofing contractor' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Relaunch: plumbing contractor' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Estates: buyer request' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Tech: IT services firm' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Health: clinic' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'Agri: farmer producer organisation' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Finserv: cooperative bank' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'Bazaar: wholesaler' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Campus: coaching centre' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Energy: solar installer' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'Labs: diagnostic laboratory' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'Frieght: freight broker' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Skills: training company' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'Kitchen: restaurant group' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'Junctions: engineering firm' })),
     ...Array.from({ length: 136 }, () => ({ niche: 'Roofing' })),
   ];
   const counts = businessLineCounts(contacts);
@@ -54,4 +77,14 @@ test('filters and counts a large board', () => {
 
 test('Other is left out of the counts when every lead has a line', () => {
   assert.deepEqual(businessLineCounts([{ niche: 'SIXXAB AI: x' }]).map((r) => r.line), [...BUSINESS_LINES]);
+});
+
+test('the six sector projects without a platform page yet are masters too, with the owner\'s spellings', () => {
+  for (const l of PLANNED_SECTOR_LINES) assert.ok((BUSINESS_LINES as readonly string[]).includes(l), l);
+  assert.equal(businessLineOf('Estate: homebuilder'), 'SIXXAB Estates');
+  assert.equal(businessLineOf('Bazzar: importer'), 'SIXXAB Bazaar');
+  assert.equal(businessLineOf('Kitchen: ghost kitchen'), 'SIXXAB Kitchens');
+  assert.equal(businessLineOf('sixxab junctions: EPC firm'), 'SIXXAB Junction');
+  assert.equal(businessLineOf('SIXXAB Freight: 3PL'), 'SIXXAB Freight');
+  assert.equal(businessLineOf('SIXXAB Energy: EV charging'), 'SIXXAB Energy');
 });

@@ -28,7 +28,7 @@ const jsx = await page.evaluate(() => {
     strokewidth: 'strokeWidth', textanchor: 'textAnchor', fontsize: 'fontSize', fontweight: 'fontWeight',
     markerend: 'markerEnd', strokelinecap: 'strokeLinecap', strokelinejoin: 'strokeLinejoin',
     strokedasharray: 'strokeDasharray', fillopacity: 'fillOpacity', markerwidth: 'markerWidth',
-    markerheight: 'markerHeight', refx: 'refX', refy: 'refY', viewbox: 'viewBox', tabindex: 'tabIndex',
+    markerheight: 'markerHeight', refx: 'refX', refy: 'refY', viewbox: 'viewBox', tabindex: 'tabIndex', fetchpriority: 'fetchPriority',
     'stroke-width': 'strokeWidth', 'text-anchor': 'textAnchor', 'font-size': 'fontSize',
     'font-weight': 'fontWeight', 'stroke-linecap': 'strokeLinecap', 'stroke-linejoin': 'strokeLinejoin',
     'fill-opacity': 'fillOpacity', 'marker-end': 'markerEnd', 'stroke-dasharray': 'strokeDasharray',
@@ -126,7 +126,7 @@ fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'styles.css'), css.trim() + '\n');
 fs.writeFileSync(
   path.join(outDir, 'logic.js'),
-  `// Generated from the approved design artboard. Edit the design, then re-run scripts/convert-dc.mjs.\nimport { DCLogic } from './dc.js';\n\nexport ${logic.trim()}\n`,
+  `// Generated from the approved design artboard. Edit the design, then re-run scripts/convert-dc.mjs.\nimport { DCLogic } from './dc.js';\n${logic.includes('HOME_FAQ') ? "import { HOME_FAQ } from './faq.js';\n" : ''}\nexport ${logic.trim()}\n`,
 );
 fs.writeFileSync(
   path.join(outDir, 'Landing.tsx'),

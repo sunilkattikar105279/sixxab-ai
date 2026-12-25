@@ -35,12 +35,12 @@ Gates the server holds:
 - Text with a phone number or email address is refused. No farmer's name is asked for.
 - No fee, no buyers, no bids, no messages.
 
-To run the pilot: sign in at `/agri/desk` with an admin email, open Admin, tick the four pilot checks as they are really done, then approve each group.
+To run the pilot: sign in at `/agri/desk` with an admin email, open Admin, tick the four pilot checks as they are really done, then approve each group. Call the group first and ask for its code: it shows on their screen and next to their name in Admin, so nobody can join in another group's name.
 
 Prices come from the public `data` branch of `vivekg7/mandi`, which a volunteer project refreshes from data.gov.in several times a day from India. If it stops, the desk says prices did not load and never shows old ones as today's. Before a wider launch, run our own feed with our own free key from a server in India.
 
 ## Before launch
-1. A lawyer checks the consent notice on the join form. `audit_log` is append-only, so a sign-in email and a group's name cannot be erased. Move them to a table that can be erased before going past the pilot.
+1. A lawyer checks the consent notice on the join form. `audit_log` is append-only. The desk keeps no sign-in email, farmer's name or phone number in it: a person is only an account id, so deleting the account unlinks their entries. The group's name and town stay.
 2. Run our own daily price feed, then set `livePrices`.
 3. Build lots with buyers, supplies and storage on the server, with fees behind all six checks and in Postgres triggers.
 4. Replace `sample.js` with server records, then set `liveRecords`. Take the preview strip out of `preview.html`.

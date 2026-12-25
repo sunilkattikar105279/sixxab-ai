@@ -97,3 +97,16 @@ test('the feed only reads a known file name, once, and keeps the last good answe
   ok = false; assert.equal((await cropPrices('onion', get, 7_200_000, cache)).prices.length, 1);
   await assert.rejects(cropPrices('onion', get, 200_000_000, cache), AgriFeedError);
 });
+
+test('the log that cannot be erased never holds a group’s sign-in email', async () => {
+  const s = new MemoryStore(), agree = { name: 'Miraj Growers', town: 'Miraj', district: 'Sangli', state: 'Maharashtra', members: 40, agree: true };
+  const boss = person('boss', true), ravi = person('ravi-1234-5678'), no = async () => [];
+  await actAgri(s, HOME, boss, { action: 'checks', state: 'mh', checks: { law: true, privacy: true, grievance: true, data: true } }, no);
+  await actAgri(s, HOME, ravi, { action: 'group', ...agree }, no);
+  const own = (await s.listAuditByActions(HOME, ['agri.group']));
+  assert.equal(own.length, 1);
+  assert.doesNotMatch(JSON.stringify(own), /@/);
+  const d = await loadAgri(s, HOME);
+  assert.equal(viewAgri(d, ravi).group?.code, 'RAVI1234');
+  assert.equal(viewAgri(d, boss).groups[0].code, 'RAVI1234');
+});

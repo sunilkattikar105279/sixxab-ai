@@ -1,5 +1,5 @@
--- SIXXAB Health: the pilot's own database. Run it in a SEPARATE Supabase project in the Mumbai region (ap-south-1),
--- never in the main sixxab.ai project. Setup: docs/health.md.
+-- SIXXAB Health tables. Run it once. For the sample pilot, in the main sixxab-ai Supabase project: it only adds health_ tables
+-- and functions and touches nothing else. Before real people, in a separate project in Mumbai. Setup: docs/health.md.
 --
 -- The rules live here, so no agent, page or server bug can step past them:
 --   * no real person and no real business until every launch check for the country is done

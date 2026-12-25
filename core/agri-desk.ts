@@ -1,6 +1,7 @@
 // SIXXAB Agri price desk (sixxab.ai/agri/desk): farmer groups, their crop lots, and what each sale really paid.
 // Records are audit events in the network home org, like SIXXAB Tech. The gates live here, on the server. No fee, no bids, no
-// buyers and no money. audit_log is append-only, so nothing here stores a farmer's name or phone number.
+// buyers and no money. audit_log is append-only, so nothing here stores a
+// farmer's name, a phone number or the sign-in email: a person is an account id, and a group is checked by its short code.
 import { CROP_ID, median, type MarketPrice } from './agri-feed.js';
 import { GATES, PACKS, packOf, type Gates } from './agri.js';
 import { newId, nowIso, type Store } from './store.js';
@@ -14,7 +15,7 @@ export interface AgriWho { userId: string; label: string; admin: boolean }
 
 /** The launch checks a free price desk needs. Selling, fees and payments need all of GATES. */
 export const PILOT_CHECKS = ['law', 'privacy', 'grievance', 'data'] as const;
-export interface Group { id: string; at: string; userId: string; by: string; name: string; town: string; district: string; state: string; members: number; status: 'pending' | 'approved' | 'declined' }
+export interface Group { id: string; at: string; userId: string; name: string; town: string; district: string; state: string; members: number; status: 'pending' | 'approved' | 'declined' }
 export interface DeskLot { id: string; at: string; userId: string; crop: string; qty: number; grade: string; ask: number; days: number; status: 'open' | 'sold' | 'withdrawn' }
 export interface Sale { id: string; at: string; userId: string; lotId: string; crop: string; qty: number; market: string; district: string; state: string; got: number; shown: number | null; shownOn: string }
 export interface Desk { checks: Record<string, Gates>; groups: Group[]; lots: DeskLot[]; sales: Sale[] }
@@ -27,6 +28,9 @@ const text = (v: unknown, min: number, max: number, what: string): string => {
   need(t.length >= min, `Add the ${what}`); need(!PERSONAL.test(t), 'Take out the phone number or email address'); return t;
 };
 const num = (v: unknown, min: number, max: number, what: string): number => { const n = Math.round(Number(v)); need(v !== '' && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`); return n; };
+
+/** What SIXXAB asks a group to read out before approving it, so nobody can join in another group's name. */
+export const groupCode = (userId: string): string => userId.replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase();
 
 /** Folds the event log, oldest first. */
 export function computeAgri(events: AuditEvent[]): Desk {
@@ -71,7 +75,7 @@ const MEMBER: Record<string, Act> = {
     const state = String(b.state ?? ''); need(stateOpen(d, state), 'The price desk is not open in this state yet'); limit(d, who);
     need(b.agree === true, 'Please agree to the notice first');
     const old = latestGroup(d, who); need(!old || old.status === 'declined', 'You have already sent your group');
-    const record = { id: newId(), userId: who.userId, by: who.label, name: text(b.name, 3, 100, 'name of the group'), town: text(b.town, 2, 60, 'town'), district: text(b.district, 2, 60, 'district'), state, members: num(b.members, 1, 100_000, 'number of farmers') };
+    const record = { id: newId(), userId: who.userId, name: text(b.name, 3, 100, 'name of the group'), town: text(b.town, 2, 60, 'town'), district: text(b.district, 2, 60, 'district'), state, members: num(b.members, 1, 100_000, 'number of farmers') };
     await write('agri.group', { record, summary: `${record.name} asked to join the price desk` });
   },
   async lot({ write, who, b, d }) {
@@ -108,7 +112,7 @@ const ADMIN: Record<string, Act> = {
 export async function actAgri(store: Store, home: string, who: AgriWho, b: Input, lookup: Lookup): Promise<void> {
   const name = String(b.action), own = (o: object) => Object.prototype.hasOwnProperty.call(o, name);
   need(own(MEMBER) || (own(ADMIN) && who.admin), 'You cannot do that');
-  const write: Ctx['write'] = (action, detail) => store.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.label, action, taskId: null, detail });
+  const write: Ctx['write'] = (action, detail) => store.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.admin ? who.label : `Agri group ${groupCode(who.userId)}`, action, taskId: null, detail });
   await (own(MEMBER) ? MEMBER : ADMIN)[name]({ write, who, b, d: await loadAgri(store, home), lookup });
 }
 
@@ -117,10 +121,11 @@ function resultOf(sales: Sale[]) {
   const gaps = sales.filter((x) => x.shown).map((x) => (Math.abs(x.got - x.shown!) / x.shown!) * 100);
   return { sales: sales.length, compared: gaps.length, gap: gaps.length ? Math.round(median(gaps) * 10) / 10 : null };
 }
+const coded = <T extends Group | null>(g: T) => g && { ...g, code: groupCode(g.userId) };
 /** What one person may see: a group sees its own records, SIXXAB sees all, a visitor sees which states are open. */
 export function viewAgri(d: Desk, who: AgriWho | null) {
   const open = readStates.filter((p) => stateOpen(d, p.n)).map((p) => p.n), admin = who?.admin ?? false;
   const mine = <T extends { userId: string }>(a: T[]) => a.filter((x) => x.userId === who?.userId).reverse(), sales = mine(d.sales);
-  return { open, admin, label: who?.label ?? '', prices: maySeePrices(d, who), group: who ? latestGroup(d, who) : null, lots: mine(d.lots), sales, result: resultOf(admin ? d.sales : sales), groups: admin ? [...d.groups].reverse() : [], checks: admin ? d.checks : {} };
+  return { open, admin, label: who?.label ?? '', prices: maySeePrices(d, who), group: who ? coded(latestGroup(d, who)) : null, lots: mine(d.lots), sales, result: resultOf(admin ? d.sales : sales), groups: admin ? [...d.groups].reverse().map((g) => coded(g)) : [], checks: admin ? d.checks : {} };
 }
 export type AgriView = ReturnType<typeof viewAgri>;

@@ -7,7 +7,7 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/api/:route(me|admin|governance|billing|raise|crm|support|accounts|marketing|payments|inbound|network|appointments|calls|brandchat|brandplans|brandhub|brandstore|practice|signals|pulse|school|estates|tech|care|agri)", "destination": "/api/platform?route=:route" },
+    { "source": "/api/:route(me|admin|governance|billing|raise|crm|support|accounts|marketing|payments|inbound|network|appointments|calls|brandchat|brandplans|brandhub|brandstore|practice|signals|pulse|school|estates|tech|agri|helpdesk|care|sector)", "destination": "/api/platform?route=:route" },
     { "source": "/l/:form([A-Za-z0-9_-]+)", "destination": "/api/platform?route=leads&form=:form" },
     { "source": "/q/:f([A-Za-z0-9_-]+)", "destination": "/api/platform?route=funnel&f=:f" },
     { "source": "/appointments/book", "destination": "/api/platform?route=funnel&home=1" },
@@ -50,6 +50,7 @@
       ]
     },
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
-    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/helpdesk.js", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }, { "key": "Cross-Origin-Resource-Policy", "value": "cross-origin" }] }
   ]
 }

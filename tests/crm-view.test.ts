@@ -55,7 +55,7 @@ test('a 20,000-lead CRM answers with a page well under the hosting limit, with e
   assert.ok(v.nextActions.length < 200, 'but only the first of each stage are sent');
   assert.equal(v.issueCount, crm.issues.length);
   assert.ok(v.issues.length <= 20);
-  assert.deepEqual(v.lines.map((l) => l.count), [4000, 4000, 4000, 4000, 4000, 0, 0, 0, 0], 'the library, founder, automation and relaunch lines have no leads in this board');
+  assert.deepEqual(v.lines.map((l) => l.count), [4000, 4000, 4000, 4000, 4000, ...Array(17).fill(0)], 'the library, founder, automation, relaunch and sector lines have no leads in this board');
   assert.equal(v.impact.researched, 0);
 });
 

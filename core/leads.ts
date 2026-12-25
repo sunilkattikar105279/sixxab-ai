@@ -157,6 +157,8 @@ export function checkLead(i: LeadInput, healthcare: boolean): { ok: true; lead: 
 export interface Entry {
   name: string; email: string; phone: string; message: string; contactSource: string; what: string;
   leadSource: string; paid: boolean; postId: string; formId: string; channel: string; ref: string; by: string;
+  /** The CRM niche, starting with the business line ("SIXXAB Estates: buyer request"), so the lead lands in its line. */
+  niche?: string;
 }
 
 const capped = (state: LeadsState, t: number) =>
@@ -175,6 +177,7 @@ export async function recordEnquiry(store: Store, orgId: string, e: Entry): Prom
   } else {
     contactId = await addNewContact(store, orgId, {
       name: e.name, email: e.email, phone: e.phone, notes: e.message, source: e.contactSource, sourceDetail: e.what.slice(0, 200), nextStep: 'Reply within 5 minutes',
+      ...(e.niche ? { niche: e.niche } : {}),
     }, e.by, `New lead from the ${e.what.slice(0, 120)}`);
   }
   await store.audit({ id: newId(), orgId, at: nowIso(), actor: e.by, action: LEAD_EVENT, taskId: null, detail: {

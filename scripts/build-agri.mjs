@@ -5,13 +5,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { closedPage } from './sector-closed.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CLOSED = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SIXXAB Agri</title><meta name="robots" content="noindex"><link rel="icon" href="/icons/favicon-32.png">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#b5dc6a;color:#16351f;font:18px/1.55 system-ui,sans-serif;padding:24px;box-sizing:border-box}h1{font-size:40px;line-height:1.1;margin:0 0 .4em}main{max-width:32em}a{color:inherit}</style></head>
-<body><main><h1>SIXXAB Agri is not open yet</h1><p>We are finishing the legal and privacy checks. For crop problems, call the free Kisan Call Centre on 1800-180-1551.</p><p><a href="/">Go to sixxab.ai</a></p></main></body></html>
-`;
+const CLOSED = closedPage('agri');
 
 /** A public launch needs all three switches. "liveRecords": the server's records replaced the samples. "livePrices": the daily feed runs. */
 export function agriMode(site, preview = false) {

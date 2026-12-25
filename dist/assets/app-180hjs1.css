@@ -762,7 +762,11 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 .ph-head > div { display: flex; flex-direction: column; gap: 2px; }
 .ph-head b { font: 700 17px/1.2 'Plus Jakarta Sans', Inter, sans-serif; color: var(--ink); }
 .ph-stat { color: var(--ink); text-align: right; }
-.ph-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ph-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+.ph-sixs { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: #FAF7F0; }
+.ph-sixs p { margin: 0 0 6px; }
+.ph-sixs ol { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.ph-sixs b { color: var(--ink); margin-right: 4px; }
 .ph-act { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--line); background: #FAF7F0; color: var(--ink); font: 600 13px/1 Inter, system-ui, sans-serif; cursor: pointer; text-decoration: none; }
 .ph-act.main { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
 .ph-act:focus-visible, .ph-wait:focus-visible { outline: 3px solid var(--gold-mark); outline-offset: 2px; }

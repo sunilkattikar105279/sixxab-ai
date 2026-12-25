@@ -2,7 +2,7 @@
 // vercel.json rewrites /api/me, /api/admin, /api/governance, /api/billing, /api/raise, /api/crm, /api/support, /api/accounts,
 // /api/marketing, /api/payments (provider webhooks), /api/inbound (calls, WhatsApp and email from the attendant) and /api/network
 // (the CxO Network), /api/appointments (qualified appointments) and /api/calls (calling: consent, do not call, AI call-backs,
-// JustCall), /api/pulse (the admins' live dashboard), /api/school (SIXXAB School cohorts), /api/estates (SIXXAB Estates), /api/care (SIXXAB Health desks), /api/tech (SIXXAB Tech), /api/agri (SIXXAB Agri price desk) here with
+// JustCall), /api/pulse (the admins' live dashboard), /api/school (SIXXAB School cohorts), /api/estates (SIXXAB Estates), /api/care (SIXXAB Health desks), /api/tech (SIXXAB Tech), /api/agri (SIXXAB Agri price desk), /api/sector (the shared sector back end), /api/helpdesk (Zabby, the support chat on every portal) here with
 // ?route=<name>, the public lead forms /l/<id> with ?route=leads, and the qualification funnels /q/<id> and
 // /appointments/book (sixxab.ai's own Book a call) with ?route=funnel.
 // Each route module keeps its own auth checks (requireUser / requireAdmin).
@@ -34,12 +34,14 @@ import * as estates from '../routes/estates.js';
 import * as tech from '../routes/tech.js';
 import * as care from '../routes/care.js';
 import * as agri from '../routes/agri.js';
+import * as sector from '../routes/sector.js';
+import * as helpdesk from '../routes/helpdesk.js';
 import { json } from '../context.js';
 
 type Handler = (request: Request) => Promise<Response>;
-const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, brandhub, brandstore, practice, signals, pulse, school, estates, tech, care, agri };
+const ROUTES: Record<string, { GET?: Handler; POST?: Handler; OPTIONS?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, brandhub, brandstore, practice, signals, pulse, school, estates, tech, agri, care, sector, helpdesk };
 
-function dispatch(method: 'GET' | 'POST'): Handler {
+function dispatch(method: 'GET' | 'POST' | 'OPTIONS'): Handler {
   return async (request) => {
     const url = new URL(request.url);
     // The rewrite adds ?route=; fall back to the path in case the original URL is passed through.
@@ -54,3 +56,4 @@ function dispatch(method: 'GET' | 'POST'): Handler {
 
 export const GET = dispatch('GET');
 export const POST = dispatch('POST');
+export const OPTIONS = dispatch('OPTIONS');
