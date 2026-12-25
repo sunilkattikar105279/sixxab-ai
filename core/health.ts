@@ -68,7 +68,7 @@ export const gateOpen = (g?: Gates): boolean => GATES.every(([k]) => g?.[k] === 
 const R = (id: string, re: RegExp, say: string, ref: string) => ({ id, re, say, ref });
 export const AD_RULES = [
   R('best', /\b(?:the\s+)?(?:best|no\.?\s?1|number one|top[- ]?(?:rated|most)?|leading|most trusted|unmatched|world[- ]class|finest)\b|सर्वोत्तम|सर्वश्रेष्ठ|नंबर १/i, 'Remove the superlative. State a fact instead, such as a service or timing.', '8.1 (iii), (ix)'),
-  R('cure', /\b(?:guarantee[ds]?|100\s?%|permanent(?:ly)? cured?|sure cure|pain[- ]?free|painless|risk[- ]?free|no side effects?|success rate)\b|हमखास|गारंटी|खात्रीशीर/i, 'Remove the promise of a result.', '8.1 (iii), 8.3 (ii)'),
+  R('cure', /100\s?%|\b(?:guarantee[ds]?|permanent(?:ly)? cured?|sure cure|pain[- ]?free|painless|risk[- ]?free|no side effects?|success rate)\b|हमखास|गारंटी|खात्रीशीर/i, 'Remove the promise of a result.', '8.1 (iii), 8.3 (ii)'),
   R('offer', /\b(?:discount|\d+\s?% off|offer|coupon|cashback|limited[- ]time|hurry|free (?:surgery|consultation|check-?up|test)|refer (?:a|and)|gift)\b|सवलत|छूट|ऑफर/i, 'Remove the offer. You may state your normal charges.', '8.1 (x)'),
   R('story', /\b(?:testimonials?|patient (?:story|stories|says|review)|happy patients?|before (?:and|&) after|\d\s?stars?|5[- ]star|rated \d)\b/i, 'Remove patient stories, ratings and before-and-after images. Consent does not make them allowed.', '8.1 (ii), (v), 6.2'),
   R('fear', /\b(?:before it'?s too late|don'?t wait|silent killer|act now|last chance)\b/i, 'Remove the pressure. Say who the service is for and when to call.', '8.1 (i)'),
