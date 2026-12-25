@@ -26,6 +26,11 @@ export const ROLES: Record<string, string[]> = {
   campus: ['student', 'parent', 'college', 'coaching'],
 };
 
+/** Sectors that never use this kit: Health has its own desk (/api/care) with stricter rules, and what someone asks a clinic for
+ *  must not reach the CRM, whose log cannot be erased. The database refuses it too (migration 0005). */
+export const OWN_DESK_ONLY: readonly string[] = ['health'];
+const kitOnly = (sector: string) => need(!OWN_DESK_ONLY.includes(sector), 'SIXXAB Health takes requests only through its own desk', 409);
+
 export const CONSENT_VERSION = 'draft-1';
 /** The consent wording, per language. A lawyer replaces draft-1 before any region opens (launch check "privacy"). */
 export function consentText(sectorName: string, lang: Lang): string {
@@ -52,6 +57,7 @@ const REGION = /^[a-z]{2}(-[a-z]{2})?$/;
 export function checkEnquiry(input: Record<string, unknown>): Enquiry {
   const sector = SECTORS.find((s) => s.id === text(input.sector, 20).toLowerCase());
   need(sector, 'Pick a SIXXAB platform');
+  kitOnly(sector!.id); // samples too: anyone may send one, with any name in it
   const roles = ROLES[sector!.id] ?? [];
   const e: Enquiry = {
     sector: sector!.id, region: text(input.region, 5).toLowerCase(), sample: input.sample === true, role: text(input.role, 20).toLowerCase(),
@@ -74,6 +80,7 @@ export const enquiryNiche = (e: Pick<Enquiry, 'sector' | 'role'>) => `${SECTORS.
 
 /** Launch checks as an admin saves them. Opening needs all six; the database refuses anything else too. */
 export function checkRegionChange(input: Record<string, unknown>, current: Region): { checks: Record<Check, boolean>; open: boolean } {
+  if (input.open === true) kitOnly(current.sector);
   const checks = Object.fromEntries(CHECKS.map((c) => [c, typeof (input.checks as Record<string, unknown> | undefined)?.[c] === 'boolean' ? Boolean((input.checks as Record<string, unknown>)[c]) : current.checks[c]])) as Record<Check, boolean>;
   const open = typeof input.open === 'boolean' ? input.open : current.open && CHECKS.every((c) => checks[c]);
   need(!open || CHECKS.every((c) => checks[c]), 'Finish all six launch checks first', 409);
@@ -160,6 +167,7 @@ export class SectorMemoryStore implements SectorStore {
   }
   async regions(sector?: string) { return [...this.regionMap.values()].filter((r) => !sector || r.sector === sector); }
   async setRegion(sector: string, region: string, c: { checks: Record<Check, boolean>; open: boolean }, by: string) {
+    if (c.open) kitOnly(sector);
     const r = this.regionMap.get(`${sector}|${region}`);
     need(r, 'That region was not found', 404);
     need(by.length >= 3, 'A named person must change launch checks', 409);
@@ -169,6 +177,7 @@ export class SectorMemoryStore implements SectorStore {
     return r!;
   }
   async addContact(e: Enquiry) {
+    kitOnly(e.sector);
     const r = this.regionMap.get(`${e.sector}|${e.region}`);
     need(r, 'Some details are not valid');
     need(e.sample || r!.open, 'This platform is not open here yet, so real people cannot be saved', 409);
