@@ -9550,12 +9550,12 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T15:12:37.802Z",
-  "files": 274,
-  "lines": 50933,
-  "tests": 595,
+  "builtAt": "2026-12-25T16:13:14.727Z",
+  "files": 282,
+  "lines": 51835,
+  "tests": 638,
   "e2e": 17,
-  "rlsTables": 14,
+  "rlsTables": 18,
   "cspHeader": true,
   "apiRoutes": 12
 };
