@@ -9508,9 +9508,9 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T15:04:49.435Z",
+  "builtAt": "2026-12-25T15:12:37.802Z",
   "files": 274,
-  "lines": 50925,
+  "lines": 50933,
   "tests": 595,
   "e2e": 17,
   "rlsTables": 14,
@@ -32721,7 +32721,8 @@ var care_exports = {};
 __export(care_exports, {
   GET: () => GET25,
   POST: () => POST25,
-  healthStore: () => healthStore
+  healthStore: () => healthStore,
+  sharedDatabase: () => sharedDatabase
 });
 
 // core/health-store.ts
@@ -33034,10 +33035,15 @@ async function withdraw2(s, b) {
 
 // server/routes/care.ts
 function healthStore(env2 = process.env) {
-  const url2 = normalizeSupabaseUrl(env2.HEALTH_SUPABASE_URL), key3 = env2.HEALTH_SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const own2 = [env2.HEALTH_SUPABASE_URL, env2.HEALTH_SUPABASE_SERVICE_ROLE_KEY].map((v) => v?.trim());
+  if (!own2[0] !== !own2[1]) throw new HttpError(503, "Set both HEALTH_SUPABASE_URL and HEALTH_SUPABASE_SERVICE_ROLE_KEY, or neither");
+  const url2 = normalizeSupabaseUrl(own2[0] || env2.SUPABASE_URL), key3 = own2[1] || env2.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!url2 || !key3) throw new HttpError(503, "The SIXXAB Health database is not set up yet");
-  if (url2 === normalizeSupabaseUrl(env2.SUPABASE_URL)) throw new HttpError(503, "SIXXAB Health needs its own database");
   return new HealthRestStore(url2, key3);
+}
+function sharedDatabase(env2 = process.env) {
+  const own2 = env2.HEALTH_SUPABASE_URL?.trim();
+  return !own2 || normalizeSupabaseUrl(own2) === normalizeSupabaseUrl(env2.SUPABASE_URL);
 }
 async function whoIs(request) {
   const { label: label5 } = await requireUser(request);
@@ -33060,6 +33066,7 @@ var POST25 = handle(async (request) => {
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
   if (b.action === "withdraw") return json({ ok: true, ...await told(() => withdraw2(healthStore(), b)) });
   const who = await whoIs(request);
+  if (b.action === "open" && b.on === true && who.admin && sharedDatabase()) throw new HttpError(409, "Real people need a separate SIXXAB Health database first. This one is for samples.");
   return json(await told(async () => {
     const s = healthStore(), out = await act2(s, who, b);
     return { ok: true, ...out, state: await view6(s, who, typeof b.desk === "string" ? b.desk : null) };

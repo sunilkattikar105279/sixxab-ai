@@ -5,7 +5,7 @@ import { GATES } from '../core/health.js';
 import { act, desksFor, firstReply, view, withdraw, type Who } from '../core/health-desk.js';
 import { HealthRestStore, type HealthStore, type Row } from '../core/health-store.js';
 import { checkAd } from '../core/health.js';
-import { healthStore } from '../server/routes/care.js';
+import { healthStore, sharedDatabase } from '../server/routes/care.js';
 import { freshStore } from './health-stores.js';
 
 const boss: Who = { email: 'boss@x.com', admin: true }, nurse: Who = { email: 'nurse@x.com', admin: false }, seller: Who = { email: 'seller@x.com', admin: false }, rival: Who = { email: 'rival@x.com', admin: false }, stranger: Who = { email: 'z@x.com', admin: false };
@@ -139,10 +139,13 @@ test('someone removed from a desk loses it at once, and closing a desk erases it
   assert.ok((await s.list('contacts', {})).every((c) => c.name === null && c.phone === null));
 });
 
-test('the server refuses the main database, and database errors never repeat a person’s details', async () => {
-  const main = { SUPABASE_URL: 'https://a.supabase.co', HEALTH_SUPABASE_SERVICE_ROLE_KEY: 'k' };
+test('the main database is for samples only, a half-set one is refused, and database errors never repeat a person’s details', async () => {
+  const main = { SUPABASE_URL: 'https://a.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' }, apart = { ...main, HEALTH_SUPABASE_URL: 'https://b.supabase.co', HEALTH_SUPABASE_SERVICE_ROLE_KEY: 'h' };
   assert.throws(() => healthStore({}), /not set up/);
-  assert.throws(() => healthStore({ ...main, HEALTH_SUPABASE_URL: 'a.supabase.co/' }), /own database/);
+  assert.ok(healthStore(main)); assert.ok(healthStore(apart));
+  assert.throws(() => healthStore({ ...main, HEALTH_SUPABASE_URL: 'https://b.supabase.co' }), /Set both/);
+  assert.throws(() => healthStore({ ...main, HEALTH_SUPABASE_SERVICE_ROLE_KEY: 'h' }), /Set both/);
+  assert.deepEqual([main, { ...main, HEALTH_SUPABASE_URL: 'a.supabase.co/' }, apart].map(sharedDatabase), [true, true, false]);
   const failing = (code: string) => new HealthRestStore('http://x', 'k', async () => new Response(JSON.stringify({ code, message: 'Failing row contains (Asha, 98000)' }), { status: 400 }));
   for (const code of ['23514', '23505', 'XX000']) await assert.rejects(failing(code).list('contacts', {}), (e: Error) => !/Asha/.test(e.message));
   await assert.rejects(failing('x').change('contacts', {}, {}), /needs a filter/);
