@@ -156,6 +156,54 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     ask: 'a short call be useful to see how it could work for {company}',
     inboundNext: 'a short call to see how the directory and campaign studio could bring you the right students',
   },
+  {
+    line: 'SIXXAB Energy', short: 'Energy', landing: 'https://sixxab.ai/',
+    who: 'SIXXAB Energy, a platform that matches solar, EV charging and battery projects with buyers, sites and suppliers, with AI agents for quotes and follow-up',
+    value: 'Installers use it to find better-fit projects and to get quotes and follow-up out faster, with the owner approving each step.',
+    pain: 'quotes and follow-up on commercial projects take too long',
+    ask: 'a 20-minute call be worth it to see how this could bring {company} better-fit projects',
+    inboundNext: 'a free 20-minute call to look at your pipeline and where agents can help first',
+  },
+  {
+    line: 'SIXXAB Labs', short: 'Labs', landing: 'https://sixxab.ai/',
+    who: 'SIXXAB Labs, a platform that matches diagnostic labs with equipment, software and partners, with AI agents for quotes and follow-up',
+    value: 'Labs and suppliers use it to compare options on payback and to keep quotes and follow-up moving, with a person approving each step.',
+    pain: 'quotes, equipment choices and partner follow-up take more time than they should',
+    ask: 'a 20-minute call be useful to see how it could help {company}',
+    inboundNext: 'a free 20-minute call to see where the platform and agents can help your lab first',
+  },
+  {
+    line: 'SIXXAB Freight', short: 'Freight', landing: 'https://sixxab.ai/',
+    who: 'SIXXAB Freight, a platform that matches loads, routes and storage with carriers and shippers, with AI agents for quotes and tracking updates',
+    value: 'Carriers and brokers use it to answer quotes faster and keep shippers updated without extra staff, with a person approving each step.',
+    pain: 'quotes and shipment updates take hours of manual work',
+    ask: 'a 20-minute call be worth it to see how this could help {company}',
+    inboundNext: 'a free 20-minute call to look at your quoting and updates and where agents can help first',
+  },
+  {
+    line: 'SIXXAB Skills', short: 'Skills', landing: 'https://sixxab.ai/',
+    who: 'SIXXAB Skills, a platform that helps training and coaching businesses fill batches and run enrollment and follow-up with AI agents',
+    value: 'Training providers use it to fill each batch sooner and keep learners engaged, with the owner approving each step.',
+    pain: 'batches start half full and enquiries are followed up late',
+    ask: 'a 20-minute call be useful to see how it could help {company} fill its next batch',
+    inboundNext: 'a free 20-minute call to look at your enrollment and where agents can help first',
+  },
+  {
+    line: 'SIXXAB Kitchens', short: 'Kitchens', landing: 'https://sixxab.ai/',
+    who: 'SIXXAB Kitchens, a platform that matches cloud kitchens and restaurant groups with space, equipment and suppliers, with AI agents for quotes and orders',
+    value: 'Operators use it to compare suppliers and see profit per order before they open a new kitchen, with a person approving each step.',
+    pain: 'supplier quotes and margins per order are hard to keep on top of',
+    ask: 'a 20-minute call be worth it to see how this could help {company}',
+    inboundNext: 'a free 20-minute call to look at your kitchens and where agents can help first',
+  },
+  {
+    line: 'SIXXAB Junction', short: 'Junction', landing: 'https://sixxab.ai/',
+    who: 'SIXXAB Junction, one place to plan projects that need several sectors at once, with AI agents that match partners and suppliers across energy, freight, kitchens and skills',
+    value: 'Developers and engineering firms use it to line up partners for each part of a project in one place, with a person approving each step.',
+    pain: 'finding and lining up partners for each part of a project takes weeks',
+    ask: 'a 20-minute call be useful to see how it could help {company} plan its next project',
+    inboundNext: 'a free 20-minute call to look at your next project and the partners it needs',
+  },
 ];
 
 export function outreachPreset(line: string): OutreachPreset {
@@ -346,6 +394,12 @@ export function sampleLead(line: string): Lead {
     'Sunil Kattikar': { company: 'Summit Advisory', niche: 'Sunil Kattikar: Executive coach', city: 'Mumbai', painPoints: 'Twenty years of expertise, no book yet' },
     'SIXXAB Relaunch': { company: 'Cedar Creek Plumbing', niche: 'SIXXAB Relaunch: Plumbing contractor', city: 'Arlington', painPoints: 'Website gets few calls from Google; competitors show in AI answers' },
     'SIXXAB Automation': { company: 'Ridgeline Roofing', niche: 'SIXXAB Automation: Roofing contractor', city: 'Fort Worth', painPoints: 'Quotes chased by hand; storm-season calls go to voicemail' },
+    'SIXXAB Energy': { company: 'Sunridge Solar', niche: 'SIXXAB Energy: Solar installer / developer', city: 'Phoenix', painPoints: 'Leads cost too much; commercial quotes chased by hand' },
+    'SIXXAB Labs': { company: 'ClearPath Diagnostics', niche: 'SIXXAB Labs: Clinical / diagnostic laboratory', city: 'Houston', painPoints: 'Partner clinics wait for quotes; analyser upgrade unclear on payback' },
+    'SIXXAB Freight': { company: 'Redline Logistics', niche: 'SIXXAB Freight: Freight broker / 3PL', city: 'Chicago', painPoints: 'Quotes done by hand; shippers call for every update' },
+    'SIXXAB Skills': { company: 'Peak Skills Academy', niche: 'SIXXAB Skills: Corporate / professional training', city: 'Atlanta', painPoints: 'Batches half full; enquiries followed up late' },
+    'SIXXAB Kitchens': { company: 'Harvest Table Group', niche: 'SIXXAB Kitchens: Multi-unit restaurant group', city: 'Austin', painPoints: 'Supplier quotes chased by hand; delivery margins unclear' },
+    'SIXXAB Junction': { company: 'Keystone Engineering', niche: 'SIXXAB Junction: Engineering / EPC firm', city: 'Denver', painPoints: 'Partners lined up one by one; projects stall between trades' },
   };
   return {
     id: 'sample', name: 'Priya Shah', email: 'priya@example.com', phone: '(555) 010-0100', stage: 'lead', source: 'apollo', lastTouch: null,

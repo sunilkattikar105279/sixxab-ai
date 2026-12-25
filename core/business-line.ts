@@ -8,10 +8,17 @@
 // "SIXXAB Automation:" is the AI automation projects service (sixxab.ai/automation), delivered by CxO Network pods; "AI automation:" means the same.
 // The sector platforms built on the SIXXAB Estates model each have their own line (core/sectors.ts lists them): "SIXXAB Estates:",
 // "SIXXAB Tech:", "SIXXAB Health:", "SIXXAB Agri:", "SIXXAB Finserv:", "SIXXAB Bazaar:" and "SIXXAB Campus:"; the bare words
-// "Estates:", "Agri:", "Finserv:", "Bazaar:" and "Campus:" mean the same. A lead with no line prefix (older leads, enquiries, contacts added by hand) is "Other".
+// "Estates:", "Agri:", "Finserv:", "Bazaar:" and "Campus:" mean the same. Six more sector projects are masters before their
+// platforms join core/sectors.ts: "SIXXAB Energy:", "SIXXAB Labs:", "SIXXAB Freight:", "SIXXAB Skills:", "SIXXAB Kitchens:"
+// and "SIXXAB Junction:" (the joint portal across sectors), with the owner's own spellings ("Estate:", "Kitchen:",
+// "Junctions:", "Frieght:", "Bazzar:") meaning the same lines. A lead with no line prefix (older leads, enquiries, contacts added by hand) is "Other".
 
 export const BUSINESS_LINES = ['SIXXAB AI', 'SIXXAB Money', 'SIXXAB Brands', 'SIXXAB School', 'SIXXAB CxO', 'SIXXAB Library', 'Sunil Kattikar', 'SIXXAB Automation', 'SIXXAB Relaunch',
-  'SIXXAB Estates', 'SIXXAB Tech', 'SIXXAB Health', 'SIXXAB Agri', 'SIXXAB Finserv', 'SIXXAB Bazaar', 'SIXXAB Campus'] as const;
+  'SIXXAB Estates', 'SIXXAB Tech', 'SIXXAB Health', 'SIXXAB Agri', 'SIXXAB Finserv', 'SIXXAB Bazaar', 'SIXXAB Campus',
+  'SIXXAB Energy', 'SIXXAB Labs', 'SIXXAB Freight', 'SIXXAB Skills', 'SIXXAB Kitchens', 'SIXXAB Junction'] as const;
+
+/** Sector projects that are CRM masters with prospects and presets, before their platform pages join core/sectors.ts. */
+export const PLANNED_SECTOR_LINES = ['SIXXAB Energy', 'SIXXAB Labs', 'SIXXAB Freight', 'SIXXAB Skills', 'SIXXAB Kitchens', 'SIXXAB Junction'] as const;
 export const OTHER_LINE = 'Other';
 export const ALL_LINES = 'all';
 export type BusinessLine = (typeof BUSINESS_LINES)[number] | typeof OTHER_LINE;
@@ -31,6 +38,20 @@ const ALIASES: Record<string, BusinessLine> = {
   finserv: 'SIXXAB Finserv',
   bazaar: 'SIXXAB Bazaar',
   campus: 'SIXXAB Campus',
+  estate: 'SIXXAB Estates',
+  'sixxab estate': 'SIXXAB Estates',
+  bazzar: 'SIXXAB Bazaar',
+  energy: 'SIXXAB Energy',
+  labs: 'SIXXAB Labs',
+  freight: 'SIXXAB Freight',
+  frieght: 'SIXXAB Freight',
+  skills: 'SIXXAB Skills',
+  kitchens: 'SIXXAB Kitchens',
+  kitchen: 'SIXXAB Kitchens',
+  'sixxab kitchen': 'SIXXAB Kitchens',
+  junction: 'SIXXAB Junction',
+  junctions: 'SIXXAB Junction',
+  'sixxab junctions': 'SIXXAB Junction',
 };
 for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
 

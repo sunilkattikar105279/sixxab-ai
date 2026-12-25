@@ -3,7 +3,7 @@
 // workflow). Pure: it takes what the server already read and returns numbers and signs. Nothing here guesses a figure.
 // Where a property has no data source yet, its sign says "No data source" and says what would give it one.
 import type { AuditEvent } from './types.js';
-import { businessLineOf, type BusinessLine } from './business-line.js';
+import { businessLineOf, PLANNED_SECTOR_LINES, type BusinessLine } from './business-line.js';
 import type { NetworkState } from './network.js';
 import type { LeagueState } from './league.js';
 import type { ApptState } from './appointments.js';
@@ -27,7 +27,7 @@ export const PROPERTIES = [
   { id: 'money', name: 'SIXXAB Money', site: 'money.sixxab.com', lines: ['SIXXAB Money'] as BusinessLine[] },
   { id: 'school', name: 'SIXXAB School', site: 'school.sixxab.com', lines: ['SIXXAB School'] as BusinessLine[] },
   { id: 'library', name: 'SIXXAB Library and sunilkattikar.com', site: 'library.sixxab.com', lines: ['SIXXAB Library', 'Sunil Kattikar'] as BusinessLine[] },
-  { id: 'sectors', name: 'SIXXAB sector platforms', site: 'sixxab.ai/estates and more', lines: SECTORS.map((x) => x.line) as BusinessLine[] },
+  { id: 'sectors', name: 'SIXXAB sector platforms', site: 'sixxab.ai/estates and more', lines: [...SECTORS.map((x) => x.line), ...PLANNED_SECTOR_LINES] as BusinessLine[] },
 ] as const;
 export type PropertyId = (typeof PROPERTIES)[number]['id'];
 
