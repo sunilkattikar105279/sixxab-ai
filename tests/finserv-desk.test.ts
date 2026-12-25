@@ -170,6 +170,6 @@ test('a database refusal keeps our own words and hides everything else', async (
 
 test('the desk is reachable at /api/finserv, and its page carries no records', () => {
   assert.match(fs.readFileSync('vercel.json', 'utf8'), /[|(]finserv[|)]/);
-  assert.match(fs.readFileSync('server/api/platform.ts', 'utf8'), /helpdesk, finserv/);
+  assert.match(fs.readFileSync('server/api/platform.ts', 'utf8'), /ROUTES[^\n]*\bfinserv\b/);
   assert.doesNotMatch(fs.readFileSync('dist/finserv/desk/index.html', 'utf8'), /Sample person|555 0100/);
 });
