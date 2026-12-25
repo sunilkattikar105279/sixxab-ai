@@ -134,10 +134,10 @@ export const SECTORS: Sector[] = [
     pitch: 'Agri marketplace: prices after transport, crop lots matched with buyers, supplies and storage; nothing taken from farmers',
     events: ['agri.'],
     steps: {
-      master: done, site: closedSite, rules: done, server: noServer, erasable: noErase,
+      master: done, site: closedSite, rules: done, server: { state: 'part', note: 'Signed-in /api/agri price desk at /agri/desk, shut until a state is open; the rules are in server code, not yet in Postgres. Buyers, supplies and storage are still samples.' }, erasable: { state: 'part', note: 'The price desk logs no email, farmer name or phone number; enquiries use the shared contacts table once its migration runs.' },
       agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
-      dashboards: { state: 'part', note: 'Role dashboards and launch checks on sample records.' },
-      growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
+      dashboards: { state: 'part', note: 'The price desk has a group view and an admin page on real records; the other dashboards are samples.' },
+      growth: growthDone, languages: { state: 'part', note: 'The price desk and preview are in English, Hindi and Marathi; a native speaker still has to read them.' }, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
     },
 
     climbers: 'Farmer groups, processors and agri businesses',

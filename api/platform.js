@@ -140,9 +140,9 @@ function profileText(p) {
   }).filter(Boolean);
   return [PROFILE_PREFIX, ...lines2].join("\n");
 }
-function parseProfile(text29) {
+function parseProfile(text30) {
   const out = {};
-  for (const line5 of text29.split("\n").slice(1)) {
+  for (const line5 of text30.split("\n").slice(1)) {
     const i = line5.indexOf(": ");
     if (i < 0) continue;
     const label5 = line5.slice(0, i);
@@ -195,9 +195,9 @@ var isBrandMilestone = (v) => BRAND_MILESTONES.some((m) => m.id === v);
 // core/brandstart.ts
 var KEYS = ["category", "stage", "budget", "markets", "idea"];
 var LABELS = { category: "Category", stage: "Where they are", budget: "Launch budget", markets: "Markets", idea: "Idea in their words" };
-function parseBrandStart(text29) {
+function parseBrandStart(text30) {
   const out = {};
-  for (const line5 of text29.split("\n").slice(1)) {
+  for (const line5 of text30.split("\n").slice(1)) {
     const i = line5.indexOf(": ");
     if (i < 0) continue;
     const k = KEYS.find((key3) => LABELS[key3] === line5.slice(0, i));
@@ -2361,8 +2361,8 @@ var SupabaseStore = class _SupabaseStore {
       }
     });
     if (!res.ok) throw new Error(`Supabase ${res.status} on ${path.split("?")[0]}: ${(await res.text()).slice(0, 300)}`);
-    const text29 = await res.text();
-    return text29 ? JSON.parse(text29) : [];
+    const text30 = await res.text();
+    return text30 ? JSON.parse(text30) : [];
   }
   one(rows, what) {
     if (!rows[0]) throw new Error(`${what} not found`);
@@ -2456,10 +2456,10 @@ var SupabaseStore = class _SupabaseStore {
   async remember(m) {
     await this.req("memories", { method: "POST", body: JSON.stringify(toRow(m)), headers: { prefer: "return=minimal" } });
   }
-  async recall(orgId, query, limit3 = 5) {
+  async recall(orgId, query, limit4 = 5) {
     const q2 = toOrQuery(query);
     if (!q2) return [];
-    const rows = await this.req("rpc/recall_memories", { method: "POST", body: JSON.stringify({ p_org: orgId, p_query: q2, p_limit: limit3 }) });
+    const rows = await this.req("rpc/recall_memories", { method: "POST", body: JSON.stringify({ p_org: orgId, p_query: q2, p_limit: limit4 }) });
     return rows.map((r) => fromRow(r));
   }
   async latestMemoryWithPrefix(orgId, prefix) {
@@ -2467,8 +2467,8 @@ var SupabaseStore = class _SupabaseStore {
     const rows = await this.req(`memories?org_id=eq.${orgId}&text=like.${like}&order=at.desc&limit=1`);
     return rows[0] ? fromRow(rows[0]) : null;
   }
-  async orgWithMemoryText(text29) {
-    const rows = await this.req(`memories?text=eq.${encodeURIComponent(text29)}&select=org_id&order=at.desc&limit=1`);
+  async orgWithMemoryText(text30) {
+    const rows = await this.req(`memories?text=eq.${encodeURIComponent(text30)}&select=org_id&order=at.desc&limit=1`);
     return rows[0] ? String(rows[0].org_id) : null;
   }
   async saveBriefing(b) {
@@ -2621,9 +2621,9 @@ var SupabaseStore = class _SupabaseStore {
     const rows = await this.allPages((offset) => `sixxab_crm_contacts?select=lite&org_id=eq.${orgId}&order=id.asc&limit=1000&offset=${offset}`);
     return rows.map((r) => r.lite);
   }
-  async crmQueryRows(orgId, filter, offset, limit3) {
-    if (limit3 <= 0) return [];
-    const rows = await this.crmReq(`sixxab_crm_contacts?select=card&${this.crmFilter(orgId, filter)}&${_SupabaseStore.CRM_ORDER}&offset=${offset}&limit=${limit3}`);
+  async crmQueryRows(orgId, filter, offset, limit4) {
+    if (limit4 <= 0) return [];
+    const rows = await this.crmReq(`sixxab_crm_contacts?select=card&${this.crmFilter(orgId, filter)}&${_SupabaseStore.CRM_ORDER}&offset=${offset}&limit=${limit4}`);
     return rows.map((r) => r.card);
   }
   async crmCountRows(orgId, filter) {
@@ -3998,17 +3998,17 @@ async function draftPosts(store2, orgId, input, by) {
   if (creative.status !== "approved") throw new Error("Approve the ad in the ad studio before drafting posts");
   const networks = [...new Set((Array.isArray(input.networks) ? input.networks : [input.networks]).filter((n) => NETWORK_IDS.includes(n)))];
   if (!networks.length) throw new Error("Pick at least one network");
-  const text29 = typeof input.text === "string" ? input.text.trim() : "";
-  if (!text29) throw new Error("Write the caption");
+  const text30 = typeof input.text === "string" ? input.text.trim() : "";
+  if (!text30) throw new Error("Write the caption");
   const base2 = input.funnelLink || input.leadLink;
   const linkFor = (n, id5) => input.funnelLink ? adLink(input.funnelLink, creative.id, n) : postLeadLink(input.leadLink, n, id5);
-  const withLink = (n, id5) => base2 && LINK_NETWORKS.includes(n) && !COMMENT_NETWORKS.includes(n) && !text29.includes(base2) ? `${text29}
+  const withLink = (n, id5) => base2 && LINK_NETWORKS.includes(n) && !COMMENT_NETWORKS.includes(n) && !text30.includes(base2) ? `${text30}
 
-${linkFor(n, id5)}` : text29;
+${linkFor(n, id5)}` : text30;
   const said = typeof input.comment === "string" ? input.comment.trim() : "";
   const commentFor = (n, id5) => {
     if (!COMMENT_NETWORKS.includes(n)) return "";
-    if (!base2 || text29.includes(base2) || said.includes(base2)) return said;
+    if (!base2 || text30.includes(base2) || said.includes(base2)) return said;
     return `${said || (input.funnelLink ? "Book a call here:" : "Get in touch here:")} ${linkFor(n, id5)}`;
   };
   const ids = networks.map(() => newId());
@@ -4016,7 +4016,7 @@ ${linkFor(n, id5)}` : text29;
     if (!fits(n, creative.kind)) throw new Error(`${NETWORKS[n].label} doesn't take ${creative.kind !== "image" ? "videos" : "images"} here`);
     if (n === "instagram" && creative.kind === "image" && creative.format === "9:16") throw new Error("Instagram feed posts take 4:5, 1:1 or 16:9 images, and this ad is 9:16");
     const full = withLink(n, ids[i]);
-    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text29 ? input.funnelLink ? " with the booking link" : " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
+    if (full.length > NETWORKS[n].maxChars) throw new Error(`The caption is ${full.length} characters${full !== text30 ? input.funnelLink ? " with the booking link" : " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${NETWORKS[n].maxChars}`);
     if (n === "instagram" && (full.match(/#[\p{L}\p{N}_]+/gu) ?? []).length > 30) throw new Error("Instagram allows at most 30 hashtags in a caption");
     const comment = commentFor(n, ids[i]);
     if (comment.length > COMMENT_MAX) throw new Error(`The first comment is ${comment.length} characters${comment !== said ? input.funnelLink ? " with the booking link" : " with the lead form link" : ""}; ${NETWORKS[n].label} allows ${COMMENT_MAX}`);
@@ -5843,17 +5843,17 @@ var field = (input, name, max = 4e3) => {
   return t.slice(0, max);
 };
 function parseLinkedInComment(input) {
-  let text29 = input.trim();
+  let text30 = input.trim();
   try {
-    text29 = decodeURIComponent(text29);
+    text30 = decodeURIComponent(text30);
   } catch {
   }
-  const m = text29.match(/urn:li:comment:\((?:urn:li:)?(activity|ugcPost|share):(\d+),(\d+)\)/);
+  const m = text30.match(/urn:li:comment:\((?:urn:li:)?(activity|ugcPost|share):(\d+),(\d+)\)/);
   if (m) {
     const threadUrn2 = `urn:li:${m[1]}:${m[2]}`;
     return { threadUrn: threadUrn2, commentUrn: `urn:li:comment:(${threadUrn2},${m[3]})` };
   }
-  const d = text29.match(/urn:li:fsd_comment:\((\d+),urn:li:(activity|ugcPost|share):(\d+)\)/);
+  const d = text30.match(/urn:li:fsd_comment:\((\d+),urn:li:(activity|ugcPost|share):(\d+)\)/);
   if (!d) return null;
   const threadUrn = `urn:li:${d[2]}:${d[3]}`;
   return { threadUrn, commentUrn: `urn:li:comment:(${threadUrn},${d[1]})` };
@@ -6004,9 +6004,9 @@ function toolsFor(agent) {
 }
 var WEBHOOK_TIMEOUT_MS = 3e4;
 var RECEIPT_MAX = 500;
-function parseReceipt(text29) {
+function parseReceipt(text30) {
   try {
-    const body = JSON.parse(text29);
+    const body = JSON.parse(text30);
     if (!body || typeof body !== "object") return void 0;
     const { ok, message } = body;
     return {
@@ -6180,10 +6180,10 @@ async function requireUser(request) {
   return { userId: user.id, orgId, label: label5, store: s };
 }
 async function readJson(request, maxBytes = 64e3) {
-  const text29 = await request.text();
-  if (text29.length > maxBytes) throw new HttpError(413, "Request too large");
+  const text30 = await request.text();
+  if (text30.length > maxBytes) throw new HttpError(413, "Request too large");
   try {
-    return JSON.parse(text29 || "{}");
+    return JSON.parse(text30 || "{}");
   } catch {
     throw new HttpError(400, "Invalid JSON");
   }
@@ -6499,8 +6499,8 @@ var AD_RULES2 = [
   R2("fear", /\b(?:before it'?s too late|don'?t wait|silent killer|act now|last chance)\b/i, "Remove the pressure. Say who the service is for and when to call.", "8.1 (i)"),
   R2("fee", /\b(?:commission|referral (?:fee|bonus)|earn (?:per|for each) patient|per (?:lead|patient) (?:fee|payment))\b/i, "Remove payment for referrals.", "8.1 (vii), (viii)")
 ];
-function checkAd2(text29, o = {}) {
-  const t = String(text29 ?? ""), out = [];
+function checkAd2(text30, o = {}) {
+  const t = String(text30 ?? ""), out = [];
   for (const r of AD_RULES2) {
     const m = t.match(r.re);
     if (m) out.push({ sev: "stop", word: m[0], say: r.say, ref: r.ref });
@@ -6529,6 +6529,33 @@ var AGENTS2 = [
 ];
 
 // core/agri.ts
+var PACKS = [
+  {
+    id: "mh",
+    n: "Maharashtra",
+    src: ["mh", "lease", "land"],
+    can: { farmer: "no", trade: "ask", supply: "yes", store: "yes", desk: "yes", promo: "yes", input: "ask", loan: "ask", land: "ask" },
+    rule: "Running an online trading platform needs a licence from the Director of Marketing. Without one the penalty is up to six months in jail, a fine of up to \u20B91 lakh, or both. The market committee sets agents\u2019 commission, and the buyer pays it. On a licensed platform the farmer must be paid the same day, or the next day at the latest."
+  },
+  {
+    id: "ka",
+    n: "Karnataka",
+    src: ["ka"],
+    can: { farmer: "no", trade: "ask", supply: "yes", store: "yes", desk: "yes", promo: "yes", input: "ask", loan: "ask", land: "ask" },
+    rule: "An agent may take commission only from the buyer. The cap is 2% of the price, or 5% for fruit, vegetables and flowers. We have not checked the platform licence rules here yet."
+  },
+  {
+    id: "xx",
+    n: "Other states",
+    src: [],
+    can: { farmer: "no", trade: "ask", supply: "yes", store: "ask", desk: "yes", promo: "yes", input: "ask", loan: "ask", land: "ask" },
+    rule: "Farm marketing is state law, so every state differs. Prices are shown for 28 states and territories, but we have not read the law in the others. No produce is traded there until a local lawyer signs off."
+  }
+];
+var pack = (id5) => PACKS.find((p) => p.id === id5) ?? PACKS[2];
+var PACK_BY_STATE = { Maharashtra: "mh", Karnataka: "ka" };
+var packOf = (state) => pack(PACK_BY_STATE[state] ?? "xx");
+var GATES3 = [["law", "Local lawyer signed off the fees"], ["licence", "Trading platform licence held, or trading left off"], ["privacy", "Privacy notice and consent approved in the local language"], ["grievance", "A named person handles complaints"], ["data", "Price feed loaded and spot-checked"], ["pay", "Payment account and tax registration ready"]];
 var R3 = (re, say, ref) => ({ re, say, ref });
 var AD_RULES3 = [
   R3(/\b(?:best|no\.?\s?1|number one|finest|unmatched|world[- ]class)\b|सर्वोत्तम|सर्वश्रेष्ठ/i, "Remove the superlative. State the grade, size or harvest date.", "Our rule"),
@@ -6556,7 +6583,7 @@ var AGENTS3 = [
 ];
 
 // core/finserv.ts
-var GATES3 = [["law", "Local lawyer signed off the fee model"], ["entity", "Right company, licence or agreement in place"], ["privacy", "Consent wording approved and data kept in the country"], ["grievance", "A named complaints officer is shown on the site"], ["offers", "Every offer shows lender, yearly cost and fact sheet"], ["pay", "Payment account and tax registration ready"]];
+var GATES4 = [["law", "Local lawyer signed off the fee model"], ["entity", "Right company, licence or agreement in place"], ["privacy", "Consent wording approved and data kept in the country"], ["grievance", "A named complaints officer is shown on the site"], ["offers", "Every offer shows lender, yearly cost and fact sheet"], ["pay", "Payment account and tax registration ready"]];
 var R4 = (id5, re, say, ref) => ({ id: id5, re, say, ref });
 var AD_RULES4 = [
   R4("sure", /\b(?:guaranteed? (?:approval|loan|returns?|sanction)|100\s?% (?:approval|safe|sanction|claim)|instant approval|approval guaranteed|no rejection|pre-?approved for (?:all|everyone))\b|हमखास|गारंटी|खात्रीशीर/i, "Remove the promise. Only the lender or insurer decides.", "RBI conduct rules"),
@@ -6568,8 +6595,8 @@ var AD_RULES4 = [
   R4("safe", /\b(?:risk[- ]?free|zero risk|double your money|tax[- ]?free (?:returns?|income)|assured returns?)\b/i, "Remove the claim about safety, tax or returns.", "House rule"),
   R4("secret", /(?<!\b(?:not|never|don['’]t)\s)\b(?:send|share|whatsapp|dm)\b[^.\n]{0,30}\b(?:aadhaa?r|pan(?: card)?|otp|cvv|pin|password)\b/i, "Never ask for identity numbers or codes in an advert or a message.", "House rule")
 ];
-function checkAd3(text29, o = {}) {
-  const t = String(text29 ?? ""), out = [], add = (word, say, ref) => out.push({ word, say, ref });
+function checkAd3(text30, o = {}) {
+  const t = String(text30 ?? ""), out = [], add = (word, say, ref) => out.push({ word, say, ref });
   for (const r of AD_RULES4) {
     const m = t.match(r.re);
     if (m) add(m[0], r.say, r.ref);
@@ -8452,9 +8479,9 @@ async function loadSuppliers(store2, orgId) {
 }
 async function saveSuppliers(store2, orgId, raw, by) {
   const list4 = checkSuppliers(raw);
-  const text29 = `${SUPPLIERS_PREFIX}${JSON.stringify(list4)}`;
-  if (text29.length > 24e3) throw new Error("That supplier list is too long. Shorten some notes.");
-  await store2.remember({ id: newId(), orgId, kind: "note", text: text29, agentId: null, at: nowIso() });
+  const text30 = `${SUPPLIERS_PREFIX}${JSON.stringify(list4)}`;
+  if (text30.length > 24e3) throw new Error("That supplier list is too long. Shorten some notes.");
+  await store2.remember({ id: newId(), orgId, kind: "note", text: text30, agentId: null, at: nowIso() });
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.suppliers.saved", taskId: null, detail: { count: list4.length, summary: `Supplier list saved: ${list4.length} makers` } });
   return list4;
 }
@@ -8467,8 +8494,8 @@ async function chatUsage(store2, orgId, tier2, now = Date.now()) {
   const dayStart = istDayStart(now);
   const usedToday2 = events.filter((e) => Date.parse(e.at) >= dayStart).length;
   const firsts = events.filter((e) => e.detail.first === true);
-  const limit3 = TIER_LIMITS[tier2].chatsPerDay;
-  return { usedToday: usedToday2, limit: limit3, left: Math.max(0, limit3 - usedToday2), resetsAt: new Date(dayStart + 864e5).toISOString(), started: firsts.length, startedLast7: firsts.filter((e) => Date.parse(e.at) >= now - 7 * 864e5).length };
+  const limit4 = TIER_LIMITS[tier2].chatsPerDay;
+  return { usedToday: usedToday2, limit: limit4, left: Math.max(0, limit4 - usedToday2), resetsAt: new Date(dayStart + 864e5).toISOString(), started: firsts.length, startedLast7: firsts.filter((e) => Date.parse(e.at) >= now - 7 * 864e5).length };
 }
 async function recordChat(store2, orgId, conversationId, first3, by) {
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.chat", taskId: null, detail: { conversationId, first: first3, summary: first3 ? "Started a Brand Co-founder chat" : "Asked the Brand Co-founder" } });
@@ -8787,7 +8814,7 @@ var STAGES = [
   { key: "significance", name: "Significance", head: "Run", level: "$1M", opensAt: "a $1M month", summary: "$1M months, building to $10M a month", live: true },
   { key: "sixxab", name: "SIXXAB", head: "Run", level: "$10M", opensAt: "a $10M month", summary: "$10M months, running on agents", live: true }
 ];
-var GATES4 = {
+var GATES5 = {
   struggle: { monthUsd: 1e4 },
   scale: { monthUsd: 5e4 },
   success: { monthUsd: 1e5 },
@@ -8824,7 +8851,7 @@ function revenueSnapshot(byMonth, toUsd3) {
 function stageFor(bestRecentMonthUsd, last12Usd) {
   let i = 0;
   for (let k = 1; k < STAGES.length; k++) {
-    const g = GATES4[STAGES[k].key];
+    const g = GATES5[STAGES[k].key];
     const ok = (g.monthUsd === void 0 || bestRecentMonthUsd >= g.monthUsd) && (g.yearUsd === void 0 || last12Usd >= g.yearUsd);
     if (!ok) break;
     i = k;
@@ -8888,7 +8915,7 @@ function computeJourney(profile, events, opts = {}) {
   };
   const stage = stageFor(bestRecentMonthUsd, last12Usd);
   const next = STAGES[STAGES.indexOf(stage) + 1];
-  const where = next && GATES4[next.key].yearUsd ? `last 12 months ${usdText(last12Usd)}` : `best recent month ${usdText(bestRecentMonthUsd)}`;
+  const where = next && GATES5[next.key].yearUsd ? `last 12 months ${usdText(last12Usd)}` : `best recent month ${usdText(bestRecentMonthUsd)}`;
   const nextGate = next ? `Next: ${next.name} opens at ${next.opensAt} (${where}${currency === "INR" ? `, at \u20B9${inrPerUsd} per $` : ""}).` : "You have reached SIXXAB: the business runs on agents while you lead.";
   return {
     stage,
@@ -9550,7 +9577,7 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T16:13:14.727Z",
+  "builtAt": "2026-12-25T16:16:38.950Z",
   "files": 282,
   "lines": 51835,
   "tests": 638,
@@ -9565,9 +9592,9 @@ var TIMEOUT_MS = 5e3;
 async function probe(url2, headers) {
   try {
     const res = await fetch(url2, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    const text29 = await res.text();
+    const text30 = await res.text();
     try {
-      return { ok: res.ok, body: JSON.parse(text29) };
+      return { ok: res.ok, body: JSON.parse(text30) };
     } catch {
       return { ok: res.ok, body: null };
     }
@@ -10249,11 +10276,11 @@ function parsePerson(p) {
 }
 async function apolloReason(res) {
   try {
-    const text29 = await res.text();
-    let msg = text29;
+    const text30 = await res.text();
+    let msg = text30;
     try {
-      const j = JSON.parse(text29);
-      msg = str5(j.error) || str5(j.message) || text29;
+      const j = JSON.parse(text30);
+      msg = str5(j.error) || str5(j.message) || text30;
     } catch {
     }
     msg = msg.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 200);
@@ -11374,10 +11401,10 @@ function scoreMember(m, req, role, load, hoursPerWeek = 10) {
   if (req.regions.length && !req.regions.includes(m.country)) return no("outside the regions this work needs");
   const fit = FIT[role][m.seniority];
   if (fit <= 0) return no(`a ${ROLE_LABEL[role].toLowerCase()} seat needs different seniority`);
-  const need5 = req.skills.length ? req.skills : [];
-  const have = need5.filter((s) => m.skills.includes(s));
-  if (need5.length && !have.length) return no("none of the skills this work needs");
-  const skill = need5.length ? have.length / need5.length : 0.5;
+  const need6 = req.skills.length ? req.skills : [];
+  const have = need6.filter((s) => m.skills.includes(s));
+  if (need6.length && !have.length) return no("none of the skills this work needs");
+  const skill = need6.length ? have.length / need6.length : 0.5;
   const outcomes = m.rating ? (m.rating - 1) / 4 : 0.6;
   const availability = Math.min(1, m.hoursPerWeek / Math.max(1, hoursPerWeek));
   const split = computeSplit(req.budgetUsd, req.source, req.roles.flatMap((r) => Array.from({ length: r.count }, (_, i) => ({ memberId: `${r.role}${i}`, role: r.role }))));
@@ -11391,7 +11418,7 @@ function scoreMember(m, req, role, load, hoursPerWeek = 10) {
   const W = MATCH_WEIGHTS;
   const score = Math.round(W.skill * skill + W.outcomes * outcomes + W.seniority * fit + W.availability * availability + W.cost * cost + W.industry * industry + W.fairness * fairness);
   const reasons = [];
-  reasons.push(need5.length ? `${have.length} of ${need5.length} skills` : "no specific skills asked");
+  reasons.push(need6.length ? `${have.length} of ${need6.length} skills` : "no specific skills asked");
   reasons.push(SENIORITY_LABEL[m.seniority]);
   if (m.rating) reasons.push(`rated ${m.rating} from ${m.ratings} engagement${m.ratings === 1 ? "" : "s"}`);
   else reasons.push("new to the network");
@@ -11406,20 +11433,20 @@ function matchTeam(members, req, load) {
   const gaps = [];
   const seated = /* @__PURE__ */ new Set();
   const order2 = [...req.roles].sort((a5, b) => ROLES.indexOf(a5.role) - ROLES.indexOf(b.role));
-  for (const need5 of order2) {
-    for (let i = 0; i < need5.count; i++) {
+  for (const need6 of order2) {
+    for (let i = 0; i < need6.count; i++) {
       let best = null;
       for (const m of members) {
         if (seated.has(m.id)) continue;
-        const s = scoreMember(m, req, need5.role, load, need5.hoursPerWeek);
+        const s = scoreMember(m, req, need6.role, load, need6.hoursPerWeek);
         if (s.eligible && (!best || s.score > best.s.score)) best = { m, s };
       }
       if (!best) {
-        gaps.push(`No eligible member for a ${ROLE_LABEL[need5.role].toLowerCase()} seat (${need5.role})`);
+        gaps.push(`No eligible member for a ${ROLE_LABEL[need6.role].toLowerCase()} seat (${need6.role})`);
         continue;
       }
       seated.add(best.m.id);
-      team2.push({ memberId: best.m.id, role: need5.role, hoursPerWeek: need5.hoursPerWeek, score: best.s.score, reasons: best.s.reasons });
+      team2.push({ memberId: best.m.id, role: need6.role, hoursPerWeek: need6.hoursPerWeek, score: best.s.score, reasons: best.s.reasons });
     }
   }
   return { team: team2, gaps };
@@ -11815,7 +11842,7 @@ async function setGateLevel(store2, orgId, key3, level, by) {
   await record7(store2, orgId, by, "network.gate", { key: key3, level, summary: `${g.label}: L${level}` });
 }
 function memberView(net, memberId, now = Date.now()) {
-  const member = net.members.find((m) => m.id === memberId) ?? null;
+  const member2 = net.members.find((m) => m.id === memberId) ?? null;
   const reqs = new Map(net.requests.map((r) => [r.id, r]));
   const offers = net.offers.filter((o) => o.memberId === memberId).map((o) => {
     const r = reqs.get(o.requestId);
@@ -11839,7 +11866,7 @@ function memberView(net, memberId, now = Date.now()) {
     }
   }
   return {
-    member,
+    member: member2,
     offers,
     venture: {
       eligibility: ventureEligibility(net, memberId),
@@ -12133,10 +12160,10 @@ function cleanLead(input, at) {
     updatedAt: at
   };
 }
-async function offer(store2, orgId, lead, member, lane, rec, by, auto, now) {
+async function offer(store2, orgId, lead, member2, lane, rec, by, auto, now) {
   const offeredAt = new Date(now).toISOString();
-  const assignment = { memberId: member.id, offeredAt, acceptBy: addBusinessHours(offeredAt, LEAD_SLA.acceptBusinessHours, member.timeZone), by, auto, recommended: rec.pick === member.id && lane === lead.lane };
-  await record8(store2, orgId, by, "network.lead_assign", { leadId: lead.id, lane, assignment, summary: `${auto ? "Offered at L3" : "Offered"} the ${lead.client} consulting lead to ${member.name} (${LANE_LABEL[lane]})` }, now);
+  const assignment = { memberId: member2.id, offeredAt, acceptBy: addBusinessHours(offeredAt, LEAD_SLA.acceptBusinessHours, member2.timeZone), by, auto, recommended: rec.pick === member2.id && lane === lead.lane };
+  await record8(store2, orgId, by, "network.lead_assign", { leadId: lead.id, lane, assignment, summary: `${auto ? "Offered at L3" : "Offered"} the ${lead.client} consulting lead to ${member2.name} (${LANE_LABEL[lane]})` }, now);
   return assignment;
 }
 async function openLead(store2, orgId, input, by, now = Date.now()) {
@@ -12173,13 +12200,13 @@ async function assignLead(store2, orgId, leadId, choice, by, now = Date.now()) {
     return { ...lead, lane: "self", status: "selfserve", assignment: null };
   }
   const memberId = text14(choice.memberId ?? "", 80) || rec.pick || "";
-  const member = net.members.find((m) => m.id === memberId);
-  if (!member) throw new NetworkError(rec.ranked.length ? "Pick a member for this lead" : "Nobody fits this lead yet: check certifications and availability, or send it to self-serve");
-  if (lead.assignment?.memberId === member.id && lead.status !== "new") throw new NetworkError(`${member.name} already has this lead`);
-  const why = leadBlock(member, lead, rec.certification, desk, now);
-  if (why) throw new NetworkError(`${member.name} can't take this lead: ${why}`);
-  const assignment = await offer(store2, orgId, lead, member, lane, rec, by, false, now);
-  await decide(store2, orgId, by, assignment.recommended ? "approved" : "approved_with_edits", `${lead.client} offered to ${member.name}`, now);
+  const member2 = net.members.find((m) => m.id === memberId);
+  if (!member2) throw new NetworkError(rec.ranked.length ? "Pick a member for this lead" : "Nobody fits this lead yet: check certifications and availability, or send it to self-serve");
+  if (lead.assignment?.memberId === member2.id && lead.status !== "new") throw new NetworkError(`${member2.name} already has this lead`);
+  const why = leadBlock(member2, lead, rec.certification, desk, now);
+  if (why) throw new NetworkError(`${member2.name} can't take this lead: ${why}`);
+  const assignment = await offer(store2, orgId, lead, member2, lane, rec, by, false, now);
+  await decide(store2, orgId, by, assignment.recommended ? "approved" : "approved_with_edits", `${lead.client} offered to ${member2.name}`, now);
   return { ...lead, lane, status: "offered", assignment };
 }
 async function replyToLead(store2, orgId, memberId, leadId, accept2, note = "", now = Date.now()) {
@@ -14207,7 +14234,7 @@ function engineNumbers(e, now = Date.now(), days = 90) {
   const from = now - days * DAY_MS3;
   const leads = desk.leads.filter((l) => within(l.createdAt, from, now));
   const responses = leads.filter((l) => l.acceptedAt).map((l) => (Date.parse(l.acceptedAt) - Date.parse(l.createdAt)) / 36e5).sort((a5, b) => a5 - b);
-  const median = responses.length ? responses[Math.floor(responses.length / 2)] : null;
+  const median2 = responses.length ? responses[Math.floor(responses.length / 2)] : null;
   const assessed = engine.assessments.filter((a5) => within(a5.submittedAt, from, now));
   const leadAssessed = assessed.filter((a5) => a5.leadId && leads.some((l) => l.id === a5.leadId)).length;
   const won = engine.proposals.filter((p) => p.status === "countersigned" && within(p.countersignedAt, from, now));
@@ -14220,7 +14247,7 @@ function engineNumbers(e, now = Date.now(), days = 90) {
   const results = league.enrollments.filter((x) => (x.status === "passed" || x.status === "failed") && within(x.resultAt, from, now));
   const ratio = (a5, b) => b ? a5 / b : null;
   return [
-    { key: "response", label: "Lead response time", value: median === null ? null : Math.round(median * 10) / 10, unit: "hours", detail: `Median from a lead arriving to someone accepting it, ${responses.length} lead${responses.length === 1 ? "" : "s"}` },
+    { key: "response", label: "Lead response time", value: median2 === null ? null : Math.round(median2 * 10) / 10, unit: "hours", detail: `Median from a lead arriving to someone accepting it, ${responses.length} lead${responses.length === 1 ? "" : "s"}` },
     { key: "leadToAssessment", label: "Lead to assessment", value: ratio(leadAssessed, leads.length), unit: "pct", detail: `${leadAssessed} of ${leads.length} leads assessed` },
     { key: "assessmentToWin", label: "Assessment to win", value: ratio(won.length, assessed.length), unit: "pct", detail: `${won.length} countersigned from ${assessed.length} assessment${assessed.length === 1 ? "" : "s"}` },
     { key: "take", label: "SIXXAB take per project", value: projects ? Math.round(take / projects) : null, unit: "usd", detail: `From ${batches.length} payout batch${batches.length === 1 ? "" : "es"} on ${projects} project${projects === 1 ? "" : "s"}` },
@@ -14359,7 +14386,7 @@ function applicationEmail(m, to, adminUrl) {
     ["LinkedIn", line4(m.linkedin, 200)],
     ["Resume", m.resume ? `${line4(m.resume.name, 120)} (open it from Members in Network admin)` : "none uploaded"]
   ];
-  const text29 = [
+  const text30 = [
     `${name} applied to the SIXXAB CxO Network.`,
     "",
     ...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`),
@@ -14370,7 +14397,7 @@ function applicationEmail(m, to, adminUrl) {
     "You get this email because your address is a SIXXAB admin. Replying goes to the applicant."
   ].join("\n");
   const replyTo = EMAIL4.test(m.email ?? "") ? m.email.trim() : void 0;
-  return { to, subject: line4(`New CxO Network application: ${name} (${level})`, 140), text: text29, ...replyTo ? { replyTo } : {} };
+  return { to, subject: line4(`New CxO Network application: ${name} (${level})`, 140), text: text30, ...replyTo ? { replyTo } : {} };
 }
 
 // server/routes/network.ts
@@ -17028,9 +17055,9 @@ async function receiveJustCall(store2, orgId, state, crm, body) {
 // server/call-consent.ts
 var esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 var AI_CONSENT_FIELD = "ai_consent";
-function consentBoxHtml(text29, ticked) {
-  if (!text29) return "";
-  return `<label class="check"><input type="checkbox" name="${AI_CONSENT_FIELD}" value="yes"${ticked ? " checked" : ""}> <span>${esc(text29)} <span class="muted">(Optional.)</span></span></label>`;
+function consentBoxHtml(text30, ticked) {
+  if (!text30) return "";
+  return `<label class="check"><input type="checkbox" name="${AI_CONSENT_FIELD}" value="yes"${ticked ? " checked" : ""}> <span>${esc(text30)} <span class="muted">(Optional.)</span></span></label>`;
 }
 function requestMeta(request) {
   const h = request.headers;
@@ -18397,9 +18424,9 @@ function checkMessages(raw, turns, userChars, assistantChars, tooLong) {
   for (const [i, m] of raw.entries()) {
     const role = i % 2 === 0 ? "user" : "assistant";
     if (!m || m.role !== role) return { ok: false, status: 400, error: "That conversation could not be read." };
-    const text29 = clean5(m.text, role === "user" ? userChars : assistantChars);
-    if (!text29) return { ok: false, status: 400, error: "Ask a question first." };
-    messages.push({ role, content: text29 });
+    const text30 = clean5(m.text, role === "user" ? userChars : assistantChars);
+    if (!text30) return { ok: false, status: 400, error: "Ask a question first." };
+    messages.push({ role, content: text30 });
   }
   if (messages[messages.length - 1].role !== "user") return { ok: false, status: 400, error: "Ask a question first." };
   return { ok: true, messages };
@@ -18424,15 +18451,15 @@ function checkMemberChat(body) {
 }
 async function memberAnswer(model2, messages, facts) {
   const res = await model2.complete({ tier: "router", system: memberSystem(facts), messages, maxTokens: 800 });
-  const text29 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
-  if (!text29) throw new Error("empty answer");
-  return text29.slice(0, 2400);
+  const text30 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
+  if (!text30) throw new Error("empty answer");
+  return text30.slice(0, 2400);
 }
 async function guestAnswer(model2, messages, profile, lang = "en") {
   const res = await model2.complete({ tier: "router", system: guestSystem(profile, lang), messages, maxTokens: 450 });
-  const text29 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
-  if (!text29) throw new Error("empty answer");
-  return text29.slice(0, 1200);
+  const text30 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
+  if (!text30) throw new Error("empty answer");
+  return text30.slice(0, 1200);
 }
 var GuestLimiter = class {
   constructor(perVisitorHour = 12, perDay = 400) {
@@ -18818,21 +18845,21 @@ function clientCount(practice, net, memberId) {
   return practiceClients(practice, net, memberId).length;
 }
 var RANK_WEIGHTS = { badge: 35, seat: 15, certification: 15, industry: 10, capacity: 10, region: 5, rating: 5, brought: 5 };
-function rankForNeed(need5, net, practice) {
+function rankForNeed(need6, net, practice) {
   const out = [];
   for (const m of net.members) {
     if (m.status !== "active") continue;
-    const r = scoreForNeed(m, need5, net, practice);
+    const r = scoreForNeed(m, need6, net, practice);
     out.push({ memberId: m.id, name: m.name, ...r });
   }
   return out.sort((a5, b) => Number(b.eligible) - Number(a5.eligible) || b.score - a5.score).slice(0, 12);
 }
-function scoreForNeed(m, need5, net, practice) {
+function scoreForNeed(m, need6, net, practice) {
   const no = (blocked) => ({ score: 0, eligible: false, blocked, reasons: [] });
-  const brought = need5.preferredMemberId === m.id;
+  const brought = need6.preferredMemberId === m.id;
   if (!m.available) return no("not available");
-  const client = need5.client.trim().toLowerCase();
-  if (client && m.conflicts.some((c) => c.trim() && sameClient(c, need5.client))) return no("declared a conflict with this client");
+  const client = need6.client.trim().toLowerCase();
+  if (client && m.conflicts.some((c) => c.trim() && sameClient(c, need6.client))) return no("declared a conflict with this client");
   const n = clientCount(practice, net, m.id);
   if (n >= MAX_ACTIVE_CLIENTS) return no(`already has ${n} clients`);
   if (ord3(m.certification) < ord3("practitioner") && !(brought && ord3(m.certification) >= ord3("foundation"))) return no(`needs ${LEVEL_NAME.practitioner}`);
@@ -18840,18 +18867,18 @@ function scoreForNeed(m, need5, net, practice) {
   const prof = practice.profiles[m.id];
   const W = RANK_WEIGHTS;
   const reasons = [];
-  const badge = badges.includes(need5.role) ? 1 : 0;
-  if (badge) reasons.push(`badge: ${roleById(need5.role)?.title ?? need5.role}`);
-  const seat = prof?.primaryRole === need5.role ? 1 : prof?.secondaryRoles.includes(need5.role) ? 0.5 : 0;
+  const badge = badges.includes(need6.role) ? 1 : 0;
+  if (badge) reasons.push(`badge: ${roleById(need6.role)?.title ?? need6.role}`);
+  const seat = prof?.primaryRole === need6.role ? 1 : prof?.secondaryRoles.includes(need6.role) ? 0.5 : 0;
   if (seat === 1) reasons.push("this is their main seat");
   else if (seat) reasons.push("a second seat they offer");
   const cert = m.certification === "lead" ? 1 : m.certification === "practitioner" ? 0.7 : 0.2;
   reasons.push(LEVEL_NAME[m.certification]);
-  const industry = !need5.industry ? 0.5 : m.industries.includes(need5.industry) ? 1 : 0;
-  if (industry === 1) reasons.push(`${need5.industry} experience`);
+  const industry = !need6.industry ? 0.5 : m.industries.includes(need6.industry) ? 1 : 0;
+  if (industry === 1) reasons.push(`${need6.industry} experience`);
   const capacity = 1 - n / MAX_ACTIVE_CLIENTS;
   reasons.push(`${n} of ${MAX_ACTIVE_CLIENTS} clients now`);
-  const region = !need5.region ? 0.5 : m.country === need5.region ? 1 : 0;
+  const region = !need6.region ? 0.5 : m.country === need6.region ? 1 : 0;
   const rating = m.rating ? (m.rating - 1) / 4 : 0.6;
   if (brought) reasons.push("brought this client");
   const score = Math.round(W.badge * badge + W.seat * seat + W.certification * cert + W.industry * industry + W.capacity * capacity + W.region * region + W.rating * rating + W.brought * (brought ? 1 : 0));
@@ -18891,9 +18918,9 @@ async function addNeed(store2, orgId, input, by) {
   const c = cleanNeed(input);
   const practice = await loadPractice(store2, orgId);
   if (c.dealId && practice.needs.some((n) => n.dealId === c.dealId && n.role === c.role && n.status !== "closed")) throw new NetworkError("This deal already has an open need for that seat");
-  const need5 = { id: newId(), ...c, source: "sixxab", sourcedBy: null, preferredMemberId: null, status: "open", requestId: null, offeredTo: null, offeredAt: null, createdAt: nowIso(), by };
-  await record13(store2, orgId, by, "network.practice_need", { need: need5, summary: `Fractional need: ${need5.title} ($${need5.monthlyFeeUsd.toLocaleString("en-US")}/mo)` });
-  return need5;
+  const need6 = { id: newId(), ...c, source: "sixxab", sourcedBy: null, preferredMemberId: null, status: "open", requestId: null, offeredTo: null, offeredAt: null, createdAt: nowIso(), by };
+  await record13(store2, orgId, by, "network.practice_need", { need: need6, summary: `Fractional need: ${need6.title} ($${need6.monthlyFeeUsd.toLocaleString("en-US")}/mo)` });
+  return need6;
 }
 async function bringClient(store2, orgId, memberId, input) {
   const net = await loadNetwork(store2, orgId);
@@ -18915,7 +18942,7 @@ async function bringClient(store2, orgId, memberId, input) {
     notes: c.brief,
     niche: c.industry
   }, memberId, `${me.name} brought in ${c.client} for a fractional ${roleById(c.role).label} seat`);
-  const need5 = {
+  const need6 = {
     id: newId(),
     ...c,
     dealId,
@@ -18929,8 +18956,8 @@ async function bringClient(store2, orgId, memberId, input) {
     createdAt: nowIso(),
     by: memberId
   };
-  await record13(store2, orgId, memberId, "network.practice_need", { need: need5, summary: `${me.name} brought a fractional client: ${need5.title}` });
-  return need5;
+  await record13(store2, orgId, memberId, "network.practice_need", { need: need6, summary: `${me.name} brought a fractional client: ${need6.title}` });
+  return need6;
 }
 async function setNeedStatus(store2, orgId, needId, status, by) {
   const practice = await loadPractice(store2, orgId);
@@ -18942,36 +18969,36 @@ async function setNeedStatus(store2, orgId, needId, status, by) {
 async function offerNeed(store2, orgId, needId, memberId, by) {
   const practice = await loadPractice(store2, orgId);
   let net = await loadNetwork(store2, orgId);
-  const need5 = liveNeeds(practice, net).find((x) => x.id === needId);
-  if (!need5) throw new NetworkError("Need not found");
-  if (need5.status !== "open") throw new NetworkError(need5.status === "offered" ? "This seat is already offered; wait for the answer" : `This need is ${need5.status}`);
-  const ranked = rankForNeed(need5, net, practice).find((r) => r.memberId === memberId) ?? (() => {
+  const need6 = liveNeeds(practice, net).find((x) => x.id === needId);
+  if (!need6) throw new NetworkError("Need not found");
+  if (need6.status !== "open") throw new NetworkError(need6.status === "offered" ? "This seat is already offered; wait for the answer" : `This need is ${need6.status}`);
+  const ranked = rankForNeed(need6, net, practice).find((r) => r.memberId === memberId) ?? (() => {
     const m = net.members.find((x) => x.id === memberId);
-    return m ? { memberId, name: m.name, ...scoreForNeed(m, need5, net, practice) } : null;
+    return m ? { memberId, name: m.name, ...scoreForNeed(m, need6, net, practice) } : null;
   })();
   if (!ranked) throw new NetworkError("Pick an active member");
   if (!ranked.eligible) throw new NetworkError(`${ranked.name} can't take this seat: ${ranked.blocked}`);
-  if (need5.requestId) {
-    const old = net.requests.find((r) => r.id === need5.requestId);
+  if (need6.requestId) {
+    const old = net.requests.find((r) => r.id === need6.requestId);
     if (old && ["open", "proposed", "offered"].includes(old.status)) await setRequestStatus(store2, orgId, old.id, "cancelled", by);
   }
-  const model2 = modelById(need5.model);
+  const model2 = modelById(need6.model);
   const req = await createRequest(store2, orgId, {
-    title: need5.title,
-    client: need5.client,
-    dealId: need5.dealId,
-    industry: need5.industry,
-    brief: `${roleById(need5.role).title}, ${model2.label.toLowerCase()} (${model2.time}), $${need5.monthlyFeeUsd.toLocaleString("en-US")} a month for ${need5.months} month${need5.months === 1 ? "" : "s"}.${need5.brief ? `
+    title: need6.title,
+    client: need6.client,
+    dealId: need6.dealId,
+    industry: need6.industry,
+    brief: `${roleById(need6.role).title}, ${model2.label.toLowerCase()} (${model2.time}), $${need6.monthlyFeeUsd.toLocaleString("en-US")} a month for ${need6.months} month${need6.months === 1 ? "" : "s"}.${need6.brief ? `
 
-${need5.brief}` : ""}`,
+${need6.brief}` : ""}`,
     roles: [{ role: "lead", count: 1, hoursPerWeek: model2.hoursPerWeek }],
-    budgetUsd: need5.monthlyFeeUsd * need5.months,
-    weeks: Math.min(104, need5.months * 4),
-    source: need5.source,
-    sourcedBy: need5.sourcedBy,
+    budgetUsd: need6.monthlyFeeUsd * need6.months,
+    weeks: Math.min(104, need6.months * 4),
+    source: need6.source,
+    sourcedBy: need6.sourcedBy,
     requiredCertification: "none",
     regions: [],
-    startBy: need5.startBy
+    startBy: need6.startBy
   }, by);
   net = await loadNetwork(store2, orgId);
   const match = net.matches.filter((m) => m.requestId === req.id).at(-1);
@@ -18983,7 +19010,7 @@ ${need5.brief}` : ""}`,
     throw new NetworkError("The matcher approved a different team by itself; set the network_match gate back to L2 and offer again");
   }
   await sendOffers(store2, orgId, match.id, by);
-  await record13(store2, orgId, by, "network.practice_need_offer", { needId, requestId: req.id, memberId, summary: `Offered ${need5.title} to ${ranked.name}` });
+  await record13(store2, orgId, by, "network.practice_need_offer", { needId, requestId: req.id, memberId, summary: `Offered ${need6.title} to ${ranked.name}` });
   return { requestId: req.id };
 }
 async function setBadge(store2, orgId, memberId, role, grant, by) {
@@ -29902,18 +29929,18 @@ async function loadLab(store2, orgId) {
   return computeLab(await store2.listAuditByActions(orgId, LAB_EVENTS));
 }
 var clean6 = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim().slice(0, max);
-function learnerProfile(lab, userId, member, practice, headOfCoaching) {
+function learnerProfile(lab, userId, member2, practice, headOfCoaching) {
   const saved = lab.profiles[userId];
   if (saved) return { ...saved, saved: true };
-  if (!member && headOfCoaching) return { ...HEAD_OF_COACHING_EXAMPLE, updatedAt: "", saved: false };
+  if (!member2 && headOfCoaching) return { ...HEAD_OF_COACHING_EXAMPLE, updatedAt: "", saved: false };
   return {
-    name: member?.name ?? "",
-    headline: member?.headline ?? "",
-    years: member?.yearsExperience ?? 0,
-    career: member?.bio ?? "",
+    name: member2?.name ?? "",
+    headline: member2?.headline ?? "",
+    years: member2?.yearsExperience ?? 0,
+    career: member2?.bio ?? "",
     proof: "",
     credentials: "",
-    industries: (member?.industries ?? []).join(", "),
+    industries: (member2?.industries ?? []).join(", "),
     targetSeat: practice?.primaryRole ?? "",
     idealClient: practice?.idealClient ?? "",
     offer: practice?.niche ?? "",
@@ -29930,11 +29957,11 @@ async function saveLearnerProfile(store2, orgId, userId, raw) {
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: userId, action: "network.academy_profile", taskId: null, detail: { memberId: userId, profile: p, summary: "Academy profile saved" } });
 }
 var lessonIds = new Set(ALL_MODULES.flatMap((m) => m.lessons.map((l) => l.id)));
-async function saveAnswer(store2, orgId, userId, key3, text29) {
+async function saveAnswer(store2, orgId, userId, key3, text30) {
   const k = clean6(key3, 120);
   const ok = lessonIds.has(k) || k.startsWith("assignment:") && Boolean(moduleById(k.slice(11)));
   if (!ok) throw new NetworkError("That exercise was not found");
-  const t = clean6(text29, 8e3);
+  const t = clean6(text30, 8e3);
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: userId, action: "network.academy_exercise", taskId: null, detail: { memberId: userId, key: k, text: t, summary: t ? "Exercise answer saved" : "Exercise answer cleared" } });
 }
 function profileLines(p) {
@@ -30087,9 +30114,9 @@ function checkTurns(raw) {
   for (const [i, t] of turns.entries()) {
     const role = i % 2 === 0 ? "user" : "assistant";
     if (!t || t.role !== role) throw new NetworkError("That conversation could not be read");
-    const text29 = clean7(t.text, role === "user" ? MAX_CHARS2 : 6e3);
-    if (!text29) throw new NetworkError("Ask something first");
-    out.push({ role, content: text29 });
+    const text30 = clean7(t.text, role === "user" ? MAX_CHARS2 : 6e3);
+    if (!text30) throw new NetworkError("Ask something first");
+    out.push({ role, content: text30 });
   }
   return out;
 }
@@ -30105,9 +30132,9 @@ async function guard(store2, orgId, memberId, practice, kind) {
 }
 async function answer(model2, tier2, system, messages, maxTokens) {
   const res = await model2.complete({ tier: tier2, system, messages, maxTokens });
-  const text29 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
-  if (!text29) throw new Error("empty answer");
-  return text29;
+  const text30 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
+  if (!text30) throw new Error("empty answer");
+  return text30;
 }
 async function agentChat(model2, store2, orgId, memberId, practice, clientKey, clientTitle2, turns) {
   const messages = checkTurns(turns);
@@ -30118,8 +30145,8 @@ async function agentDraft(model2, store2, orgId, memberId, practice, clientKey, 
   if (!(kind in DRAFT_KINDS)) throw new NetworkError("Pick what to draft");
   const k = DRAFT_KINDS[kind];
   await guard(store2, orgId, memberId, practice, `draft:${kind}`);
-  const text29 = await answer(model2, "worker", agentSystem(practice, memberId, clientKey, clientTitle2), [{ role: "user", content: k.ask }], 2200);
-  return { title: `${k.label}: ${clientKey === "practice" ? "my practice" : clientTitle2}`, text: text29 };
+  const text30 = await answer(model2, "worker", agentSystem(practice, memberId, clientKey, clientTitle2), [{ role: "user", content: k.ask }], 2200);
+  return { title: `${k.label}: ${clientKey === "practice" ? "my practice" : clientTitle2}`, text: text30 };
 }
 async function coachChat(model2, store2, orgId, memberId, practice, moduleId, turns, profile = "") {
   const messages = checkTurns(turns);
@@ -30876,7 +30903,7 @@ async function approveMatch(store2, orgId, signalId, memberId, by) {
     nextStep: "Confirm the role is still open and who is hiring",
     checkFirst: "Public hiring signal only. Confirm on their site before outreach."
   }, by, `Hiring signal: ${sig.company} (${roleById(sig.role)?.title})`);
-  const need5 = await addNeed(store2, orgId, {
+  const need6 = await addNeed(store2, orgId, {
     client: sig.company,
     dealId,
     role: sig.role,
@@ -30888,8 +30915,8 @@ async function approveMatch(store2, orgId, signalId, memberId, by) {
     brief: signalBrief(sig, r.name)
   }, by);
   await record15(store2, orgId, by, "network.signal_decision", { signalId, memberId, decision: "approved", summary: `Approved ${r.name} for ${sig.company}` });
-  await record15(store2, orgId, by, "network.signal_status", { signalId, status: "approved", needId: need5.id, dealId, memberId, summary: `${sig.company}: need opened for ${r.name}` });
-  return { needId: need5.id, dealId };
+  await record15(store2, orgId, by, "network.signal_status", { signalId, status: "approved", needId: need6.id, dealId, memberId, summary: `${sig.company}: need opened for ${r.name}` });
+  return { needId: need6.id, dealId };
 }
 async function addOutplacementProspect(store2, orgId, signalId, by) {
   const state = await loadSignals(store2, orgId);
@@ -31098,12 +31125,12 @@ var SECTORS = [
       master: done,
       site: closedSite,
       rules: done,
-      server: noServer,
-      erasable: noErase,
+      server: { state: "part", note: "Signed-in /api/agri price desk at /agri/desk, shut until a state is open; the rules are in server code, not yet in Postgres. Buyers, supplies and storage are still samples." },
+      erasable: { state: "part", note: "The price desk logs no email, farmer name or phone number; enquiries use the shared contacts table once its migration runs." },
       agents: { state: "done", note: "In core/agents.ts through core/sector-agents.ts, drafts only." },
-      dashboards: { state: "part", note: "Role dashboards and launch checks on sample records." },
+      dashboards: { state: "part", note: "The price desk has a group view and an admin page on real records; the other dashboards are samples." },
       growth: growthDone,
-      languages: postsOnly,
+      languages: { state: "part", note: "The price desk and preview are in English, Hindi and Marathi; a native speaker still has to read them." },
       design: designCheck,
       data: done,
       launch: lawyer,
@@ -32246,9 +32273,9 @@ async function saveTenancy(store2, home, input, by) {
   need(PHONE.test(t.phone), "That mobile number does not look right");
   need(t.dueDay >= 1 && t.dueDay <= 31, "The rent day is between 1 and 31");
   need(DAY9.test(t.start) && DAY9.test(t.end) && t.end > t.start, "The end date must be after the start date");
-  const limit3 = /* @__PURE__ */ new Date(`${t.start}T00:00:00Z`);
-  limit3.setUTCMonth(limit3.getUTCMonth() + MAX_MONTHS);
-  need(t.end <= limit3.toISOString().slice(0, 10), `A leave and licence agreement runs for up to ${MAX_MONTHS} months`);
+  const limit4 = /* @__PURE__ */ new Date(`${t.start}T00:00:00Z`);
+  limit4.setUTCMonth(limit4.getUTCMonth() + MAX_MONTHS);
+  need(t.end <= limit4.toISOString().slice(0, 10), `A leave and licence agreement runs for up to ${MAX_MONTHS} months`);
   await write3(store2, home, by, "estates.tenancy", { record: t, summary: `Rental ${old ? "updated" : "added"}` });
 }
 async function addRent(store2, home, input, by) {
@@ -32893,8 +32920,8 @@ var SectorRestStore = class {
   async linkCrm(id5, crmId) {
     await this.req(`sixxab_sector_contacts?id=eq.${encodeURIComponent(id5)}`, { method: "PATCH", body: JSON.stringify({ crm_contact_id: crmId }) });
   }
-  async contacts(sector, limit3 = 200) {
-    return await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&select=*&order=created_at.desc&limit=${Math.min(500, limit3)}`);
+  async contacts(sector, limit4 = 200) {
+    return await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&select=*&order=created_at.desc&limit=${Math.min(500, limit4)}`);
   }
   async contactsById(ids) {
     const clean9 = [...new Set(ids)].filter((i) => /^[0-9a-f-]{36}$/i.test(i)), out = [];
@@ -33146,10 +33173,10 @@ var ADMIN3 = {
   }
 };
 async function actCampus(store2, home, kit, who, b) {
-  const name = String(b.action), member = Object.hasOwn(MEMBER3, name);
-  need4(member || Object.hasOwn(ADMIN3, name) && who.admin, "You cannot do that");
+  const name = String(b.action), member2 = Object.hasOwn(MEMBER3, name);
+  need4(member2 || Object.hasOwn(ADMIN3, name) && who.admin, "You cannot do that");
   const desk = await loadCampus(store2, home, kit);
-  await (member ? MEMBER3 : ADMIN3)[name]({ store: store2, home, kit, who, b, c: desk.c, desk });
+  await (member2 ? MEMBER3 : ADMIN3)[name]({ store: store2, home, kit, who, b, c: desk.c, desk });
 }
 function viewCampus(desk, who) {
   const { c, region, people } = desk, email = (x) => people.get(x.contactId)?.email ?? "", said = (x) => people.get(x.contactId)?.said ?? "";
@@ -33312,14 +33339,14 @@ var HealthRestStore = class {
       ...init,
       headers: { apikey: this.key, ...isLegacyJwt(this.key) ? { authorization: `Bearer ${this.key}` } : {}, "content-type": "application/json", prefer: "return=representation" }
     });
-    const text29 = await res.text();
+    const text30 = await res.text();
     if (res.ok) {
-      const out = text29 ? JSON.parse(text29) : [];
+      const out = text30 ? JSON.parse(text30) : [];
       return Array.isArray(out) ? out : [];
     }
     let e = {};
     try {
-      e = JSON.parse(text29);
+      e = JSON.parse(text30);
     } catch {
     }
     if (e.code === "P0001" && e.message) throw new HealthError(e.message, 409);
@@ -33450,10 +33477,10 @@ function safeReply(v, c) {
 }
 async function addSample(s, desk, b, actor2) {
   if (!desk.sample) throw new HealthError("Only a sample desk takes sample enquiries");
-  const need5 = oneOf4(b.need, NEEDS, "service"), lang = oneOf4(b.lang, LANGS, "language"), code = crypto.randomUUID();
+  const need6 = oneOf4(b.need, NEEDS, "service"), lang = oneOf4(b.lang, LANGS, "language"), code = crypto.randomUUID();
   const c = await s.add("contacts", { country: desk.country, sample: true, name: `Sample person ${Math.floor(Math.random() * 9e3) + 1e3}`, phone: "555 0100", consent_text: CONSENT, consent_lang: "English", consent_version: CONSENT_VERSION3, withdraw_hash: await sha(code) });
   try {
-    const r = await s.add("requests", { desk_id: desk.id, contact_id: c.id, need: need5, city: desk.city, lang });
+    const r = await s.add("requests", { desk_id: desk.id, contact_id: c.id, need: need6, city: desk.city, lang });
     await log(s, actor2, "request_added", desk.id, String(r.id));
   } catch (e) {
     await s.erase(String(c.id), actor2);
@@ -33537,7 +33564,7 @@ var ACTIONS = {
     await desk("hospital", "Sample test laboratory", "Sangli");
     await desk("supplier", "Sample supplier North", "Pune");
     await desk("supplier", "Sample supplier West", "Mumbai");
-    for (const [need5, lang] of [["Bones and joints", "Marathi"], ["Physiotherapy and rehab", "Hindi"]]) await addSample(s, h, { need: need5, lang }, who.email);
+    for (const [need6, lang] of [["Bones and joints", "Marathi"], ["Physiotherapy and rehab", "Hindi"]]) await addSample(s, h, { need: need6, lang }, who.email);
     await s.add("rfqs", { desk_id: h.id, cat: 0, what: "2 patient monitors, 5-para", city: h.city, pct: SUPPLY_FEE_PCT });
     await log(s, who.email, "samples_added", null);
   },
@@ -33636,11 +33663,243 @@ var POST27 = handle(async (request) => {
   }));
 });
 
+// server/routes/agri.ts
+var agri_exports = {};
+__export(agri_exports, {
+  GET: () => GET28,
+  POST: () => POST28
+});
+
+// core/agri-feed.ts
+var AgriFeedError = class extends Error {
+};
+var SOURCE = "https://raw.githubusercontent.com/vivekg7/mandi/data/commodities/";
+var FRESH_MS = 30 * 6e4;
+var KEEP_MS = 24 * 36e5;
+var TIMEOUT_MS3 = 8e3;
+var FAR_OFF = 6;
+var CROP_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+var STATE_NAMES = { Chattisgarh: "Chhattisgarh", Keralam: "Kerala", Pondicherry: "Puducherry", Uttrakhand: "Uttarakhand", "NCT of Delhi": "Delhi" };
+var median = (a5) => {
+  const b = [...a5].sort((x, y) => x - y), h = b.length >> 1;
+  return b.length ? b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2 : 0;
+};
+function readRow(r) {
+  if (!Array.isArray(r) || r.length < 10) return null;
+  const [st, dist, market, , kind, , date, lo, hi, mid] = r;
+  if (![st, dist, market, date].every((x) => typeof x === "string" && x) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  if (![lo, hi, mid].every((x) => typeof x === "number" && Number.isFinite(x)) || !(mid > 0 && lo <= mid && mid <= hi)) return null;
+  return { st: STATE_NAMES[st] ?? st, dist, m: market.replace("APMC ", "").replace(" APMC", "").trim(), kind: typeof kind === "string" ? kind : "", date, lo, hi, mid };
+}
+function tidyFeed(raw) {
+  const list4 = raw?.rows;
+  if (!Array.isArray(list4)) throw new AgriFeedError("The price file could not be read");
+  const rows = list4.map(readRow).filter((r) => r !== null), typical = median(rows.map((r) => r.mid)), markets = /* @__PURE__ */ new Map();
+  for (const r of rows) {
+    if (r.mid < typical / FAR_OFF || r.mid > typical * FAR_OFF) continue;
+    const k = `${r.st}|${r.dist}|${r.m}`, old = markets.get(k);
+    if (!old || r.date > old[0].date) markets.set(k, [r]);
+    else if (r.date === old[0].date) old.push(r);
+  }
+  return [...markets.values()].map((a5) => ({ st: a5[0].st, dist: a5[0].dist, m: a5[0].m, price: median(a5.map((r) => r.mid)), lo: Math.min(...a5.map((r) => r.lo)), hi: Math.max(...a5.map((r) => r.hi)), date: a5[0].date, kinds: [...new Set(a5.map((r) => r.kind))].filter((k) => k && k !== "Other" && k !== "Local").slice(0, 4) }));
+}
+var memory = /* @__PURE__ */ new Map();
+async function cropPrices(crop, get = fetch, now = Date.now(), cache = memory) {
+  if (!CROP_ID.test(crop) || crop.length > 80) throw new AgriFeedError("Pick a crop from the list");
+  const old = cache.get(crop);
+  if (old && now - old.at < FRESH_MS) return old.data;
+  try {
+    const r = await get(`${SOURCE}${crop}.json`, { signal: AbortSignal.timeout(TIMEOUT_MS3) });
+    if (!r.ok) throw new Error(`status ${r.status}`);
+    const raw = await r.json(), data = { read: typeof raw?.generated === "string" ? raw.generated : "", prices: tidyFeed(raw) };
+    cache.set(crop, { at: now, data });
+    return data;
+  } catch (e) {
+    if (old && now - old.at < KEEP_MS) return old.data;
+    console.error("agri price feed", crop, e instanceof Error ? e.message : e);
+    throw new AgriFeedError("Today\u2019s prices did not load. Please try again in a few minutes.");
+  }
+}
+
+// core/agri-desk.ts
+var AgriError = class extends Error {
+};
+var AgriLimitError = class extends AgriError {
+};
+var AGRI_EVENTS = ["agri.checks", "agri.group", "agri.group_status", "agri.lot", "agri.withdraw", "agri.sale"];
+var PILOT_CHECKS = ["law", "privacy", "grievance", "data"];
+var LIMITS8 = { perUserDay: 30, perDay: 600 };
+var DAY_MS6 = 864e5;
+var PERSONAL3 = /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<!\d)(?:\+?\d[ -]?){10,14}(?!\d)/i;
+function need5(ok, message) {
+  if (!ok) throw new AgriError(message);
+}
+var text27 = (v, min, max, what) => {
+  const t = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+  need5(t.length >= min, `Add the ${what}`);
+  need5(!PERSONAL3.test(t), "Take out the phone number or email address");
+  return t;
+};
+var num11 = (v, min, max, what) => {
+  const n = Math.round(Number(v));
+  need5(v !== "" && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`);
+  return n;
+};
+var groupCode = (userId) => userId.replace(/[^a-z0-9]/gi, "").slice(0, 8).toUpperCase();
+function computeAgri(events) {
+  const checks = {}, groups = /* @__PURE__ */ new Map(), lots = /* @__PURE__ */ new Map(), sales = [];
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === "agri.checks") checks[d.state] = d.checks;
+    else if (e.action === "agri.group") groups.set(d.record.id, { ...d.record, at: e.at, status: "pending" });
+    else if (e.action === "agri.group_status") {
+      const g = groups.get(d.id);
+      if (g) groups.set(d.id, { ...g, status: d.status });
+    } else if (e.action === "agri.lot") lots.set(d.record.id, { ...d.record, at: e.at, status: "open" });
+    else if (e.action === "agri.withdraw") {
+      const l = lots.get(d.id);
+      if (l?.status === "open") lots.set(d.id, { ...l, status: "withdrawn" });
+    } else if (e.action === "agri.sale") {
+      const l = lots.get(d.record.lotId);
+      if (l?.status === "open") {
+        lots.set(l.id, { ...l, status: "sold" });
+        sales.push({ ...d.record, at: e.at });
+      }
+    }
+  }
+  return { checks, groups: [...groups.values()], lots: [...lots.values()], sales };
+}
+var loadAgri = async (store2, home) => computeAgri(await store2.listAuditByActions(home, [...AGRI_EVENTS]));
+var readStates = PACKS.filter((p) => p.src.length > 0);
+var stateOpen = (d, state) => {
+  const p = packOf(state);
+  return p.n === state && readStates.includes(p) && PILOT_CHECKS.every((k) => d.checks[p.id]?.[k] === true);
+};
+var latestGroup = (d, who) => d.groups.filter((g) => g.userId === who.userId).pop() ?? null;
+function maySeePrices(d, who) {
+  if (!who) return false;
+  const g = latestGroup(d, who);
+  return who.admin || g?.status === "approved" && stateOpen(d, g.state);
+}
+function member(d, who) {
+  const g = latestGroup(d, who);
+  need5(g?.status === "approved", "Your group has not been approved yet");
+  need5(stateOpen(d, g.state), `The price desk is not open in ${g.state}`);
+  return g;
+}
+function limit3(d, who, now = Date.now()) {
+  const day2 = [...d.groups, ...d.lots, ...d.sales].filter((x) => now - Date.parse(x.at) < DAY_MS6);
+  if (day2.length >= LIMITS8.perDay || day2.filter((x) => x.userId === who.userId).length >= LIMITS8.perUserDay) throw new AgriLimitError("That is a lot for one day. Please try again tomorrow.");
+}
+var MEMBER4 = {
+  async group({ write: write6, who, b, d }) {
+    const state = String(b.state ?? "");
+    need5(stateOpen(d, state), "The price desk is not open in this state yet");
+    limit3(d, who);
+    need5(b.agree === true, "Please agree to the notice first");
+    const old = latestGroup(d, who);
+    need5(!old || old.status === "declined", "You have already sent your group");
+    const record16 = { id: newId(), userId: who.userId, name: text27(b.name, 3, 100, "name of the group"), town: text27(b.town, 2, 60, "town"), district: text27(b.district, 2, 60, "district"), state, members: num11(b.members, 1, 1e5, "number of farmers") };
+    await write6("agri.group", { record: record16, summary: `${record16.name} asked to join the price desk` });
+  },
+  async lot({ write: write6, who, b, d }) {
+    member(d, who);
+    limit3(d, who);
+    const crop = String(b.crop ?? "");
+    need5(CROP_ID.test(crop) && crop.length <= 80, "Pick a crop from the list");
+    const record16 = { id: newId(), userId: who.userId, crop, qty: num11(b.qty, 1, 1e5, "quantity"), grade: text27(b.grade, 1, 60, "grade"), ask: num11(b.ask, 1, 1e7, "price you hope for"), days: num11(b.days, 0, 365, "days until ready") };
+    await write6("agri.lot", { record: record16, summary: "Saved a crop lot" });
+  },
+  async withdraw({ write: write6, who, b, d }) {
+    const l = d.lots.find((x) => x.id === b.id && x.userId === who.userId);
+    need5(l, "That lot was not found");
+    need5(l.status === "open", "This lot is already closed");
+    await write6("agri.withdraw", { id: l.id, summary: "Took back a crop lot" });
+  },
+  async sale({ write: write6, who, b, d, lookup }) {
+    member(d, who);
+    limit3(d, who);
+    const l = d.lots.find((x) => x.id === b.id && x.userId === who.userId);
+    need5(l, "That lot was not found");
+    need5(l.status === "open", "This lot is already closed");
+    const market = text27(b.market, 2, 120, "market"), district = text27(b.district, 2, 60, "district"), state = text27(b.state, 2, 60, "state"), got = num11(b.got, 1, 1e7, "price you were paid");
+    const seen = (await lookup(l.crop).catch(() => [])).find((p) => p.m === market && p.dist === district && p.st === state);
+    const record16 = { id: newId(), userId: who.userId, lotId: l.id, crop: l.crop, qty: l.qty, market, district, state, got, shown: seen?.price ?? null, shownOn: seen?.date ?? "" };
+    await write6("agri.sale", { record: record16, summary: "Recorded a sale" });
+  }
+};
+var ADMIN4 = {
+  async checks({ write: write6, b }) {
+    const p = PACKS.find((x) => x.id === b.state);
+    need5(p && readStates.includes(p), "We have not read the law in this state, so it cannot open");
+    const c = b.checks ?? {};
+    await write6("agri.checks", { state: p.id, checks: Object.fromEntries(GATES3.map(([k]) => [k, c[k] === true])), summary: `Launch checks saved for ${p.n}` });
+  },
+  async group_review({ write: write6, b, d }) {
+    const g = d.groups.find((x) => x.id === b.id);
+    need5(g, "That group was not found");
+    need5(b.status === "approved" || b.status === "declined", "Pick approve or decline");
+    await write6("agri.group_status", { id: g.id, status: b.status, summary: `${g.name}: ${b.status}` });
+  }
+};
+async function actAgri(store2, home, who, b, lookup) {
+  const name = String(b.action), own3 = (o) => Object.prototype.hasOwnProperty.call(o, name);
+  need5(own3(MEMBER4) || own3(ADMIN4) && who.admin, "You cannot do that");
+  const write6 = (action, detail) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.admin ? who.label : `Agri group ${groupCode(who.userId)}`, action, taskId: null, detail });
+  await (own3(MEMBER4) ? MEMBER4 : ADMIN4)[name]({ write: write6, who, b, d: await loadAgri(store2, home), lookup });
+}
+function resultOf(sales) {
+  const gaps = sales.filter((x) => x.shown).map((x) => Math.abs(x.got - x.shown) / x.shown * 100);
+  return { sales: sales.length, compared: gaps.length, gap: gaps.length ? Math.round(median(gaps) * 10) / 10 : null };
+}
+var coded = (g) => g && { ...g, code: groupCode(g.userId) };
+function viewAgri(d, who) {
+  const open3 = readStates.filter((p) => stateOpen(d, p.n)).map((p) => p.n), admin3 = who?.admin ?? false;
+  const mine2 = (a5) => a5.filter((x) => x.userId === who?.userId).reverse(), sales = mine2(d.sales);
+  return { open: open3, admin: admin3, label: who?.label ?? "", prices: maySeePrices(d, who), group: who ? coded(latestGroup(d, who)) : null, lots: mine2(d.lots), sales, result: resultOf(admin3 ? d.sales : sales), groups: admin3 ? [...d.groups].reverse().map((g) => coded(g)) : [], checks: admin3 ? d.checks : {} };
+}
+
+// server/routes/agri.ts
+var signedIn4 = (r) => /^Bearer\s+\S/i.test(r.headers.get("authorization") ?? "");
+async function caller4(request) {
+  if (!signedIn4(request)) {
+    const s = store();
+    return { store: s, home: await findHome(s), who: null };
+  }
+  const { store: store2, userId, orgId, label: label5 } = await requireUser(request), admin3 = isAdmin(label5, process.env.ADMIN_EMAILS);
+  return { store: store2, home: admin3 ? await claimHome(store2, orgId, label5) : await findHome(store2), who: { userId, label: label5, admin: admin3 } };
+}
+var GET28 = handle(async (request) => {
+  const { store: store2, home, who } = await caller4(request), desk = home ? await loadAgri(store2, home) : computeAgri([]), crop = new URL(request.url).searchParams.get("crop");
+  if (crop === null) return json(viewAgri(desk, who));
+  if (!who) throw new HttpError(401, "Please sign in");
+  if (!maySeePrices(desk, who)) throw new HttpError(403, "Prices open once your group is approved");
+  try {
+    return json(await cropPrices(crop));
+  } catch (e) {
+    if (e instanceof AgriFeedError) throw new HttpError(503, e.message);
+    throw e;
+  }
+});
+var POST28 = handle(async (request) => {
+  if (!signedIn4(request)) throw new HttpError(401, "Please sign in");
+  const b = await readJson(request, 8e3), { store: store2, home, who } = await caller4(request);
+  if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
+  if (!home || !who) throw new HttpError(503, "The price desk opens soon");
+  try {
+    await actAgri(store2, home, who, b, async (crop) => (await cropPrices(crop)).prices);
+  } catch (e) {
+    if (e instanceof AgriError) throw new HttpError(e instanceof AgriLimitError ? 429 : 400, e.message);
+    throw e;
+  }
+  return json({ ok: true, state: viewAgri(await loadAgri(store2, home), who) });
+});
+
 // server/routes/bazaar.ts
 var bazaar_exports = {};
 __export(bazaar_exports, {
-  GET: () => GET28,
-  POST: () => POST28,
+  GET: () => GET29,
+  POST: () => POST29,
   bazaarStore: () => bazaarStore
 });
 
@@ -33670,14 +33929,14 @@ var BazaarRestStore = class {
       ...init,
       headers: { apikey: this.key, ...isLegacyJwt(this.key) ? { authorization: `Bearer ${this.key}` } : {}, "content-type": "application/json", prefer: "return=representation" }
     });
-    const text29 = await res.text();
+    const text30 = await res.text();
     if (res.ok) {
-      const out = text29 ? JSON.parse(text29) : [];
+      const out = text30 ? JSON.parse(text30) : [];
       return Array.isArray(out) ? out : [];
     }
     let e = {};
     try {
-      e = JSON.parse(text29);
+      e = JSON.parse(text30);
     } catch {
     }
     if (e.code === "P0001" && e.message) throw new BazaarError(e.message, 409);
@@ -33723,8 +33982,8 @@ var BazaarRestStore = class {
   async removeMember(desk, email, by) {
     await this.run("member_remove", { p_desk: desk, p_email: email, p_by: by });
   }
-  async decline(need5, desk, by) {
-    await this.run("decline", { p_need: need5, p_desk: desk, p_by: by });
+  async decline(need6, desk, by) {
+    await this.run("decline", { p_need: need6, p_desk: desk, p_by: by });
   }
   async closeDesk(desk, by) {
     await this.run("close", { p_desk: desk, p_by: by });
@@ -33742,7 +34001,7 @@ var HISTORY = 100;
 var LIVE = 500;
 var DAY10 = 864e5;
 var YEAR = 366 * DAY10;
-var text27 = (v, what, min, max) => {
+var text28 = (v, what, min, max) => {
   const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
   if (s.length < min || s.length > max) throw new BazaarError(`${what}: use ${min} to ${max} characters`);
   return s;
@@ -33751,7 +34010,7 @@ var id3 = (v) => {
   if (typeof v !== "string" || !UUID3.test(v)) throw new BazaarError("Not found", 404);
   return v;
 };
-var num11 = (v, what, min, max) => {
+var num12 = (v, what, min, max) => {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
   if (!Number.isFinite(n) || n < min || n > max) throw new BazaarError(`${what}: use ${min} to ${max}`);
   return n;
@@ -33760,7 +34019,7 @@ var oneOf5 = (v, list4, what) => {
   if (typeof v !== "string" || !list4.includes(v)) throw new BazaarError(`Choose a ${what}`);
   return v;
 };
-var group = (v) => Math.trunc(num11(v, "Trade", 0, GROUPS.length - 1));
+var group = (v) => Math.trunc(num12(v, "Trade", 0, GROUPS.length - 1));
 function day(v, what) {
   const t = typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) ? Date.parse(`${v}T00:00:00Z`) : NaN;
   if (!Number.isFinite(t) || new Date(t).toISOString().slice(0, 10) !== v) throw new BazaarError(`${what}: pick a date`);
@@ -33768,7 +34027,7 @@ function day(v, what) {
   return v;
 }
 var emails = (v) => {
-  const out = [...new Set(text27(v, "Emails", 5, 1e3).toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+  const out = [...new Set(text28(v, "Emails", 5, 1e3).toLowerCase().split(/[\s,;]+/).filter(Boolean))];
   if (out.length > 10 || out.some((e) => !EMAIL8.test(e))) throw new BazaarError("Add 1 to 10 valid emails");
   return out;
 };
@@ -33837,12 +34096,12 @@ var needAdmin2 = (who) => {
 var moved2 = (rows) => {
   if (!rows.length) throw new BazaarError("This changed while you were looking. Reload and try again.", 409);
 };
-var minor = (v, what, min) => Math.round(num11(v, what, min, 1e9) * 100);
+var minor = (v, what, min) => Math.round(num12(v, what, min, 1e9) * 100);
 async function addNeed3(s, d, b, by) {
   if ((await s.list("needs", { desk_id: d.id, stage: "open" })).length >= MAX_OPEN) throw new BazaarError(`Close some requests first: ${MAX_OPEN} can be open at once`, 429);
-  const want = text27(b.want, "Product", 3, 160);
+  const want = text28(b.want, "Product", 3, 160);
   if (CONTACT.test(want)) throw new BazaarError("Leave out phone numbers and emails. The seller you choose will see your shop\u2019s name");
-  const qty = Math.round(num11(b.qty, "Quantity", 0.01, 1e7) * 100) / 100;
+  const qty = Math.round(num12(b.qty, "Quantity", 0.01, 1e7) * 100) / 100;
   return s.add("needs", { desk_id: d.id, posted_by: by, want, grp: group(b.grp ?? d.grp), qty, unit: oneOf5(b.unit, UNITS, "unit"), city: d.city, state: d.state, by_date: day(b.by_date, "Needed by") });
 }
 async function openNeed(s, d, v) {
@@ -33854,7 +34113,7 @@ async function openNeed(s, d, v) {
 async function addQuote(s, d, b, by) {
   if (!d.sample && !d.papers_by) throw new BazaarError("SIXXAB has not checked your papers yet, so you cannot quote", 409);
   const n = await openNeed(s, d, b.id);
-  await s.add("quotes", { need_id: n.id, desk_id: d.id, sent_by: by, price_minor: minor(b.price, "Price", 0.01), gst: num11(b.gst, "GST", 0, 40), freight_minor: minor(b.freight, "Freight", 0), days: Math.trunc(num11(b.days, "Credit days", 0, 180)), waste: num11(b.waste, "Waste", 0, 90), deliver_on: day(b.deliver_on, "Delivery") });
+  await s.add("quotes", { need_id: n.id, desk_id: d.id, sent_by: by, price_minor: minor(b.price, "Price", 0.01), gst: num12(b.gst, "GST", 0, 40), freight_minor: minor(b.freight, "Freight", 0), days: Math.trunc(num12(b.days, "Credit days", 0, 180)), waste: num12(b.waste, "Waste", 0, 90), deliver_on: day(b.deliver_on, "Delivery") });
 }
 var ACTIONS2 = {
   // ---- shop ----
@@ -33903,7 +34162,7 @@ var ACTIONS2 = {
   },
   async desk_add(s, who, b) {
     needAdmin2(who);
-    await s.addDesk({ kind: oneOf5(b.kind, ["shop", "wholesaler", "brand"], "kind"), name: text27(b.name, "Name", 2, 120), city: text27(b.city, "Town", 2, 80), state: text27(b.state, "State", 2, 80), grp: group(b.grp), sample: b.sample !== false }, emails(b.emails), who.email);
+    await s.addDesk({ kind: oneOf5(b.kind, ["shop", "wholesaler", "brand"], "kind"), name: text28(b.name, "Name", 2, 120), city: text28(b.city, "Town", 2, 80), state: text28(b.state, "State", 2, 80), grp: group(b.grp), sample: b.sample !== false }, emails(b.emails), who.email);
   },
   async papers(s, who, b) {
     needAdmin2(who);
@@ -33920,7 +34179,7 @@ var ACTIONS2 = {
   },
   async member_remove(s, who, b) {
     needAdmin2(who);
-    await s.removeMember(id3(b.id), text27(b.email, "Email", 5, 200).toLowerCase(), who.email);
+    await s.removeMember(id3(b.id), text28(b.email, "Email", 5, 200).toLowerCase(), who.email);
   }
 };
 async function act3(s, who, b) {
@@ -33947,11 +34206,11 @@ async function told4(f) {
     throw e;
   }
 }
-var GET28 = handle(async (request) => {
+var GET29 = handle(async (request) => {
   const who = await whoIs2(request);
   return json(await told4(() => view7(bazaarStore(), who, new URL(request.url).searchParams.get("desk"))));
 });
-var POST28 = handle(async (request) => {
+var POST29 = handle(async (request) => {
   const who = await whoIs2(request), b = await readJson(request, 16e3);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
   return json(await told4(async () => {
@@ -33965,7 +34224,7 @@ var POST28 = handle(async (request) => {
 var helpdesk_exports = {};
 __export(helpdesk_exports, {
   OPTIONS: () => OPTIONS,
-  POST: () => POST29
+  POST: () => POST30
 });
 
 // core/helpdesk.ts
@@ -34024,20 +34283,20 @@ function checkHelpChat(body) {
   for (const [i, m] of raw.entries()) {
     const role = i % 2 === 0 ? "user" : "assistant";
     if (!m || m.role !== role) return { ok: false, status: 400, error: "That conversation could not be read." };
-    const text29 = clean8(m.text, role === "user" ? HELP_MAX_CHARS : 900);
-    if (!text29) return { ok: false, status: 400, error: "Ask a question first." };
-    messages.push({ role, content: text29 });
+    const text30 = clean8(m.text, role === "user" ? HELP_MAX_CHARS : 900);
+    if (!text30) return { ok: false, status: 400, error: "Ask a question first." };
+    messages.push({ role, content: text30 });
   }
   if (messages[messages.length - 1].role !== "user") return { ok: false, status: 400, error: "Ask a question first." };
   return { ok: true, messages, portal: portalById(body.portal) };
 }
 async function helpAnswer(model2, messages, portal) {
   const res = await model2.complete({ tier: "router", system: helpRules(portal), messages, maxTokens: 350 });
-  let text29 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
-  const handoff = text29.includes(PERSON_TOKEN);
-  text29 = text29.split(PERSON_TOKEN).join("").trim();
-  if (!text29) throw new Error("empty answer");
-  return { answer: text29.slice(0, 900), handoff };
+  let text30 = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").replace(/\*\*|__|^#+\s*/gm, "").trim();
+  const handoff = text30.includes(PERSON_TOKEN);
+  text30 = text30.split(PERSON_TOKEN).join("").trim();
+  if (!text30) throw new Error("empty answer");
+  return { answer: text30.slice(0, 900), handoff };
 }
 function fallbackAnswer(portal) {
   const own3 = portal.facts.slice(SIXXAB.length).trim().split(/(?<=\.)\s/)[0] ?? "";
@@ -34138,13 +34397,13 @@ Open the Support tab in sixxab.ai/app to reply.` }, process.env, fetch, process.
     return json(fallbackAnswer(checked.portal));
   }
 });
-var POST29 = async (request) => withCors(request, await ask(request));
+var POST30 = async (request) => withCors(request, await ask(request));
 
 // server/routes/finserv.ts
 var finserv_exports = {};
 __export(finserv_exports, {
-  GET: () => GET29,
-  POST: () => POST30,
+  GET: () => GET30,
+  POST: () => POST31,
   finservStore: () => finservStore,
   sharedDatabase: () => sharedDatabase2
 });
@@ -34182,9 +34441,9 @@ var FinservRestStore = class {
   fetchImpl;
   async req(path, init = {}) {
     const headers = { apikey: this.key, ...isLegacyJwt(this.key) ? { authorization: `Bearer ${this.key}` } : {}, "content-type": "application/json", prefer: "return=representation" };
-    const res = await this.fetchImpl(`${this.url}/rest/v1/${path}`, { ...init, headers }), text29 = await res.text();
-    if (!res.ok) throw refusal(res.status, text29);
-    const out = text29 ? JSON.parse(text29) : [];
+    const res = await this.fetchImpl(`${this.url}/rest/v1/${path}`, { ...init, headers }), text30 = await res.text();
+    if (!res.ok) throw refusal(res.status, text30);
+    const out = text30 ? JSON.parse(text30) : [];
     return Array.isArray(out) ? out : [];
   }
   query(where) {
@@ -34236,10 +34495,10 @@ var CONSENT_VERSION4 = "draft-1";
 var CONSENT2 = "This adviser may contact me about my request. They must ask me again before any bank or insurer sees it. I can withdraw at any time and my details will be erased.";
 var UUID5 = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 var EMAIL10 = /^[^\s@,;"<>]{1,80}@[^\s@,;"<>]{1,100}\.[a-z]{2,24}$/;
-var DAY_MS6 = 864e5;
+var DAY_MS7 = 864e5;
 var INDIA_MS = 5.5 * 36e5;
 var MAX_EMAILS = 10;
-var text28 = (v, what, min, max) => {
+var text29 = (v, what, min, max) => {
   const s = typeof v === "string" ? v.trim() : "";
   if (s.length < min || s.length > max) throw new FinservError(`${what}: use ${min} to ${max} characters`);
   return s;
@@ -34256,8 +34515,8 @@ var sha2 = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256",
 var log3 = (s, actor2, action, desk, ref = null) => s.add("log", { actor: actor2, action, desk_id: desk, ref });
 var newest3 = { order: "created_at.desc" };
 var todayIndia3 = (now = Date.now()) => new Date(now + INDIA_MS).toISOString().slice(0, 10);
-var addDays2 = (day2, n) => new Date(Date.parse(day2) + n * DAY_MS6).toISOString().slice(0, 10);
-var daysLeft = (due, today3 = todayIndia3()) => Math.round((Date.parse(due.slice(0, 10)) - Date.parse(today3)) / DAY_MS6);
+var addDays2 = (day2, n) => new Date(Date.parse(day2) + n * DAY_MS7).toISOString().slice(0, 10);
+var daysLeft = (due, today3 = todayIndia3()) => Math.round((Date.parse(due.slice(0, 10)) - Date.parse(today3)) / DAY_MS7);
 async function desksFor3(s, who) {
   if (who.admin) return await s.list("desks", { sample: "true", status: "approved" }, newest3);
   const mine2 = (await s.list("members", { email: who.email })).map((m) => String(m.desk_id));
@@ -34296,10 +34555,10 @@ async function view8(s, who, wanted, today3 = todayIndia3()) {
 }
 async function adminView4(s) {
   const [countries, desks, members, entries] = await Promise.all([s.list("countries", {}), s.list("desks", {}, { ...newest3, limit: 500 }), s.list("members", {}, { limit: 1e3 }), s.list("log", {}, { order: "at.desc", limit: 50 })]);
-  return { countries, checks: GATES3, desks: desks.map((d) => ({ ...d, members: members.filter((m) => m.desk_id === d.id).map((m) => m.email) })), log: entries };
+  return { countries, checks: GATES4, desks: desks.map((d) => ({ ...d, members: members.filter((m) => m.desk_id === d.id).map((m) => m.email) })), log: entries };
 }
-function firstReply2(lang, need5) {
-  const cover = NEEDS2[need5]?.kind === "cover";
+function firstReply2(lang, need6) {
+  const cover = NEEDS2[need6]?.kind === "cover";
   if (lang === "Marathi") return `\u0928\u092E\u0938\u094D\u0915\u093E\u0930, \u0924\u0941\u092E\u091A\u0940 \u0935\u093F\u0928\u0902\u0924\u0940 \u092E\u093F\u0933\u093E\u0932\u0940. \u0915\u094B\u0923\u0924\u094D\u092F\u093E \u0926\u093F\u0935\u0936\u0940 \u0906\u0923\u093F \u0915\u094B\u0923\u0924\u094D\u092F\u093E \u0935\u0947\u0933\u0940 \u092B\u094B\u0928 \u0915\u0930\u0942? ${cover ? "\u0924\u0941\u092E\u091A\u0940 \u0938\u0927\u094D\u092F\u093E\u091A\u0940 \u092A\u0949\u0932\u093F\u0938\u0940 \u0905\u0938\u0932\u094D\u092F\u093E\u0938 \u091C\u0935\u0933 \u0920\u0947\u0935\u093E." : "\u0938\u093E\u0927\u093E\u0930\u0923 \u0915\u093F\u0924\u0940 \u0930\u0915\u092E\u0947\u091A\u0940 \u0917\u0930\u091C \u0906\u0939\u0947?"} \u0915\u0943\u092A\u092F\u093E \u0906\u0927\u093E\u0930, \u092A\u0945\u0928, \u0916\u093E\u0924\u0947 \u0915\u094D\u0930\u092E\u093E\u0902\u0915 \u0915\u093F\u0902\u0935\u093E OTP \u092A\u093E\u0920\u0935\u0942 \u0928\u0915\u093E.`;
   if (lang === "Hindi") return `\u0928\u092E\u0938\u094D\u0924\u0947, \u0906\u092A\u0915\u093E \u0905\u0928\u0941\u0930\u094B\u0927 \u092E\u093F\u0932\u093E\u0964 \u0915\u093F\u0938 \u0926\u093F\u0928 \u0914\u0930 \u0915\u093F\u0938 \u0938\u092E\u092F \u092B\u093C\u094B\u0928 \u0915\u0930\u0947\u0902? ${cover ? "\u0905\u0917\u0930 \u0905\u092D\u0940 \u0915\u094B\u0908 \u092A\u0949\u0932\u093F\u0938\u0940 \u0939\u0948 \u0924\u094B \u0909\u0938\u0947 \u092A\u093E\u0938 \u0930\u0916\u0947\u0902\u0964" : "\u0932\u0917\u092D\u0917 \u0915\u093F\u0924\u0928\u0940 \u0930\u093E\u0936\u093F \u091A\u093E\u0939\u093F\u090F?"} \u0915\u0943\u092A\u092F\u093E \u0906\u0927\u093E\u0930, \u092A\u0948\u0928, \u0916\u093E\u0924\u093E \u0928\u0902\u092C\u0930 \u092F\u093E OTP \u0928 \u092D\u0947\u091C\u0947\u0902\u0964`;
   return `Hello, we have your request. Which day and time may we call? ${cover ? "If you have a policy now, please keep it nearby." : "Roughly how much do you need?"} Please do not send Aadhaar, PAN, account numbers or any OTP.`;
@@ -34313,7 +34572,7 @@ function reminder(lang, due) {
 function typed(v, d, standard) {
   if (v === void 0) return standard;
   if (d.sample) throw new FinservError("Sample desks use the standard message, so nobody types real details here");
-  const t = text28(v, "Message", 5, 1500), bad = checkAd3(t, { kind: "know" })[0];
+  const t = text29(v, "Message", 5, 1500), bad = checkAd3(t, { kind: "know" })[0];
   if (bad) throw new FinservError(`\u201C${bad.word}\u201D: ${bad.say}`);
   return t;
 }
@@ -34324,10 +34583,10 @@ async function samplePerson(s, desk) {
   return { contact: String(c.id), code };
 }
 async function addRequest(s, desk, b, actor2) {
-  const need5 = oneOf6(b.need, Object.keys(NEEDS2), "need"), lang = oneOf6(b.lang, LANGS2, "language"), { contact: contact2, code } = await samplePerson(s, desk);
+  const need6 = oneOf6(b.need, Object.keys(NEEDS2), "need"), lang = oneOf6(b.lang, LANGS2, "language"), { contact: contact2, code } = await samplePerson(s, desk);
   try {
-    const r = await s.add("requests", { desk_id: desk.id, contact_id: contact2, kind: NEEDS2[need5].kind, need: need5, city: desk.city, lang });
-    for (const item of NEEDS2[need5].papers) await s.add("papers", { request_id: r.id, item });
+    const r = await s.add("requests", { desk_id: desk.id, contact_id: contact2, kind: NEEDS2[need6].kind, need: need6, city: desk.city, lang });
+    for (const item of NEEDS2[need6].papers) await s.add("papers", { request_id: r.id, item });
     await log3(s, actor2, "request_added", desk.id, String(r.id));
   } catch (e) {
     await s.erase(contact2, actor2);
@@ -34355,7 +34614,7 @@ var moved3 = (rows) => {
   if (!rows.length) throw new FinservError("This changed while you were looking. Reload and try again.", 409);
 };
 var readEmails = (v) => {
-  const e = [...new Set(text28(v, "Emails", 5, 1e3).toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+  const e = [...new Set(text29(v, "Emails", 5, 1e3).toLowerCase().split(/[\s,;]+/).filter(Boolean))];
   if (e.length > MAX_EMAILS || e.some((x) => !EMAIL10.test(x))) throw new FinservError(`Add 1 to ${MAX_EMAILS} valid emails`);
   return e;
 };
@@ -34382,7 +34641,7 @@ var DESK_ACTIONS = {
   // The person approves the words they read: if the saved message differs, the database refuses.
   async approve_reply(s, who, b) {
     const d = await deskOf3(s, who, b.desk), r = await own2(s, "requests", b.id, d);
-    moved3(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "new" }, { stage: "replied", approved_by: who.email, draft: text28(b.text, "Reply", 5, 1500) }));
+    moved3(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "new" }, { stage: "replied", approved_by: who.email, draft: text29(b.text, "Reply", 5, 1500) }));
     await log3(s, who.email, "reply_approved", d.id, String(r.id));
   },
   async paper(s, who, b) {
@@ -34394,7 +34653,7 @@ var DESK_ACTIONS = {
   async pass(s, who, b) {
     const d = await deskOf3(s, who, b.desk), r = await own2(s, "requests", b.id, d);
     if (b.agreed !== true) throw new FinservError("Ask the person first, and tick that they agreed to this bank or insurer");
-    moved3(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "replied" }, { stage: "passed", passed_to: text28(b.to, "Bank or insurer", 2, 120), agreed_by: who.email }));
+    moved3(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "replied" }, { stage: "passed", passed_to: text29(b.to, "Bank or insurer", 2, 120), agreed_by: who.email }));
     await log3(s, who.email, "request_passed", d.id, String(r.id));
   },
   async done(s, who, b) {
@@ -34409,7 +34668,7 @@ var DESK_ACTIONS = {
   },
   async approve_reminder(s, who, b) {
     const d = await deskOf3(s, who, b.desk), r = await own2(s, "renewals", b.id, d);
-    moved3(await s.change("renewals", { id: String(r.id), desk_id: d.id, stage: "due" }, { stage: "reminded", approved_by: who.email, draft: text28(b.text, "Reminder", 5, 1500) }));
+    moved3(await s.change("renewals", { id: String(r.id), desk_id: d.id, stage: "due" }, { stage: "reminded", approved_by: who.email, draft: text29(b.text, "Reminder", 5, 1500) }));
     await log3(s, who.email, "reminder_approved", d.id, String(r.id));
   },
   async renewal_end(s, who, b) {
@@ -34428,14 +34687,14 @@ var ADMIN_ACTIONS = {
     const desk = async (name, loan_ref, irdai_reg) => await s.add("desks", { name, city: "Sangli", country: "in", loan_ref, irdai_reg, sample: true, status: "approved", approved_by: who.email });
     const both = await desk("Sample loan and insurance adviser", "SAMPLE-LENDER", "SAMPLE-IRDAI");
     await desk("Sample loan adviser", "SAMPLE-LENDER", "");
-    for (const [need5, lang] of [["Business loan", "Marathi"], ["Vehicle or tractor loan", "Hindi"], ["Health insurance", "English"]]) await addRequest(s, both, { need: need5, lang }, who.email);
+    for (const [need6, lang] of [["Business loan", "Marathi"], ["Vehicle or tractor loan", "Hindi"], ["Health insurance", "English"]]) await addRequest(s, both, { need: need6, lang }, who.email);
     for (const [policy, lang, days] of [["Motor insurance", "Marathi", 5], ["Health insurance", "English", 24]]) await addRenewal(s, both, { policy, lang, days }, who.email);
     await log3(s, who.email, "samples_added", null);
   },
   async desk_add(s, who, b) {
     const emails2 = readEmails(b.emails), opt = (v) => typeof v === "string" ? v.trim().slice(0, 80) : "", loan_ref = opt(b.loan_ref), irdai_reg = opt(b.irdai_reg);
     if (!loan_ref && !irdai_reg) throw new FinservError("Add the adviser\u2019s lender agreement, their IRDAI registration number, or both");
-    const d = await s.add("desks", { name: text28(b.name, "Name", 2, 120), city: text28(b.city, "Town", 2, 80), country: "in", loan_ref, irdai_reg, sample: b.sample !== false, status: "approved", approved_by: who.email });
+    const d = await s.add("desks", { name: text29(b.name, "Name", 2, 120), city: text29(b.city, "Town", 2, 80), country: "in", loan_ref, irdai_reg, sample: b.sample !== false, status: "approved", approved_by: who.email });
     for (const email of emails2) await s.add("members", { desk_id: d.id, email });
     await log3(s, who.email, "desk_added", String(d.id));
   },
@@ -34449,11 +34708,11 @@ var ADMIN_ACTIONS = {
     await log3(s, who.email, "member_added", id4(b.id));
   },
   async member_remove(s, who, b) {
-    moved3(await s.removeMember(id4(b.id), text28(b.email, "Email", 5, 200).toLowerCase()));
+    moved3(await s.removeMember(id4(b.id), text29(b.email, "Email", 5, 200).toLowerCase()));
     await log3(s, who.email, "member_removed", id4(b.id));
   },
   async check(s, who, b) {
-    const k = oneOf6(b.check, GATES3.map(([g]) => g), "check");
+    const k = oneOf6(b.check, GATES4.map(([g]) => g), "check");
     moved3(await s.change("countries", { id: "in" }, { [k]: b.on === true, changed_by: who.email }));
     await log3(s, who.email, `check_${k}_${b.on === true ? "done" : "undone"}`, null);
   },
@@ -34504,11 +34763,11 @@ async function told5(f) {
     throw e;
   }
 }
-var GET29 = handle(async (request) => {
+var GET30 = handle(async (request) => {
   const who = await whoIs3(request);
   return json(await told5(() => view8(finservStore(), who, new URL(request.url).searchParams.get("desk"))));
 });
-var POST30 = handle(async (request) => {
+var POST31 = handle(async (request) => {
   const b = await readJson(request, MAX_BYTES);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
   if (b.action === "withdraw") return json({ ok: true, ...await told5(() => withdraw3(finservStore(), b)) });
@@ -34521,7 +34780,7 @@ var POST30 = handle(async (request) => {
 });
 
 // server/api/platform.ts
-var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, practice: practice_exports, signals: signals_exports, pulse: pulse_exports, school: school_exports, estates: estates_exports, tech: tech_exports, campus: campus_exports, care: care_exports, sector: sector_exports, bazaar: bazaar_exports, helpdesk: helpdesk_exports, finserv: finserv_exports };
+var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, practice: practice_exports, signals: signals_exports, pulse: pulse_exports, school: school_exports, estates: estates_exports, agri: agri_exports, tech: tech_exports, campus: campus_exports, care: care_exports, sector: sector_exports, bazaar: bazaar_exports, helpdesk: helpdesk_exports, finserv: finserv_exports };
 function dispatch(method) {
   return async (request) => {
     const url2 = new URL(request.url);
@@ -34533,11 +34792,11 @@ function dispatch(method) {
     return handler(request);
   };
 }
-var GET30 = dispatch("GET");
-var POST31 = dispatch("POST");
+var GET31 = dispatch("GET");
+var POST32 = dispatch("POST");
 var OPTIONS2 = dispatch("OPTIONS");
 export {
-  GET30 as GET,
+  GET31 as GET,
   OPTIONS2 as OPTIONS,
-  POST31 as POST
+  POST32 as POST
 };
