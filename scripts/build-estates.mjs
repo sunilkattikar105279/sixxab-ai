@@ -20,6 +20,7 @@ export async function buildEstates(dist = path.join(root, 'dist')) {
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   for (const f of ['estates.css', 'projects.json']) fs.copyFileSync(path.join(src, f), path.join(out, f));
+  fs.cpSync(path.join(src, 'art'), path.join(out, 'art'), { recursive: true });
   await esbuild.build({ entryPoints: ['src/entries/estates.js'], outfile: path.join(out, 'app.js'), bundle: true, minify: true, format: 'esm', target: ['es2021'], legalComments: 'none', logLevel: 'warning', absWorkingDir: root });
 
   const nav = [['home', 'Home'], ['match', 'Find a property'], ['market', 'Market'], ['tools', 'Tools'], ['homes', 'Rent and resale'], ['builders', 'For builders'], ['agencies', 'For agencies'], ['me', 'My dashboard']];

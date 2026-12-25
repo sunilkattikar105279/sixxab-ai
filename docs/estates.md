@@ -11,6 +11,7 @@ Homes, builders, partners and deals for Maharashtra. No new database tables, sec
 | Lead reader, scoring, drafts, checks, rent sums | `core/estates-assist.ts` (rules only, runs in the browser) |
 | Lead import, contact log, rentals, staff | `core/estates-ops.ts` |
 | Developers and investing companies from public sources, each with its link | `content/estates/companies.json` |
+| Free features on the front page | `content/estates/featured.json`, posters in `content/estates/art/` (original drawings; swap for a builder's photo only with its written permission) |
 | Browser app | `src/entries/estates.js` |
 | Projects, legal drafts, launch switch | `content/estates/` |
 | Build and city pages | `scripts/build-estates.mjs` (`npm run build:estates`, also part of `npm run build`) |

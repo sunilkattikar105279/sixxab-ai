@@ -159,3 +159,11 @@ test('a desk adds companies with their source, once each, and moves them through
   assert.equal((await loadEstates(s, 'root')).companies.length, 0);
   await assert.rejects(act(s, 'root', other, { action: 'companies', rows, source: 'x list', companies: true }, undefined, T), /Admins only/);
 });
+
+test('front-page features follow one rule, and each picture exists', () => {
+  const f = JSON.parse(fs.readFileSync('content/estates/featured.json', 'utf8')) as { r: string; area: string; art: string }[], ps = f.map((x) => P.find((p) => p.r === x.r)!);
+  const pune = P.filter((p) => p.D === 'Pune' && p.y === 'R' && p.p).map((p) => p.p!).sort((a, b) => a - b), top = pune[Math.floor(pune.length * 0.9)];
+  assert.equal(f.length, 4); assert.equal(new Set(f.map((x) => x.area)).size, 4); assert.equal(new Set(ps.map((p) => p.i)).size, 4);
+  for (const p of ps) assert.ok(p.D === 'Pune' && p.y === 'R' && p.u >= 100 && p.s >= 5 && p.s < 100 && !p.m && !p.x && !p.z && p.p! >= top, p.n);
+  for (const x of f) assert.match(fs.readFileSync(`content/estates/art/${x.art}`, 'utf8'), /<title>Illustration/);
+});
