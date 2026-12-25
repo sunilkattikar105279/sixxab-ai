@@ -7,6 +7,8 @@ import { AGENTS, HOUSE, MODELS, SRC, checkAd, deskWork, duties, feeCheck, landed
 import { readSearch } from '../core/bazaar-search.js';
 import type { Model, Partner, Rec } from '../core/bazaar.js';
 
+// The closed page and the sign-in page for the pilot's desks. No listings, no sample app.
+const CLOSED_FILES = ['desk', path.join('desk', 'app.js'), path.join('desk', 'index.html'), 'index.html'];
 const partner = (o: Partial<Partner>): Partner => ({ t: 'partner', id: 'p', at: 0, name: 'P', kind: 'Wholesaler', sells: true, group: 'Food', city: 'Pune', state: 'Maharashtra', stage: 'partner', checked: false, fee: 0, ...o });
 
 test('a company with foreign investment is stopped from selling its own stock to consumers, and only that case is stopped', () => {
@@ -78,9 +80,9 @@ test('Bazaar stays closed: no app or listings are published, and sample records 
   assert.equal(bazaarMode({ public: 'false', liveRecords: 'false' }), 'closed');
   assert.throws(() => bazaarMode({ public: true, liveRecords: false }), /sample records/);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bazaar-'));
-  if (await buildBazaar(tmp) === 'closed') assert.deepEqual(fs.readdirSync(path.join(tmp, 'bazaar')), ['index.html']);
+  if (await buildBazaar(tmp) === 'closed') assert.deepEqual(fs.readdirSync(path.join(tmp, 'bazaar'), { recursive: true }).sort(), CLOSED_FILES);
   fs.rmSync(tmp, { recursive: true });
-  if (!JSON.parse(fs.readFileSync('content/bazaar/site.json', 'utf8')).public) assert.deepEqual(fs.readdirSync('dist/bazaar'), ['index.html']);
+  if (!JSON.parse(fs.readFileSync('content/bazaar/site.json', 'utf8')).public) assert.deepEqual(fs.readdirSync('dist/bazaar', { recursive: true }).sort(), CLOSED_FILES);
 });
 
 test('listings match their totals, point at real categories and hold no phone numbers', () => {

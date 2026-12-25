@@ -100,7 +100,7 @@ export const SECTORS: Sector[] = [
     sixS: { startup: 'Free desk to list registered projects and answer buyer requests', struggle: 'Matched buyer and renter requests plus one-click ads for the first sales', scale: 'Agency desk with staff seats, lead import and agents that draft every reply', success: 'Market analysis and investor matching across tier 1 to 3 cities', significance: 'Construction jobs and launches in many cities with checked partners', sixxab: 'Agent-run workflow across every project, also sold to other agencies' },
   },
   {
-    id: 'tech', line: 'SIXXAB Tech', name: 'SIXXAB Tech', path: '/tech', stage: 'closed',
+    id: 'tech', line: 'SIXXAB Tech', name: 'SIXXAB Tech', path: '/tech', stage: 'demo',
     pitch: 'IT services marketplace: briefs, proposals and engineers, earning 5 to 10% on paid milestones',
     events: ['tech.'],
     steps: {
@@ -162,9 +162,9 @@ export const SECTORS: Sector[] = [
     pitch: 'Retail and wholesale trade: buying requests with quotes on true cost, stock and credit desks, fixed monthly fees',
     events: ['bazaar.'],
     steps: {
-      master: done, site: closedSite, rules: done, server: noServer, erasable: noErase,
+      master: done, site: closedSite, rules: done, server: { state: 'part', note: 'Signed-in desks at /bazaar/desk (/api/bazaar) with the rules in Postgres; samples only until its migration runs and the region opens.' }, erasable: noErase,
       agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
-      dashboards: { state: 'part', note: 'Role dashboards and launch checks on sample records.' },
+      dashboards: { state: 'part', note: 'Shop, seller and admin desks run on the server; stock, credit and campaign screens still use sample records.' },
       growth: growthDone,
       languages: { state: 'part', note: 'Closed page in Hindi and Marathi; the app screens are in English.' },
       design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
