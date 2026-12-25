@@ -1,0 +1,53 @@
+# Refreshes every platform's public data once a day and publishes it to the live-data branch, which the site reads at /live/.
+# No Vercel deployment is used. On a pull request it does the whole run but publishes nothing. Guide: docs/daily-data.md
+name: Daily data
+
+on:
+  schedule:
+    - cron: '37 23 * * *' # 05:07 in India
+  workflow_dispatch:
+  push:
+    branches: [main] # so a new file format reaches the live copy with the code that reads it
+    paths: ['scripts/import-*.py', 'scripts/daily-sync.py', '.github/workflows/daily-data.yml']
+  pull_request:
+    paths: ['scripts/import-*.py', 'scripts/daily-sync.py', '.github/workflows/daily-data.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-data-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get yesterday's copy
+        run: git clone -q --depth 1 --branch live-data "https://github.com/${GITHUB_REPOSITORY}" "$RUNNER_TEMP/before" || echo "No earlier copy yet"
+      - name: Refresh the data
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
+          python3 scripts/daily-sync.py "$RUNNER_TEMP/src" "$RUNNER_TEMP/out" "$RUNNER_TEMP/before" | tee "$RUNNER_TEMP/log"
+          { echo '```'; cat "$RUNNER_TEMP/log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - name: Publish
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp docs/live-data-readme.md "$RUNNER_TEMP/out/README.md"
+          cd "$RUNNER_TEMP/out"
+          git init -q -b live-data
+          git add -A
+          git -c user.name='SIXXAB daily data' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "Daily data $(date -u +%F)"
+          # One commit, replaced each day, so the repository does not grow. This branch holds nothing else.
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" live-data
+      - name: Fail if a platform kept an old copy
+        run: "! grep '^KEPT' \"$RUNNER_TEMP/log\""

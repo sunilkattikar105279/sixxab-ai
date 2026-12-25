@@ -261,6 +261,10 @@ await buildFinserv(dist);
 await buildHealth(dist);
 await buildAgri(dist);
 await buildTech(dist);
+// sixxab.ai/data: when each platform's public data was last refreshed (docs/daily-data.md).
+fs.mkdirSync(path.join(dist, 'data'), { recursive: true });
+fs.copyFileSync('content/data/page.html', path.join(dist, 'data', 'index.html'));
+await esbuild.build({ entryPoints: ['src/entries/data.js'], outfile: path.join(dist, 'data', 'app.js'), bundle: true, minify: true, format: 'esm', target: ['es2022'], legalComments: 'none', logLevel: 'warning' });
 // llms.txt: a plain-text guide for AI assistants to what SIXXAB AI offers (only public, indexable pages).
 fs.writeFileSync(path.join(dist, 'llms.txt'), fs.readFileSync('content/llms.txt', 'utf8'));
 

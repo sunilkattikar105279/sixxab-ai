@@ -5,3 +5,4 @@ node_modules
 .vercel
 # SIXXAB Finserv branch rows: rebuilt locally, see docs/finserv.md
 content/finserv/in/
+__pycache__

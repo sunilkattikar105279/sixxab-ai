@@ -1,5 +1,6 @@
 // SIXXAB Estates browser app (sixxab.ai/estates). Public search and forms, a dashboard for each role, and the admin console.
 // Talks to /api/estates only; every check is repeated on the server (core/estates.ts). Built by scripts/build-estates.mjs.
+import { daily } from '../live-data.js';
 import { api, getSession, isEmail, sendEmailCode, sessionFromRedirect, signOut, verifyEmailCode } from '../lib/auth';
 import { FACTORS, LAND_CHECKS, TYPE_NAME, analyse, conversionPremium, emi, estimate, landValue, landVerdict, loanFor, read as readMarket } from '../../core/estates-market';
 import { PAY_STAGES, companyKey, readCompanies, checkAd, checkPayment, checkProject, draft, leaseCost, readLeads, rentDue, rentReturn, replyStats, scoreNeed, waLink } from '../../core/estates-assist';
@@ -233,7 +234,7 @@ const mine=new Set(out.map(x=>companyKey(x.d)));for(const s of S)out.push({...s,
 const ids=new Set(S.map(s=>s.i));for(const b of BX)if(!ids.has(b.i))put({i:b.i,d:b.n,k:'developer',c:0,un:0,D:new Set([b.D]),st:'KA',note:`${b.c} ${b.c===1?'project':'projects'} on the Karnataka register, latest registered ${date(b.g)}`});
 for(const c of COMPANIES)if(!mine.has(companyKey(c.n)))put({i:coId(c.n),d:c.n,k:c.k,c:0,un:0,D:new Set(c.D?[c.D]:[]),note:c.note,url:c.url,src:1});
 for(const[c,l]of Object.entries(CBUILD))for(const n of l.n)if(!mine.has(companyKey(n)))put({i:coId(n),d:n,k:'developer',c:0,un:0,D:new Set([c]),note:'Listed in '+c,url:l.url,src:1});return out}
-let bxAsked=false;const moreBuilders=()=>{if(bxAsked)return;bxAsked=true;Promise.all(SITE.more.map(m=>fetch(`/estates/${m.file}-builders.json`).then(r=>r.ok?r.json():[]).catch(()=>[]))).then(a=>{BX=a.flat();if(BX.length&&cur()==='me'&&tab==='suppliers')draw()})};
+let bxAsked=false;const moreBuilders=()=>{if(bxAsked)return;bxAsked=true;Promise.all(SITE.more.map(m=>daily('estates',[`${m.file}-builders.json`]).then(x=>x[0]).catch(()=>[]))).then(a=>{BX=a.flat();if(BX.length&&cur()==='me'&&tab==='suppliers')draw()})};
 /* Open requests that name this company: what you bring to the first call. */
 const asksFor=s=>{const k=companyKey(s.d);return k?(A.all?.needs||[]).filter(n=>!n.withdrawn&&norm(n.want).includes(k)).length:0};
 V.suppliers=()=>{moreBuilders();const all=directory(),near=s=>!sup.d||s.D.has(sup.d)||(s.k==='investor'&&!s.D.size)||[...s.D].some(x=>sup.d.toLowerCase().startsWith(x.toLowerCase()));let a=all.filter(s=>(!sup.t||norm(s.d).includes(norm(sup.t)))&&near(s)&&(!sup.k||s.k===sup.k)&&(!sup.s||stageOf(s.i)===sup.s)).sort((x,y)=>(y.own||0)-(x.own||0));if(sup.k==='')a=a.sort((x,y)=>asksFor(y)-asksFor(x)||(y.own||y.src||0)-(x.own||x.src||0));
@@ -361,7 +362,7 @@ let dt;document.addEventListener('input',e=>{const x=e.target;if(/^dh-/.test(x.i
 /* ---------- start ---------- */
 (async()=>{try{st.short=JSON.parse(recall('est-short'))||[]}catch{/* start empty */}
  session=(await sessionFromRedirect().catch(()=>null))??(await getSession().catch(()=>null));
- const waiting=load(),more=Promise.all(SITE.more.map(m=>fetch(`/estates/${m.file}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]))).then(a=>{X=a.flat()});
+ const waiting=load(),more=Promise.all(SITE.more.map(m=>daily('estates',[`${m.file}.json`]).then(x=>x[0]).catch(()=>[]))).then(a=>{X=a.flat()});
  const [ok]=await Promise.all([fetch('/estates/projects.json').then(r=>r.json()).then(x=>{P=x;return true}).catch(()=>false),more]);
  if(!ok){$('#main').innerHTML='<p class="w band err">The project list did not load. Reload the page.</p>';return}
  const m={};for(const p of P.concat(X)){p.k=norm([p.l,p.w,p.t,p.D].join(' '));p.q=p.k+' '+norm(p.n+' '+p.d);byId[p.r]=p;const dd=p.S?DX:DD;dd[p.D]=(dd[p.D]||0)+1;const s=m[p.i]??={i:p.i,d:p.d,c:0,un:0,D:new Set,ind:p.z,st:p.S};s.c++;if(!p.S)s.un+=Math.round((p.u||0)*(1-(p.s||0)/100));s.D.add(p.D)}

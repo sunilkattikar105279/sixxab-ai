@@ -1,6 +1,7 @@
 // SIXXAB Campus browser app (sixxab.ai/campus): directory, market, campaign studio, agent desk and sample dashboards.
 // The dashboards are samples. The request, institution and investor forms, and My desk, use /api/campus, where every check is
 // repeated (core/campus-store.ts). Until SIXXAB finishes the launch checks the server says closed, and the forms say so.
+import { daily } from '../live-data.js';
 import { api, getSession, isEmail, sendEmailCode, sessionFromRedirect, signOut, verifyEmailCode } from '../lib/auth';
 import { AGENTS, CAMPUS_BUSINESS_CONSENT, CAMPUS_CONSENT, CAMPUS_GATES, DEALS, HOUSE, LEAD, PARTNER, SOURCES, checkAd, costPlan, deskWork, successFee } from '../../core/campus';
 
@@ -268,7 +269,7 @@ document.addEventListener('input', e => { const t = e.target, i = t.id; if (i.st
 addEventListener('hashchange', () => go(location.hash.slice(1) || 'home'));
 
 try {
-  const [m, u] = await Promise.all(['meta.json', 'universities.json'].map(f => fetch(BASE + f).then(r => { if (!r.ok) throw Error(f); return r.json() }))); M = m; U = u;
+  const [m, u] = await daily('campus', ['meta.json', 'universities.json'], BASE); M = m; U = u;
   $('#as').value = role; go(location.hash.slice(1) || 'home');
 } catch (e) { $('#main').innerHTML = `<section class="w band"><h1>The directory did not load</h1><p>Check your connection and reload the page. (${esc(e.message)})</p></section>` }
 // The page is readable first; the real desk joins when the server answers.

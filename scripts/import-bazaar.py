@@ -1,4 +1,5 @@
 # Rebuilds content/bazaar/{brands,markets,meta}.json. Usage: python3 scripts/import-bazaar.py <folder>
+# Without agm (a 2017 copy that no longer changes) the market list already in content/bazaar is kept.
 # <folder> holds two clones: nsi (osmlab/name-suggestion-index) and agm (iancovert/Agmarknet). Sources: docs/bazaar.md
 import json,glob,os,re,csv,collections,sys
 R=sys.argv[1].rstrip('/')+'/'; O=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','content','bazaar','')
@@ -40,18 +41,21 @@ for b in brands:
 brands=b2
 for b in brands:
     for c in b[2].split(): cc[c]+=1
-crops=sorted(d for d in os.listdir(R+'agm') if os.path.isdir(R+'agm/'+d) and d!='.git')
-M={}
-for ci,c in enumerate(crops):
-    for f in glob.glob(R+'agm/'+c+'/*.csv'):
-        for r in csv.reader(open(f,encoding='utf-8',errors='replace')):
-            if len(r)<10: continue
-            s,d,m=[re.sub(r'\s+',' ',x).strip() for x in r[:3]]
-            y=re.search(r'(20\d\d)',r[-1])
-            if not s or not m or not y: continue
-            e=M.setdefault((s,d,m),[set(),0]);e[0].add(ci);e[1]=max(e[1],int(y[1]))
-FIX={'Chattisgarh':'Chhattisgarh','Uttrakhand':'Uttarakhand','NCT of Delhi':'Delhi','Pondicherry':'Puducherry','Orissa':'Odisha'}
-mk=sorted([FIX.get(s,s),d,m,sorted(v[0]),v[1]] for (s,d,m),v in M.items())
+if os.path.isdir(R+'agm'):
+    crops=sorted(d for d in os.listdir(R+'agm') if os.path.isdir(R+'agm/'+d) and d!='.git')
+    M={}
+    for ci,c in enumerate(crops):
+        for f in glob.glob(R+'agm/'+c+'/*.csv'):
+            for r in csv.reader(open(f,encoding='utf-8',errors='replace')):
+                if len(r)<10: continue
+                s,d,m=[re.sub(r'\s+',' ',x).strip() for x in r[:3]]
+                y=re.search(r'(20\d\d)',r[-1])
+                if not s or not m or not y: continue
+                e=M.setdefault((s,d,m),[set(),0]);e[0].add(ci);e[1]=max(e[1],int(y[1]))
+    FIX={'Chattisgarh':'Chhattisgarh','Uttrakhand':'Uttarakhand','NCT of Delhi':'Delhi','Pondicherry':'Puducherry','Orissa':'Odisha'}
+    mk=sorted([FIX.get(s,s),d,m,sorted(v[0]),v[1]] for (s,d,m),v in M.items())
+else:
+    mk=json.load(open(O+'markets.json')); crops=json.load(open(O+'meta.json'))['crops']
 json.dump(brands,open(O+'brands.json','w'),ensure_ascii=False,separators=(',',':'))
 open(O+'markets.json','w').write('['+',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in mk)+']')
 open(O+'brands.json','w').write('['+',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in brands)+']')

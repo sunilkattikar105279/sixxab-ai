@@ -1,5 +1,6 @@
 // SIXXAB Tech browser app (sixxab.ai/tech). Two modes, set on <html data-mode>: "live" talks to /api/tech, where every check is
 // repeated (core/tech-store.ts); "sample" runs on made-up records in this browser only. Built by scripts/build-tech.mjs.
+import { daily, day, freshness } from '../live-data.js';
 import { api, getSession, isEmail, sendEmailCode, sessionFromRedirect, signOut, verifyEmailCode } from '../lib/auth';
 import { AGENTS, COUNTRIES, GATES, KINDS, ROLES, SRC, STREAMS, TEAMS, addLeads, brief, checkAd, country, detect, estimate, fee, gateOpen, matchBench, monthly, priceOf, rankProposals, team, workQueue, writePosts } from '../../core/tech';
 import { LEAD, SKILLS, sample } from '../../content/tech/sample.js';
@@ -173,7 +174,8 @@ document.addEventListener('change', (e) => { const t = e.target, d = t.dataset;
   if (d.g) { (s.gates[where] ??= {})[d.g] = t.checked; log('SIXXAB admin', `${country(where).n}: ${GATES.find(([k]) => k === d.g)[1]}, ${t.checked ? 'done' : 'not done'}`); save(); } });
 addEventListener('hashchange', () => render(true));
 $('#srcs').innerHTML = 'Company names: <a href="https://github.com/cncf/landscape" rel="noopener">CNCF Landscape</a> service and training partners (CC BY 4.0); <a href="https://github.com/yc-oss/api" rel="noopener">yc-oss copy of the Y Combinator directory</a>, business software only; and a starter list of 135 well-known companies in India that we wrote ourselves and have not checked against a register. Services are our own grouping from public tags. For CNCF names, the country is read from the web address where it shows one. Lists read on 25 December 2026.';
+freshness('tech').then((x) => { if (x?.refreshed) $('#srcs').insertAdjacentHTML('beforeend', ` Company list refreshed ${day(x.refreshed)}.`); });
 const boot = (d) => { if (d?.s) s = d.s; if (d?.bf) Object.assign(bf, d.bf); render(); };
-try { const [a, b] = await Promise.all(['companies.json', 'stats.json'].map(async (f) => { const r = await fetch(`/tech/${f}`); if (!r.ok) throw new Error(f); return r.json(); })); all = a.map(([n, t, y, c, k, d, o]) => ({ n, t, y, c, k, d, o, z: `${n} ${y} ${c} ${d} ${k.map((i) => KINDS[i]).join(' ')}`.toLowerCase() })); all.sort((x, y) => x.n.localeCompare(y.n)); stats = b; } catch { failed = true; }
+try { const [a, b] = await daily('tech', ['companies.json', 'stats.json']); all = a.map(([n, t, y, c, k, d, o]) => ({ n, t, y, c, k, d, o, z: `${n} ${y} ${c} ${d} ${k.map((i) => KINDS[i]).join(' ')}`.toLowerCase() })); all.sort((x, y) => x.n.localeCompare(y.n)); stats = b; } catch { failed = true; }
 if (LIVE) { try { session = await sessionFromRedirect() ?? await getSession(); } catch { session = null; } await refresh(); }
 window.claude?.hot?.snapshot?.(() => ({ s, bf })); if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
