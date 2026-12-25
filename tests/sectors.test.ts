@@ -7,12 +7,13 @@ import { BUSINESS_LINES, businessLineOf } from '../core/business-line.js';
 import { LINE_PRESETS } from '../core/oneclick.js';
 import { OUTREACH_PRESETS } from '../core/oneclick-outreach.js';
 import { PROPERTIES, propertyOf } from '../core/pulse.js';
-import { REQUIRED_NOW, SECTORS, STANDARD, sectorOf, sectorOfAction, standardProgress } from '../core/sectors.js';
+import { REQUIRED_NOW, SECTORS, SIX_S, STANDARD, sectorOf, sectorOfAction, sixSFor, standardProgress } from '../core/sectors.js';
+import { STAGES } from '../core/journey.js';
 // @ts-expect-error plain JS build helper
 import { CLOSED_TEXT, closedPage } from '../scripts/sector-closed.mjs';
 
-test('the standard has twelve steps and every sector records each one', () => {
-  assert.equal(STANDARD.length, 12);
+test('the standard has thirteen steps and every sector records each one', () => {
+  assert.equal(STANDARD.length, 13);
   assert.equal(new Set(SECTORS.map((s) => s.id)).size, SECTORS.length, 'ids are unique');
   for (const s of SECTORS) {
     assert.deepEqual(Object.keys(s.steps).sort(), STANDARD.map((x) => x.id).sort(), s.id);
@@ -61,7 +62,21 @@ test('every closed sector publishes the same "not open yet" page in English, Hin
 
 test('progress counts done steps and lists the open ones with their notes', () => {
   const e = standardProgress(SECTORS.find((s) => s.id === 'estates')!);
-  assert.equal(e.total, 12);
-  assert.equal(e.done + e.open.length, 12);
+  assert.equal(e.total, 13);
+  assert.equal(e.done + e.open.length, 13);
   assert.ok(e.open.every((o) => o.note));
+});
+
+test('the 6S stages match the SIXXAB journey, and every sector says what it gives at each stage', () => {
+  assert.deepEqual(SIX_S.map((x) => [x.key, x.name, x.level]), STAGES.map((x) => [x.key, x.name, x.level]));
+  for (const s of SECTORS) {
+    assert.ok(s.climbers.length > 5, `${s.id} names who climbs the stages`);
+    for (const x of SIX_S) assert.ok((s.sixS[x.key] ?? '').length > 10, `${s.id} ${x.key}`);
+  }
+  assert.equal(sixSFor(0).key, 'startup');
+  assert.equal(sixSFor(9_999).key, 'startup');
+  assert.equal(sixSFor(10_000).key, 'struggle');
+  assert.equal(sixSFor(250_000).key, 'success');
+  assert.equal(sixSFor(10_000_000).key, 'sixxab');
+  assert.equal(sixSFor(Number.NaN).key, 'startup');
 });

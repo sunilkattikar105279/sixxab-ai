@@ -1,7 +1,7 @@
 # The SIXXAB platform standard
 
 Every sector platform built on the SIXXAB Estates model (Estates, Tech, Health, Agri, Finserv, Bazaar, Campus, and the
-ones to come: Energy, Labs, Freight, Skills, Kitchens, Junction) follows one process of twelve steps. The list of
+ones to come: Energy, Labs, Freight, Skills, Kitchens, Junction) follows one process of thirteen steps. The list of
 sectors, each step's status and the note on anything not done live in `core/sectors.ts`. `tests/sectors.test.ts` fails
 the build when a sector skips a step that must be done now.
 
@@ -19,6 +19,7 @@ the build when a sector skips a step that must be done now.
 | 10 | Design | The brand rules (Astryx, Hallmark, Hairline, Unslop; 21st.dev once its key is in) and the ad poster frame |
 | 11 | Data | Public sources with their licences, no personal names or phone numbers |
 | 12 | Docs, tests and launch | `docs/name.md` and `tests/name.test.ts`, then lawyer and privacy checks, a pilot, and the public switch |
+| 13 | 6S stages | What the platform gives its paying businesses at each 6S stage (Startup $0, Struggle $10K, Scale $50K, Success $100K, Significance $1M, SIXXAB $10M a month): `sixS` in `core/sectors.ts`, shown by the 6S button on each Home card and on the platform page (Estates: For builders) |
 
 ## Adding a new sector
 1. Add it to `SECTORS` in `core/sectors.ts` with an honest status and a note for every step not done.

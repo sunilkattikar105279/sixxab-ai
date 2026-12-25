@@ -9135,10 +9135,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T13:06:22.155Z",
+  "builtAt": "2026-12-25T13:10:29.718Z",
   "files": 269,
-  "lines": 50094,
-  "tests": 578,
+  "lines": 50154,
+  "tests": 579,
   "e2e": 17,
   "rlsTables": 11,
   "cspHeader": true,
@@ -30428,6 +30428,7 @@ var noServer = { state: "todo", note: "Sample records only; no server route yet 
 var noErase = { state: "todo", note: "Needs the shared erasable contacts table before any real person is saved (Wave 2)." };
 var postsOnly = { state: "part", note: "Closed page and drafted posts in Hindi and Marathi; the app screens are in English." };
 var designCheck = { state: "part", note: "Own colours and fonts; a look against the four design kits is still to do." };
+var SIXS_STEP = { state: "part", note: "Offers per 6S stage are written and on the Home card; prices and the page section wait on the owner." };
 var lawyer = { state: "part", note: "Doc and tests done; lawyer, privacy, pilot and the public switch are the owner's decisions." };
 var SECTORS = [
   {
@@ -30450,8 +30451,11 @@ var SECTORS = [
       languages: { state: "done", note: "English, Hindi and Marathi on the main screens." },
       design: designCheck,
       data: done,
-      launch: lawyer
-    }
+      launch: lawyer,
+      sixs: SIXS_STEP
+    },
+    climbers: "Builders, developers and property agencies",
+    sixS: { startup: "Free desk to list registered projects and answer buyer requests", struggle: "Matched buyer and renter requests plus one-click ads for the first sales", scale: "Agency desk with staff seats, lead import and agents that draft every reply", success: "Market analysis and investor matching across tier 1 to 3 cities", significance: "Construction jobs and launches in many cities with checked partners", sixxab: "Agent-run workflow across every project, also sold to other agencies" }
   },
   {
     id: "tech",
@@ -30473,8 +30477,11 @@ var SECTORS = [
       languages: postsOnly,
       design: designCheck,
       data: done,
-      launch: lawyer
-    }
+      launch: lawyer,
+      sixs: SIXS_STEP
+    },
+    climbers: "IT service and software companies",
+    sixS: { startup: "Free profile, checked and matched to briefs that fit its skills", struggle: "First briefs and paid milestones, with proposals compared fairly", scale: "Bench engineers lent with consent and checked case studies", success: "Larger briefs across India and the US", significance: "Multi-country delivery with CxO Network pods", sixxab: "Agents run proposals, milestones and reports, people approve" }
   },
   {
     id: "health",
@@ -30496,8 +30503,11 @@ var SECTORS = [
       languages: postsOnly,
       design: designCheck,
       data: done,
-      launch: lawyer
-    }
+      launch: lawyer,
+      sixs: SIXS_STEP
+    },
+    climbers: "Clinics, hospitals and medical suppliers",
+    sixS: { startup: "Free clinic desk to answer enquiries, with no patient records kept", struggle: "Posts checked against the medical advertising rules, plus one-click ads", scale: "Supply quotes and desks for teams with several doctors", success: "Hospital desk across branches with staff roles", significance: "Country partners and a wider supplier network", sixxab: "Agents draft replies, posts and orders across branches, staff approve" }
   },
   {
     id: "agri",
@@ -30519,8 +30529,11 @@ var SECTORS = [
       languages: postsOnly,
       design: designCheck,
       data: done,
-      launch: lawyer
-    }
+      launch: lawyer,
+      sixs: SIXS_STEP
+    },
+    climbers: "Farmer groups, processors and agri businesses",
+    sixS: { startup: "Prices after transport and matched buyers, free for farmers", struggle: "Crop lots offered to more buyers, plus supplies quotes", scale: "Storage and transport partners and a group desk", success: "Processors and exporters across districts", significance: "A brand across states through SIXXAB Brands", sixxab: "Agents run buying, selling and storage, people approve" }
   },
   {
     id: "finserv",
@@ -30542,8 +30555,11 @@ var SECTORS = [
       languages: postsOnly,
       design: designCheck,
       data: done,
-      launch: lawyer
-    }
+      launch: lawyer,
+      sixs: SIXS_STEP
+    },
+    climbers: "Advisers, small banks, NBFCs and vendors to banks",
+    sixS: { startup: "Adviser desk with checked adverts", struggle: "Listed in the loan comparison by yearly cost, paid by the lender", scale: "Small-bank desk with branch search", success: "Vendor quotes and campaigns across branches", significance: "Several states, with registered partners for insurance", sixxab: "Agents draft adverts, replies and reports, staff approve" }
   },
   {
     id: "bazaar",
@@ -30565,8 +30581,11 @@ var SECTORS = [
       languages: { state: "part", note: "Closed page in Hindi and Marathi; the app screens are in English." },
       design: designCheck,
       data: done,
-      launch: lawyer
-    }
+      launch: lawyer,
+      sixs: SIXS_STEP
+    },
+    climbers: "Shops, wholesalers, distributors and brands",
+    sixS: { startup: "Free directory listing and buying requests", struggle: "Quotes compared on true landed cost, plus a stock desk", scale: "Credit desk and reorder planning", success: "Wholesaler desk serving many shops", significance: "Brand distribution across cities", sixxab: "Agents run reorders, quotes and campaigns, the owner approves" }
   },
   {
     id: "campus",
@@ -30588,8 +30607,11 @@ var SECTORS = [
       languages: { state: "todo", note: "English only; Hindi and Marathi come with the campus-forms merge." },
       design: designCheck,
       data: done,
-      launch: lawyer
-    }
+      launch: lawyer,
+      sixs: SIXS_STEP
+    },
+    climbers: "Colleges, universities and coaching centres",
+    sixS: { startup: "Free directory listing", struggle: "Checked campaigns and fast replies to enquiries", scale: "Campaign studio and agent desk", success: "Admissions desk across campuses", significance: "International partners where the fee rules allow", sixxab: "Agents run admissions end to end with staff approval" }
   }
 ];
 function sectorOfAction(action) {

@@ -8,7 +8,7 @@ import type { BUSINESS_LINES } from './business-line.js';
 
 export type SectorLine = (typeof BUSINESS_LINES)[number];
 
-/** The twelve steps of the SIXXAB platform standard, in order. */
+/** The thirteen steps of the SIXXAB platform standard, in order. */
 export const STANDARD = [
   { id: 'master', name: 'Master and prospects', what: 'A CRM business line and a prospect list for the project.' },
   { id: 'site', name: 'Site and switches', what: 'A page at sixxab.ai/name with public and liveRecords switches, out of search with a "not open yet" page until launch.' },
@@ -22,6 +22,7 @@ export const STANDARD = [
   { id: 'design', name: 'Design', what: 'The SIXXAB brand rules (Astryx, Hallmark, Hairline, Unslop; 21st.dev once its key is in) and the ad poster frame.' },
   { id: 'data', name: 'Data', what: 'Public sources only, each licence noted, no personal names or phone numbers.' },
   { id: 'launch', name: 'Docs, tests and launch', what: 'A doc and tests, then lawyer and privacy checks, a pilot, and only then the public switch.' },
+  { id: 'sixs', name: '6S stages', what: 'What the platform gives its paying businesses at each 6S stage, Startup ($0) to SIXXAB ($10M a month), shown on the Home card and the platform page.' },
 ] as const;
 export type StepId = (typeof STANDARD)[number]['id'];
 export type StepState = 'done' | 'part' | 'todo';
@@ -29,6 +30,29 @@ export interface StepStatus { state: StepState; note?: string }
 
 /** What a visitor sees today. open = pages work but stay out of search; closed = a "not open yet" page; demo = sample pages. */
 export type SectorStage = 'open' | 'closed' | 'demo';
+
+/**
+ * The SIXXAB 6S stages (the owner's growth framework, the same as STAGES in core/journey.ts): each opens at a monthly
+ * revenue level. Every sector says what it gives a business on its paying side at each stage, so a builder, IT company,
+ * clinic, farmer group, bank, shop or college sees where it is and what opens next. Kept here as plain data so the
+ * browser can use it without the journey's store code; tests/sectors.test.ts checks it matches core/journey.ts.
+ */
+export const SIX_S = [
+  { key: 'startup', name: 'Startup', level: '$0', monthUsd: 0 },
+  { key: 'struggle', name: 'Struggle', level: '$10K', monthUsd: 10_000 },
+  { key: 'scale', name: 'Scale', level: '$50K', monthUsd: 50_000 },
+  { key: 'success', name: 'Success', level: '$100K', monthUsd: 100_000 },
+  { key: 'significance', name: 'Significance', level: '$1M', monthUsd: 1_000_000 },
+  { key: 'sixxab', name: 'SIXXAB', level: '$10M', monthUsd: 10_000_000 },
+] as const;
+export type SixSKey = (typeof SIX_S)[number]['key'];
+
+/** The 6S stage a business is at from its best recent month of revenue, in US dollars. */
+export function sixSFor(monthUsd: number): (typeof SIX_S)[number] {
+  let at: (typeof SIX_S)[number] = SIX_S[0];
+  for (const x of SIX_S) if (Number.isFinite(monthUsd) && monthUsd >= x.monthUsd) at = x;
+  return at;
+}
 
 export interface Sector {
   id: string;
@@ -41,6 +65,10 @@ export interface Sector {
   /** Audit actions this sector records, by prefix, so the live dashboard can count its activity. */
   events: string[];
   steps: Record<StepId, StepStatus>;
+  /** Who climbs the 6S stages on this platform: the businesses on its paying side. */
+  climbers: string;
+  /** What the platform gives that business at each 6S stage. Proposals for the owner to confirm. */
+  sixS: Record<SixSKey, string>;
 }
 
 const done: StepStatus = { state: 'done' };
@@ -50,6 +78,7 @@ const noServer: StepStatus = { state: 'todo', note: 'Sample records only; no ser
 const noErase: StepStatus = { state: 'todo', note: 'Needs the shared erasable contacts table before any real person is saved (Wave 2).' };
 const postsOnly: StepStatus = { state: 'part', note: 'Closed page and drafted posts in Hindi and Marathi; the app screens are in English.' };
 const designCheck: StepStatus = { state: 'part', note: 'Own colours and fonts; a look against the four design kits is still to do.' };
+const SIXS_STEP: StepStatus = { state: 'part', note: 'Offers per 6S stage are written and on the Home card; prices and the page section wait on the owner.' };
 const lawyer: StepStatus = { state: 'part', note: 'Doc and tests done; lawyer, privacy, pilot and the public switch are the owner\'s decisions.' };
 
 export const SECTORS: Sector[] = [
@@ -64,8 +93,11 @@ export const SECTORS: Sector[] = [
       agents: done, dashboards: done,
       growth: { state: 'done', note: 'Landing tile, Home card, live dashboard counts, one-click presets; requests land in the CRM under SIXXAB Estates.' },
       languages: { state: 'done', note: 'English, Hindi and Marathi on the main screens.' },
-      design: designCheck, data: done, launch: lawyer,
+      design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
     },
+
+    climbers: 'Builders, developers and property agencies',
+    sixS: { startup: 'Free desk to list registered projects and answer buyer requests', struggle: 'Matched buyer and renter requests plus one-click ads for the first sales', scale: 'Agency desk with staff seats, lead import and agents that draft every reply', success: 'Market analysis and investor matching across tier 1 to 3 cities', significance: 'Construction jobs and launches in many cities with checked partners', sixxab: 'Agent-run workflow across every project, also sold to other agencies' },
   },
   {
     id: 'tech', line: 'SIXXAB Tech', name: 'SIXXAB Tech', path: '/tech', stage: 'closed',
@@ -76,8 +108,11 @@ export const SECTORS: Sector[] = [
       server: { state: 'part', note: 'Signed-in /api/tech with gates in server code, not yet in Postgres.' },
       erasable: noErase,
       agents: { state: 'todo', note: 'Agent cards are in core/tech.ts but not in core/agents.ts, so none runs yet.' },
-      dashboards: done, growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer,
+      dashboards: done, growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
     },
+
+    climbers: 'IT service and software companies',
+    sixS: { startup: 'Free profile, checked and matched to briefs that fit its skills', struggle: 'First briefs and paid milestones, with proposals compared fairly', scale: 'Bench engineers lent with consent and checked case studies', success: 'Larger briefs across India and the US', significance: 'Multi-country delivery with CxO Network pods', sixxab: 'Agents run proposals, milestones and reports, people approve' },
   },
   {
     id: 'health', line: 'SIXXAB Health', name: 'SIXXAB Health', path: '/health', stage: 'closed',
@@ -88,8 +123,11 @@ export const SECTORS: Sector[] = [
       server: { state: 'done', note: 'Pilot desks at /health/desk with the rules in Postgres; samples only.' },
       erasable: { state: 'done', note: 'Erasing blanks a person\'s details in one step.' },
       agents: { state: 'part', note: 'Agent cards in core/health.ts, not yet in core/agents.ts.' },
-      dashboards: done, growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer,
+      dashboards: done, growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
     },
+
+    climbers: 'Clinics, hospitals and medical suppliers',
+    sixS: { startup: 'Free clinic desk to answer enquiries, with no patient records kept', struggle: 'Posts checked against the medical advertising rules, plus one-click ads', scale: 'Supply quotes and desks for teams with several doctors', success: 'Hospital desk across branches with staff roles', significance: 'Country partners and a wider supplier network', sixxab: 'Agents draft replies, posts and orders across branches, staff approve' },
   },
   {
     id: 'agri', line: 'SIXXAB Agri', name: 'SIXXAB Agri', path: '/agri', stage: 'closed',
@@ -99,8 +137,11 @@ export const SECTORS: Sector[] = [
       master: done, site: closedSite, rules: done, server: noServer, erasable: noErase,
       agents: { state: 'part', note: 'Agent cards in core/agri.ts, not yet in core/agents.ts.' },
       dashboards: { state: 'part', note: 'Role dashboards and launch checks on sample records.' },
-      growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer,
+      growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
     },
+
+    climbers: 'Farmer groups, processors and agri businesses',
+    sixS: { startup: 'Prices after transport and matched buyers, free for farmers', struggle: 'Crop lots offered to more buyers, plus supplies quotes', scale: 'Storage and transport partners and a group desk', success: 'Processors and exporters across districts', significance: 'A brand across states through SIXXAB Brands', sixxab: 'Agents run buying, selling and storage, people approve' },
   },
   {
     id: 'finserv', line: 'SIXXAB Finserv', name: 'SIXXAB Finserv', path: '/finserv', stage: 'closed',
@@ -110,8 +151,11 @@ export const SECTORS: Sector[] = [
       master: done, site: closedSite, rules: done, server: noServer, erasable: noErase,
       agents: { state: 'part', note: 'Agent cards in core/finserv.ts, not yet in core/agents.ts.' },
       dashboards: { state: 'part', note: 'Role dashboards and launch checks on sample records.' },
-      growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer,
+      growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
     },
+
+    climbers: 'Advisers, small banks, NBFCs and vendors to banks',
+    sixS: { startup: 'Adviser desk with checked adverts', struggle: 'Listed in the loan comparison by yearly cost, paid by the lender', scale: 'Small-bank desk with branch search', success: 'Vendor quotes and campaigns across branches', significance: 'Several states, with registered partners for insurance', sixxab: 'Agents draft adverts, replies and reports, staff approve' },
   },
   {
     id: 'bazaar', line: 'SIXXAB Bazaar', name: 'SIXXAB Bazaar', path: '/bazaar', stage: 'closed',
@@ -123,8 +167,11 @@ export const SECTORS: Sector[] = [
       dashboards: { state: 'part', note: 'Role dashboards and launch checks on sample records.' },
       growth: growthDone,
       languages: { state: 'part', note: 'Closed page in Hindi and Marathi; the app screens are in English.' },
-      design: designCheck, data: done, launch: lawyer,
+      design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
     },
+
+    climbers: 'Shops, wholesalers, distributors and brands',
+    sixS: { startup: 'Free directory listing and buying requests', struggle: 'Quotes compared on true landed cost, plus a stock desk', scale: 'Credit desk and reorder planning', success: 'Wholesaler desk serving many shops', significance: 'Brand distribution across cities', sixxab: 'Agents run reorders, quotes and campaigns, the owner approves' },
   },
   {
     id: 'campus', line: 'SIXXAB Campus', name: 'SIXXAB Campus', path: '/campus', stage: 'demo',
@@ -140,8 +187,11 @@ export const SECTORS: Sector[] = [
       dashboards: { state: 'part', note: 'Sample dashboards only.' },
       growth: growthDone,
       languages: { state: 'todo', note: 'English only; Hindi and Marathi come with the campus-forms merge.' },
-      design: designCheck, data: done, launch: lawyer,
+      design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
     },
+
+    climbers: 'Colleges, universities and coaching centres',
+    sixS: { startup: 'Free directory listing', struggle: 'Checked campaigns and fast replies to enquiries', scale: 'Campaign studio and agent desk', success: 'Admissions desk across campuses', significance: 'International partners where the fee rules allow', sixxab: 'Agents run admissions end to end with staff approval' },
   },
 ];
 
