@@ -6,7 +6,7 @@ const CHECKS = { en: 'We are finishing the legal and privacy checks.', hi: 'ह�
 
 export const CLOSED_TEXT = {
   agri: {
-    name: 'SIXXAB Agri', bg: '#ffb81c', ink: '#12352a',
+    name: 'SIXXAB Agri', bg: '#b5dc6a', ink: '#16351f',
     en: [CHECKS.en, 'For crop problems, call the free Kisan Call Centre on 1800-180-1551.'],
     hi: [CHECKS.hi, 'फसल की समस्या के लिए मुफ़्त किसान कॉल सेंटर 1800-180-1551 पर कॉल करें।'],
     mr: [CHECKS.mr, 'पिकाच्या अडचणींसाठी मोफत किसान कॉल सेंटर 1800-180-1551 वर कॉल करा.'],
