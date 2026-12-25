@@ -8,7 +8,7 @@
 // POST (admin)       → { action: 'settings' | 'review' | 'supplier' | 'deal' | 'import' | 'companies' | 'contact' | 'tenancy' | 'rent' | 'job' | 'repair' | 'staff' }. A person decides each; core/estates.ts holds the gates.
 import { isAdmin } from '../../core/automation.js';
 import {
-  EstatesError, EstatesLimitError, addAgency, addClaim, addListing, addNeed, addPartner, loadEstates, memberView, publicView, reviewAgency, reviewRecord, agencyOpen, saveDeal, saveSettings, saveSupplier, withdrawNeed,
+  EstatesError, EstatesLimitError, addAgency, addClaim, addListing, addNeed, addPartner, loadEstates, memberView, publicView, reviewAgency, reviewRecord, agencyOpen, eraseNeed, saveDeal, saveSettings, saveSupplier, withdrawNeed,
 } from '../../core/estates.js';
 import { addCompanies, addFirm, addRent, importLeads, logContact, saveJob, saveRepair, saveStaff, saveTenancy } from '../../core/estates-ops.js';
 import type { Store } from '../../core/store.js';
@@ -81,6 +81,7 @@ export async function act(store: Store, root: string, who: Caller | null, b: Rec
     }
     if (!desk.admin) throw new HttpError(403, 'Admins only');
     if (desk.agency && !desk.owner && (b.action === 'settings' || b.action === 'staff')) throw new HttpError(403, 'Only the agency owner can change this');
+    if (b.action === 'erase_need') return { ok: true, erased: await eraseNeed(store, home, b.id, who.label) };
     if (b.action === 'import') return { ok: true, ...(await importLeads(store, home, b, who.label)) };
     if (b.action === 'companies') return { ok: true, ...(await addCompanies(store, home, b, who.label)) };
     if (b.action === 'contact') await logContact(store, home, b, who.label);

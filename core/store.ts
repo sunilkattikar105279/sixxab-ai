@@ -1,5 +1,6 @@
 // Persistence boundary. MemoryStore backs tests and local runs; SupabaseStore backs production.
 import type { Approval, AuditEvent, Briefing, Feedback, Memory, Task, TaskType } from './types.js';
+import { aboutPerson, blankPii, type ErasePerson } from './erase.js';
 
 export interface Store {
   getTaskTypes(orgId: string): Promise<TaskType[]>;
@@ -21,6 +22,8 @@ export interface Store {
   listAudit(orgId: string, sinceIso?: string): Promise<AuditEvent[]>;
   /** Events of these kinds, oldest first (journey progress, revenue, milestones). */
   listAuditByActions(orgId: string, actions: string[], sinceIso?: string): Promise<AuditEvent[]>;
+  /** Blanks one person's details in every event about them, drops their CRM copy and records the erase (core/erase.ts). Returns events blanked. */
+  erasePerson?(orgId: string, person: ErasePerson, by: string): Promise<number>;
 
   addFeedback(f: Feedback): Promise<void>;
   listFeedback(orgId: string, taskType?: string): Promise<Feedback[]>;
@@ -106,6 +109,14 @@ export class MemoryStore implements Store {
   }
   async listAudit(orgId: string, sinceIso?: string) {
     return this.auditLog.filter((e) => e.orgId === orgId && (!sinceIso || e.at >= sinceIso));
+  }
+  async erasePerson(orgId: string, person: ErasePerson, by: string) {
+    if (by.trim().length < 3) throw new Error('A named person must erase details');
+    if (!person.contactId && !person.needId) throw new Error('Say whose details to erase');
+    let n = 0;
+    for (const e of this.auditLog) if (e.orgId === orgId && aboutPerson(e, person)) { e.detail = { ...(blankPii(e.detail) as Record<string, unknown>), redacted: true }; n++; }
+    if (person.contactId && n) this.auditLog.push({ id: crypto.randomUUID(), orgId, at: new Date().toISOString(), actor: by, action: 'crm.removed', taskId: null, detail: { contactId: person.contactId, erased: true, summary: 'Personal details erased' } });
+    return n;
   }
   async listAuditByActions(orgId: string, actions: string[], sinceIso?: string) {
     return this.auditLog.filter((e) => e.orgId === orgId && actions.includes(e.action) && (!sinceIso || e.at >= sinceIso)).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));

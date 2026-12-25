@@ -3,7 +3,7 @@
 // an AI agent or a browser can't move a deal past a check that has not been met.
 import { CURRENCIES, type FirmKind } from './estates-build.js';
 import { AGENT_NO as AGENT, agentValid } from './estates-agents.js';
-import { recordEnquiry } from './leads.js';
+import { LEAD_EVENT, recordEnquiry } from './leads.js';
 import { newId, nowIso, type Store } from './store.js';
 import type { AuditEvent } from './types.js';
 
@@ -160,6 +160,17 @@ export async function withdrawNeed(store: Store, home: string, id: unknown): Pro
   const n = (await loadEstates(store, home)).needs.find((x) => x.id === id);
   need(n, 'That request was not found');
   if (!n!.withdrawn) await write(store, home, 'Requester', 'estates.need_withdraw', { id: n!.id, summary: 'A request was withdrawn: do not contact' });
+}
+
+/** Erases one request and the CRM lead it made: name, phone, email and what was asked go from every record (core/erase.ts). */
+export async function eraseNeed(store: Store, home: string, id: unknown, by: string): Promise<number> {
+  const n = (await loadEstates(store, home)).needs.find((x) => x.id === id);
+  need(n, 'That request was not found');
+  need(typeof store.erasePerson === 'function', 'Erasing is not set up here yet');
+  if (!n!.withdrawn) await write(store, home, by, 'estates.need_withdraw', { id: n!.id, summary: 'Erased: do not contact' });
+  const lead = (await store.listAuditByActions(home, [LEAD_EVENT])).find((e) => e.detail.ref === n!.id);
+  const contactId = lead && typeof lead.detail.contactId === 'string' ? lead.detail.contactId : undefined;
+  return store.erasePerson!(home, { needId: n!.id, ...(contactId ? { contactId } : {}) }, by);
 }
 
 type Who = { userId: string; label: string };

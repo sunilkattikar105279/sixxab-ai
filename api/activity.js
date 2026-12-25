@@ -1249,6 +1249,11 @@ var SupabaseStore = class _SupabaseStore {
       headers: { prefer: "resolution=merge-duplicates,return=minimal" }
     });
   }
+  /** One call to the database (supabase/migrations/0005_sixxab_erase_person.sql), so a half-done erase can never happen. */
+  async erasePerson(orgId, person, by) {
+    const n = await this.req("rpc/sixxab_erase_person", { method: "POST", body: JSON.stringify({ p_org: orgId, p_contact: person.contactId ?? "", p_need: person.needId ?? "", p_by: by }) });
+    return Number(n) || 0;
+  }
   // ---- The CRM contacts table (core/crm-table.ts, supabase/migrations/0002_sixxab_crm_contacts.sql) ----
   async crmReq(path, init = {}) {
     try {

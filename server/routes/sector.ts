@@ -48,6 +48,13 @@ export const POST = handle(async (request) => {
       return kit.setRegion(sector, cur.region, checkRegionChange(b, cur), by);
     }) });
   }
-  if (b.action === 'erase') { await told(() => kit.erase(String(b.id ?? ''), by)); return json({ ok: true }); }
+  if (b.action === 'erase') {
+    // The person goes from the sector table and from the CRM lead their enquiry made (core/erase.ts).
+    const id = String(b.id ?? ''), row = (await told(() => kit.contacts(sector, 1000))).find((r) => r.id === id);
+    await told(() => kit.erase(id, by));
+    let crm = 0;
+    if (row?.crm_contact_id) { const s = platformStore(), home = await findHome(s); if (home && s.erasePerson) crm = await s.erasePerson(home, { contactId: row.crm_contact_id }, by); }
+    return json({ ok: true, crm });
+  }
   throw new HttpError(400, 'Unknown action');
 });

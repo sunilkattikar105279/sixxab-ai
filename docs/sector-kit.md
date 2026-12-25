@@ -23,9 +23,12 @@ data and erasure, advert rules, fees checked by an accountant); a change by no n
 editing contact details other than erasing them; deleting a record; changing the log.
 
 ## Erasing
-`erase` (admins) blanks name, phone, email and the request in one step and logs who did it. The CRM copy of the lead is still
-in `audit_log`, which is append-only: erasing that copy needs the CRM contacts table to become the record first. Settle this
-before India's data rules take full effect on 13 May 2027.
+`erase` (admins) blanks name, phone, email and the request in one step and logs who did it. Once
+`supabase/migrations/0005_sixxab_erase_person.sql` has run, it also erases the CRM lead the enquiry made: the one database call
+`sixxab_erase_person` blanks the personal details in every `audit_log` event about that person (the only change the append-only
+rule allows, marked "redacted"), drops the CRM copy row and records a `crm.removed`. Estates requests have the same Erase button
+(admin Requests tab). Checks: `tests/erase-person-db.test.sql` on a scratch Postgres, and `tests/erase.test.ts`.
+Contacts that came in a bulk list import are matched by their contact id, so they are erased the same way.
 
 ## Not done yet
 - The app screens of Agri, Finserv, Bazaar and Campus still use sample records; their forms are not wired to `/api/sector`.

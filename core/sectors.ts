@@ -89,7 +89,7 @@ export const SECTORS: Sector[] = [
     steps: {
       master: done, site: { state: 'done', note: 'Open, out of search until "public" is set.' }, rules: done,
       server: { state: 'part', note: 'Signed-in /api/estates; the rules are in server code, not yet in Postgres.' },
-      erasable: { state: 'todo', note: 'Records are audit events; withdrawing hides details but the CRM lead stays (Wave 2).' },
+      erasable: { state: 'part', note: 'Erase on a request blanks it and its CRM lead everywhere, once migration 0005 runs (Wave 3).' },
       agents: done, dashboards: done,
       growth: { state: 'done', note: 'Landing tile, Home card, live dashboard counts, one-click presets; requests land in the CRM under SIXXAB Estates.' },
       languages: { state: 'done', note: 'English, Hindi and Marathi on the main screens.' },

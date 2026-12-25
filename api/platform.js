@@ -2478,6 +2478,11 @@ var SupabaseStore = class _SupabaseStore {
       headers: { prefer: "resolution=merge-duplicates,return=minimal" }
     });
   }
+  /** One call to the database (supabase/migrations/0005_sixxab_erase_person.sql), so a half-done erase can never happen. */
+  async erasePerson(orgId, person, by) {
+    const n = await this.req("rpc/sixxab_erase_person", { method: "POST", body: JSON.stringify({ p_org: orgId, p_contact: person.contactId ?? "", p_need: person.needId ?? "", p_by: by }) });
+    return Number(n) || 0;
+  }
   // ---- The CRM contacts table (core/crm-table.ts, supabase/migrations/0002_sixxab_crm_contacts.sql) ----
   async crmReq(path, init = {}) {
     try {
@@ -9578,10 +9583,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T16:23:25.904Z",
-  "files": 285,
-  "lines": 52085,
-  "tests": 650,
+  "builtAt": "2026-12-25T16:30:56.871Z",
+  "files": 286,
+  "lines": 52149,
+  "tests": 652,
   "e2e": 17,
   "rlsTables": 18,
   "cspHeader": true,
@@ -31049,7 +31054,7 @@ var SECTORS = [
       site: { state: "done", note: 'Open, out of search until "public" is set.' },
       rules: done,
       server: { state: "part", note: "Signed-in /api/estates; the rules are in server code, not yet in Postgres." },
-      erasable: { state: "todo", note: "Records are audit events; withdrawing hides details but the CRM lead stays (Wave 2)." },
+      erasable: { state: "part", note: "Erase on a request blanks it and its CRM lead everywhere, once migration 0005 runs (Wave 3)." },
       agents: done,
       dashboards: done,
       growth: { state: "done", note: "Landing tile, Home card, live dashboard counts, one-click presets; requests land in the CRM under SIXXAB Estates." },
@@ -32047,6 +32052,15 @@ async function withdrawNeed(store2, home, id5) {
   need(n, "That request was not found");
   if (!n.withdrawn) await write3(store2, home, "Requester", "estates.need_withdraw", { id: n.id, summary: "A request was withdrawn: do not contact" });
 }
+async function eraseNeed(store2, home, id5, by) {
+  const n = (await loadEstates(store2, home)).needs.find((x) => x.id === id5);
+  need(n, "That request was not found");
+  need(typeof store2.erasePerson === "function", "Erasing is not set up here yet");
+  if (!n.withdrawn) await write3(store2, home, by, "estates.need_withdraw", { id: n.id, summary: "Erased: do not contact" });
+  const lead = (await store2.listAuditByActions(home, [LEAD_EVENT])).find((e) => e.detail.ref === n.id);
+  const contactId4 = lead && typeof lead.detail.contactId === "string" ? lead.detail.contactId : void 0;
+  return store2.erasePerson(home, { needId: n.id, ...contactId4 ? { contactId: contactId4 } : {} }, by);
+}
 async function addListing(store2, home, who, input) {
   const l = { id: newId(), userId: who.userId, by: who.label, kind: oneOf3(input.kind, ["sale", "rent"], "listing type"), title: text22(input.title, 120), place: text22(input.place, 100), price: Math.round(Number(input.price)), phone: text22(input.phone, 18) };
   need(l.title.length >= 5 && l.place.length >= 3, "Describe the home and add its area and city");
@@ -32597,8 +32611,14 @@ var POST23 = handle(async (request) => {
     }) });
   }
   if (b.action === "erase") {
-    await told(() => kit.erase(String(b.id ?? ""), by));
-    return json({ ok: true });
+    const id5 = String(b.id ?? ""), row = (await told(() => kit.contacts(sector, 1e3))).find((r) => r.id === id5);
+    await told(() => kit.erase(id5, by));
+    let crm = 0;
+    if (row?.crm_contact_id) {
+      const s = store(), home = await findHome(s);
+      if (home && s.erasePerson) crm = await s.erasePerson(home, { contactId: row.crm_contact_id }, by);
+    }
+    return json({ ok: true, crm });
   }
   throw new HttpError(400, "Unknown action");
 });
@@ -32685,6 +32705,7 @@ async function act(store2, root, who, b, desk = { home: root, admin: who?.admin 
     }
     if (!desk.admin) throw new HttpError(403, "Admins only");
     if (desk.agency && !desk.owner && (b.action === "settings" || b.action === "staff")) throw new HttpError(403, "Only the agency owner can change this");
+    if (b.action === "erase_need") return { ok: true, erased: await eraseNeed(store2, home, b.id, who.label) };
     if (b.action === "import") return { ok: true, ...await importLeads(store2, home, b, who.label) };
     if (b.action === "companies") return { ok: true, ...await addCompanies(store2, home, b, who.label) };
     if (b.action === "contact") await logContact(store2, home, b, who.label);
