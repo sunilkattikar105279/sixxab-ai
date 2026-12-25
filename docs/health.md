@@ -31,13 +31,16 @@ Sign-in only, not linked from anywhere, not indexed. Clinics approve replies, as
 | Page | `src/entries/health-desk.js` |
 | Tests | `tests/health-care.test.ts`, `tests/health-db.test.sql` |
 
-### Switch it on (about 15 minutes)
-1. supabase.com: New project, name `sixxab-health`, region **Mumbai (ap-south-1)**. Not the project sixxab.ai uses: the server refuses that one.
-2. In the new project, SQL Editor: paste all of `supabase/health/0001_health.sql` and run it once.
-3. In the new project, Project Settings, API keys: copy the project URL and the secret key.
-4. Vercel, sixxab-ai, Settings, Environment Variables, Production: add `HEALTH_SUPABASE_URL` and `HEALTH_SUPABASE_SERVICE_ROLE_KEY`, then redeploy. Never paste the key in a chat or commit it.
-5. In the **main** project, Authentication, Email: check "Confirm email" is on. Sign-in trusts the email address, for admins too.
-6. Open sixxab.ai/health/desk, sign in with an admin email, press "Add four sample desks to try".
+### Switch it on (about 5 minutes)
+The sample pilot uses the main `sixxab-ai` Supabase project. No new keys.
+1. supabase.com, project `sixxab-ai`, SQL Editor: paste all of `supabase/health/0001_health.sql` and run it once. It adds nine `health_` tables and changes nothing else. If any line fails, nothing is added.
+2. Same project, Authentication, Email: check "Confirm email" is on. Sign-in trusts the email address, for admins too.
+3. Open sixxab.ai/health/desk, sign in with an admin email, press "Add four sample desks to try".
+
+To take it out again: `drop table` the nine `health_` tables with `cascade`, then the `health_` functions.
+
+### Moving to a separate database, before real people
+While it shares the main project the server refuses to open any country, because every sixxab.ai function holds a key to those tables. To move: create a Supabase project in **Mumbai (ap-south-1)**, run the same file there, add `HEALTH_SUPABASE_URL` and `HEALTH_SUPABASE_SERVICE_ROLE_KEY` in Vercel (both or neither) and redeploy. Samples are not worth copying.
 
 ### What Postgres itself refuses
 A real person or business while the country is closed; opening a country before all six checks; a reply, order or post without a named approver, or a reply that differs from the saved one; a post with checker problems; a fee outside 5 to 10%, or one the caller worked out; a supplier closed since quoting; changing the log; closing a desk that still holds people's details.
