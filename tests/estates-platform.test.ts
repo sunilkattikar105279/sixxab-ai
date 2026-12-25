@@ -187,3 +187,11 @@ test('a builder may claim a Karnataka project, but no deal opens there', async (
   const n = await addNeed(s, 'h', { role: 'buyer', want: '2 BHK in Yelahanka', name: 'Asha', phone: '9800000001', consent: true });
   await assert.rejects(saveDeal(s, 'h', { needId: n.id, kind: 'project', refId: reraId }, 'a', '2026-12-25'), /MahaRERA/);
 });
+
+test('cities: tiers are complete, names are unique and every listed builder is a company with a source', () => {
+  const c = JSON.parse(fs.readFileSync('content/estates/cities.json', 'utf8')) as { n: string; st: string; t: number; a?: string[]; b?: string }[], b = JSON.parse(fs.readFileSync('content/estates/city-builders.json', 'utf8')) as Record<string, { url: string; src: string; n: string[] }>;
+  const words = c.flatMap((x) => [x.n.toLowerCase(), ...(x.a ?? [])]);
+  assert.equal(new Set(words).size, words.length); assert.equal(c.filter((x) => x.t === 1).length, 8); assert.ok(c.filter((x) => x.t === 2).length >= 85 && c.filter((x) => x.t === 3).length >= 60 && c.filter((x) => x.t === 4).length >= 45);
+  for (const x of c) if (x.b) assert.ok(b[x.b], x.n);
+  for (const [k, v] of Object.entries(b)) { assert.ok(c.some((x) => x.n === k || x.b === k), k); assert.match(v.url, /^https:\/\//); assert.ok(v.src && v.n.length); assert.equal(new Set(v.n.map(companyKey)).size, v.n.length, k); assert.doesNotMatch(v.n.join('|'), /\d{6}|@|individual/i); }
+});
