@@ -45,6 +45,8 @@ export const PORTALS: Portal[] = [
   { id: 'automation', name: 'SIXXAB AI Automation', facts: `${SIXXAB} AI Automation projects: a business's busiest process automated in weeks by a certified pod of fractional leaders and AI agents, with the owner approving every step. Prices are on the page; do not quote numbers.` },
   { id: 'appointments', name: 'SIXXAB Qualified Appointments', facts: `${SIXXAB} Qualified sales appointments: AI-powered Meta advertising, pre-qualified video funnels and sales optimization that deliver qualified bookings. Do not promise results or quote numbers.` },
   { id: 'fundraising', name: 'SIXXAB Fundraising', facts: `${SIXXAB} The fundraising page shows an end-to-end raise process for founders and SIXXAB partners and a list of early-stage venture funds to filter by stage, sector and region; some funds are marked "check first". SIXXAB takes no fee tied to the amount raised. Never give investment or legal advice.` },
+  { id: 'money', name: 'SIXXAB Money', minors: true, facts: `${SIXXAB} SIXXAB Money (money.sixxab.com) is a free personal money coach for the US and India: plain-English market briefs, a 90-day plan for a money goal and a 6-stage money journey that starts from age 11. It is education, not investment advice. Never recommend a stock, fund, crypto, trade or product, never say what to buy or sell, and never promise returns; for personal questions about investing, tax or debt, suggest a qualified adviser. Sign-up is free on the site; signed-in members see their plan under My money.` },
+  { id: 'library', name: 'SIXXAB Library', facts: `${SIXXAB} The SIXXAB Library (library.sixxab.com, also sunilkattikar.com) sells digital ebooks (PDF) by Sunil Kattikar, original books and annotated classics, in US dollars or Indian rupees through the Payhip store. Ebooks are delivered at once as a download link on screen and by email; if no link arrives within 1 hour, check spam, then ask a person. Every purchase has a 7-day money-back guarantee: email support@sunilkattikar.com with the order number within 7 days. A Founding Member purchase includes every book now and every new book as it is released. The books are general education, not professional advice. Book writing and publishing for clients ("Write your book") is a separate service by Kongnoli Press, described at sunilkattikar.com/publish.` },
   { id: 'marketing', name: 'SIXXAB Marketing', facts: `${SIXXAB} The marketing workspace is an AI marketing agency: ads, posts, leads and results in one place, with the owner approving each post and spend.` },
 ];
 
@@ -59,6 +61,12 @@ export function portalFor(host: string, path: string): Portal {
   if (h === 'brands.sixxab.ai' || p.startsWith('/brands')) return portalById('brands');
   if (h === 'school.sixxab.com' || p.startsWith('/school')) return portalById('school');
   if (h === 'estates.sixxab.ai') return portalById('estates');
+  if (h === 'money.sixxab.com') return portalById('money');
+  if (h === 'library.sixxab.com' || h === 'sunilkattikar.com') {
+    if (/^\/(school|pathways|makerlab|circle|read|habits)/.test(p)) return portalById('school');
+    if (p.startsWith('/money')) return portalById('money');
+    return portalById('library');
+  }
   const first = p.split('/')[1]?.replace(/\.html$/, '') ?? '';
   if (byId.has(first) && first !== 'home') return portalById(first);
   if (first === 'login') return portalById('app');
@@ -148,6 +156,10 @@ export function handoffTicket(h: Handoff): TicketInput {
   if (h.transcript.length) parts.push('', `Chat with ${HELP_NAME} before the hand-off:`, ...h.transcript);
   return { subject: `${HELP_NAME} hand-off: ${h.portal.name}`, customer: h.name, contact: h.contact, channel: 'website', priority: 'normal', message: parts.join('\n').slice(0, 4000) };
 }
+
+/** Preview deployments of the SIXXAB Vercel projects (the team slug ends every one), so a preview of another site can be checked. */
+export const HELP_PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+-sunil-kattikar-s-projects\.vercel\.app$/;
+export const helpOriginAllowed = (origin: string): boolean => HELP_ORIGINS.includes(origin) || HELP_PREVIEW_ORIGIN.test(origin);
 
 /** Origins that may call the help desk from another SIXXAB site. */
 export const HELP_ORIGINS = [

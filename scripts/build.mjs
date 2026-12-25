@@ -270,6 +270,8 @@ fs.writeFileSync(path.join(dist, 'llms.txt'), fs.readFileSync('content/llms.txt'
   const widget = fs.readFileSync(path.join(root, 'content', 'helpdesk', 'helpdesk.js'), 'utf8');
   const file = `/assets/helpdesk-${hash(widget)}.js`;
   fs.writeFileSync(path.join(dist, file), widget);
+  // A stable address for the other SIXXAB sites (school, library, money), which load it from https://sixxab.ai/helpdesk.js.
+  fs.writeFileSync(path.join(dist, 'helpdesk.js'), widget);
   const tag = `<script src="${file}" defer></script>`;
   const skip = new Set([path.join(dist, 'brands', 'shop', 'index.html')]);
   const walkHtml = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkHtml(path.join(dir, e.name)) : e.name.endsWith('.html') ? [path.join(dir, e.name)] : []));
