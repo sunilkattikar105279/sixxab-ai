@@ -6223,6 +6223,18 @@ __export(governance_exports, {
   POST: () => POST3
 });
 
+// core/estates-build.ts
+var FIRM_KINDS = ["contractor", "architect", "engineer", "interior", "supplier"];
+var CURRENCIES3 = ["INR", "USD", "AED", "GBP", "EUR", "SAR", "SGD", "CAD", "AUD"];
+var BUILD_STAGES = [
+  { name: "Foundation", share: 16 },
+  { name: "Frame and slabs", share: 33 },
+  { name: "Brickwork and plaster", share: 19 },
+  { name: "Pipes and wiring", share: 12 },
+  { name: "Finishing", share: 16 },
+  { name: "Final touches", share: 4 }
+];
+
 // core/estates-assist.ts
 var last10 = (phone) => phone.replace(/\D/g, "").slice(-10);
 var COMPANY_KINDS = ["developer", "builder", "investor"];
@@ -6250,6 +6262,7 @@ var ESTATE_AGENTS = [
   card("estate-marketing", "Listing and Ads Agent", "estate-desk-manager", "Writes listings, posts and search ads that meet MahaRERA rules.", 'Write one rental listing, one reel script and one search ad for a 2 BHK, with [PRICE] and [AREA] left open. Save them as a note titled "Listing pack".', 'Lead with facts a buyer can check: carpet area, floor, date, distance. No "best", "guaranteed" or countdowns.'),
   card("estate-deals", "Deal and Paperwork Agent", "estate-desk-manager", "Tracks each deal\u2019s next document, date and fee, and drafts reminders.", 'Make a document checklist for a rental, a resale and a new home, from first visit to fee invoice. Save it as a note titled "Deal checklists".', "A fee is due only after both sides saw it in writing and the agreement is registered. Flag any request to pay more than 10% before a registered agreement for sale."),
   card("estate-rentals", "Rental Manager", "estate-desk-manager", "Looks after let homes: rent due, renewals, police intimation and repairs.", 'Write a rent reminder, a renewal offer and a repair update, in English and Marathi. Save them as a note titled "Rental messages".', "Be polite about late rent and never threaten. Rent changes, notices and deposit deductions need the owner\u2019s decision and the registered agreement in hand."),
+  card("estate-construction", "Construction Manager", "estate-desk-manager", "Runs building work: scope, quotes, stage payments, delays and site photos.", 'Write a request for quotes for a two-storey house: scope, drawings needed, items each contractor must price, stage payments and questions to ask. Save it as a note titled "Quote request".', "Compare quotes item by item, never by total alone. Money follows finished stages. Flag any payment ahead of work, any missing permit and any change without a written price. Structural safety is decided only by a licensed engineer."),
   card("estate-compliance", "Compliance Agent", "estate-desk-manager", "Watches registrations, consent, advertising rules and expiry dates.", 'List what a Maharashtra property agency must have before it advertises a project, with the official page for each rule. Save it as a note titled "Compliance list".', "Give the issuing body and official page for each rule. When in doubt, stop the work and name the person who must decide.", ["web_search"])
 ];
 var HOUR = 36e5;
@@ -9099,10 +9112,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T08:16:16.269Z",
-  "files": 248,
-  "lines": 48127,
-  "tests": 491,
+  "builtAt": "2026-12-25T10:03:23.844Z",
+  "files": 251,
+  "lines": 48392,
+  "tests": 504,
   "e2e": 17,
   "rlsTables": 11,
   "cspHeader": true,
@@ -30827,12 +30840,16 @@ var ESTATES_EVENTS = [
   "estates.rent",
   "estates.repair",
   "estates.staff",
-  "estates.company"
+  "estates.company",
+  "estates.firm",
+  "estates.firm_status",
+  "estates.job"
 ];
 var SUPPLIER_STAGES = ["found", "checked", "contacted", "meeting", "agreement_sent", "partner", "not_now"];
 var DEAL_STAGES2 = ["qualified", "visit", "negotiating", "registered", "fee_paid", "lost"];
 var AGENCY_PLANS = ["pilot", "solo", "team", "managed"];
 var AGENCY_SEATS = { pilot: 5, solo: 2, team: 10, managed: 25 };
+var CONSENT_BUILD = "I agree that SIXXAB may contact me about this request and share it with matched contractors, architects and suppliers. I can withdraw at any time.";
 var CONSENT_TEXT = "I agree that SIXXAB may contact me about this request and share it with matched sellers. I can withdraw at any time.";
 var MAX_FEE = 12;
 var LIMITS4 = { perHour: 40, perDay: 250 };
@@ -30859,7 +30876,7 @@ function computeEstates(events) {
   let settings = NONE;
   const needs = /* @__PURE__ */ new Map(), listings = /* @__PURE__ */ new Map(), claims = /* @__PURE__ */ new Map();
   const partners = /* @__PURE__ */ new Map(), suppliers = /* @__PURE__ */ new Map(), deals = /* @__PURE__ */ new Map(), agencies = /* @__PURE__ */ new Map();
-  const contacts = /* @__PURE__ */ new Map(), tenancies = /* @__PURE__ */ new Map(), rents = /* @__PURE__ */ new Map(), repairs = /* @__PURE__ */ new Map(), companies = /* @__PURE__ */ new Map();
+  const contacts = /* @__PURE__ */ new Map(), tenancies = /* @__PURE__ */ new Map(), rents = /* @__PURE__ */ new Map(), repairs = /* @__PURE__ */ new Map(), companies = /* @__PURE__ */ new Map(), firms = /* @__PURE__ */ new Map(), jobs = /* @__PURE__ */ new Map();
   const review = (m, d) => {
     const x = m.get(String(d.id));
     if (x) x.status = d.status;
@@ -30874,6 +30891,7 @@ function computeEstates(events) {
       const n = needs.get(String(d.id));
       if (n) Object.assign(n, { withdrawn: true, name: "Withdrawn", phone: "", email: "", want: "" });
       for (const c of contacts.values()) if (c.needId === String(d.id)) Object.assign(c, { note: "", next: "" });
+      for (const j of jobs.values()) if (j.needId === String(d.id) && !j.contractRef) Object.assign(j, { client: "Withdrawn", phone: "", place: "", what: "", closed: true });
     } else if (e.action === "estates.listing") listings.set(id2, { ...rec, status: "pending" });
     else if (e.action === "estates.listing_status") review(listings, d);
     else if (e.action === "estates.claim") claims.set(id2, { ...rec, status: "pending" });
@@ -30887,7 +30905,10 @@ function computeEstates(events) {
     } else if (e.action === "estates.staff") {
       const x = agencies.get(String(d.id));
       if (x) x.staff = d.emails ?? [];
-    } else if (e.action === "estates.company") companies.set(id2, rec);
+    } else if (e.action === "estates.firm") firms.set(id2, { ...rec, status: "pending" });
+    else if (e.action === "estates.firm_status") review(firms, d);
+    else if (e.action === "estates.job") jobs.set(id2, rec);
+    else if (e.action === "estates.company") companies.set(id2, rec);
     else if (e.action === "estates.contact") contacts.set(id2, rec);
     else if (e.action === "estates.tenancy") tenancies.set(id2, rec);
     else if (e.action === "estates.rent") rents.set(id2, rec);
@@ -30896,6 +30917,8 @@ function computeEstates(events) {
     else if (e.action === "estates.deal") deals.set(id2, rec);
   }
   return {
+    firms: [...firms.values()],
+    jobs: [...jobs.values()],
     companies: [...companies.values()],
     contacts: [...contacts.values()],
     tenancies: [...tenancies.values()],
@@ -30925,14 +30948,14 @@ async function saveSettings3(store2, home, input, by) {
 async function addNeed2(store2, home, input, userId = "", now = Date.now()) {
   const n = {
     id: newId(),
-    role: oneOf3(input.role, ["buyer", "renter", "investor"], "kind of request"),
+    role: oneOf3(input.role, ["buyer", "renter", "investor", "build"], "kind of request"),
     want: text22(input.want, 300),
     name: text22(input.name, 80),
     phone: text22(input.phone, 18),
     email: text22(input.email, 120).toLowerCase(),
     source: text22(input.source, 40).toLowerCase().replace(/[^a-z0-9-]/g, "") || "site",
     userId,
-    consentText: CONSENT_TEXT
+    consentText: input.role === "build" ? CONSENT_BUILD : CONSENT_TEXT
   };
   need(n.want.length >= 5, "Tell us the place, size and budget");
   need(n.name.length >= 2, "Please add your name");
@@ -30989,10 +31012,10 @@ async function addPartner(store2, home, who, input, today2) {
   await write3(store2, home, who.label, "estates.partner", { record: p, summary: `${p.name} applied as a channel partner` });
 }
 async function reviewRecord(store2, home, kind, id2, status, by, today2) {
-  const k = oneOf3(kind, ["listing", "claim", "partner"], "record");
+  const k = oneOf3(kind, ["listing", "claim", "partner", "firm"], "record");
   const st = oneOf3(status, ["pending", "approved", "declined"], "decision");
   const s = await loadEstates(store2, home);
-  const rec = (k === "listing" ? s.listings : k === "claim" ? s.claims : s.partners).find((x) => x.id === id2);
+  const rec = (k === "listing" ? s.listings : k === "claim" ? s.claims : k === "firm" ? s.firms : s.partners).find((x) => x.id === id2);
   need(rec, "That record was not found");
   if (k === "partner" && st === "approved") need(rec.expiry >= today2, "That agent registration has expired");
   await write3(store2, home, by, `estates.${k}_status`, { id: id2, status: st, summary: `${k} ${st}` });
@@ -31045,6 +31068,7 @@ async function saveDeal(store2, home, input, by, today2) {
   const n = s.needs.find((x) => x.id === d.needId);
   need(n, "Pick the request this deal is for");
   need(d.feePercent >= 0 && d.feePercent <= MAX_FEE, `The fee must be between 0 and ${MAX_FEE}%`);
+  need(n.role !== "build", "This is building work: start a construction job for it");
   if (d.stage !== "lost") {
     need(!n.withdrawn, "This person withdrew consent: close the deal as lost");
     const open3 = openFor(s.settings, today2);
@@ -31069,6 +31093,7 @@ function publicView(s, today2) {
     consentText: CONSENT_TEXT,
     listings: s.settings.live ? s.listings.filter((l) => l.status === "approved").map(({ id: id2, kind, title, place: place2, price }) => ({ id: id2, kind, title, place: place2, price })) : [],
     // Companies with a signed fee agreement. Never the fee, its reference, a contact or an investor.
+    firms: s.firms.filter((f) => f.status === "approved").map(({ id: id2, name, kind, cities }) => ({ id: id2, name, kind, cities })),
     partners: s.suppliers.filter((x) => x.stage === "partner").flatMap((x) => {
       const c = s.companies.find((y) => y.id === x.id);
       return c?.kind === "investor" ? [] : [{ id: x.id, name: c?.name ?? "", city: c?.city ?? "" }];
@@ -31086,6 +31111,7 @@ function memberView2(s, userId, today2) {
     listings: s.listings.filter((l) => l.userId === userId),
     claims,
     partners: mine2,
+    firms: s.firms.filter((f) => f.userId === userId),
     myDeals: s.deals.filter((d) => needs.some((n) => n.id === d.needId)).map(line5),
     // A partner sees the contact only for deals assigned to them, while consent stands.
     partnerDeals: active ? s.deals.filter((d) => d.partnerId === active.id).map((d) => {
@@ -31128,7 +31154,7 @@ async function importLeads(store2, home, input, by) {
     if (email) known.add(email);
     const n = {
       id: newId(),
-      role: /\brent|lease|tenant/i.test(want) ? "renter" : /\binvest/i.test(want) ? "investor" : "buyer",
+      role: /\b(?:construct|renovat|interior|fit.?out)/i.test(want) ? "build" : /\brent|lease|tenant/i.test(want) ? "renter" : /\binvest/i.test(want) ? "investor" : "buyer",
       want,
       name: text22(r.name, 80) || "Name not given",
       phone,
@@ -31226,6 +31252,52 @@ async function saveStaff(store2, root, agencyHome, input, by) {
   need(emails.length < seats, `Your plan allows ${seats} people, including you`);
   await write3(store2, root, by, "estates.staff", { id: a.id, emails, summary: `${a.name}: ${emails.length} staff on the desk` });
 }
+async function addFirm(store2, home, who, input) {
+  const web = text22(input.web, 160), f = {
+    id: newId(),
+    userId: who.userId,
+    by: who.label,
+    name: text22(input.name, 120),
+    kind: oneOf3(input.kind, FIRM_KINDS, "kind of firm"),
+    cities: text22(input.cities, 160),
+    licence: text22(input.licence, 80),
+    web: /^(?:https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/i.test(web) ? web.replace(/^(?!https?:)/i, "https://") : "",
+    phone: text22(input.phone, 18)
+  };
+  need(f.name.length >= 3 && f.cities.length >= 3, "Add the firm\u2019s name and the cities you work in");
+  need(PHONE.test(f.phone), "That mobile number does not look right");
+  need(!(await loadEstates(store2, home)).firms.some((x) => x.userId === f.userId && companyKey2(x.name) === companyKey2(f.name) && x.status !== "declined"), "This firm has already asked to join");
+  await write3(store2, home, who.label, "estates.firm", { record: f, summary: `${f.kind} asked to join: ${f.name}` });
+}
+async function saveJob(store2, home, input, by) {
+  const s = await loadEstates(store2, home), old = s.jobs.find((x) => x.id === input.id);
+  need(!input.id || old, "That job was not found");
+  const pick5 = (k) => input[k] === void 0 ? old?.[k] : input[k];
+  const j = {
+    id: old?.id ?? newId(),
+    needId: text22(pick5("needId"), 40),
+    client: text22(pick5("client"), 80),
+    phone: text22(pick5("phone"), 18),
+    place: text22(pick5("place"), 140),
+    what: text22(pick5("what"), 200),
+    firm: text22(pick5("firm"), 120),
+    contractRef: text22(pick5("contractRef"), 80),
+    currency: oneOf3(pick5("currency") ?? "INR", CURRENCIES3, "currency"),
+    value: rupees(pick5("value"), "contract price", 1),
+    paid: rupees(pick5("paid") ?? 0, "amount paid"),
+    stagesDone: Math.round(Number(pick5("stagesDone") ?? 0)),
+    start: text22(pick5("start"), 10),
+    due: text22(pick5("due"), 10),
+    closed: pick5("closed") === true
+  };
+  need(j.client.length >= 2 && j.place.length >= 3 && j.what.length >= 3, "Add the client, the place and the work");
+  need(!j.phone || PHONE.test(j.phone), "That mobile number does not look right");
+  need(!j.needId || s.needs.some((n) => n.id === j.needId && !n.withdrawn), "That request was not found or was withdrawn");
+  need(j.stagesDone >= 0 && j.stagesDone <= BUILD_STAGES.length, "Pick a stage");
+  need(DAY9.test(j.start) && DAY9.test(j.due) && j.due > j.start, "The finish date must be after the start date");
+  need(j.stagesDone === 0 && j.paid === 0 || j.contractRef.length >= 3 && j.firm.length >= 3, "Add the firm and the signed contract\u2019s reference before any stage or payment");
+  await write3(store2, home, by, "estates.job", { record: j, summary: `Construction job ${old ? "updated" : "added"}` });
+}
 
 // server/routes/estates.ts
 var todayIndia = () => new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10);
@@ -31281,6 +31353,10 @@ async function act(store2, root, who, b, desk = { home: root, admin: who?.admin 
       await addPartner(store2, home, who, b, today2);
       return { ok: true };
     }
+    if (b.action === "firm") {
+      await addFirm(store2, home, who, b);
+      return { ok: true };
+    }
     if (b.action === "agency") {
       await addAgency(store2, root, who, b);
       return { ok: true };
@@ -31296,6 +31372,7 @@ async function act(store2, root, who, b, desk = { home: root, admin: who?.admin 
     if (b.action === "companies") return { ok: true, ...await addCompanies(store2, home, b, who.label) };
     if (b.action === "contact") await logContact(store2, home, b, who.label);
     else if (b.action === "tenancy") await saveTenancy(store2, home, b, who.label);
+    else if (b.action === "job") await saveJob(store2, home, b, who.label);
     else if (b.action === "rent") await addRent(store2, home, b, who.label);
     else if (b.action === "repair") await saveRepair(store2, home, b, who.label);
     else if (b.action === "staff") {

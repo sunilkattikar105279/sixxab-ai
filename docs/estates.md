@@ -23,6 +23,9 @@ Each state is a file in `content/estates/more/` plus a line in `site.json` (`mor
 ## Cities
 `content/estates/cities.json` holds the tiers: 1 and 2 are the central government's X and Y classes for house rent allowance (O.M. 2/5/2017-E.II(B), 7 July 2017), 3 is our pick, 4 is global: requests only, from people abroad buying in India or people in India buying abroad. We hold no foreign licence, so an introduction there goes only to a locally licensed agent. Have the lawyer check foreign privacy rules before advertising there. `city-builders.json` holds builder companies named in a public list, each with its link: companies only, no contact details. A search for a known city without projects says so and takes the request.
 
+## Construction
+`#build` plans cost and takes requests (role `build`). Sums and stage shares: `core/estates-build.ts`; rates with sources: `content/estates/build-rates.json` (30 Indian cities from InfraLens, 13 world cities from Turner & Townsend, whose figure averages all building types). A city without a published rate shows none: never fill one in by guess, and never mix survey years. Firms ask to join under My dashboard, Construction firm, and show only after review. Jobs (`estates.job`) live under the Construction tab: no stage or payment is recorded before a signed contract. SIXXAB is not the builder and holds no licence abroad.
+
 ## Launch
 1. Merge. The pages work but stay out of search.
 2. Sign in with an address in `ADMIN_EMAILS`, open My dashboard, then Launch checks. Rent and resale open after the lawyer and privacy checks. Builder projects also need our MahaRERA agent number.

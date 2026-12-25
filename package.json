@@ -8,6 +8,7 @@
     "convert": "node scripts/convert-dc.mjs design/Landing.dc.html src/landing",
     "build": "node scripts/build.mjs",
     "build:estates": "node scripts/build-estates.mjs",
+    "build:finserv": "node scripts/build-finserv.mjs",
     "build:health": "node scripts/build-health.mjs",
     "build:agri": "node scripts/build-agri.mjs",
     "test": "node --import tsx --test tests/*.test.ts",
