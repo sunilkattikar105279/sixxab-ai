@@ -7,7 +7,7 @@
 // OPTIONS answers the preflight for the other SIXXAB sites in HELP_ORIGINS (school, library, money).
 import { AnthropicClient, modelsFromEnv } from '../../core/model.js';
 import { GuestLimiter } from '../../core/brandchat.js';
-import { checkHandoff, checkHelpChat, fallbackAnswer, handoffTicket, helpAnswer, HELP_NAME, HELP_ORIGINS } from '../../core/helpdesk.js';
+import { checkHandoff, checkHelpChat, fallbackAnswer, handoffTicket, helpAnswer, helpOriginAllowed, HELP_NAME } from '../../core/helpdesk.js';
 import { openTicket } from '../../core/support.js';
 import { alertRecipients } from '../../core/notify.js';
 import { handle, HttpError, json, readJson, store as openStore } from '../context.js';
@@ -19,7 +19,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function cors(request: Request): Record<string, string> {
   const origin = request.headers.get('origin') ?? '';
-  return HELP_ORIGINS.includes(origin) ? { 'access-control-allow-origin': origin, vary: 'origin', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' } : {};
+  return helpOriginAllowed(origin) ? { 'access-control-allow-origin': origin, vary: 'origin', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' } : {};
 }
 
 const withCors = (request: Request, res: Response): Response => {
@@ -49,7 +49,7 @@ const ask = handle(async (request) => {
     const number = state.tickets.reduce((m, t) => Math.max(m, t.number), 0);
     if (mailEnabled(process.env)) {
       const to = alertRecipients(process.env);
-      if (to.length) await sendMail({ to, subject: `${ticket.subject} (#${number})`, text: `${ticket.customer} <${ticket.contact}>\n\n${ticket.message}\n\nOpen the Support tab in sixxab.ai/app to reply.` });
+      if (to.length) await sendMail({ to, subject: `${ticket.subject} (#${number})`, text: `${ticket.customer} <${ticket.contact}>\n\n${ticket.message}\n\nOpen the Support tab in sixxab.ai/app to reply.` }, process.env, fetch, process.env.MAIL_FROM?.trim() ? undefined : 'SIXXAB Support <onboarding@resend.dev>');
     }
     return json({ ok: true, ticket: number });
   }

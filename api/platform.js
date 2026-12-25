@@ -9487,10 +9487,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T13:38:18.605Z",
+  "builtAt": "2026-12-25T13:44:31.378Z",
   "files": 274,
-  "lines": 50743,
-  "tests": 593,
+  "lines": 50757,
+  "tests": 594,
   "e2e": 17,
   "rlsTables": 14,
   "cspHeader": true,
@@ -33158,6 +33158,8 @@ var PORTALS = [
   { id: "automation", name: "SIXXAB AI Automation", facts: `${SIXXAB} AI Automation projects: a business's busiest process automated in weeks by a certified pod of fractional leaders and AI agents, with the owner approving every step. Prices are on the page; do not quote numbers.` },
   { id: "appointments", name: "SIXXAB Qualified Appointments", facts: `${SIXXAB} Qualified sales appointments: AI-powered Meta advertising, pre-qualified video funnels and sales optimization that deliver qualified bookings. Do not promise results or quote numbers.` },
   { id: "fundraising", name: "SIXXAB Fundraising", facts: `${SIXXAB} The fundraising page shows an end-to-end raise process for founders and SIXXAB partners and a list of early-stage venture funds to filter by stage, sector and region; some funds are marked "check first". SIXXAB takes no fee tied to the amount raised. Never give investment or legal advice.` },
+  { id: "money", name: "SIXXAB Money", minors: true, facts: `${SIXXAB} SIXXAB Money (money.sixxab.com) is a free personal money coach for the US and India: plain-English market briefs, a 90-day plan for a money goal and a 6-stage money journey that starts from age 11. It is education, not investment advice. Never recommend a stock, fund, crypto, trade or product, never say what to buy or sell, and never promise returns; for personal questions about investing, tax or debt, suggest a qualified adviser. Sign-up is free on the site; signed-in members see their plan under My money.` },
+  { id: "library", name: "SIXXAB Library", facts: `${SIXXAB} The SIXXAB Library (library.sixxab.com, also sunilkattikar.com) sells digital ebooks (PDF) by Sunil Kattikar, original books and annotated classics, in US dollars or Indian rupees through the Payhip store. Ebooks are delivered at once as a download link on screen and by email; if no link arrives within 1 hour, check spam, then ask a person. Every purchase has a 7-day money-back guarantee: email support@sunilkattikar.com with the order number within 7 days. A Founding Member purchase includes every book now and every new book as it is released. The books are general education, not professional advice. Book writing and publishing for clients ("Write your book") is a separate service by Kongnoli Press, described at sunilkattikar.com/publish.` },
   { id: "marketing", name: "SIXXAB Marketing", facts: `${SIXXAB} The marketing workspace is an AI marketing agency: ads, posts, leads and results in one place, with the owner approving each post and spend.` }
 ];
 var byId = new Map(PORTALS.map((p) => [p.id, p]));
@@ -33231,6 +33233,8 @@ function handoffTicket(h) {
   if (h.transcript.length) parts.push("", `Chat with ${HELP_NAME} before the hand-off:`, ...h.transcript);
   return { subject: `${HELP_NAME} hand-off: ${h.portal.name}`, customer: h.name, contact: h.contact, channel: "website", priority: "normal", message: parts.join("\n").slice(0, 4e3) };
 }
+var HELP_PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+-sunil-kattikar-s-projects\.vercel\.app$/;
+var helpOriginAllowed = (origin) => HELP_ORIGINS.includes(origin) || HELP_PREVIEW_ORIGIN.test(origin);
 var HELP_ORIGINS = [
   "https://sixxab.ai",
   "https://www.sixxab.ai",
@@ -33250,7 +33254,7 @@ var handoffLimiter = new GuestLimiter(4, 120);
 var UUID3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function cors(request) {
   const origin = request.headers.get("origin") ?? "";
-  return HELP_ORIGINS.includes(origin) ? { "access-control-allow-origin": origin, vary: "origin", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "600" } : {};
+  return helpOriginAllowed(origin) ? { "access-control-allow-origin": origin, vary: "origin", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "600" } : {};
 }
 var withCors = (request, res) => {
   for (const [k, v] of Object.entries(cors(request))) res.headers.set(k, v);
@@ -33284,7 +33288,7 @@ var ask = handle(async (request) => {
 
 ${ticket.message}
 
-Open the Support tab in sixxab.ai/app to reply.` });
+Open the Support tab in sixxab.ai/app to reply.` }, process.env, fetch, process.env.MAIL_FROM?.trim() ? void 0 : "SIXXAB Support <onboarding@resend.dev>");
     }
     return json({ ok: true, ticket: number });
   }

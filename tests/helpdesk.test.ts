@@ -76,3 +76,17 @@ test('without the model, the answer is the portal\'s own short description and a
   assert.match(f.answer, /^I can't answer in full just now[\s\S]*CxO Network \(cxo\.sixxab\.com\) is free to join[\s\S]*Talk to a person/);
   assert.doesNotMatch(f.answer, /support@sunilkattikar\.com\. The SIXXAB/);
 });
+
+test('the other SIXXAB sites map to their portals, and only SIXXAB origins and team previews may call in', async () => {
+  const { helpOriginAllowed } = await import('../core/helpdesk.js');
+  assert.equal(portalFor('money.sixxab.com', '/journey').id, 'money');
+  assert.equal(portalFor('library.sixxab.com', '/').id, 'library');
+  assert.equal(portalFor('sunilkattikar.com', '/publish').id, 'library');
+  assert.equal(portalFor('www.sunilkattikar.com', '/makerlab').id, 'school');
+  assert.ok(portalById('money').minors, 'SIXXAB Money starts from age 11');
+  assert.match(helpRules(portalById('money')), /Never recommend a stock/);
+  assert.ok(helpOriginAllowed('https://school.sixxab.com'));
+  assert.ok(helpOriginAllowed('https://sixxab-money-abc123-sunil-kattikar-s-projects.vercel.app'));
+  assert.equal(helpOriginAllowed('https://evil.example.com'), false);
+  assert.equal(helpOriginAllowed('https://x-sunil-kattikar-s-projects.vercel.app.evil.com'), false);
+});

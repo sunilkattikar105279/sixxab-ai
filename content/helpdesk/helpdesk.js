@@ -17,6 +17,13 @@
     if (host === 'brands.sixxab.ai' || path.indexOf('/brands') === 0) return 'brands';
     if (host === 'school.sixxab.com' || path.indexOf('/school') === 0) return 'school';
     if (host === 'estates.sixxab.ai') return 'estates';
+    if (host === 'money.sixxab.com') return 'money';
+    if (host === 'library.sixxab.com' || host === 'sunilkattikar.com' || /^sunil-kattikar-library-/.test(host)) {
+      if (/^\/(school|pathways|makerlab|circle|read|habits)/.test(path)) return 'school';
+      if (path.indexOf('/money') === 0) return 'money';
+      return 'library';
+    }
+    if (/^sixxab-money-/.test(host)) return 'money';
     var first = (path.split('/')[1] || '').replace(/\.html$/, '');
     var known = ['app', 'estates', 'campus', 'finserv', 'health', 'agri', 'tech', 'bazaar', 'relaunch', 'automation', 'appointments', 'fundraising', 'marketing'];
     if (known.indexOf(first) >= 0) return first;
@@ -24,9 +31,9 @@
     return 'home';
   }
   var P = portalId();
-  var MINORS = P === 'school' || P === 'campus';
+  var MINORS = P === 'school' || P === 'campus' || P === 'money';
   var HEALTH = P === 'health';
-  var ACCENT = { home: '#C8962F', app: '#C8962F', cxo: '#1F6F5C', brands: '#0E7C66', school: '#6A4BD8', estates: '#B4532A', campus: '#2F6FD6', finserv: '#5B3FB0', health: '#C2410C', agri: '#3F7D20', tech: '#1D5FA8', bazaar: '#9F1239', relaunch: '#C8962F', automation: '#C8962F', appointments: '#C8962F', fundraising: '#C8962F', marketing: '#C8962F' }[P] || '#C8962F';
+  var ACCENT = { home: '#C8962F', app: '#C8962F', cxo: '#1F6F5C', brands: '#0E7C66', school: '#6A4BD8', estates: '#B4532A', money: '#0F6E56', library: '#B08A1E', campus: '#2F6FD6', finserv: '#5B3FB0', health: '#C2410C', agri: '#3F7D20', tech: '#1D5FA8', bazaar: '#9F1239', relaunch: '#C8962F', automation: '#C8962F', appointments: '#C8962F', fundraising: '#C8962F', marketing: '#C8962F' }[P] || '#C8962F';
   var CHIPS = {
     home: ['What do your AI agents do?', 'How do I book a strategy call?', 'Who approves what the agents do?'],
     app: ['I can\u2019t sign in', 'Where is my CRM?', 'How do approvals work?'],
@@ -35,6 +42,8 @@
     school: ['When does cohort 1 start?', 'Are the first weeks free?', 'Who is it for?'],
     estates: ['Where does the project data come from?', 'Are you a broker?', 'How do I search?'],
     campus: ['What can I search here?', 'Is it open yet?', 'Can I talk to a person?'],
+    money: ['Is SIXXAB Money free?', 'What is the 90-day plan?', 'Can I talk to a person?'],
+    library: ['I didn\u2019t get my download link', 'How do refunds work?', 'What is Founding Member access?'],
     finserv: ['When will it open?', 'Can I talk to a person?'],
     health: ['When will it open?', 'Can I talk to a person?'],
     agri: ['When will it open?', 'Can I talk to a person?'],
@@ -101,7 +110,7 @@
     var chips = view.querySelector('.zb-chips');
     if (hist.length === 0) chips.innerHTML = CHIPS.map(function (c) { return '<button class="zb-chip" type="button">' + esc(c) + '</button>'; }).join('');
     chips.onclick = function (e) { var b = e.target.closest('.zb-chip'); if (b) { chips.innerHTML = ''; send(b.textContent); } };
-    view.querySelector('form').onsubmit = function (e) { e.preventDefault(); send(input.value); input.value = ''; };
+    view.querySelector('form').onsubmit = function (e) { e.preventDefault(); chips.innerHTML = ''; send(input.value); input.value = ''; };
     view.querySelector('.zb-person').onclick = personView;
   }
   function bubble(who, text, replay) {
