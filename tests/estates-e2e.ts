@@ -74,9 +74,9 @@ await nav(guest, 'homes');
 await fill(guest, 'form[data-f=need]', { want: '2 BHK in Kothrud, up to 35,000', name: 'Asha <b>', phone: '+91 9800000000' }, ['consent']);
 assert.match(await guest.locator('h1').innerText(), /received/); await shot(guest, 'thanks'); ok('a guest can post a need');
 await nav(guest, 'me'); assert.ok(await guest.locator('form[data-f=email]').count()); ok('the dashboard asks for sign-in');
-await guest.locator('[data-a=lang]').click(); await nav(guest, 'home'); assert.match(await guest.locator('h1').innerText(), /सांगा/); await shot(guest, 'marathi'); ok('Marathi switch');
+await guest.selectOption('#lang-pick', 'mr'); await nav(guest, 'home'); await guest.waitForTimeout(200); assert.match(await guest.locator('h1').innerText(), /सांगा/); await shot(guest, 'marathi'); ok('Marathi switch');
 
-await guest.locator('[data-a=lang]').click(); await nav(guest, 'market'); await shot(guest, 'market');
+await guest.selectOption('#lang-pick', 'en'); await nav(guest, 'home'); assert.match(await guest.locator('h1').innerText(), /^Say what you want/); await nav(guest, 'market'); await shot(guest, 'market');
 assert.match(await guest.locator('.note').first().innerText(), /Confidence/);
 for (const [ask, title] of [['plots in Nagpur', /plots in Nagpur/], ['offices in Thane', /shops and offices in Thane/], ['farm land in Satara', /farm land in Satara/], ['2 BHK in Wakad', /homes in Pune/]] as const) { await guest.fill('#mask', ask); await guest.press('#mask', 'Enter'); await guest.waitForTimeout(150); assert.match(await guest.locator('h1').innerText(), title); await shot(guest, 'market-' + ask.split(' ')[0]); }
 for (const b of await guest.locator('[data-a=mtype]').all()) { await b.click(); await guest.waitForTimeout(80); assert.doesNotMatch(await guest.locator('#main').innerText(), /NaN|undefined|Infinity/); }
@@ -166,6 +166,13 @@ await tab(owner, 'Agency desk'); await fill(owner, 'form[data-f=staff]', { email
 const staff = await open('staff'); await nav(staff, 'me'); await tab(staff, 'Agency desk'); await staff.locator('[data-a=desk]').click(); await staff.waitForTimeout(300);
 assert.match(await staff.locator('h1').innerText(), /Ravi Homes/); await tab(staff, 'Requests and deals'); assert.match(await staff.locator('#main').innerText(), /Zoya/); await tab(staff, 'Agency desk'); assert.equal(await staff.locator('form[data-f=staff]').count(), 0); ok('staff share the desk without its settings');
 await nav(guest, 'home'); await guest.reload(); await guest.waitForSelector('#wall'); await nav(guest, 'homes'); assert.match(await guest.locator('#main').innerText(), /6th floor/); assert.doesNotMatch(await guest.content(), /9800000001/); await shot(guest, 'homes'); ok('the approved home is public without the phone');
+const hindi = await open(null, 390); await hindi.selectOption('#lang-pick', 'hi'); await hindi.waitForTimeout(300);
+for (const h of ['home', 'dream', 'build', 'cities', 'market', 'tools', 'agencies', 'match', 'homes', 'buyer', 'investor', 'builders', 'partners', 'me']) { await nav(hindi, h); assert.match(await hindi.locator('h1').innerText(), /[\u0900-\u097f]/, h); assert.ok(await hindi.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${h} too wide in Hindi`); }
+await nav(hindi, 'homes'); await fill(hindi, 'form[data-f=need]', { want: 'कोथरुड में 2 BHK', name: 'आशा', phone: '9800000077' }, ['consent']); assert.match(await hindi.locator('h1').innerText(), /[\u0900-\u097f]/); await shot(hindi, 'hindi-thanks');
+await hindi.goto(`${base}/estates/pune`); await hindi.waitForTimeout(400); assert.match(await hindi.locator('h1').innerText(), /पुणे/); await shot(hindi, 'hindi-city');
+await hindi.goto(`${base}/estates#dream`); await hindi.waitForTimeout(500); await hindi.fill('#dh-p-income', '200000'); assert.match(await hindi.locator('#dh-p-out').innerText(), /[\u0900-\u097f]/); assert.doesNotMatch(await hindi.locator('#dh-p-out').innerText(), /\b(your|month|deposit|loan)\b/i); await shot(hindi, 'hindi-dream');
+await hindi.goto(`${base}/estates/dream-home`); await hindi.waitForTimeout(400); assert.match(await hindi.locator('h1').innerText(), /[\u0900-\u097f]/); await shot(hindi, 'hindi-dream-home');
+await hindi.goto(`${base}/estates/terms`); assert.equal(await hindi.locator('#lang-pick').count(), 0); ok('Hindi on every public page, a request sent in Hindi, legal pages left in English');
 for (const [w, sc] of [[390, 'dark'], [720, 'light']] as const) {
   const p = await open('admin', w, sc);
   for (const h of ['home', 'dream', 'build', 'cities', 'market', 'tools', 'agencies', 'match', 'homes', 'buyer', 'investor', 'builders', 'partners', 'me']) { await nav(p, h); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, `${h} is ${over}px too wide at ${w}`); if (w === 390) await shot(p, `m-${h}`); }
