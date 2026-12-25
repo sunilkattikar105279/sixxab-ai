@@ -7,7 +7,7 @@ export interface Quote { t: 'quote'; id: string; at: number; need: string; name:
 export interface StockLevel { stock: number; daily: number; lead: number; cover?: number; safety?: number; pack?: number; coming?: number }
 export interface Stock extends StockLevel { t: 'stock'; id: string; at: number; name: string; unit: string }
 export interface Need { t: 'need'; id: string; at: number; name: string; group: string; want: string; qty: number; unit: string; city: string; state: string; by: string; stage: string }
-export interface Partner { t: 'partner'; id: string; at: number; name: string; kind: string; sells: boolean; group: string; city: string; state: string; stage: string; checked: boolean; fee: number }
+export interface Partner { t: 'partner'; id: string; at: number; name: string; kind: string; sells: boolean; group: string; city: string; state: string; stage: string; checked: boolean; fee: number; since?: number }
 export interface Due { t: 'due'; id: string; at: number; name: string; amount: number; due: string; limit: number }
 export interface Campaign { t: 'camp'; id: string; at: number; name: string; status: string; budget: number; spent: number; leads: number; cap: number }
 export type Rec = Need | Quote | Stock | Partner | Due | Campaign;
@@ -59,8 +59,8 @@ export function landed(x: Pick<Quote, 'price' | 'gst' | 'freight' | 'days' | 'wa
 /** Reorder advice for one item. */
 export function reorder({ stock, daily, lead, cover = 14, safety = 3, pack = 1, coming = 0 }: StockLevel): { days: number; qty: number; now: boolean } {
   if (!(daily > 0)) return { days: Infinity, qty: 0, now: false };
-  const days = (stock + coming) / daily, need = daily * (lead + cover + safety) - stock - coming, now = days <= lead + safety;
-  return { days, now, qty: now ? Math.max(0, Math.ceil(need / pack) * pack) : 0 };
+  const size = pack > 0 ? pack : 1, days = (stock + coming) / daily, need = daily * (lead + cover + safety) - stock - coming, now = days <= lead + safety;
+  return { days, now, qty: now ? Math.max(0, Math.ceil(need / size) * size) : 0 };
 }
 
 export const lateDays = (due: string, today: string): number => Math.round((Date.parse(today) - Date.parse(due)) / 864e5);
@@ -76,17 +76,18 @@ export function match(need: Pick<Need, 'group' | 'city' | 'state'>, partners: Pa
   }).sort((a, b) => b.s - a.s);
 }
 
+const MAX_ADVERT = 5000;
 /** Problems in a trade advert. An empty list means nothing was found, not that it is approved. */
 export function checkAd(text: string): [string, string][] {
-  const t = text.toLowerCase(), out: [string, string][] = [], has = (re: RegExp, why: string) => { const m = t.match(re); if (m) out.push([m[0].trim(), why]) };
+  const t = text.slice(0, MAX_ADVERT).toLowerCase(), out: [string, string][] = [], has = (re: RegExp, why: string) => { const m = t.match(re); if (m) out.push([m[0].trim(), why]) };
   has(/100\s?%\s?(pure|natural|atta|whole|organic|original|genuine|veg|safe|fresh)/, 'India’s consumer authority fined “100%” food claims in 2026. Say what the product contains instead.');
   has(/\b(lowest|cheapest|best) (price|rate|deal)s?\b|\bno\.? ?1\b|\bnumber one\b/, 'Needs dated proof against named competitors, or remove it.');
-  has(/\b(up ?to|flat)? ?[6-9]\d ?% off\b/, 'Show the real earlier price and how many items get this discount.');
+  has(/\b(up ?to|flat)? ?(?:[6-9]\d|100) ?% off\b/, 'Show the real earlier price and how many items get this discount.');
   has(/\b(hurry|last chance|only \d+ left|today only|stock ending)\b/, 'False urgency. Give the real end date or real stock count.');
   has(/\b(cures?|heals?|immunity|boosts? immunity|weight loss|anti[- ]?cancer|diabetes)\b/, 'Health claims need approval and evidence. Remove it.');
   has(/\b(fssai|isi|bis|government|govt)[- ]?(approved|certified|recommended)\b/, 'Show the licence or standard number. A licence is not a recommendation.');
   has(/\b(guaranteed?|assured) (profit|returns?|margin|sales?|income)\b/, 'No profit or sales can be promised to a dealer or distributor.');
-  has(/\bfree\b(?![^.]*\b(condition|with|on orders|delivery (above|over))\b)/, 'Say what the customer must buy to get it free.');
+  has(/(?<!\b(?:sugar|gluten|fat|oil|lactose|dairy|nut|salt|chemical|paraben|cruelty|bpa|duty|tax|rust|stain|hands|toll)[- ])\bfree\b(?![^.]*\b(condition|with|on orders|delivery (above|over))\b)/, 'Say what the customer must buy to get it free.');
   has(/\b(first copy|replica|master copy|duplicate brand)\b/, 'Counterfeit goods. Do not list or advertise them.');
   return out;
 }
@@ -122,13 +123,13 @@ export function deskWork(recs: Rec[], now: number, today: string): Job[] {
   const of = <T extends Rec['t']>(t: T) => recs.filter((r) => r.t === t) as Extract<Rec, { t: T }>[], P = of('partner');
   for (const n of of('need')) {
     const q = of('quote').filter(x => x.need === n.id);
-    if (n.stage === 'new' && !q.length) match(n, P).length ? add('match', now - n.at > HOUR ? 0 : 1, `Ask matched suppliers to quote: ${n.want}`, n.id) : add('scout', 0, `No supplier on file for: ${n.want}`, n.id);
+    if (['new', 'quoted'].includes(n.stage) && !q.length) match(n, P).length ? add('match', now - n.at > HOUR ? 0 : 1, `Ask matched suppliers to quote: ${n.want}`, n.id) : add('scout', 0, `No supplier on file for: ${n.want}`, n.id);
     if (['new', 'quoted'].includes(n.stage) && q.length) add('quote', q.length > 1 ? 0 : 1, q.length > 1 ? `Compare ${q.length} quotes: ${n.want}` : `Get a second quote: ${n.want}`, n.id);
     if (['chosen', 'ordered'].includes(n.stage) && n.by && n.by <= today) add('quote', 0, `Delivery is due: ${n.want}`, n.id);
   }
   for (const s of of('stock')) { const r = reorder(s); if (r.now) add('stock', r.days <= s.lead ? 0 : 1, `Order ${r.qty} ${s.unit} of ${s.name}. Stock lasts ${Math.floor(r.days)} day${Math.floor(r.days) === 1 ? '' : 's'}`, s.id) }
   for (const d of of('due')) { const n = lateDays(d.due, today); if (n > 0) add('credit', n > 15 ? 0 : 1, `${d.name} is ${n} day${n === 1 ? '' : 's'} late on ₹${new Intl.NumberFormat('en-IN').format(d.amount)}`, d.id) }
   for (const c of of('camp')) { if (c.status === 'draft') add('comply', 1, `Check and approve the ${c.name} campaign`, c.id); if (c.status === 'live' && c.leads && c.spent / c.leads > c.cap) add('studio', 1, `${c.name}: each enquiry costs more than the limit`, c.id) }
-  for (const p of P) { if (p.stage === 'found') add('verify', 2, `Check ${p.name} before first contact`, p.id); if (p.stage === 'agreement') add('partner', 1, `${p.name}: agreement is waiting for a signature`, p.id); if (p.stage === 'contacted' && now - p.at > 7 * DAY) add('partner', 2, `Follow up with ${p.name}`, p.id) }
+  for (const p of P) { if (p.stage === 'found') add('verify', 2, `Check ${p.name} before first contact`, p.id); if (p.stage === 'agreement') add('partner', 1, `${p.name}: agreement is waiting for a signature`, p.id); if (p.stage === 'contacted' && now - (p.since ?? p.at) > 7 * DAY) add('partner', 2, `Follow up with ${p.name}`, p.id) }
   return jobs.sort((a, b) => a.when - b.when);
 }

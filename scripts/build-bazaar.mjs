@@ -15,8 +15,8 @@ const CLOSED = `<!doctype html>
 /** A public launch needs both switches: "liveRecords" says the sample records were replaced by the server's. */
 export function bazaarMode(site, preview = false) {
   if (preview) return 'preview';
-  if (!site.public) return 'closed';
-  if (!site.liveRecords) throw new Error('SIXXAB Bazaar still shows sample records, so it cannot go public. See docs/bazaar.md.');
+  if (site.public !== true) return 'closed';
+  if (site.liveRecords !== true) throw new Error('SIXXAB Bazaar still shows sample records, so it cannot go public. See docs/bazaar.md.');
   return 'open';
 }
 
@@ -26,6 +26,7 @@ export async function buildBazaar(dist = path.join(root, 'dist'), preview = fals
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   if (mode === 'closed') { fs.writeFileSync(path.join(out, 'index.html'), CLOSED); return mode; }
+  if (mode === 'open' && fs.readFileSync(path.join(root, 'src/entries/bazaar.js'), 'utf8').includes('bazaar/sample.js')) throw new Error('The Bazaar app still loads sample.js, so it cannot go public. See docs/bazaar.md.');
   const { build } = await import('esbuild');
   await build({ entryPoints: ['src/entries/bazaar.js'], outfile: path.join(out, 'app.js'), bundle: true, minify: true, format: 'esm', target: ['es2022'], legalComments: 'none', logLevel: 'warning', absWorkingDir: root });
   for (const f of ['meta', 'brands', 'markets']) fs.copyFileSync(path.join(src, `${f}.json`), path.join(out, `${f}.json`));

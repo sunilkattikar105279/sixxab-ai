@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { AGENTS, HOUSE, MODELS, SRC, checkAd, deskWork, duties, feeCheck, landed, lateDays, match, reorder } from '../core/bazaar.js';
+import { readSearch } from '../core/bazaar-search.js';
 import type { Model, Partner, Rec } from '../core/bazaar.js';
 
 const partner = (o: Partial<Partner>): Partner => ({ t: 'partner', id: 'p', at: 0, name: 'P', kind: 'Wholesaler', sells: true, group: 'Food', city: 'Pune', state: 'Maharashtra', stage: 'partner', checked: false, fee: 0, ...o });
@@ -37,6 +40,7 @@ test('reorder advice covers delivery, 14 days and 3 spare days in full packs, an
   assert.deepEqual(reorder({ stock: 18, daily: 6, lead: 2, pack: 10 }), { days: 3, now: true, qty: 100 });
   assert.equal(reorder({ stock: 420, daily: 35, lead: 2, pack: 120 }).qty, 0);
   assert.equal(reorder({ stock: 5, daily: 0, lead: 2 }).now, false);
+  assert.equal(reorder({ stock: 1, daily: 5, lead: 0, pack: 0 }).qty, 84, 'a blank pack size counts as single units');
 });
 
 test('matching keeps to the category and prefers distance, then checked papers', () => {
@@ -46,8 +50,9 @@ test('matching keeps to the category and prefers distance, then checked papers',
 });
 
 test('the advert checker stops risky claims and lets a plain dated offer through', () => {
-  for (const x of ['100% pure atta', 'Lowest price in Pune', '80% off', 'Hurry, last chance', 'Boosts immunity', 'FSSAI approved', 'Guaranteed profit for dealers', 'Free gift', 'First copy shoes']) assert.ok(checkAd(x).length, x);
+  for (const x of ['100% pure atta', 'Lowest price in Pune', '80% off', 'Hurry, last chance', 'Boosts immunity', 'FSSAI approved', 'Guaranteed profit for dealers', 'Free gift', '100% off', 'First copy shoes']) assert.ok(checkAd(x).length, x);
   assert.deepEqual(checkAd('10% off on bills above ₹2,000. Until 31 January.'), []);
+  assert.deepEqual(checkAd('Sugar free biscuits and gluten-free atta'), []);
 });
 
 test('the work queue finds the urgent jobs and names real agents', () => {
@@ -68,9 +73,13 @@ test('the work queue finds the urgent jobs and names real agents', () => {
 });
 
 test('Bazaar stays closed: no app or listings are published, and sample records can never go public', async () => {
-  const { bazaarMode } = await import('../scripts/' + 'build-bazaar.mjs');
+  const { bazaarMode, buildBazaar } = await import('../scripts/' + 'build-bazaar.mjs');
   assert.equal(bazaarMode({ public: false }), 'closed');
+  assert.equal(bazaarMode({ public: 'false', liveRecords: 'false' }), 'closed');
   assert.throws(() => bazaarMode({ public: true, liveRecords: false }), /sample records/);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bazaar-'));
+  if (await buildBazaar(tmp) === 'closed') assert.deepEqual(fs.readdirSync(path.join(tmp, 'bazaar')), ['index.html']);
+  fs.rmSync(tmp, { recursive: true });
   if (!JSON.parse(fs.readFileSync('content/bazaar/site.json', 'utf8')).public) assert.deepEqual(fs.readdirSync('dist/bazaar'), ['index.html']);
 });
 
@@ -83,4 +92,25 @@ test('listings match their totals, point at real categories and hold no phone nu
   for (const m of markets) assert.ok(m[0] && m[2] && m[3].every((c: number) => meta.crops[c]));
   assert.doesNotMatch(JSON.stringify([brands, markets]), /(?<![0-9])(?:\+?91[- ]?)?[6-9][0-9]{9}(?![0-9])/);
   for (const u of Object.values(SRC)) assert.match(u, /^https:\/\//);
+});
+
+test('a follow-up is timed from the last stage change, and a request marked quoted without quotes still has a job', () => {
+  const now = Date.parse('2026-12-25T06:00:00Z'), day = 864e5, p = partner({ stage: 'contacted', at: now - 9 * day });
+  assert.equal(deskWork([p], now, '2026-12-25').length, 1);
+  assert.equal(deskWork([{ ...p, since: now }], now, '2026-12-25').length, 0);
+  assert.equal(deskWork([{ t: 'need', id: 'n', at: now, name: 'S', group: 'Toys', want: 'Tops', qty: 1, unit: 'kg', city: 'P', state: 'M', by: '2027-01-02', stage: 'quoted' }], now, '2026-12-25').length, 1);
+});
+
+test('plain searches become the right filters', () => {
+  const places = { states: ['Maharashtra', 'Punjab'], countries: [['IN', 'India'], ['DE', 'Germany']] as [string, string][] };
+  const s = (t: string) => { const { kind, g, c, s: state, crop, left } = readSearch(t, places); return [kind, g, c, state, crop, left.join(' ')]; };
+  assert.deepEqual(s('Toor dal in Maharashtra'), ['market', '', '', 'Maharashtra', '0', '']);
+  assert.deepEqual(s('Wheat in Punjab India'), ['market', '', '', 'Punjab', '10', '']);
+  assert.deepEqual(s('Clothing brands in India'), ['brand', '1', 'IN', '', '', 'clothes']);
+  assert.deepEqual(s('Germany'), ['all', '', 'DE', '', '', '']);
+  for (const x of ['best price', 'corner', 'Burdwan']) assert.equal(s(x)[4], '', x);
+  assert.equal(s('best price mobile phones')[0], 'brand');
+  const started = Date.now();
+  readSearch('shop'.repeat(20_000), places);
+  assert.ok(Date.now() - started < 500, 'very long text must not freeze the page');
 });

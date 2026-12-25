@@ -5,6 +5,7 @@ A retail and wholesale trade platform: a directory, buying requests with quotes 
 | Part | File |
 | --- | --- |
 | Trade models, fee test, landed cost, reorder, matching, advert checker, agents, work queue | `core/bazaar.ts` |
+| Search wording | `core/bazaar-search.ts` |
 | Browser app (sample records, no server) | `src/entries/bazaar.js`, `content/bazaar/preview.html`, `content/bazaar/sample.js` |
 | Listings | `content/bazaar/{brands,markets,meta}.json` |
 | Switches | `content/bazaar/site.json` |
@@ -25,8 +26,8 @@ See it: `node scripts/build-bazaar.mjs --preview`, `node scripts/dev-server.mjs 
 1. Build a signed-in `/api` route for requests, quotes, partners and approvals, with the rules in `core/bazaar.ts` enforced on the server and in Postgres triggers.
 2. Keep names and phone numbers in a table that can be erased, not in `audit_log`, which is append-only.
 3. Add the agents to `core/agents.ts`. "Write a draft" does nothing on the site until then.
-4. Replace `sample.js` with server records, then set `liveRecords`. Take the preview strip out of `preview.html`.
-5. Finish the launch checks in the admin dashboard, then set `public`. The build refuses `public` while records are samples.
+4. Replace `sample.js` with server records, then set `liveRecords`. Take the preview strip out of `preview.html`; the dashboard then needs its role from sign-in, because the strip holds the role and records switches.
+5. Finish the launch checks in the admin dashboard, then set `public`. The build refuses `public` until `liveRecords` is set and the app no longer loads `sample.js`.
 
 ## Listings
 No phone numbers or contact names. Rebuild with `scripts/import-bazaar.py`.
