@@ -837,7 +837,7 @@ await check('CxO Network: welcome page signed out, apply, accept an offer, and t
   // Signed out: the public page, with apply links that come back here after sign-in, and no talk of layoffs.
   const out = await ctx.newPage();
   await out.goto(BASE + '/cxo', { waitUntil: 'networkidle' });
-  await out.getByRole('heading', { name: /Leadership on demand/ }).waitFor();
+  await out.getByRole('heading', { name: /Real leaders\. Real projects\./ }).waitFor();
   assert.equal(await out.getByRole('link', { name: 'Apply to join' }).first().getAttribute('href'), '/login?next=cxo');
   // The pay example follows the platform's split: SIXXAB-sold $10,000 leaves $7,500 for the team; member-sourced leaves $8,500.
   await out.getByText('Team pool: $7,500 of $10,000').waitFor();

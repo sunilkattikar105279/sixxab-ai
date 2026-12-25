@@ -76,9 +76,9 @@ await nav(guest, 'homes');
 await fill(guest, 'form[data-f=need]', { want: '2 BHK in Kothrud, up to 35,000', name: 'Asha <b>', phone: '+91 9800000000' }, ['consent']);
 assert.match(await guest.locator('h1').innerText(), /received/); await shot(guest, 'thanks'); ok('a guest can post a need');
 await nav(guest, 'me'); assert.ok(await guest.locator('form[data-f=email]').count()); ok('the dashboard asks for sign-in');
-await pickLang(guest, 'mr'); await nav(guest, 'home'); await guest.waitForTimeout(200); assert.match(await guest.locator('h1').innerText(), /सांगा/); await shot(guest, 'marathi'); ok('Marathi switch');
+await pickLang(guest, 'mr'); await nav(guest, 'home'); await guest.waitForTimeout(200); assert.match(await guest.locator('h1').innerText(), /खरे प्रकल्प/); await shot(guest, 'marathi'); ok('Marathi switch');
 
-await pickLang(guest, 'en'); await nav(guest, 'home'); assert.match(await guest.locator('h1').innerText(), /^Say what you want/); await nav(guest, 'market'); await shot(guest, 'market');
+await pickLang(guest, 'en'); await nav(guest, 'home'); assert.match(await guest.locator('h1').innerText(), /^Real projects/); await nav(guest, 'market'); await shot(guest, 'market');
 assert.match(await guest.locator('.note').first().innerText(), /Confidence/);
 for (const [ask, title] of [['plots in Nagpur', /plots in Nagpur/], ['offices in Thane', /shops and offices in Thane/], ['farm land in Satara', /farm land in Satara/], ['2 BHK in Wakad', /homes in Pune/]] as const) { await guest.fill('#mask', ask); await guest.press('#mask', 'Enter'); await guest.waitForTimeout(150); assert.match(await guest.locator('h1').innerText(), title); await shot(guest, 'market-' + ask.split(' ')[0]); }
 for (const b of await guest.locator('[data-a=mtype]').all()) { await b.click(); await guest.waitForTimeout(80); assert.doesNotMatch(await guest.locator('#main').innerText(), /NaN|undefined|Infinity/); }
@@ -178,6 +178,7 @@ await hindi.goto(`${base}/estates?q=homes%20in%20Mulshi#match`); await hindi.wai
 await hindi.evaluate(() => { const d = document.createElement('div'); d.id = 'odd'; d.innerHTML = '<p>constructor</p><p>__proto__</p><p></p><p>Home</p>'; d.children[2].textContent = 'Open '.repeat(4000); document.body.append(d); });
 await hindi.waitForTimeout(200); const odd = await hindi.locator('#odd p').allInnerTexts(); assert.deepEqual([odd[0], odd[1]], ['constructor', '__proto__']); assert.match(odd[3], /[\u0900-\u097f]/); ok('odd or very long text neither breaks nor garbles the translation');
 const titles = await hindi.locator('.card h3 [translate=no]').allInnerTexts(); assert.ok(titles.length > 3); assert.ok(titles.every((t) => !/[\u0900-\u097f]/.test(t))); ok('register names are never translated');
+const reg = JSON.parse(fs.readFileSync('dist/estates/projects.json', 'utf8'))[0]; await hindi.goto(`${base}/estates?q=${reg.r}&s=t#match`); await hindi.waitForSelector('.card h3'); assert.equal(await hindi.locator('.card h3').first().innerText(), reg.n); assert.equal(await hindi.locator('.card h3').count(), 1); ok('a registration number finds its project in Hindi too');
 await hindi.evaluate(() => localStorage.setItem('sixxab-lang', 'constructor')); await hindi.reload(); await hindi.waitForTimeout(300); assert.match(await hindi.evaluate(() => document.documentElement.lang), /^en/); await pickLang(hindi, 'hi'); await hindi.waitForFunction(() => document.documentElement.lang === 'hi'); await hindi.waitForTimeout(300); assert.match(await hindi.locator('h1').innerText(), /[\u0900-\u097f]/); ok('a bad stored language falls back to English');
 await hindi.goto(`${base}/estates/terms`); assert.equal(await hindi.locator('#lang-pick').count(), 0); ok('Hindi on every public page, a request sent in Hindi, legal pages left in English');
 for (const [w, sc] of [[390, 'dark'], [720, 'light']] as const) {

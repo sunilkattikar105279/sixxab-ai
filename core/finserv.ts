@@ -93,7 +93,7 @@ export const AD_RULES = [
   R('rush', /\b(?:hurry|last chance|act now|today only|ends tonight|only \d+ left|don'?t miss)\b|घाई करा|जल्दी करें/i, 'Remove the pressure.', 'RBI conduct rules'),
   R('tie', /\b(?:insurance (?:is )?(?:compulsory|mandatory|required) (?:for|with) (?:the |your |a )?loan|loan only with (?:insurance|policy)|must buy (?:a )?(?:policy|insurance))\b/i, 'Remove the tie. A loan may not be made to depend on buying cover.', 'RBI conduct rules'),
   R('safe', /\b(?:risk[- ]?free|zero risk|double your money|tax[- ]?free (?:returns?|income)|assured returns?)\b/i, 'Remove the claim about safety, tax or returns.', 'House rule'),
-  R('secret', /\b(?:send|share|whatsapp|dm)\b[^.\n]{0,30}\b(?:aadhaa?r|pan(?: card)?|otp|cvv|pin|password)\b/i, 'Never ask for identity numbers or codes in an advert or a message.', 'House rule'),
+  R('secret', /(?<!\b(?:not|never|don['’]t)\s)\b(?:send|share|whatsapp|dm)\b[^.\n]{0,30}\b(?:aadhaa?r|pan(?: card)?|otp|cvv|pin|password)\b/i, 'Never ask for identity numbers or codes in an advert or a message.', 'House rule'),
 ];
 export function checkAd(text: string, o: AdContext = {}): AdIssue[] {
   const t = String(text ?? ''), out: AdIssue[] = [], add = (word: string, say: string, ref: string) => out.push({ word, say, ref });

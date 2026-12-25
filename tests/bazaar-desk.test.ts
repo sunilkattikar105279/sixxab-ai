@@ -204,5 +204,5 @@ test('the endpoint refuses anyone who is not signed in, and says when it is not 
 
 test('the trades match the directory, and the route is wired', () => {
   assert.deepEqual(GROUPS, JSON.parse(fs.readFileSync('content/bazaar/meta.json', 'utf8')).groups.map((g: [string, number]) => g[0]));
-  assert.match(fs.readFileSync('vercel.json', 'utf8'), /\|bazaar\)/);
+  assert.match(fs.readFileSync('vercel.json', 'utf8'), /[|(]bazaar[|)]/);
 });
