@@ -26,6 +26,9 @@ Each state is a file in `content/estates/more/` plus a line in `site.json` (`mor
 ## Construction
 `#build` plans cost and takes requests (role `build`). Sums and stage shares: `core/estates-build.ts`; rates with sources: `content/estates/build-rates.json` (30 Indian cities from InfraLens, 13 world cities from Turner & Townsend, whose figure averages all building types). A city without a published rate shows none: never fill one in by guess, and never mix survey years. Firms ask to join under My dashboard, Construction firm, and show only after review. Jobs (`estates.job`) live under the Construction tab: no stage or payment is recorded before a signed contract. SIXXAB is not the builder and holds no licence abroad.
 
+## Dream home
+`#dream` is the six-step journey, using the money.sixxab.com stage names. Words, coach questions and social links: `content/estates/dream.json`. Sums: `core/estates-dream.ts`. `/estates/dream-home` is the same six steps as plain HTML with a share picture: every share button points there. Numbers typed into the plan are never stored; step ticks stay in the browser. The order (debt, six months saved, deposit, a payment within a quarter of pay) is common money teaching: do not use another teacher's name, brand or step names on the page. Offers arrive as ordinary requests that start with "Free".
+
 ## Launch
 1. Merge. The pages work but stay out of search.
 2. Sign in with an address in `ADMIN_EMAILS`, open My dashboard, then Launch checks. Rent and resale open after the lawyer and privacy checks. Builder projects also need our MahaRERA agent number.
