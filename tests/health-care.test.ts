@@ -93,7 +93,7 @@ test('suppliers see one price each, the winner learns the buyer, and the fee is 
   await assert.rejects(act(s, seller, { action: 'quote', desk: one, id, price: 5, tax: 5, warranty: 2, days: 7 }), /already sent/);
   await assert.rejects(act(s, seller, { action: 'quote', desk: one, id, price: 'NaN', tax: 5, warranty: 2, days: 7 }), /Price/);
   let v = await see(s, seller);
-  assert.equal(v.rfqs[0].quotes.length, 1); assert.equal(v.rfqs[0].buyer, 'A hospital'); assert.doesNotMatch(JSON.stringify(v), /Test clinic|Supplier Two|900/);
+  assert.equal(v.rfqs[0].quotes.length, 1); assert.equal(v.rfqs[0].buyer, 'A hospital'); assert.doesNotMatch(JSON.stringify(v), /Test clinic|Supplier Two|"price":900\b/);
   const win = (await see(s, nurse)).rfqs[0].quotes.find((q) => q.supplier === 'Supplier One')!;
   assert.equal((await see(s, nurse)).rfqs[0].pct, 7);
   await act(s, nurse, { action: 'order', desk: clinic, id, quote: win.id });

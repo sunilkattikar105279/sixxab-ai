@@ -2,6 +2,7 @@
 // members accept offers, delivery is rated, and payouts are prepared for a person to approve. Every step is an
 // append-only audit event; nothing pays, sends or posts by itself, and money never runs above L2.
 import { test } from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { MemoryStore } from '../core/store.js';
 import {
@@ -369,6 +370,12 @@ test('cxo.sixxab.com short links rewrite to real pages (with cleanUrls, a destin
     assert.ok(!r.destination.endsWith('.html'), `${r.source}: Vercel 404s a .html destination when cleanUrls is on`);
     assert.ok(fs.existsSync(new URL(`../dist${r.destination}/index.html`, import.meta.url)), `${r.destination} is a built page`);
   }
+});
+
+test('vercel.json: main always deploys, and other branches do not use up the daily deployment limit', () => {
+  const cfg = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  // Vercel deploys a branch when at least one matching rule is true, so main wins over the catch-all.
+  assert.deepEqual(cfg.git.deploymentEnabled, { '**': false, main: true });
 });
 
 test('vercel.json: with clean URLs on, no rewrite points at an .html file (Vercel answers those with Not found)', async () => {
