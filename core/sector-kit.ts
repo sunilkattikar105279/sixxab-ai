@@ -91,6 +91,8 @@ export interface SectorStore {
   addContact(e: Enquiry, consent: string): Promise<ContactRow>;
   linkCrm(id: string, crmId: string): Promise<void>;
   contacts(sector: string, limit?: number): Promise<ContactRow[]>;
+  /** These people's details, erased ones included (as blanks). */
+  contactsById(ids: string[]): Promise<ContactRow[]>;
   recentCount(sector: string, sinceIso: string): Promise<number>;
   erase(id: string, by: string): Promise<void>;
   log(sector: string, actor: string, action: string, ref?: string): Promise<void>;
@@ -136,6 +138,11 @@ export class SectorRestStore implements SectorStore {
   }
   async linkCrm(id: string, crmId: string) { await this.req(`sixxab_sector_contacts?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ crm_contact_id: crmId }) }); }
   async contacts(sector: string, limit = 200) { return (await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&select=*&order=created_at.desc&limit=${Math.min(500, limit)}`)) as unknown as ContactRow[]; }
+  async contactsById(ids: string[]) {
+    const clean = [...new Set(ids)].filter((i) => /^[0-9a-f-]{36}$/i.test(i)), out: ContactRow[] = [];
+    for (let i = 0; i < clean.length; i += 100) out.push(...(await this.req(`sixxab_sector_contacts?id=in.(${clean.slice(i, i + 100).join(',')})&select=*`)) as unknown as ContactRow[]);
+    return out;
+  }
   async recentCount(sector: string, sinceIso: string) {
     return (await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&created_at=gte.${encodeURIComponent(sinceIso)}&select=id&limit=1000`)).length;
   }
@@ -172,6 +179,7 @@ export class SectorMemoryStore implements SectorStore {
   }
   async linkCrm(id: string, crmId: string) { const r = this.rows.find((x) => x.id === id); if (r && !r.crm_contact_id) r.crm_contact_id = crmId; }
   async contacts(sector: string, limit = 200) { return this.rows.filter((r) => r.sector === sector).slice(-limit).reverse(); }
+  async contactsById(ids: string[]) { return this.rows.filter((r) => ids.includes(r.id)); }
   async recentCount(sector: string, sinceIso: string) { return this.rows.filter((r) => r.sector === sector && r.created_at >= sinceIso).length; }
   async erase(id: string, by: string) {
     need(by.length >= 3, 'A named person must erase details', 409);

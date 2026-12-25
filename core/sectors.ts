@@ -182,7 +182,7 @@ export const SECTORS: Sector[] = [
       site: { state: 'part', note: 'Out of search. The request forms stay closed until every launch check on its desk is ticked.' },
       rules: done,
       server: { state: 'part', note: 'Its own desk runs on /api/campus and quick enquiries on the shared /api/sector route. The desk gates are in server code, not yet in database triggers.' },
-      erasable: noErase,
+      erasable: { state: 'part', note: 'The desk keeps emails and messages only in the erasable table, and people can erase them. The CRM copy of a quick enquiry still sits in the audit log.' },
       agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
       dashboards: { state: 'part', note: 'My desk shows real records; the other dashboards are samples.' },
       growth: growthDone,
