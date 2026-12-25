@@ -31,6 +31,8 @@ test('the advert checker stops promises, rebates, tied sales, bare rates and mis
   assert.ok(checkAd('We are open', { kind: 'loan' }).length, 'a loan post names the lender');
   assert.ok(checkAd('We are open', { kind: 'cover' }).length, 'an insurance post needs a registration number');
   assert.ok(checkAd('We are open', { ai: true }).length);
+  assert.deepEqual(checkAd('Please do not send Aadhaar, PAN or any OTP.', { kind: 'know' }), [], 'a warning is not a request');
+  assert.ok(checkAd('Send your OTP now', { kind: 'know' }).length);
 });
 
 test('posts built from facts pass the checker in every language', () => {
@@ -56,11 +58,11 @@ test('the work queue puts a waiting person first and names real agents', () => {
   for (const a of AGENTS) assert.ok(TEAMS[a.team] && a.never);
 });
 
-test('Finserv stays closed: no app or lists are published, and sample records can never go public', async () => {
+test('Finserv stays closed: only a closed page and an empty sign-in page are published, and sample records can never go public', async () => {
   const { finservMode } = await import('../scripts/' + 'build-finserv.mjs');
   assert.equal(finservMode({ public: false }), 'closed');
   assert.throws(() => finservMode({ public: true, liveRecords: false }), /sample records/);
-  if (!JSON.parse(fs.readFileSync('content/finserv/site.json', 'utf8')).public) assert.deepEqual(fs.readdirSync('dist/finserv'), ['index.html']);
+  if (!JSON.parse(fs.readFileSync('content/finserv/site.json', 'utf8')).public) assert.deepEqual(fs.readdirSync('dist/finserv', { recursive: true }).map(String).sort(), ['desk', 'desk/app.js', 'desk/index.html', 'index.html']);
 });
 
 test('the bank list has a name, code and kind for every bank', () => {
