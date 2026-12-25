@@ -1,6 +1,6 @@
 // Day-to-day work on a SIXXAB Estates desk: bringing leads in, logging contact, running rentals and adding staff.
 // Records are audit events like the rest of Estates. Nothing here sends a message or moves money.
-import { last10 } from './estates-assist.js';
+import { COMPANY_KINDS, companyKey, last10 } from './estates-assist.js';
 import { AGENCY_SEATS, DAY, EMAIL, PHONE, EstatesError, loadEstates, need, oneOf, text, write, type Contact, type Repair, type Tenancy } from './estates.js';
 import { recordEnquiry } from './leads.js';
 import { newId, type Store } from './store.js';
@@ -41,6 +41,26 @@ export async function importLeads(store: Store, home: string, input: Record<stri
     };
     await write(store, home, by, 'estates.need', { record: n, summary: `Lead added from ${portal}` });
     await recordEnquiry(store, home, { name: n.name, email, phone, message: `${n.role}: ${want}`, contactSource: 'other', what: `SIXXAB Estates import (${portal})`, leadSource: 'direct', paid: false, postId: '', formId: '', channel: 'form', ref: n.id, by });
+    added++;
+  }
+  return { added, skipped: rows.length - added };
+}
+
+const MAX_COMPANIES = 40;
+/** Adds developers, builders and investing companies to the pipeline. The person says where the list came from; it is saved with each one. */
+export async function addCompanies(store: Store, home: string, input: Record<string, unknown>, by: string): Promise<{ added: number; skipped: number }> {
+  const rows = Array.isArray(input.rows) ? (input.rows as Record<string, unknown>[]) : [], source = text(input.source, 160);
+  need(rows.length > 0 && rows.length <= MAX_COMPANIES, `Send 1 to ${MAX_COMPANIES} companies at a time`);
+  need(source.length >= 3, 'Say where this list came from');
+  need(input.companies === true, 'Confirm that these are companies, not private people');
+  const known = new Set((await loadEstates(store, home)).companies.map((c) => companyKey(c.name)));
+  let added = 0;
+  for (const r of rows) {
+    const name = text(r.name, 120), key = companyKey(name), phone = text(r.phone, 18), email = text(r.email, 120).toLowerCase(), web = text(r.web, 160);
+    if (key.length < 2 || known.has(key)) continue;
+    known.add(key);
+    const c = { id: `c-${newId()}`, name, kind: oneOf(r.kind, COMPANY_KINDS, 'type of company'), city: text(r.city, 60), web: /^(?:https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/i.test(web) ? web.replace(/^(?!https?:)/i, 'https://') : '', phone: PHONE.test(phone) ? phone : '', email: EMAIL.test(email) ? email : '', source, by };
+    await write(store, home, by, 'estates.company', { record: c, summary: `${c.kind} added: ${name}` });
     added++;
   }
   return { added, skipped: rows.length - added };

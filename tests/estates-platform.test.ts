@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
-import { checkAd, checkPayment, checkProject, draft, leaseCost, readLeads, rentDue, rentReturn, replyStats, scoreNeed, waLink } from '../core/estates-assist.js';
+import { checkAd, checkPayment, checkProject, companyKey, draft, leaseCost, readCompanies, readLeads, rentDue, rentReturn, replyStats, scoreNeed, waLink } from '../core/estates-assist.js';
 import { deskWork } from '../core/estates-agents.js';
 import { addNeed, loadEstates, withdrawNeed } from '../core/estates.js';
 import { MemoryStore } from '../core/store.js';
@@ -135,4 +135,36 @@ test('staff open only the desk they were added to, cannot change it, and lose it
   assert.doesNotMatch(JSON.stringify(await view(s, 'root', other, undefined, T)), /staff@x|Baner/);
   await act(s, 'root', own, { action: 'staff', emails: [] }, desk, T);
   await assert.rejects(resolveDesk(s, 'root', staff, q('desk=agency'), T), /not open/);
+});
+
+test('companies are read from lines or a sheet, and the shipped list has no repeats or unsourced names', () => {
+  const r = readCompanies('ABC Homes Pvt. Ltd., developer, Pune, abchomes.in\nabc homes\nXYZ Realty Fund, Mumbai, 9800000021\n12');
+  assert.deepEqual(r.rows.map((x) => [x.name, x.kind, x.city, x.web, x.phone]), [['ABC Homes Pvt. Ltd.', 'developer', 'Pune', 'abchomes.in', ''], ['XYZ Realty Fund', 'investor', 'Mumbai', '', '9800000021']]);
+  assert.equal(r.skipped, 2);
+  assert.deepEqual(readCompanies('Company,Type,City\n"Shah, Mehta Builders",Builder,Nashik').rows.map((x) => [x.name, x.kind, x.city]), [['Shah, Mehta Builders', 'builder', 'Nashik']]);
+  const list = JSON.parse(fs.readFileSync('content/estates/companies.json', 'utf8')) as { n: string; k: string; note: string; url: string }[], reg = new Set(P.map((p) => companyKey(p.d)));
+  assert.equal(new Set(list.map((c) => companyKey(c.n))).size, list.length);
+  for (const c of list) { assert.match(c.url, /^https:\/\//); assert.ok(c.note && ['developer', 'investor'].includes(c.k), c.n); assert.ok(!reg.has(companyKey(c.n)), `${c.n} is already on the register list`); }
+});
+
+test('a desk adds companies with their source, once each, and moves them through the pipeline', async () => {
+  const { s, desk } = await agency(), rows = [{ name: 'ABC Homes', kind: 'developer', city: 'Pune', web: 'abchomes.in' }, { name: 'ABC Homes Pvt Ltd', kind: 'developer' }, { name: 'XYZ Fund', kind: 'investor', web: 'javascript:alert(1)' }];
+  await assert.rejects(act(s, 'root', own, { action: 'companies', rows, companies: true }, desk, T), /where/);
+  await assert.rejects(act(s, 'root', own, { action: 'companies', rows, source: 'My contacts' }, desk, T), /private people/);
+  assert.deepEqual(await act(s, 'root', own, { action: 'companies', rows, source: 'My contacts', companies: true }, desk, T), { ok: true, added: 2, skipped: 1 });
+  const e = await loadEstates(s, 'org-g');
+  assert.deepEqual(e.companies.map((c) => c.web), ['https://abchomes.in', '']);
+  await act(s, 'root', own, { action: 'supplier', id: e.companies[0].id, stage: 'contacted' }, desk, T);
+  assert.equal((await loadEstates(s, 'org-g')).suppliers[0].id, e.companies[0].id);
+  assert.equal((await loadEstates(s, 'root')).companies.length, 0);
+  await assert.rejects(act(s, 'root', other, { action: 'companies', rows, source: 'x list', companies: true }, undefined, T), /Admins only/);
+});
+
+test('front-page features follow one rule, and each picture exists', () => {
+  const f = JSON.parse(fs.readFileSync('content/estates/featured.json', 'utf8')) as { r: string; area: string; art: string }[], ps = f.map((x) => P.find((p) => p.r === x.r)!);
+  const pune = P.filter((p) => p.D === 'Pune' && p.y === 'R' && p.p).map((p) => p.p!).sort((a, b) => a - b), top = pune[Math.floor(pune.length * 0.9)];
+  assert.equal(f.length, 4); assert.equal(new Set(f.map((x) => x.area)).size, 4); assert.equal(new Set(ps.map((p) => p.i)).size, 4);
+  for (const p of ps) assert.ok(p.D === 'Pune' && p.y === 'R' && p.u >= 100 && p.s >= 5 && p.s < 100 && !p.m && !p.x && !p.z && p.p! >= top, p.n);
+  for (const x of f) for (const k of ['building', 'community', 'facilities']) assert.ok(fs.statSync(`content/estates/art/${x.art}-${k}.jpg`).size > 10_000, `${x.art} ${k}`);
+  assert.match(fs.readFileSync('src/entries/estates.js', 'utf8'), /AI picture, not the actual project/);
 });
