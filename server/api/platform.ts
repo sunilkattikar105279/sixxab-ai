@@ -2,7 +2,7 @@
 // vercel.json rewrites /api/me, /api/admin, /api/governance, /api/billing, /api/raise, /api/crm, /api/support, /api/accounts,
 // /api/marketing, /api/payments (provider webhooks), /api/inbound (calls, WhatsApp and email from the attendant) and /api/network
 // (the CxO Network), /api/appointments (qualified appointments) and /api/calls (calling: consent, do not call, AI call-backs,
-// JustCall), /api/pulse (the admins' live dashboard), /api/school (SIXXAB School cohorts), /api/estates (SIXXAB Estates), /api/tech (SIXXAB Tech) here with
+// JustCall), /api/pulse (the admins' live dashboard), /api/school (SIXXAB School cohorts), /api/estates (SIXXAB Estates), /api/tech (SIXXAB Tech), /api/campus (SIXXAB Campus) here with
 // ?route=<name>, the public lead forms /l/<id> with ?route=leads, and the qualification funnels /q/<id> and
 // /appointments/book (sixxab.ai's own Book a call) with ?route=funnel.
 // Each route module keeps its own auth checks (requireUser / requireAdmin).
@@ -32,10 +32,11 @@ import * as pulse from '../routes/pulse.js';
 import * as school from '../routes/school.js';
 import * as estates from '../routes/estates.js';
 import * as tech from '../routes/tech.js';
+import * as campus from '../routes/campus.js';
 import { json } from '../context.js';
 
 type Handler = (request: Request) => Promise<Response>;
-const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, brandhub, brandstore, practice, signals, pulse, school, estates, tech };
+const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, brandhub, brandstore, practice, signals, pulse, school, estates, tech, campus };
 
 function dispatch(method: 'GET' | 'POST'): Handler {
   return async (request) => {

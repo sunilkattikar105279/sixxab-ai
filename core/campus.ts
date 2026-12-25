@@ -88,3 +88,16 @@ export function costPlan({ fee, living, years, rise, award, loan, rate, term }: 
   total = Math.max(0, total); const borrowed = total * loan / 100, m = rate / 1200, n = term * 12;
   return { total, borrowed, own: total - borrowed, monthly: !borrowed ? 0 : m ? borrowed * m / (1 - (1 + m) ** -n) : borrowed / n };
 }
+
+/** Every one of these must be done before the public forms accept anything. */
+export const CAMPUS_GATES: [string, string][] = [
+  ['lawyer', 'A lawyer has approved the fee terms, refund terms and privacy notice'],
+  ['consent', 'The consent wording and the way to withdraw are approved'],
+  ['parent', 'There is a way to show that a parent sent each request for a person under 18'],
+  ['list', 'The current AISHE file has replaced the 2020 college list'],
+  ['grievance', 'A grievance contact is named and answers'],
+  ['hosting', 'Paid hosting is on: the free Vercel plan is not for business use'],
+];
+export const PARTNER_KINDS = ['University or college', 'School', 'Coaching or tutoring', 'Online course or skills', 'Study consultant', 'Student housing or service'];
+/** One spelling for a name, so "Sample University" and "The Sample University" match. */
+export const nameKey = (v: string): string => v.toLowerCase().replace(/&/g, ' and ').replace(/[^\p{L}\p{M}\d ]/gu, ' ').replace(/\bthe\b/g, ' ').replace(/\s+/g, ' ').trim();
