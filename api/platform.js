@@ -31624,7 +31624,7 @@ var MEMBER2 = {
     const c = countryId(b.c), gov = b.gov === true;
     mustOpen(t, c, "project");
     limit(t, who);
-    const need_ = shared(lines(b.need, 1200)), record16 = { id: newId(), userId: who.userId, by: who.label, c, kind: kindId(b.kind), title: need_.length > 70 ? `${need_.slice(0, 67)}\u2026` : need_, who: shared(text23(b.who, 80)), city: text23(b.city, 60), text: need_, gov, pct: gov ? 0 : 7 };
+    const need_ = shared(lines(b.need, 1200)), record16 = { id: newId(), userId: who.userId, by: who.label, c, kind: kindId(b.kind), title: need_.length > 70 ? `${need_.slice(0, 67)}\u2026` : need_, who: shared(text23(b.who, 80)), city: shared(text23(b.city, 60)), text: need_, gov, pct: gov ? 0 : 7 };
     need2(need_.length >= 20, "Describe the problem in a sentence or two");
     need2(record16.city.length >= 2, "Add your city");
     await write4(store2, home, who.label, "tech.brief", { record: record16, summary: `New brief: ${record16.title}` });
@@ -31659,7 +31659,7 @@ var MEMBER2 = {
     mustOpen(t, co.c, "bench");
     limit(t, who);
     need2(b.consent === true, "The engineer must agree before you add them");
-    const record16 = { id: newId(), userId: who.userId, companyId: co.id, skill: shared(text23(b.skill, 40)), years: num9(b.years, 0, 50, "years"), city: text23(b.city, 60), rate: num9(b.rate, 1, 1e8, "monthly rate"), from: text23(b.from, 10) };
+    const record16 = { id: newId(), userId: who.userId, companyId: co.id, skill: shared(text23(b.skill, 40)), years: num9(b.years, 0, 50, "years"), city: shared(text23(b.city, 60)), rate: num9(b.rate, 1, 1e8, "monthly rate"), from: text23(b.from, 10) };
     need2(record16.skill.length >= 2 && record16.city.length >= 2, "Add a skill and a city");
     need2(/^\d{4}-\d{2}-\d{2}$/.test(record16.from), "Add the date they are free");
     await write4(store2, home, who.label, "tech.bench", { record: record16, summary: `${co.name} listed an engineer, with consent` });
