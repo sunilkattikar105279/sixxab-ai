@@ -1,7 +1,8 @@
 // Day-to-day work on a SIXXAB Estates desk: bringing leads in, logging contact, running rentals and adding staff.
 // Records are audit events like the rest of Estates. Nothing here sends a message or moves money.
+import { BUILD_STAGES, CURRENCIES, FIRM_KINDS } from './estates-build.js';
 import { COMPANY_KINDS, companyKey, last10 } from './estates-assist.js';
-import { AGENCY_SEATS, DAY, EMAIL, PHONE, EstatesError, loadEstates, need, oneOf, text, write, type Contact, type Repair, type Tenancy } from './estates.js';
+import { AGENCY_SEATS, DAY, EMAIL, PHONE, EstatesError, loadEstates, need, oneOf, text, write, type BuildJob, type Contact, type Firm, type Repair, type Tenancy } from './estates.js';
 import { recordEnquiry } from './leads.js';
 import { newId, type Store } from './store.js';
 
@@ -36,7 +37,7 @@ export async function importLeads(store: Store, home: string, input: Record<stri
     if (phone) known.add(last10(phone));
     if (email) known.add(email);
     const n = {
-      id: newId(), role: /\brent|lease|tenant/i.test(want) ? 'renter' : /\binvest/i.test(want) ? 'investor' : 'buyer', want, name: text(r.name, 80) || 'Name not given', phone, email, source: `import-${portal}`, userId: '',
+      id: newId(), role: /\b(?:construct|renovat|interior|fit.?out)/i.test(want) ? 'build' : /\brent|lease|tenant/i.test(want) ? 'renter' : /\binvest/i.test(want) ? 'investor' : 'buyer', want, name: text(r.name, 80) || 'Name not given', phone, email, source: `import-${portal}`, userId: '',
       consentText: `Asked about property through ${portal}. Added by ${by}, who confirmed they expect a reply.`,
     };
     await write(store, home, by, 'estates.need', { record: n, summary: `Lead added from ${portal}` });
@@ -120,4 +121,33 @@ export async function saveStaff(store: Store, root: string, agencyHome: string, 
   if (emails.some((e) => !EMAIL.test(e))) throw new EstatesError('Check the email addresses: one on each line');
   need(emails.length < seats, `Your plan allows ${seats} people, including you`);
   await write(store, root, by, 'estates.staff', { id: a!.id, emails, summary: `${a!.name}: ${emails.length} staff on the desk` });
+}
+
+/** A construction firm asks to join. A person checks its licence and work before the public sees its name. */
+export async function addFirm(store: Store, home: string, who: { userId: string; label: string }, input: Record<string, unknown>): Promise<void> {
+  const web = text(input.web, 160), f: Omit<Firm, 'at' | 'status'> = {
+    id: newId(), userId: who.userId, by: who.label, name: text(input.name, 120), kind: oneOf(input.kind, FIRM_KINDS, 'kind of firm'), cities: text(input.cities, 160), licence: text(input.licence, 80), web: /^(?:https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/i.test(web) ? web.replace(/^(?!https?:)/i, 'https://') : '', phone: text(input.phone, 18),
+  };
+  need(f.name.length >= 3 && f.cities.length >= 3, 'Add the firm’s name and the cities you work in');
+  need(PHONE.test(f.phone), 'That mobile number does not look right');
+  need(!(await loadEstates(store, home)).firms.some((x) => x.userId === f.userId && companyKey(x.name) === companyKey(f.name) && x.status !== 'declined'), 'This firm has already asked to join');
+  await write(store, home, who.label, 'estates.firm', { record: f, summary: `${f.kind} asked to join: ${f.name}` });
+}
+
+/** Adds or updates a construction job. Work and payments start only once there is a written contract. */
+export async function saveJob(store: Store, home: string, input: Record<string, unknown>, by: string): Promise<void> {
+  const s = await loadEstates(store, home), old = s.jobs.find((x) => x.id === input.id);
+  need(!input.id || old, 'That job was not found');
+  const pick = (k: keyof BuildJob): unknown => (input[k] === undefined ? old?.[k] : input[k]);
+  const j: Omit<BuildJob, 'at'> = {
+    id: old?.id ?? newId(), needId: text(pick('needId'), 40), client: text(pick('client'), 80), phone: text(pick('phone'), 18), place: text(pick('place'), 140), what: text(pick('what'), 200), firm: text(pick('firm'), 120), contractRef: text(pick('contractRef'), 80),
+    currency: oneOf(pick('currency') ?? 'INR', CURRENCIES, 'currency'), value: rupees(pick('value'), 'contract price', 1), paid: rupees(pick('paid') ?? 0, 'amount paid'), stagesDone: Math.round(Number(pick('stagesDone') ?? 0)), start: text(pick('start'), 10), due: text(pick('due'), 10), closed: pick('closed') === true,
+  };
+  need(j.client.length >= 2 && j.place.length >= 3 && j.what.length >= 3, 'Add the client, the place and the work');
+  need(!j.phone || PHONE.test(j.phone), 'That mobile number does not look right');
+  need(!j.needId || s.needs.some((n) => n.id === j.needId && !n.withdrawn), 'That request was not found or was withdrawn');
+  need(j.stagesDone >= 0 && j.stagesDone <= BUILD_STAGES.length, 'Pick a stage');
+  need(DAY.test(j.start) && DAY.test(j.due) && j.due > j.start, 'The finish date must be after the start date');
+  need((j.stagesDone === 0 && j.paid === 0) || (j.contractRef.length >= 3 && j.firm.length >= 3), 'Add the firm and the signed contract’s reference before any stage or payment');
+  await write(store, home, by, 'estates.job', { record: j, summary: `Construction job ${old ? 'updated' : 'added'}` });
 }
