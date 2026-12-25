@@ -9487,7 +9487,7 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T13:32:10.554Z",
+  "builtAt": "2026-12-25T13:38:18.605Z",
   "files": 274,
   "lines": 50743,
   "tests": 593,
@@ -33154,7 +33154,7 @@ var PORTALS = [
   { id: "agri", name: "SIXXAB Agri", facts: `${SIXXAB} SIXXAB Agri is not open yet; the team is finishing legal and privacy checks. For crop problems in India, the free Kisan Call Centre is on 1800-180-1551.` },
   { id: "tech", name: "SIXXAB Tech", facts: `${SIXXAB} SIXXAB Tech is not open yet. Soon people can describe an IT problem in plain words and compare proposals from checked companies.` },
   { id: "bazaar", name: "SIXXAB Bazaar", facts: `${SIXXAB} SIXXAB Bazaar is not open yet; the team is finishing legal and tax checks for shops, wholesalers and brands.` },
-  { id: "relaunch", name: "SIXXAB Relaunch", facts: `${SIXXAB} Relaunch your business: AI agents audit how customers find a business on Google, in AI answers and on its website, then SIXXAB relaunches it in about 30 days, and the owner approves every change. Prices are on the page; do not quote numbers.` },
+  { id: "relaunch", name: "SIXXAB Revive", facts: `${SIXXAB} SIXXAB Revive (relaunch your business): AI agents audit how customers find a business on Google, in AI answers and on its website, then SIXXAB relaunches it in about 30 days, and the owner approves every change. Prices are on the page; do not quote numbers.` },
   { id: "automation", name: "SIXXAB AI Automation", facts: `${SIXXAB} AI Automation projects: a business's busiest process automated in weeks by a certified pod of fractional leaders and AI agents, with the owner approving every step. Prices are on the page; do not quote numbers.` },
   { id: "appointments", name: "SIXXAB Qualified Appointments", facts: `${SIXXAB} Qualified sales appointments: AI-powered Meta advertising, pre-qualified video funnels and sales optimization that deliver qualified bookings. Do not promise results or quote numbers.` },
   { id: "fundraising", name: "SIXXAB Fundraising", facts: `${SIXXAB} The fundraising page shows an end-to-end raise process for founders and SIXXAB partners and a list of early-stage venture funds to filter by stage, sector and region; some funds are marked "check first". SIXXAB takes no fee tied to the amount raised. Never give investment or legal advice.` },
