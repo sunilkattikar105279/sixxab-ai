@@ -15,7 +15,9 @@ begin
   return new;
 end $$;
 
--- If Health was already opened here, close it.
+-- If Health was already opened here, close it, and say so in the log.
+insert into public.sixxab_sector_log (sector, actor, action, ref)
+  select sector, 'migration 0005', 'close', region from public.sixxab_sector_regions where sector = 'health' and open;
 update public.sixxab_sector_regions set open = false, changed_by = 'migration 0005' where sector = 'health' and open;
 
 drop trigger if exists sixxab_sector_regions_health on public.sixxab_sector_regions;
