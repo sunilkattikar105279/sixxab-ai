@@ -221,8 +221,8 @@ async function brandSignupCounts(store2, orgIds) {
   return out;
 }
 async function brandMilestones(store2, orgId) {
-  const done = new Set((await store2.listAuditByActions(orgId, ["brands.milestone"])).map((e) => e.detail.milestone));
-  return BRAND_MILESTONES.filter((m) => done.has(m.id)).map((m) => m.id);
+  const done2 = new Set((await store2.listAuditByActions(orgId, ["brands.milestone"])).map((e) => e.detail.milestone));
+  return BRAND_MILESTONES.filter((m) => done2.has(m.id)).map((m) => m.id);
 }
 async function recordBrandMilestone(store2, orgId, milestone, by) {
   if ((await brandMilestones(store2, orgId)).includes(milestone)) return false;
@@ -238,8 +238,8 @@ async function brandProgressCounts(store2, orgIds) {
   for (const l of lists) {
     if (!l.length) continue;
     out.brands += 1;
-    const done = new Set(l.filter((e) => e.action === "brands.milestone").map((e) => e.detail.milestone));
-    for (const m of BRAND_MILESTONES) if (done.has(m.id)) out[m.id] += 1;
+    const done2 = new Set(l.filter((e) => e.action === "brands.milestone").map((e) => e.detail.milestone));
+    for (const m of BRAND_MILESTONES) if (done2.has(m.id)) out[m.id] += 1;
   }
   return out;
 }
@@ -1542,7 +1542,24 @@ ${list4.map((c) => `- ${c.name}${c.company ? ` (${c.company})` : ""} <${c.email}
 }
 
 // core/business-line.ts
-var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO", "SIXXAB Library", "Sunil Kattikar", "SIXXAB Automation", "SIXXAB Relaunch"];
+var BUSINESS_LINES = [
+  "SIXXAB AI",
+  "SIXXAB Money",
+  "SIXXAB Brands",
+  "SIXXAB School",
+  "SIXXAB CxO",
+  "SIXXAB Library",
+  "Sunil Kattikar",
+  "SIXXAB Automation",
+  "SIXXAB Relaunch",
+  "SIXXAB Estates",
+  "SIXXAB Tech",
+  "SIXXAB Health",
+  "SIXXAB Agri",
+  "SIXXAB Finserv",
+  "SIXXAB Bazaar",
+  "SIXXAB Campus"
+];
 var OTHER_LINE = "Other";
 var ALL_LINES = "all";
 var ALIASES = {
@@ -1554,7 +1571,12 @@ var ALIASES = {
   automation: "SIXXAB Automation",
   relaunch: "SIXXAB Relaunch",
   seo: "SIXXAB Relaunch",
-  "ai search": "SIXXAB Relaunch"
+  "ai search": "SIXXAB Relaunch",
+  estates: "SIXXAB Estates",
+  agri: "SIXXAB Agri",
+  finserv: "SIXXAB Finserv",
+  bazaar: "SIXXAB Bazaar",
+  campus: "SIXXAB Campus"
 };
 for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
 function businessLineOf(niche) {
@@ -2391,15 +2413,15 @@ var SupabaseStore = class _SupabaseStore {
     const path = (offset) => `audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list4)})${since}&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`;
     for (let first3 = 0; first3 < MAX_PAGES; first3 += AT_ONCE) {
       const pages = await Promise.all(Array.from({ length: AT_ONCE }, (_, i) => this.req(path((first3 + i) * PAGE))));
-      let done = false;
+      let done2 = false;
       for (const page3 of pages) {
         rows.push(...page3);
         if (page3.length < PAGE) {
-          done = true;
+          done2 = true;
           break;
         }
       }
-      if (done) break;
+      if (done2) break;
     }
     return rows.map((r) => fromRow(r));
   }
@@ -2451,15 +2473,15 @@ var SupabaseStore = class _SupabaseStore {
     const rows = [];
     for (let first3 = 0; first3 < max; first3 += 4) {
       const pages = await Promise.all(Array.from({ length: 4 }, (_, i) => this.crmReq(path((first3 + i) * PAGE))));
-      let done = false;
+      let done2 = false;
       for (const page3 of pages) {
         rows.push(...page3);
         if (page3.length < PAGE) {
-          done = true;
+          done2 = true;
           break;
         }
       }
-      if (done) break;
+      if (done2) break;
     }
     return rows;
   }
@@ -3393,8 +3415,8 @@ async function recordPayment(store2, orgId, p, by) {
   const plan = getMarketingPlan(p.planId);
   if (!plan || !plan.checkout) throw new Error("Unknown plan");
   if (!p.ref) throw new Error("A payment needs its reference");
-  const done = await store2.listAuditByActions(orgId, ["marketing.payment"]);
-  if (done.some((e) => e.detail.provider === p.provider && e.detail.ref === p.ref)) return { recorded: false };
+  const done2 = await store2.listAuditByActions(orgId, ["marketing.payment"]);
+  if (done2.some((e) => e.detail.provider === p.provider && e.detail.ref === p.ref)) return { recorded: false };
   const at = nowIso();
   await store2.audit({ id: newId(), orgId, at, actor: by, action: "marketing.payment", taskId: null, detail: { ...p, summary: `${p.mode === "test" ? "Test payment" : "Payment"} received: Marketing ${plan.name}, ${p.amount} ${p.currency} by ${PROVIDER_LABEL[p.provider] ?? p.provider}` } });
   if (p.mode === "live") {
@@ -4038,8 +4060,8 @@ async function sendInstagram(env2, a3, p, fetchImpl) {
   }
   const creationId = pick(container, "id");
   if (!creationId) throw new Error("Instagram didn't return a media container for the ad");
-  const done = await composioTool(env2, "INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH", a3, { ig_user_id: a3.igUserId, creation_id: creationId, max_wait_seconds: video2 ? 150 : 30, poll_interval_seconds: video2 ? 5 : 3 }, fetchImpl, video2 ? 2e5 : 6e4);
-  const mediaId = pick(done, "id");
+  const done2 = await composioTool(env2, "INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH", a3, { ig_user_id: a3.igUserId, creation_id: creationId, max_wait_seconds: video2 ? 150 : 30, poll_interval_seconds: video2 ? 5 : 3 }, fetchImpl, video2 ? 2e5 : 6e4);
+  const mediaId = pick(done2, "id");
   if (!mediaId) throw new Error("Instagram didn't confirm the post");
   let postUrl = "";
   try {
@@ -4141,8 +4163,8 @@ function channelNetworks(channels) {
   return NETWORK_IDS.filter((n) => channels.some((c) => words.some(([re, net]) => net === n && re.test(c))));
 }
 function publishingGoal(o) {
-  const done = new Set(o.posts.map((p) => p.creativeId));
-  const ads = o.creatives.filter((c) => c.status === "approved" && !done.has(c.id)).slice(0, 5);
+  const done2 = new Set(o.posts.map((p) => p.creativeId));
+  const ads = o.creatives.filter((c) => c.status === "approved" && !done2.has(c.id)).slice(0, 5);
   if (!ads.length || !o.networks.length) return "";
   return [
     `Draft social posts for ${o.business || "this business"} from these approved ads, and save each with draft_social_post. Networks: ${o.networks.map((n) => `${n} (${NETWORKS[n].label}, up to ${NETWORKS[n].maxChars} characters)`).join(", ")}.`,
@@ -4309,7 +4331,8 @@ async function recordEnquiry(store2, orgId, e) {
       notes: e.message,
       source: e.contactSource,
       sourceDetail: e.what.slice(0, 200),
-      nextStep: "Reply within 5 minutes"
+      nextStep: "Reply within 5 minutes",
+      ...e.niche ? { niche: e.niche } : {}
     }, e.by, `New lead from the ${e.what.slice(0, 120)}`);
   }
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: e.by, action: LEAD_EVENT, taskId: null, detail: {
@@ -7655,8 +7678,8 @@ async function recordBrandPayment(store2, orgId, p, by) {
   const name = planNameOf(p.planId);
   const yearly2 = getBrandPlan(p.planId)?.period === "yearly";
   if (!p.ref) throw new Error("A payment needs its reference");
-  const done = await store2.listAuditByActions(orgId, ["brands.payment"]);
-  if (done.some((e) => e.detail.provider === p.provider && e.detail.ref === p.ref)) return { recorded: false };
+  const done2 = await store2.listAuditByActions(orgId, ["brands.payment"]);
+  if (done2.some((e) => e.detail.provider === p.provider && e.detail.ref === p.ref)) return { recorded: false };
   const at = nowIso();
   await store2.audit({ id: newId(), orgId, at, actor: by, action: "brands.payment", taskId: null, detail: { ...p, summary: `${p.mode === "test" ? "Test payment" : "Payment"} received: Brands ${name}${yearly2 ? " (yearly)" : ""}, ${p.amount} ${p.currency} by ${LABEL[p.provider] ?? p.provider}` } });
   if (p.mode === "live") {
@@ -8394,13 +8417,13 @@ function stageFor(bestRecentMonthUsd, last12Usd) {
   return STAGES[i];
 }
 function stepsDone(events) {
-  const done = /* @__PURE__ */ new Map();
+  const done2 = /* @__PURE__ */ new Map();
   for (const e of events) {
     const step = String(e.detail.step ?? "");
-    if (e.action === "journey.step_done") done.set(step, e.at);
-    if (e.action === "journey.step_reopened") done.delete(step);
+    if (e.action === "journey.step_done") done2.set(step, e.at);
+    if (e.action === "journey.step_reopened") done2.delete(step);
   }
-  return done;
+  return done2;
 }
 var usdText = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
 function computeJourney(profile, events, opts = {}) {
@@ -8425,27 +8448,27 @@ function computeJourney(profile, events, opts = {}) {
   }
   const months = [...byMonth.entries()].sort(([a3], [b]) => a3 < b ? -1 : 1).map(([month, amount]) => ({ month, amount, currency }));
   const { bestRecentMonthUsd, last12Usd } = revenueSnapshot(byMonth, toUsd3);
-  const done = stepsDone(events);
+  const done2 = stepsDone(events);
   const firstProfile = events.find((e) => e.action === "profile.updated");
-  if (profile?.name && profile.offer && firstProfile) done.set("onboard", done.get("onboard") ?? firstProfile.at);
+  if (profile?.name && profile.offer && firstProfile) done2.set("onboard", done2.get("onboard") ?? firstProfile.at);
   const title = (id3) => STEPS.find((s) => s.id === id3).title;
   const ctx = { profile, revenueMonths: months };
   const steps = STEPS.map(({ soft, ...s }) => {
-    const blockedBy = s.hard.filter((h) => !done.has(h)).map(title);
-    const doneAt = done.get(s.id) ?? null;
+    const blockedBy = s.hard.filter((h) => !done2.has(h)).map(title);
+    const doneAt = done2.get(s.id) ?? null;
     return { ...s, status: doneAt ? "done" : blockedBy.length ? "blocked" : "ready", blockedBy, warnings: doneAt ? [] : soft.filter((c) => !c.ok(ctx)).map((c) => c.label), doneAt };
   });
   const firstTool = (tools) => events.find((e) => e.action === "tool.executed" && tools.includes(String(e.detail.tool)))?.at ?? null;
   const reached = {
     ...crossed,
     profile_saved: firstProfile?.at ?? null,
-    diagnosed: done.get("diagnose") ?? null,
-    offer_chosen: done.get("restart") ?? null,
-    roadmap_approved: done.get("plan") ?? null,
+    diagnosed: done2.get("diagnose") ?? null,
+    offer_chosen: done2.get("restart") ?? null,
+    roadmap_approved: done2.get("plan") ?? null,
     first_post: firstTool(["publish_post"]),
     first_reply: firstTool(["reply_comment", "send_message"]),
-    playbooks: done.get("ops") ?? null,
-    annual_plan: done.get("exec_plan") ?? null,
+    playbooks: done2.get("ops") ?? null,
+    annual_plan: done2.get("exec_plan") ?? null,
     autonomy_earned: events.find((e) => e.action === "autonomy.promoted")?.at ?? null
   };
   const stage = stageFor(bestRecentMonthUsd, last12Usd);
@@ -8971,11 +8994,11 @@ function proofGoal(a3) {
 ${starterFor(a3)}` : null;
 }
 function computeAgentProof(events, counts, agents = AGENTS) {
-  const done = /* @__PURE__ */ new Map();
+  const done2 = /* @__PURE__ */ new Map();
   for (const e of events) {
     if (e.action !== "task.done") continue;
-    const cur = done.get(e.actor) ?? { runs: 0, last: "" };
-    done.set(e.actor, { runs: cur.runs + 1, last: e.at > cur.last ? e.at : cur.last });
+    const cur = done2.get(e.actor) ?? { runs: 0, last: "" };
+    done2.set(e.actor, { runs: cur.runs + 1, last: e.at > cur.last ? e.at : cur.last });
   }
   const plans = events.filter((e) => e.action === "plan.created" && e.actor === "founder-orchestrator").length;
   const decided = events.filter((e) => e.action === "approval.approved" || e.action === "approval.rejected").length;
@@ -8993,7 +9016,7 @@ function computeAgentProof(events, counts, agents = AGENTS) {
     "network-payouts": [batches > 0, `${batches} payout batch${batches === 1 ? "" : "es"} prepared`]
   };
   return agents.map((a3) => {
-    const d = done.get(a3.id);
+    const d = done2.get(a3.id);
     const svc = service[a3.id];
     const runs = d?.runs ?? 0;
     const proven = svc ? svc[0] || runs > 0 : runs > 0;
@@ -9112,10 +9135,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T13:00:30.075Z",
-  "files": 267,
-  "lines": 49690,
-  "tests": 572,
+  "builtAt": "2026-12-25T13:06:22.155Z",
+  "files": 269,
+  "lines": 50094,
+  "tests": 578,
   "e2e": 17,
   "rlsTables": 11,
   "cspHeader": true,
@@ -9622,7 +9645,7 @@ function computeRaise(events) {
   let round3 = null;
   let campaign = null;
   const investors = /* @__PURE__ */ new Map();
-  const done = /* @__PURE__ */ new Set();
+  const done2 = /* @__PURE__ */ new Set();
   for (const e of events) {
     const d = e.detail;
     if (e.action === "raise.round") round3 = { ...d, setAt: e.at };
@@ -9635,7 +9658,7 @@ function computeRaise(events) {
       const prev = investors.get(String(d.investorId));
       if (prev) investors.set(prev.id, { ...prev, stage: d.stage, amount: Number(d.amount) || 0, updatedAt: e.at });
     } else if (e.action === "raise.investor_removed") investors.delete(String(d.investorId));
-    else if (e.action === "raise.step") d.done ? done.add(String(d.step)) : done.delete(String(d.step));
+    else if (e.action === "raise.step") d.done ? done2.add(String(d.step)) : done2.delete(String(d.step));
   }
   const list4 = [...investors.values()].map((i) => ({ ...i, ...investorWarnings(i, round3?.exemption) })).sort((a3, b) => STAGES2.indexOf(b.stage) - STAGES2.indexOf(a3.stage) || a3.name.localeCompare(b.name));
   const pipeline = Object.fromEntries(STAGES2.map((s) => [s, list4.filter((i) => i.stage === s).length]));
@@ -9659,7 +9682,7 @@ function computeRaise(events) {
   const context = raiseForPrompt(state);
   const preorderContext = raiseForPrompt({ ...state, round: null }).replace(/^Raise: No round[^\n]*\n?/, "") || "No pre-order campaign is recorded yet.";
   state.steps = RAISE_STEPS.map((s) => {
-    const blockedBy = s.hard.filter((h) => !done.has(h)).map((h) => RAISE_STEPS.find((x) => x.id === h).title);
+    const blockedBy = s.hard.filter((h) => !done2.has(h)).map((h) => RAISE_STEPS.find((x) => x.id === h).title);
     const base2 = s.id === "outreach" ? outreachGoal(list4) : s.goal;
     if (s.track === "Pre-orders") {
       return {
@@ -9670,7 +9693,7 @@ function computeRaise(events) {
         agentId: s.agentId,
         owner: s.owner,
         blockedBy,
-        status: done.has(s.id) ? "done" : blockedBy.length ? "blocked" : "ready",
+        status: done2.has(s.id) ? "done" : blockedBy.length ? "blocked" : "ready",
         goal: `${base2}
 
 ${preorderContext}`
@@ -9684,7 +9707,7 @@ ${preorderContext}`
       agentId: s.agentId,
       owner: s.owner,
       blockedBy,
-      status: done.has(s.id) ? "done" : blockedBy.length ? "blocked" : "ready",
+      status: done2.has(s.id) ? "done" : blockedBy.length ? "blocked" : "ready",
       goal: base2 ? `${base2}
 
 ${context}` : ""
@@ -10115,6 +10138,77 @@ var OUTREACH_PRESETS = [
     pain: "sales have flattened and the website brings few calls from Google or AI answers",
     ask: "a 20-minute call be worth it to see what is holding {company} back online",
     inboundNext: "a free 20-minute call to check how customers find you today, then the $299 Business Audit if it fits"
+  },
+  // The sector platforms (core/sectors.ts): outreach goes to the businesses on the paying side of each one.
+  {
+    line: "SIXXAB Estates",
+    short: "Estates",
+    landing: "https://sixxab.ai/estates",
+    who: "SIXXAB Estates, where buyers, renters and investors say what they want and see the registered projects and builders that match",
+    value: "Builders and agencies get requests from people who already know their budget and area, and pay only on deals that close.",
+    pain: "most enquiries from portals never turn into site visits",
+    ask: "a short call be useful to see how {company} could get matched buyers",
+    inboundNext: "a short call to understand what you want, then the matching projects and builders"
+  },
+  {
+    line: "SIXXAB Tech",
+    short: "Tech",
+    landing: "https://sixxab.ai/tech",
+    who: "SIXXAB Tech, where business owners describe an IT problem in plain words and compare proposals from checked IT companies",
+    value: "IT companies see only briefs that fit their skills, and the fee is a share of paid milestones, never an upfront charge.",
+    pain: "finding clients with clear briefs and realistic budgets is slow",
+    ask: "a short call be useful to see how {company} could get matched briefs",
+    inboundNext: "a short call to turn your problem into a clear brief that checked IT companies can quote on"
+  },
+  {
+    line: "SIXXAB Health",
+    short: "Health",
+    landing: "https://sixxab.ai/health",
+    who: "SIXXAB Health, a desk where clinics answer enquiries, check posts against the medical advertising rules and get supply quotes",
+    value: "Clinics use it free, and suppliers pay only a share of supplies sold to hospitals.",
+    pain: "front desk enquiries get missed and supply quotes take days",
+    ask: "a short call be useful to see how it could work for {company}",
+    inboundNext: "a short call to see how the clinic desk works, with no patient details shared"
+  },
+  {
+    line: "SIXXAB Agri",
+    short: "Agri",
+    landing: "https://sixxab.ai/agri",
+    who: "SIXXAB Agri, where farmer groups see market prices after transport and get matched with buyers, supplies and storage",
+    value: "Farmers never pay and nothing is taken from their payment; buyers and suppliers pay for the introductions.",
+    pain: "transport costs and middlemen eat into what farmers get",
+    ask: "a short call be useful to see how {company} could use it",
+    inboundNext: "a short call to see prices after transport for your crop and the buyers nearby"
+  },
+  {
+    line: "SIXXAB Finserv",
+    short: "Finserv",
+    landing: "https://sixxab.ai/finserv",
+    who: "SIXXAB Finserv, where customers compare loans by their real yearly cost and small banks and advisers get a desk with checked adverts",
+    value: "Banks and vendors pay, never the borrower, and offers are always ordered by yearly cost.",
+    pain: "good offers lose out to headline rates and adverts carry compliance risk",
+    ask: "a short call be useful to see how {company} could take part",
+    inboundNext: "a short call to see how the desk and the loan comparison work for your customers"
+  },
+  {
+    line: "SIXXAB Bazaar",
+    short: "Bazaar",
+    landing: "https://sixxab.ai/bazaar",
+    who: "SIXXAB Bazaar, where shops post buying requests and compare wholesaler quotes on true landed cost",
+    value: "Sellers pay a fixed monthly plan, so we never take a cut of thin wholesale margins.",
+    pain: "quotes hide transport and credit costs and stock runs out at the wrong time",
+    ask: "a short call be useful to see how {company} could get more shop orders",
+    inboundNext: "a short call to set up your first buying request or seller listing"
+  },
+  {
+    line: "SIXXAB Campus",
+    short: "Campus",
+    landing: "https://sixxab.ai/campus",
+    who: "SIXXAB Campus, a directory, campaign studio and agent desk for colleges and coaching centres",
+    value: "Listing is free, campaigns are checked against the advertising rules, and agents draft replies so no enquiry goes cold.",
+    pain: "admissions enquiries go cold before anyone replies",
+    ask: "a short call be useful to see how it could work for {company}",
+    inboundNext: "a short call to see how the directory and campaign studio could bring you the right students"
   }
 ];
 function outreachPreset(line5) {
@@ -13167,9 +13261,9 @@ function qaFactor(ms2, from, to) {
   return { key: "qa", label: "Accepted at QA first time", weight: 0, value: reviewed.length ? first3 / reviewed.length : null, detail: reviewed.length ? `${first3} of ${reviewed.length} milestones` : "No milestone reviewed yet" };
 }
 function onTimeFactor(ms2, from, to) {
-  const done = ms2.filter((m) => m.kind !== "outcome" && m.deliveredAt && within(m.deliveredAt, from, to));
-  const onTime = done.filter((m) => m.deliveredAt.slice(0, 10) <= m.dueBy).length;
-  return { key: "onTime", label: "Milestones on time", weight: 0, value: done.length ? onTime / done.length : null, detail: done.length ? `${onTime} of ${done.length} on or before the due date` : "Nothing delivered yet" };
+  const done2 = ms2.filter((m) => m.kind !== "outcome" && m.deliveredAt && within(m.deliveredAt, from, to));
+  const onTime = done2.filter((m) => m.deliveredAt.slice(0, 10) <= m.dueBy).length;
+  return { key: "onTime", label: "Milestones on time", weight: 0, value: done2.length ? onTime / done2.length : null, detail: done2.length ? `${onTime} of ${done2.length} on or before the due date` : "Nothing delivered yet" };
 }
 var CERT_VALUE = { none: 0, foundation: 0.6, practitioner: 0.8, lead: 1 };
 function personScore(e, memberId, now = Date.now(), days = WINDOW_DAYS) {
@@ -14192,17 +14286,17 @@ function metaStatus(env2) {
 }
 var key = (contactId4, event2) => `${contactId4}:${event2}`;
 function pendingSignals(state, crm) {
-  const done = /* @__PURE__ */ new Set();
+  const done2 = /* @__PURE__ */ new Set();
   const failures = /* @__PURE__ */ new Map();
   for (const s of state.signals) {
     const k = key(s.contactId, s.event);
     if (s.status === "failed") failures.set(k, (failures.get(k) ?? 0) + 1);
-    else done.add(k);
+    else done2.add(k);
   }
   const out = [];
   const add = (p) => {
     const k = key(p.contactId, p.event);
-    if (done.has(k) || (failures.get(k) ?? 0) >= MAX_SIGNAL_FAILURES || !Number.isFinite(p.eventTime)) return;
+    if (done2.has(k) || (failures.get(k) ?? 0) >= MAX_SIGNAL_FAILURES || !Number.isFinite(p.eventTime)) return;
     out.push(p);
   };
   const byId = new Map(crm.contacts.map((c) => [c.id, c]));
@@ -16810,6 +16904,126 @@ var LINE_PRESETS = [
     maxCostPerLeadUsd: 40,
     dailyUsd: 20,
     landing: "https://sixxab.ai/relaunch"
+  },
+  // The sector platforms (core/sectors.ts). A closed platform's page says "not open yet", so its ads wait in the studio until it opens.
+  {
+    line: "SIXXAB Estates",
+    short: "Estates",
+    offer: "SIXXAB Estates: say what home, plot or investment you want and see the registered projects and builders that match, with market figures from public registers. AI agents draft every reply and a person approves it",
+    price: "Free for buyers, renters and investors; builders and agencies pay 5 to 10% only on closed deals",
+    audience: "Home buyers, renters and investors in Indian cities, Indians abroad buying at home, and builders and property agencies who want qualified buyers",
+    area: "India, starting with Maharashtra and Karnataka",
+    goal: "leads",
+    painPoints: "Not knowing who is really building a project, endless broker calls, prices that are hard to compare",
+    voice: "Plain and trustworthy, like a good local adviser. Use the One founder, ten jobs poster frame: navy top band with the gold SIXXAB AI logo and a gold two-line headline, the sixxab.ai box at the bottom",
+    avoid: `No promised returns or price rises, no "guaranteed possession", no project photos without the builder's written permission, no red arrows`,
+    presenter: "A couple in their 30s looking at a new apartment building in Pune",
+    split: { meta: 60, google: 40 },
+    maxCostPerLeadUsd: 8,
+    dailyUsd: 10,
+    landing: "https://sixxab.ai/estates"
+  },
+  {
+    line: "SIXXAB Tech",
+    short: "Tech",
+    offer: "SIXXAB Tech: describe an IT problem in plain words and compare proposals from checked IT companies, paid by milestone. IT companies get briefs that fit their skills",
+    price: "Free to post a brief; IT companies pay 5 to 10% on paid milestones only",
+    audience: "Small and mid-size business owners in India and the US who need software or IT help, and IT service companies looking for clients",
+    area: "India and the United States",
+    goal: "leads",
+    painPoints: "Hard to judge IT quotes, projects that overrun, agencies that disappear after the first invoice",
+    voice: "Clear and practical, business owner to business owner. Use the One founder, ten jobs poster frame: navy top band with the gold SIXXAB AI logo and a gold two-line headline, the sixxab.ai box at the bottom",
+    avoid: "No delivery-time or cost guarantees, no made-up client logos or case studies, no red arrows",
+    presenter: "A small-business owner in their 40s comparing proposals on a laptop",
+    split: { linkedin: 45, google: 35, meta: 20 },
+    maxCostPerLeadUsd: 40,
+    dailyUsd: 15,
+    landing: "https://sixxab.ai/tech"
+  },
+  {
+    line: "SIXXAB Health",
+    short: "Health",
+    offer: "SIXXAB Health: a desk for clinics and hospitals to answer enquiries, check their posts against the medical advertising rules and get quotes from suppliers",
+    price: "Free for patients and clinics; suppliers pay 5 to 10% on supplies sold to hospitals",
+    audience: "Clinic and small hospital owners in India, and suppliers of medical equipment and consumables",
+    area: "India first",
+    goal: "leads",
+    painPoints: "Enquiries missed at the front desk, unsure which posts are allowed, slow and opaque supply quotes",
+    voice: "Calm and careful, informational only. Use the One founder, ten jobs poster frame: navy top band with the gold SIXXAB AI logo and a gold two-line headline, the sixxab.ai box at the bottom",
+    avoid: "No medical claims or outcomes, no patient stories, no symptoms or diagnoses, no commission or ranking for patients, no red arrows",
+    presenter: "A clinic manager in their 40s at a hospital front desk",
+    split: { meta: 50, google: 30, linkedin: 20 },
+    maxCostPerLeadUsd: 20,
+    dailyUsd: 10,
+    landing: "https://sixxab.ai/health"
+  },
+  {
+    line: "SIXXAB Agri",
+    short: "Agri",
+    offer: "SIXXAB Agri: market prices after transport, crop lots matched with buyers, supplies quotes and registered storage for farmer groups and agri businesses",
+    price: "Free for farmers and farmer groups; buyers and suppliers pay, and nothing is ever taken from a farmer's payment",
+    audience: "Farmer producer organisations, farmer groups, traders, processors and agri input suppliers in India",
+    area: "Maharashtra and Karnataka first",
+    goal: "messages",
+    painPoints: "Selling below the real market price, transport eating the margin, finding storage and honest buyers",
+    voice: "Simple and respectful, in the farmer's language. Use the One founder, ten jobs poster frame: navy top band with the gold SIXXAB AI logo and a gold two-line headline, the sixxab.ai box at the bottom",
+    avoid: "No price forecasts or hold-or-sell advice, no pesticide names or doses, no income promises, no red arrows",
+    presenter: "A farmer group leader in their 40s standing in an onion field in Sangli",
+    split: { meta: 80, youtube: 20 },
+    maxCostPerLeadUsd: 3,
+    dailyUsd: 5,
+    landing: "https://sixxab.ai/agri"
+  },
+  {
+    line: "SIXXAB Finserv",
+    short: "Finserv",
+    offer: "SIXXAB Finserv: compare loans by their real yearly cost, find bank branches, and give advisers and small banks a desk with checked adverts",
+    price: "Free for customers; banks and vendors pay, never the borrower",
+    audience: "Small banks, cooperative banks, NBFCs, financial advisers and vendors that sell to banks in India",
+    area: "India first",
+    goal: "calls",
+    painPoints: "Customers comparing on headline rates, compliance risk in adverts, costly lead generation",
+    voice: "Measured and plain, no hype. Use the One founder, ten jobs poster frame: navy top band with the gold SIXXAB AI logo and a gold two-line headline, the sixxab.ai box at the bottom",
+    avoid: 'No loan approval promises, no insurance quotes, no "lowest rate" claims, no red arrows',
+    presenter: "A branch manager in their 50s at a small cooperative bank",
+    split: { linkedin: 50, google: 30, meta: 20 },
+    maxCostPerLeadUsd: 30,
+    dailyUsd: 10,
+    landing: "https://sixxab.ai/finserv"
+  },
+  {
+    line: "SIXXAB Bazaar",
+    short: "Bazaar",
+    offer: "SIXXAB Bazaar: post a buying request and compare wholesaler quotes on true landed cost, with stock and credit desks for shops and wholesalers",
+    price: "Fixed monthly plans for sellers, no cut of thin wholesale margins",
+    audience: "Kirana and retail shop owners, wholesalers, distributors and brands selling to shops in India",
+    area: "India first",
+    goal: "messages",
+    painPoints: "Quotes that hide transport and credit costs, running out of stock, chasing payments",
+    voice: "Down to earth, shopkeeper to shopkeeper. Use the One founder, ten jobs poster frame: navy top band with the gold SIXXAB AI logo and a gold two-line headline, the sixxab.ai box at the bottom",
+    avoid: "No profit promises, no fake discounts, no red arrows",
+    presenter: "A shop owner in their 40s restocking shelves in a busy kirana store",
+    split: { meta: 70, google: 30 },
+    maxCostPerLeadUsd: 4,
+    dailyUsd: 5,
+    landing: "https://sixxab.ai/bazaar"
+  },
+  {
+    line: "SIXXAB Campus",
+    short: "Campus",
+    offer: "SIXXAB Campus: a directory, campaign studio and agent desk for colleges and coaching centres, with adverts checked against the rules",
+    price: "Free directory listing; colleges and coaching centres pay for campaigns",
+    audience: "Colleges, universities and coaching centres in India that want more of the right students",
+    area: "India first",
+    goal: "calls",
+    painPoints: "Admissions enquiries that go cold, costly agents, adverts that overpromise",
+    voice: "Warm and credible, for admissions teams. Use the One founder, ten jobs poster frame: navy top band with the gold SIXXAB AI logo and a gold two-line headline, the sixxab.ai box at the bottom",
+    avoid: "No placement or job guarantees, no rankings we have not checked, no red arrows",
+    presenter: "An admissions head in their 40s on a college campus",
+    split: { linkedin: 40, meta: 40, google: 20 },
+    maxCostPerLeadUsd: 15,
+    dailyUsd: 10,
+    landing: "https://sixxab.ai/campus"
   }
 ];
 var INR_PER_USD = 80;
@@ -16954,12 +17168,12 @@ var POST13 = handle(async (request) => {
   const origin = new URL(request.url).origin;
   const b = await readJson(request);
   const now = /* @__PURE__ */ new Date();
-  const done = async (extra = {}) => json({ ...await view2(store2, orgId, label5, origin, now), ...extra });
+  const done2 = async (extra = {}) => json({ ...await view2(store2, orgId, label5, origin, now), ...extra });
   try {
     switch (b.action) {
       case "save":
         await saveFunnel(store2, orgId, b.funnel ?? {}, origin, label5);
-        return done();
+        return done2();
       case "brief_save":
       case "brief_approve": {
         const profile = await loadBusinessProfile(store2, orgId);
@@ -16968,7 +17182,7 @@ var POST13 = handle(async (request) => {
         let brief = await loadBrief(store2, orgId, marketing.answers, currency);
         if (b.action === "brief_save" || b.brief) brief = await saveBrief(store2, orgId, b.brief ?? {}, brief, label5);
         if (b.action === "brief_approve") await approveBrief(store2, orgId, brief, label5);
-        return done();
+        return done2();
       }
       case "oneclick": {
         const profile = await loadBusinessProfile(store2, orgId);
@@ -16985,39 +17199,39 @@ var POST13 = handle(async (request) => {
         const saved = await saveBrief(store2, orgId, input, current, label5);
         await approveBrief(store2, orgId, saved, label5);
         await store2.audit({ id: newId(), orgId, at: nowIso(), actor: label5, action: "oneclick.planned", taskId: null, detail: { line: b.line, dailyBudget: saved.dailyBudget, currency, summary: oneClickSummary(String(b.line), saved.dailyBudget, currency) } });
-        return done();
+        return done2();
       }
       case "decide_ad":
         await decideCreative(store2, orgId, String(b.id ?? ""), b.decision, b.note, label5);
-        return done();
+        return done2();
       case "change": {
         if (!["off", "on", "new"].includes(String(b.change))) throw new HttpError(400, "change must be off, on or new");
         await saveFunnel(store2, orgId, { change: b.change }, origin, label5);
-        return done();
+        return done2();
       }
       case "spend":
         await saveSpend(store2, orgId, String(b.month ?? ""), b.amount, label5);
-        return done();
+        return done2();
       case "home": {
         if (!isAdmin(label5, process.env.ADMIN_EMAILS)) throw new HttpError(403, "Only SIXXAB admins can choose which funnel answers sixxab.ai's Book a call");
         const s = store2;
         const first3 = b.on && s.firstOrgWithAction ? await s.firstOrgWithAction("appt.home") : null;
         if (first3 && first3 !== orgId && (await loadAppt(store2, first3)).home) throw new HttpError(409, "Another workspace already answers sixxab.ai's Book a call");
         await setHome(store2, orgId, b.on === true, label5);
-        return done();
+        return done2();
       }
       case "qualify": {
         const crm = await loadCrm(store2, orgId);
         await qualifyByOwner(store2, orgId, findContact(crm, b.contactId), String(b.metaLeadId ?? ""), label5);
         await feedMeta(store2, orgId);
-        return done();
+        return done2();
       }
       case "log_booking": {
         const [state, crm] = await Promise.all([loadAppt(store2, orgId), loadCrm(store2, orgId)]);
         findContact(crm, b.contactId);
         await logBooking(store2, orgId, state, String(b.contactId), String(b.local ?? ""), b.minutes, label5);
         await feedMeta(store2, orgId);
-        return done();
+        return done2();
       }
       case "slots": {
         const state = await loadAppt(store2, orgId);
@@ -17027,17 +17241,17 @@ var POST13 = handle(async (request) => {
       case "move": {
         const state = await loadAppt(store2, orgId);
         await moveAppt(store2, orgId, state, findAppt(state, b.apptId), String(b.slot ?? ""), now, label5);
-        return done();
+        return done2();
       }
       case "cancel": {
         const state = await loadAppt(store2, orgId);
         await cancelAppt(store2, orgId, findAppt(state, b.apptId), "cancelled by the owner", label5);
-        return done();
+        return done2();
       }
       case "outcome": {
         const state = await loadAppt(store2, orgId);
         await setOutcome(store2, orgId, findAppt(state, b.apptId), b.showed === true, label5, now.getTime());
-        return done();
+        return done2();
       }
       case "remind": {
         const kind = KINDS.find((k) => k === b.kind);
@@ -17046,7 +17260,7 @@ var POST13 = handle(async (request) => {
         const a3 = findAppt(state, b.apptId);
         if (!state.funnel?.replyTo) throw new HttpError(400, "Add the email address where prospects' replies should go first (Funnel settings)");
         const r = await sendApptMail(store2, orgId, state, findContact(crm, a3.contactId), a3, kind, { business: profile?.name?.trim() || "our team", by: label5 });
-        return done({ sent: r.sent, detail: r.sent ? `${REMINDER_LABEL[kind]} sent` : r.detail });
+        return done2({ sent: r.sent, detail: r.sent ? `${REMINDER_LABEL[kind]} sent` : r.detail });
       }
       case "won": {
         const crm = await loadCrm(store2, orgId);
@@ -17058,31 +17272,31 @@ var POST13 = handle(async (request) => {
         }
         if (c.stage !== "won") await setDealStage(store2, orgId, c.id, "won", label5);
         await feedMeta(store2, orgId);
-        return done();
+        return done2();
       }
       case "terms": {
         const crm = await loadCrm(store2, orgId);
         await setTerms(store2, orgId, findContact(crm, b.contactId), { kind: b.kind, total: b.total, installments: b.installments }, label5);
-        return done();
+        return done2();
       }
       case "paid": {
         const crm = await loadCrm(store2, orgId);
         await logPayment(store2, orgId, findContact(crm, b.contactId), { amount: b.amount, paidOn: b.paidOn, note: b.note }, label5, now.getTime());
-        return done();
+        return done2();
       }
       case "client": {
         const crm = await loadCrm(store2, orgId);
         await setClient(store2, orgId, findContact(crm, b.contactId), { model: b.model, manager: b.manager, monthly: b.monthly }, label5);
-        return done();
+        return done2();
       }
       case "churn": {
         const [state, crm] = await Promise.all([loadAppt(store2, orgId), loadCrm(store2, orgId)]);
         await churnClient(store2, orgId, state, findContact(crm, b.contactId), b.reason, b.back === true, label5);
-        return done();
+        return done2();
       }
       case "meta_send": {
         const r = await feedMeta(store2, orgId, { limit: 200 });
-        return done({ sent: Boolean(r && r.sent), detail: r?.detail ?? "The Meta feedback loop is not switched on for this workspace" });
+        return done2({ sent: Boolean(r && r.sent), detail: r?.detail ?? "The Meta feedback loop is not switched on for this workspace" });
       }
       default:
         throw new HttpError(400, "Unknown action");
@@ -30206,6 +30420,182 @@ __export(pulse_exports, {
   readPulseCrm: () => readPulseCrm
 });
 
+// core/sectors.ts
+var done = { state: "done" };
+var growthDone = { state: "part", note: "Home card, live dashboard counts and one-click presets are in; enquiries reach the CRM once the server route is built; landing tile once open." };
+var closedSite = { state: "done", note: "Closed page in English, Hindi and Marathi." };
+var noServer = { state: "todo", note: "Sample records only; no server route yet (Wave 2)." };
+var noErase = { state: "todo", note: "Needs the shared erasable contacts table before any real person is saved (Wave 2)." };
+var postsOnly = { state: "part", note: "Closed page and drafted posts in Hindi and Marathi; the app screens are in English." };
+var designCheck = { state: "part", note: "Own colours and fonts; a look against the four design kits is still to do." };
+var lawyer = { state: "part", note: "Doc and tests done; lawyer, privacy, pilot and the public switch are the owner's decisions." };
+var SECTORS = [
+  {
+    id: "estates",
+    line: "SIXXAB Estates",
+    name: "SIXXAB Estates",
+    path: "/estates",
+    stage: "open",
+    pitch: "Homes, builders, rentals and construction across India, earning 5 to 10% on deals",
+    events: ["estates."],
+    steps: {
+      master: done,
+      site: { state: "done", note: 'Open, out of search until "public" is set.' },
+      rules: done,
+      server: { state: "part", note: "Signed-in /api/estates; the rules are in server code, not yet in Postgres." },
+      erasable: { state: "todo", note: "Records are audit events; withdrawing hides details but the CRM lead stays (Wave 2)." },
+      agents: done,
+      dashboards: done,
+      growth: { state: "done", note: "Landing tile, Home card, live dashboard counts, one-click presets; requests land in the CRM under SIXXAB Estates." },
+      languages: { state: "done", note: "English, Hindi and Marathi on the main screens." },
+      design: designCheck,
+      data: done,
+      launch: lawyer
+    }
+  },
+  {
+    id: "tech",
+    line: "SIXXAB Tech",
+    name: "SIXXAB Tech",
+    path: "/tech",
+    stage: "closed",
+    pitch: "IT services marketplace: briefs, proposals and engineers, earning 5 to 10% on paid milestones",
+    events: ["tech."],
+    steps: {
+      master: done,
+      site: closedSite,
+      rules: done,
+      server: { state: "part", note: "Signed-in /api/tech with gates in server code, not yet in Postgres." },
+      erasable: noErase,
+      agents: { state: "todo", note: "Agent cards are in core/tech.ts but not in core/agents.ts, so none runs yet." },
+      dashboards: done,
+      growth: growthDone,
+      languages: postsOnly,
+      design: designCheck,
+      data: done,
+      launch: lawyer
+    }
+  },
+  {
+    id: "health",
+    line: "SIXXAB Health",
+    name: "SIXXAB Health",
+    path: "/health",
+    stage: "closed",
+    pitch: "Healthcare marketplace: patient search, hospital desks and supplies, earning only on supplies sold to hospitals",
+    events: ["care.", "health."],
+    steps: {
+      master: done,
+      site: closedSite,
+      rules: done,
+      server: { state: "done", note: "Pilot desks at /health/desk with the rules in Postgres; samples only." },
+      erasable: { state: "done", note: "Erasing blanks a person's details in one step." },
+      agents: { state: "part", note: "Agent cards in core/health.ts, not yet in core/agents.ts." },
+      dashboards: done,
+      growth: growthDone,
+      languages: postsOnly,
+      design: designCheck,
+      data: done,
+      launch: lawyer
+    }
+  },
+  {
+    id: "agri",
+    line: "SIXXAB Agri",
+    name: "SIXXAB Agri",
+    path: "/agri",
+    stage: "closed",
+    pitch: "Agri marketplace: prices after transport, crop lots matched with buyers, supplies and storage; nothing taken from farmers",
+    events: ["agri."],
+    steps: {
+      master: done,
+      site: closedSite,
+      rules: done,
+      server: noServer,
+      erasable: noErase,
+      agents: { state: "part", note: "Agent cards in core/agri.ts, not yet in core/agents.ts." },
+      dashboards: { state: "part", note: "Role dashboards and launch checks on sample records." },
+      growth: growthDone,
+      languages: postsOnly,
+      design: designCheck,
+      data: done,
+      launch: lawyer
+    }
+  },
+  {
+    id: "finserv",
+    line: "SIXXAB Finserv",
+    name: "SIXXAB Finserv",
+    path: "/finserv",
+    stage: "closed",
+    pitch: "Banking and insurance: branch search, loans compared by yearly cost, desks for advisers and small banks",
+    events: ["finserv."],
+    steps: {
+      master: done,
+      site: closedSite,
+      rules: done,
+      server: noServer,
+      erasable: noErase,
+      agents: { state: "part", note: "Agent cards in core/finserv.ts, not yet in core/agents.ts." },
+      dashboards: { state: "part", note: "Role dashboards and launch checks on sample records." },
+      growth: growthDone,
+      languages: postsOnly,
+      design: designCheck,
+      data: done,
+      launch: lawyer
+    }
+  },
+  {
+    id: "bazaar",
+    line: "SIXXAB Bazaar",
+    name: "SIXXAB Bazaar",
+    path: "/bazaar",
+    stage: "closed",
+    pitch: "Retail and wholesale trade: buying requests with quotes on true cost, stock and credit desks, fixed monthly fees",
+    events: ["bazaar."],
+    steps: {
+      master: done,
+      site: closedSite,
+      rules: done,
+      server: noServer,
+      erasable: noErase,
+      agents: { state: "todo", note: 'Agent cards in core/bazaar.ts, not in core/agents.ts, so "Write a draft" does nothing yet.' },
+      dashboards: { state: "part", note: "Role dashboards and launch checks on sample records." },
+      growth: growthDone,
+      languages: { state: "part", note: "Closed page in Hindi and Marathi; the app screens are in English." },
+      design: designCheck,
+      data: done,
+      launch: lawyer
+    }
+  },
+  {
+    id: "campus",
+    line: "SIXXAB Campus",
+    name: "SIXXAB Campus",
+    path: "/campus",
+    stage: "demo",
+    pitch: "Education directory, campaign studio and agent desk for colleges and coaching, demo stage",
+    events: ["campus."],
+    steps: {
+      master: done,
+      site: { state: "part", note: "A demo page out of search, with no switches; the unmerged campus-forms branch adds a closed mode and forms." },
+      rules: done,
+      server: { state: "todo", note: "No server route on main; the campus-forms branch adds one." },
+      erasable: noErase,
+      agents: { state: "part", note: "Agent roles in core/campus.ts, not yet in core/agents.ts." },
+      dashboards: { state: "part", note: "Sample dashboards only." },
+      growth: growthDone,
+      languages: { state: "todo", note: "English only; Hindi and Marathi come with the campus-forms merge." },
+      design: designCheck,
+      data: done,
+      launch: lawyer
+    }
+  }
+];
+function sectorOfAction(action) {
+  return SECTORS.find((s) => s.events.some((p) => action.startsWith(p)));
+}
+
 // core/pulse.ts
 var DAY8 = 864e5;
 var PULSE_DAYS = 14;
@@ -30214,7 +30604,8 @@ var PROPERTIES = [
   { id: "brands", name: "SIXXAB Brands", site: "brands.sixxab.ai", lines: ["SIXXAB Brands"] },
   { id: "money", name: "SIXXAB Money", site: "money.sixxab.com", lines: ["SIXXAB Money"] },
   { id: "school", name: "SIXXAB School", site: "school.sixxab.com", lines: ["SIXXAB School"] },
-  { id: "library", name: "SIXXAB Library and sunilkattikar.com", site: "library.sixxab.com", lines: ["SIXXAB Library", "Sunil Kattikar"] }
+  { id: "library", name: "SIXXAB Library and sunilkattikar.com", site: "library.sixxab.com", lines: ["SIXXAB Library", "Sunil Kattikar"] },
+  { id: "sectors", name: "SIXXAB sector platforms", site: "sixxab.ai/estates and more", lines: SECTORS.map((x) => x.line) }
 ];
 var REACH = { lead: 0, contacted: 1, qualified: 2, proposal: 3, won: 4 };
 var num8 = (v) => {
@@ -30246,6 +30637,7 @@ function trackerOf(action) {
 function propertyOf(action) {
   if (action.startsWith("brands.") || action.startsWith("brandstart.")) return "brands";
   if (action.startsWith("network.school_")) return "school";
+  if (sectorOfAction(action)) return "sectors";
   return "platform";
 }
 function slimContacts(events) {
@@ -30315,7 +30707,7 @@ function computePulse(input) {
   const live = zeroMoney();
   const test = { count: 0, ...zeroMoney() };
   const byProperty = Object.fromEntries(PROPERTIES.map((p) => [p.id, zeroMoney()]));
-  const payingOrgs = { platform: /* @__PURE__ */ new Set(), brands: /* @__PURE__ */ new Set(), money: /* @__PURE__ */ new Set(), school: /* @__PURE__ */ new Set(), library: /* @__PURE__ */ new Set() };
+  const payingOrgs = { platform: /* @__PURE__ */ new Set(), brands: /* @__PURE__ */ new Set(), money: /* @__PURE__ */ new Set(), school: /* @__PURE__ */ new Set(), library: /* @__PURE__ */ new Set(), sectors: /* @__PURE__ */ new Set() };
   for (const e of events) {
     if (e.action !== "marketing.payment" && e.action !== "brands.payment") continue;
     const amount = num8(e.detail.amount);
@@ -30540,7 +30932,33 @@ function computePulse(input) {
     journey: funnelOf(libraryCounts, null, "Book sales run on Payhip, so Paying has no CRM link yet."),
     newProspects: newPerDay(recentOf("library"))
   };
-  const properties = [platform, brands, moneyCard, schoolCard, library];
+  const sectorCounts = countsOf("sectors");
+  const sectorEvents7 = events.filter((e) => propertyOf(e.action) === "sectors" && recent(e));
+  const sectorRows = SECTORS.map((x) => {
+    const c = crm.lines[x.line] ?? {};
+    return { id: x.id, line: x.line, name: x.name, stage: x.stage, prospects: totalOf(c), open: openOf(c), activity7: sectorEvents7.filter((e) => sectorOfAction(e.action)?.id === x.id).length };
+  });
+  const openSectors = SECTORS.filter((x) => x.stage === "open").length;
+  const sectorsCard = {
+    id: "sectors",
+    name: "SIXXAB sector platforms",
+    site: "sixxab.ai/estates and more",
+    note: `${SECTORS.map((x) => x.name.replace("SIXXAB ", "")).join(", ")}. ${openSectors} open, the rest closed until their launch checks are done. Estates and Tech requests are counted; the others record nothing until their server routes are built.`,
+    signs: {
+      customer: crmSign("sectors"),
+      business: { state: sectorEvents7.length ? "good" : "quiet", value: `${plural2(sectorEvents7.length, "request")} this week`, detail: "Requests, listings, deals and briefs recorded on SIXXAB Estates and SIXXAB Tech." },
+      finance: none("No platform takes payments yet: fees are invoiced by hand after a deal closes."),
+      workflow: { state: openSectors ? "good" : "quiet", value: `${openSectors} of ${SECTORS.length} open`, detail: "A platform opens only after its six launch checks and the owner's yes." }
+    },
+    kpis: [
+      { label: "Prospects in CRM", value: fmt2(totalOf(sectorCounts)), tracker: "customer" },
+      { label: "Platforms open", value: `${openSectors} of ${SECTORS.length}`, tracker: "workflow" },
+      { label: "Requests this week", value: fmt2(sectorEvents7.length), tracker: "business" }
+    ],
+    journey: funnelOf(sectorCounts, null, "Sector fees are invoiced by hand, so Paying has no source yet."),
+    newProspects: newPerDay(recentOf("sectors"))
+  };
+  const properties = [platform, brands, moneyCard, schoolCard, library, sectorsCard];
   const allJourney = funnelOf(allCounts, payingOrgs.platform.size + apptPayers + payingOrgs.brands.size, "Across every line in the CRM. Paying counts live payments only.");
   const activity = days.map((day) => ({ day, counts: { customer: 0, business: 0, finance: 0, workflow: 0 } }));
   const bump2 = (t, tr) => {
@@ -30559,6 +30977,7 @@ function computePulse(input) {
     { name: "Appointments, posts, lead forms, agent tasks, approvals", state: "live", note: "Read from the platform as they happen." },
     { name: "CxO Network and CxO Academy enrolments", state: net ? "live" : "none", note: net ? "From the network's home workspace." : "The network has no home workspace yet." },
     { name: "SIXXAB Brands founders, stores and orders", state: "live", note: "Across every brand workspace." },
+    { name: "Sector platforms (Estates, Tech, Health, Agri, Finserv, Bazaar, Campus)", state: "partial", note: "CRM leads for every line; Estates and Tech requests from the platform. Health desks use their own database, and the rest have no server records yet." },
     { name: "Payments", state: anyLive ? "live" : "partial", note: anyLive ? "Live payments count as revenue; test payments are shown apart." : payNote },
     { name: "Money app members and join requests", state: money5 ? "live" : "none", note: money5 ? "From the Money app's database." : "Add MONEY_SUPABASE_URL and MONEY_SUPABASE_SERVICE_ROLE_KEY in Vercel to count them." },
     { name: "sunilkattikar.com and school.sixxab.com visits and sign-ups", state: "none", note: "Static pages with no server records; Web Analytics is off for that Vercel project." },
@@ -30592,6 +31011,7 @@ function computePulse(input) {
     },
     activity,
     feed,
+    sectors: sectorRows,
     sources
   };
 }
@@ -30626,7 +31046,15 @@ var PULSE_ACTIONS = [
   "autofind.ran",
   "creative.made",
   "creative.failed",
-  "adbrief.approved"
+  "adbrief.approved",
+  "estates.need",
+  "estates.listing",
+  "estates.partner",
+  "estates.deal",
+  "estates.job",
+  "tech.brief",
+  "tech.company",
+  "tech.proposal"
 ];
 
 // server/money-stats.ts
@@ -30977,7 +31405,8 @@ async function addNeed2(store2, home, input, userId = "", now = Date.now()) {
     formId: "",
     channel: "form",
     ref: n.id,
-    by: "Estates site"
+    by: "Estates site",
+    niche: `SIXXAB Estates: ${n.role === "build" ? "construction" : n.role} request`
   });
   return { ...n, at: nowIso(), withdrawn: false };
 }
@@ -31164,7 +31593,7 @@ async function importLeads(store2, home, input, by) {
       consentText: `Asked about property through ${portal}. Added by ${by}, who confirmed they expect a reply.`
     };
     await write3(store2, home, by, "estates.need", { record: n, summary: `Lead added from ${portal}` });
-    await recordEnquiry(store2, home, { name: n.name, email, phone, message: `${n.role}: ${want}`, contactSource: "other", what: `SIXXAB Estates import (${portal})`, leadSource: "direct", paid: false, postId: "", formId: "", channel: "form", ref: n.id, by });
+    await recordEnquiry(store2, home, { name: n.name, email, phone, message: `${n.role}: ${want}`, contactSource: "other", what: `SIXXAB Estates import (${portal})`, leadSource: "direct", paid: false, postId: "", formId: "", channel: "form", ref: n.id, by, niche: `SIXXAB Estates: ${n.role === "build" ? "construction" : n.role} request` });
     added++;
   }
   return { added, skipped: rows.length - added };

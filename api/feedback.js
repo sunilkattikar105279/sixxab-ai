@@ -828,7 +828,24 @@ ${list2.map((c) => `- ${c.name}${c.company ? ` (${c.company})` : ""} <${c.email}
 }
 
 // core/business-line.ts
-var BUSINESS_LINES = ["SIXXAB AI", "SIXXAB Money", "SIXXAB Brands", "SIXXAB School", "SIXXAB CxO", "SIXXAB Library", "Sunil Kattikar", "SIXXAB Automation", "SIXXAB Relaunch"];
+var BUSINESS_LINES = [
+  "SIXXAB AI",
+  "SIXXAB Money",
+  "SIXXAB Brands",
+  "SIXXAB School",
+  "SIXXAB CxO",
+  "SIXXAB Library",
+  "Sunil Kattikar",
+  "SIXXAB Automation",
+  "SIXXAB Relaunch",
+  "SIXXAB Estates",
+  "SIXXAB Tech",
+  "SIXXAB Health",
+  "SIXXAB Agri",
+  "SIXXAB Finserv",
+  "SIXXAB Bazaar",
+  "SIXXAB Campus"
+];
 var OTHER_LINE = "Other";
 var ALL_LINES = "all";
 var ALIASES = {
@@ -840,7 +857,12 @@ var ALIASES = {
   automation: "SIXXAB Automation",
   relaunch: "SIXXAB Relaunch",
   seo: "SIXXAB Relaunch",
-  "ai search": "SIXXAB Relaunch"
+  "ai search": "SIXXAB Relaunch",
+  estates: "SIXXAB Estates",
+  agri: "SIXXAB Agri",
+  finserv: "SIXXAB Finserv",
+  bazaar: "SIXXAB Bazaar",
+  campus: "SIXXAB Campus"
 };
 for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
 
