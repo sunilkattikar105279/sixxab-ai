@@ -1,6 +1,7 @@
 // SIXXAB Estates (sixxab.ai/estates): needs, homes, builders, channel partners and deals for Maharashtra.
 // Records are audit events in the network home org, so no new tables are needed. The gates live here, on the server:
 // an AI agent or a browser can't move a deal past a check that has not been met.
+import { CURRENCIES, type FirmKind } from './estates-build.js';
 import { AGENT_NO as AGENT, agentValid } from './estates-agents.js';
 import { recordEnquiry } from './leads.js';
 import { newId, nowIso, type Store } from './store.js';
@@ -12,13 +13,12 @@ export class EstatesLimitError extends EstatesError {}
 export const ESTATES_EVENTS = [
   'estates.settings', 'estates.need', 'estates.need_withdraw', 'estates.listing', 'estates.listing_status', 'estates.claim', 'estates.claim_status',
   'estates.partner', 'estates.partner_status', 'estates.supplier', 'estates.deal', 'estates.agency', 'estates.agency_status',
-  'estates.contact', 'estates.tenancy', 'estates.rent', 'estates.repair', 'estates.staff', 'estates.company',
-] as const;
+  'estates.contact', 'estates.tenancy', 'estates.rent', 'estates.repair', 'estates.staff', 'estates.company', 'estates.firm', 'estates.firm_status', 'estates.job'] as const;
 export const SUPPLIER_STAGES = ['found', 'checked', 'contacted', 'meeting', 'agreement_sent', 'partner', 'not_now'] as const;
 export const DEAL_STAGES = ['qualified', 'visit', 'negotiating', 'registered', 'fee_paid', 'lost'] as const;
 export type SupplierStage = (typeof SUPPLIER_STAGES)[number];
 export type DealStage = (typeof DEAL_STAGES)[number];
-export type NeedRole = 'buyer' | 'renter' | 'investor';
+export type NeedRole = 'buyer' | 'renter' | 'investor' | 'build';
 export type Review = 'pending' | 'approved' | 'declined';
 
 export interface Settings { agentNo: string; agentExpiry: string; legal: boolean; privacy: boolean; gst: boolean; live: boolean }
@@ -38,13 +38,18 @@ export interface Contact { id: string; at: string; needId: string; kind: 'messag
 export interface Tenancy { id: string; at: string; place: string; tenant: string; phone: string; owner: string; rent: number; deposit: number; dueDay: number; start: string; end: string; agreementNo: string; policeDone: boolean; ended: boolean }
 export interface Rent { id: string; at: string; tenancyId: string; amount: number; ref: string }
 export interface Repair { id: string; at: string; tenancyId: string; what: string; urgent: boolean; done: boolean; cost: number }
+/** A contractor, architect, engineer, interior or supply firm that asked to join. The public sees its name, kind and cities once approved. */
+export interface Firm { id: string; at: string; userId: string; by: string; name: string; kind: FirmKind; cities: string; licence: string; web: string; phone: string; status: Review }
+/** One construction job on a desk. It records money; it never moves it. */
+export interface BuildJob { id: string; at: string; needId: string; client: string; phone: string; place: string; what: string; firm: string; contractRef: string; currency: (typeof CURRENCIES)[number]; value: number; paid: number; stagesDone: number; start: string; due: string; closed: boolean }
 /** A developer, builder or investing company the team added by hand, with where it was found. Never a private person. */
 export interface Company { id: string; at: string; name: string; kind: 'developer' | 'builder' | 'investor'; city: string; web: string; phone: string; email: string; source: string; by: string }
 export const AGENCY_PLANS = ['pilot', 'solo', 'team', 'managed'] as const;
 /** People who may open the desk on each plan, the owner included. */
 export const AGENCY_SEATS: Record<(typeof AGENCY_PLANS)[number], number> = { pilot: 5, solo: 2, team: 10, managed: 25 };
-export interface Estates { companies: Company[]; contacts: Contact[]; tenancies: Tenancy[]; rents: Rent[]; repairs: Repair[]; agencies: Agency[]; settings: Settings; needs: Need[]; listings: Listing[]; claims: Claim[]; partners: Partner[]; suppliers: Supplier[]; deals: Deal[] }
+export interface Estates { firms: Firm[]; jobs: BuildJob[]; companies: Company[]; contacts: Contact[]; tenancies: Tenancy[]; rents: Rent[]; repairs: Repair[]; agencies: Agency[]; settings: Settings; needs: Need[]; listings: Listing[]; claims: Claim[]; partners: Partner[]; suppliers: Supplier[]; deals: Deal[] }
 
+export const CONSENT_BUILD = 'I agree that SIXXAB may contact me about this request and share it with matched contractors, architects and suppliers. I can withdraw at any time.';
 export const CONSENT_TEXT = 'I agree that SIXXAB may contact me about this request and share it with matched sellers. I can withdraw at any time.';
 export const MAX_FEE = 12;
 const LIMITS = { perHour: 40, perDay: 250 };
@@ -73,7 +78,7 @@ export function computeEstates(events: AuditEvent[]): Estates {
   let settings = NONE;
   const needs = new Map<string, Need>(), listings = new Map<string, Listing>(), claims = new Map<string, Claim>();
   const partners = new Map<string, Partner>(), suppliers = new Map<string, Supplier>(), deals = new Map<string, Deal>(), agencies = new Map<string, Agency>();
-  const contacts = new Map<string, Contact>(), tenancies = new Map<string, Tenancy>(), rents = new Map<string, Rent>(), repairs = new Map<string, Repair>(), companies = new Map<string, Company>();
+  const contacts = new Map<string, Contact>(), tenancies = new Map<string, Tenancy>(), rents = new Map<string, Rent>(), repairs = new Map<string, Repair>(), companies = new Map<string, Company>(), firms = new Map<string, Firm>(), jobs = new Map<string, BuildJob>();
   const review = (m: Map<string, { status: Review }>, d: Record<string, unknown>) => { const x = m.get(String(d.id)); if (x) x.status = d.status as Review; };
   for (const e of events) {
     const d = (e.detail ?? {}) as Record<string, unknown>;
@@ -81,7 +86,7 @@ export function computeEstates(events: AuditEvent[]): Estates {
     const id = String((d.record as { id?: string } | undefined)?.id ?? '');
     if (e.action === 'estates.settings') settings = { ...NONE, ...(d.record as Settings) };
     else if (e.action === 'estates.need') needs.set(id, { ...(rec as Need), withdrawn: false });
-    else if (e.action === 'estates.need_withdraw') { const n = needs.get(String(d.id)); if (n) Object.assign(n, { withdrawn: true, name: 'Withdrawn', phone: '', email: '', want: '' }); for (const c of contacts.values()) if (c.needId === String(d.id)) Object.assign(c, { note: '', next: '' }); }
+    else if (e.action === 'estates.need_withdraw') { const n = needs.get(String(d.id)); if (n) Object.assign(n, { withdrawn: true, name: 'Withdrawn', phone: '', email: '', want: '' }); for (const c of contacts.values()) if (c.needId === String(d.id)) Object.assign(c, { note: '', next: '' }); for (const j of jobs.values()) if (j.needId === String(d.id) && !j.contractRef) Object.assign(j, { client: 'Withdrawn', phone: '', place: '', what: '', closed: true }); }
     else if (e.action === 'estates.listing') listings.set(id, { ...(rec as Listing), status: 'pending' });
     else if (e.action === 'estates.listing_status') review(listings, d);
     else if (e.action === 'estates.claim') claims.set(id, { ...(rec as Claim), status: 'pending' });
@@ -91,6 +96,9 @@ export function computeEstates(events: AuditEvent[]): Estates {
     else if (e.action === 'estates.agency') agencies.set(id, { ...(rec as Agency), status: 'pending', plan: '', until: '', staff: [] });
     else if (e.action === 'estates.agency_status') { const x = agencies.get(String(d.id)); if (x) Object.assign(x, { status: d.status, plan: d.plan, until: d.until }); }
     else if (e.action === 'estates.staff') { const x = agencies.get(String(d.id)); if (x) x.staff = (d.emails as string[]) ?? []; }
+    else if (e.action === 'estates.firm') firms.set(id, { ...(rec as Firm), status: 'pending' });
+    else if (e.action === 'estates.firm_status') review(firms, d);
+    else if (e.action === 'estates.job') jobs.set(id, rec as BuildJob);
     else if (e.action === 'estates.company') companies.set(id, rec as Company);
     else if (e.action === 'estates.contact') contacts.set(id, rec as Contact);
     else if (e.action === 'estates.tenancy') tenancies.set(id, rec as Tenancy);
@@ -100,7 +108,7 @@ export function computeEstates(events: AuditEvent[]): Estates {
     else if (e.action === 'estates.deal') deals.set(id, rec as Deal);
   }
   return {
-    companies: [...companies.values()], contacts: [...contacts.values()], tenancies: [...tenancies.values()], rents: [...rents.values()], repairs: [...repairs.values()], agencies: [...agencies.values()], settings, needs: [...needs.values()], listings: [...listings.values()], claims: [...claims.values()], partners: [...partners.values()], suppliers: [...suppliers.values()], deals: [...deals.values()],
+    firms: [...firms.values()], jobs: [...jobs.values()], companies: [...companies.values()], contacts: [...contacts.values()], tenancies: [...tenancies.values()], rents: [...rents.values()], repairs: [...repairs.values()], agencies: [...agencies.values()], settings, needs: [...needs.values()], listings: [...listings.values()], claims: [...claims.values()], partners: [...partners.values()], suppliers: [...suppliers.values()], deals: [...deals.values()],
   };
 }
 
@@ -125,8 +133,8 @@ export async function saveSettings(store: Store, home: string, input: Record<str
 /** A public request, with no sign-in. It is kept only with consent, and also lands in the CRM as a lead. */
 export async function addNeed(store: Store, home: string, input: Record<string, unknown>, userId = '', now = Date.now()): Promise<Need> {
   const n = {
-    id: newId(), role: oneOf(input.role, ['buyer', 'renter', 'investor'] as const, 'kind of request'), want: text(input.want, 300), name: text(input.name, 80),
-    phone: text(input.phone, 18), email: text(input.email, 120).toLowerCase(), source: text(input.source, 40).toLowerCase().replace(/[^a-z0-9-]/g, '') || 'site', userId, consentText: CONSENT_TEXT,
+    id: newId(), role: oneOf(input.role, ['buyer', 'renter', 'investor', 'build'] as const, 'kind of request'), want: text(input.want, 300), name: text(input.name, 80),
+    phone: text(input.phone, 18), email: text(input.email, 120).toLowerCase(), source: text(input.source, 40).toLowerCase().replace(/[^a-z0-9-]/g, '') || 'site', userId, consentText: input.role === 'build' ? CONSENT_BUILD : CONSENT_TEXT,
   };
   need(n.want.length >= 5, 'Tell us the place, size and budget');
   need(n.name.length >= 2, 'Please add your name');
@@ -178,10 +186,10 @@ export async function addPartner(store: Store, home: string, who: Who, input: Re
 
 /** A person at SIXXAB approves each home, builder and partner after checking it. */
 export async function reviewRecord(store: Store, home: string, kind: unknown, id: unknown, status: unknown, by: string, today: string): Promise<void> {
-  const k = oneOf(kind, ['listing', 'claim', 'partner'] as const, 'record');
+  const k = oneOf(kind, ['listing', 'claim', 'partner', 'firm'] as const, 'record');
   const st = oneOf(status, ['pending', 'approved', 'declined'] as const, 'decision');
   const s = await loadEstates(store, home);
-  const rec = (k === 'listing' ? s.listings : k === 'claim' ? s.claims : s.partners).find((x) => x.id === id);
+  const rec = (k === 'listing' ? s.listings : k === 'claim' ? s.claims : k === 'firm' ? s.firms : s.partners).find((x) => x.id === id);
   need(rec, 'That record was not found');
   if (k === 'partner' && st === 'approved') need((rec as Partner).expiry >= today, 'That agent registration has expired');
   await write(store, home, by, `estates.${k}_status`, { id, status: st, summary: `${k} ${st}` });
@@ -231,6 +239,7 @@ export async function saveDeal(store: Store, home: string, input: Record<string,
   const n = s.needs.find((x) => x.id === d.needId);
   need(n, 'Pick the request this deal is for');
   need(d.feePercent >= 0 && d.feePercent <= MAX_FEE, `The fee must be between 0 and ${MAX_FEE}%`);
+  need(n!.role !== 'build', 'This is building work: start a construction job for it');
   if (d.stage !== 'lost') {
     need(!n!.withdrawn, 'This person withdrew consent: close the deal as lost');
     const open = openFor(s.settings, today);
@@ -257,6 +266,7 @@ export function publicView(s: Estates, today: string) {
     open: openFor(s.settings, today), agentNo: agentValid(s.settings, today) ? s.settings.agentNo : '', consentText: CONSENT_TEXT,
     listings: s.settings.live ? s.listings.filter((l) => l.status === 'approved').map(({ id, kind, title, place, price }) => ({ id, kind, title, place, price })) : [],
     // Companies with a signed fee agreement. Never the fee, its reference, a contact or an investor.
+    firms: s.firms.filter((f) => f.status === 'approved').map(({ id, name, kind, cities }) => ({ id, name, kind, cities })),
     partners: s.suppliers.filter((x) => x.stage === 'partner').flatMap((x) => { const c = s.companies.find((y) => y.id === x.id); return c?.kind === 'investor' ? [] : [{ id: x.id, name: c?.name ?? '', city: c?.city ?? '' }]; }),
   };
 }
@@ -268,7 +278,7 @@ export function memberView(s: Estates, userId: string, today: string) {
   const own = new Set(claims.filter((c) => c.status === 'approved').map((c) => c.reraId));
   const line = (d: Deal) => ({ id: d.id, at: d.at, kind: d.kind, refId: d.refId, stage: d.stage, value: d.value, feePercent: d.feeDisclosed ? d.feePercent : null });
   return {
-    needs, listings: s.listings.filter((l) => l.userId === userId), claims, partners: mine,
+    needs, listings: s.listings.filter((l) => l.userId === userId), claims, partners: mine, firms: s.firms.filter((f) => f.userId === userId),
     myDeals: s.deals.filter((d) => needs.some((n) => n.id === d.needId)).map(line),
     // A partner sees the contact only for deals assigned to them, while consent stands.
     partnerDeals: active ? s.deals.filter((d) => d.partnerId === active.id).map((d) => { const n = s.needs.find((x) => x.id === d.needId); return { ...line(d), want: n?.want ?? '', name: n?.name ?? '', phone: n?.phone ?? '' }; }) : [],
