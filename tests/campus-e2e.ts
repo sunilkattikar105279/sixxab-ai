@@ -5,9 +5,10 @@ import fs from 'node:fs';
 import http from 'node:http';
 import { chromium, type Page } from 'playwright';
 import { CampusError, actCampus, loadCampus, viewCampus, type CampusWho } from '../core/campus-store.js';
+import { SectorMemoryStore } from '../core/sector-kit.js';
 import { MemoryStore } from '../core/store.js';
 
-const store = new MemoryStore(), shots = process.argv[2], errors: string[] = [];
+const store = new MemoryStore(), kit = new SectorMemoryStore(), shots = process.argv[2], errors: string[] = [];
 const H = Object.fromEntries(JSON.parse(fs.readFileSync('vercel.json', 'utf8')).headers.find((h: any) => h.source === '/(.*)').headers.map((h: any) => [h.key, h.value]));
 const person = (r: http.IncomingMessage): CampusWho | null => { const t = /^Bearer (\w+)/.exec(r.headers.authorization ?? '')?.[1]; return t ? { userId: t, orgId: t, label: `${t}@example.com`, admin: t === 'boss' } : null; };
 const TYPE: Record<string, string> = { js: 'text/javascript', json: 'application/json', png: 'image/png' };
@@ -16,8 +17,8 @@ const server = http.createServer(async (q, r) => {
   if (p === '/api/config') return send(200, 'application/json', '{"supabaseUrl":null,"supabaseAnonKey":null}');
   if (p === '/api/campus') {
     const who = person(q); let b = ''; for await (const c of q) b += c;
-    try { if (q.method === 'POST') { if (!who) return send(401, 'application/json', '{"error":"Please sign in"}'); await actCampus(store, 'h', who, JSON.parse(b)); } } catch (e) { if (e instanceof CampusError) return send(400, 'application/json', JSON.stringify({ error: e.message })); throw e; }
-    const v = viewCampus(await loadCampus(store, 'h'), who); return send(200, 'application/json', JSON.stringify(q.method === 'POST' ? { ok: true, state: v } : v));
+    try { if (q.method === 'POST') { if (!who) return send(401, 'application/json', '{"error":"Please sign in"}'); await actCampus(store, 'h', kit, who, JSON.parse(b)); } } catch (e) { if (e instanceof CampusError) return send(400, 'application/json', JSON.stringify({ error: e.message })); throw e; }
+    const v = viewCampus(await loadCampus(store, 'h', kit), who); return send(200, 'application/json', JSON.stringify(q.method === 'POST' ? { ok: true, state: v } : v));
   }
   const f = ['', '.html', '/index.html'].map((x) => `dist${p}${x}`).find((x) => fs.existsSync(x) && fs.statSync(x).isFile());
   return f ? send(200, TYPE[f.split('.').pop()!] ?? 'text/html; charset=utf-8', fs.readFileSync(f)) : send(404, 'text/plain', '');
@@ -39,7 +40,7 @@ const ask = async (g: Page, find: string) => { await go(g, 'home'); await g.fill
 const guest = await as('', 390);
 await ask(guest, 'universities in germany'); assert.match(await guest.innerText('#dlg'), /Demo: this form does not reach/);
 await guest.fill('#l-name', 'T'); await guest.fill('#l-contact', 'x'); await guest.fill('#l-want', 'MSc'); await guest.check('#l-ok'); await guest.click('#dlg .pri'); await toast(guest, /nothing was sent/);
-assert.equal((await loadCampus(store, 'h')).requests.length, 0);
+assert.equal((await loadCampus(store, 'h', kit)).c.requests.length, 0);
 await go(guest, 'desk'); assert.match(await guest.innerText('main'), /not open yet/); await shot(guest, 'closed-desk-phone');
 
 // SIXXAB finishes the launch checks and clears one fee route.
@@ -73,6 +74,8 @@ await go(alt, 'desk'); assert.match(await alt.innerText('main'), /asha@example\.
 await go(boss, 'desk'); await boss.selectOption('[data-real]', 'enrolled'); await boss.waitForSelector('[data-f=fee]'); await boss.fill('[name=tuition]', '20000'); await boss.click('[data-f=fee] button'); await toast(boss, /Fee recorded/); assert.match(await boss.innerText('main'), /Fee recorded: 1,400/);
 
 // Withdrawn: gone for everyone.
-await go(asha, 'desk'); await asha.click('[data-a=withdraw]'); await asha.click('[data-a=withdraw2]'); await toast(asha, /Withdrawn/); await go(alt, 'desk'); assert.doesNotMatch(await alt.innerText('main'), /asha/);
+await go(asha, 'desk'); await asha.click('[data-a=withdraw]'); await asha.click('[data-a=withdraw2]'); await toast(asha, /Withdrawn and erased/); assert.ok(!JSON.stringify([store.auditLog, kit.rows]).includes('asha@')); await go(alt, 'desk'); assert.doesNotMatch(await alt.innerText('main'), /asha/);
+await go(boss, 'desk'); assert.match(await boss.innerText('main'), /Details erased[\s\S]*kept for the accounts/); await shot(boss, 'admin-after');
+await go(alt, 'desk'); await alt.click('[data-a=erase]'); await alt.click('[data-a=erase2]'); await toast(alt, /Erased/); assert.ok(!JSON.stringify(kit.rows).includes('alt@'));
 for (const v of ['home', 'find', 'market', 'promote', 'agents', 'partners', 'me', 'desk']) await go(asha, v);
 assert.deepEqual(errors, []); console.log(`SIXXAB Campus: every step passed (${asked})`); await browser.close(); server.close();

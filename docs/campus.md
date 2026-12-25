@@ -25,9 +25,9 @@ Education directory, market figures, campaign studio, agent desk and sample dash
 4. A success fee can be recorded only for an enrolled student, on a route `successFee` allows and a lawyer has cleared, at 10% or less. Nothing is sent or charged.
 
 ## Known limits
-- Records are events in the append-only `audit_log`, like Estates and Tech. Names and phone numbers are refused, but the sign-in email stays in the log as the actor. A full erasure request therefore needs a separate contacts table, or a lawyer's agreement that this is acceptable, before launch.
-- No email is sent when something changes. SIXXAB must open the desk to see new requests.
-- The gates are in server code, not yet in database triggers.
+- Emails and what people wrote sit in `sixxab_sector_contacts`; `audit_log` holds ids only. Withdraw, "Erase everything I sent" and the admin's "Erase details" blank them for good. A recorded fee stays, without the person's details. The Supabase sign-in account itself is not removed.
+- SIXXAB admins get an email for each new request, institution or investor, without personal details, up to 20 a day. It needs `RESEND_API_KEY` and `ADMIN_EMAILS` in Vercel. The desk shows whether alerts are on.
+- The database refuses real people until the shared six launch checks are done. Campus's other gates are in server code, not yet in triggers.
 
 ## Before the forms open
-Finish the launch checks on the desk. Then remove `noindex` and the demo wording.
+Finish the nine launch checks on the desk: the six shared ones, saved in `sixxab_sector_regions`, and three of Campus's own. Then remove `noindex` and the demo wording.

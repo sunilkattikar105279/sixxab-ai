@@ -1,15 +1,20 @@
 # SIXXAB Agri (sixxab.ai/agri)
 
-An agriculture marketplace for India: market prices after transport, crop lots matched with buyers, supplies quotes, registered storage, checked posts and field partners. **Closed**: only a "not open yet" page is published.
+An agriculture marketplace for India: market prices after transport, crop lots matched with buyers, supplies quotes, registered storage, checked posts and field partners. **Closed**: `/agri` shows a "not open yet" page. `/agri/desk` is the working price desk: anyone with the address can load it, but the server gives no prices and takes no records until a state is open.
 
 | Part | File |
 | --- | --- |
 | State packs, selling sums, matching, advert checker, agents, work queue, sums | `core/agri.ts` |
+| Price desk: records and gates | `core/agri-desk.ts` (audit events in the network home org, no new tables) |
+| Daily prices | `core/agri-feed.ts` |
+| API | `server/routes/agri.ts` (`/api/agri`) |
+| Price desk page | `src/entries/agri-desk.js`, `content/agri/desk.html` |
+| Marathi and Hindi | `content/agri/lang/`: `lang.js` and `lang-*.json` are shared by the SIXXAB sites, `desk.json` is the desk's own |
 | Browser app (sample records, no server) | `src/entries/agri.js`, `content/agri/preview.html`, `content/agri/sample.js` |
 | Prices, crops, districts, warehouses | `content/agri/{prices,crops,districts,storage,meta}.json` |
 | Switches | `content/agri/site.json` |
 | Build | `scripts/build-agri.mjs` (`npm run build:agri`, also part of `npm run build`) |
-| Tests | `tests/agri.test.ts` |
+| Tests | `tests/agri.test.ts`, `tests/agri-desk.test.ts`; browser walk: `node --import tsx tests/agri-e2e.ts` |
 
 See it: `node scripts/build-agri.mjs --preview`, `node scripts/dev-server.mjs 4173`, open `/agri`. Run `npm run build:agri` again before you commit.
 
@@ -20,10 +25,24 @@ See it: `node scripts/build-agri.mjs --preview`, `node scripts/dev-server.mjs 41
 - A post that fails the checker cannot be approved. The checker finds common words, not every problem.
 - "ask" in a state pack means closed until a local lawyer agrees. We have read parts of the law for Maharashtra and Karnataka only.
 
+## The price desk
+Free, for approved farmer groups. A group compares markets after transport, saves its lots, and records what each sale paid. Ten recorded sales show how far the prices can be trusted.
+
+Gates the server holds:
+- A state opens only while its law, privacy, complaints and data checks are ticked by an admin, and only if we have read its law (Maharashtra, Karnataka). Unticking one closes it at once.
+- Prices, lots and sales are for approved groups in an open state. A group sees only its own records.
+- The price a sale is compared with is read by the server, never sent by the browser.
+- Text with a phone number or email address is refused. No farmer's name is asked for.
+- No fee, no buyers, no bids, no messages.
+
+To run the pilot: sign in at `/agri/desk` with an admin email, open Admin, tick the four pilot checks as they are really done, then approve each group. Call the group first and ask for its code: it shows on their screen and next to their name in Admin, so nobody can join in another group's name.
+
+Prices come from the public `data` branch of `vivekg7/mandi`, which a volunteer project refreshes from data.gov.in several times a day from India. If it stops, the desk says prices did not load and never shows old ones as today's. Before a wider launch, run our own feed with our own free key from a server in India.
+
 ## Before launch
-1. Build `/api/agri` inside the platform function, with sign-in, desks, and the gates in `core/agri.ts` enforced on the server and in Postgres triggers.
-2. Run a daily price feed with our own free data.gov.in key, then set `livePrices`. The `vivekg7/mandi` project reports that data.gov.in refuses calls from outside India, so test it from a server in India.
-3. Keep names and phones in a table that can be erased. Do not put them in `audit_log`, which is append-only.
+1. A lawyer checks the consent notice on the join form. `audit_log` is append-only. The desk keeps no sign-in email, farmer's name or phone number in it: a person is only an account id, so deleting the account unlinks their entries. The group's name and town stay.
+2. Run our own daily price feed, then set `livePrices`.
+3. Build lots with buyers, supplies and storage on the server, with fees behind all six checks and in Postgres triggers.
 4. Replace `sample.js` with server records, then set `liveRecords`. Take the preview strip out of `preview.html`.
 5. Finish the six launch checks for the state, then set `public`. The build refuses `public` while records are samples or prices are a snapshot.
 
