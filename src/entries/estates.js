@@ -32,7 +32,12 @@ const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{/* storage can be blocked
 const MR={'Find a property':'घर शोधा','Market':'बाजार','Cities':'शहरे','Tools':'साधने','For agencies':'एजन्सीसाठी','Rent and resale':'भाडे व पुनर्विक्री','For builders':'बिल्डरांसाठी','For partners':'एजंटसाठी','My dashboard':'माझा डॅशबोर्ड','Home':'मुख्यपान',
 'Say what you want. See who is really building it.':'तुम्हाला काय हवे ते सांगा. कोण बांधत आहे ते पाहा.','Find matches':'शोधा','Type a need the way you would say it to an agent.':'एजंटला सांगाल तसे लिहा.','What are you looking for?':'तुम्ही काय शोधत आहात?','Name':'नाव','Mobile':'मोबाइल','Email (optional)':'ईमेल (ऐच्छिक)','Send my request':'विनंती पाठवा','Request a visit':'भेटीची विनंती','Ask about this':'याबद्दल विचारा','Post a need':'गरज नोंदवा',
 'I agree that SIXXAB may contact me about this request and share it with matched sellers. I can withdraw at any time.':'या विनंतीसाठी SIXXAB ने मला संपर्क करावा व योग्य विक्रेत्यांना ती पाठवावी यास माझी संमती आहे. मी संमती कधीही मागे घेऊ शकतो.'};
-const t=s=>lang==='mr'&&MR[s]||s;
+const HI={'Find a property':'घर खोजें','Market':'बाज़ार','Cities':'शहर','Tools':'साधन','For agencies':'एजेंसियों के लिए','Rent and resale':'किराया और पुनर्विक्रय','For builders':'बिल्डरों के लिए','For partners':'एजेंटों के लिए','My dashboard':'मेरा डैशबोर्ड','Home':'मुख्य पृष्ठ',
+'Say what you want. See who is really building it.':'बताइए आपको क्या चाहिए। देखिए असल में कौन बना रहा है।','Find matches':'खोजें','Type a need the way you would say it to an agent.':'वैसे लिखिए जैसे आप किसी एजेंट से कहते।','What are you looking for?':'आप क्या खोज रहे हैं?','Name':'नाम','Mobile':'मोबाइल','Email (optional)':'ईमेल (वैकल्पिक)','Send my request':'अनुरोध भेजें','Request a visit':'विज़िट का अनुरोध','Ask about this':'इसके बारे में पूछें','Post a need':'ज़रूरत बताएँ',
+'I agree that SIXXAB may contact me about this request and share it with matched sellers. I can withdraw at any time.':'मैं सहमत हूँ कि इस अनुरोध के लिए SIXXAB मुझसे संपर्क कर सकता है और इसे मेल खाते विक्रेताओं को भेज सकता है। मैं कभी भी सहमति वापस ले सकता हूँ।'};
+// English, Hindi and Marathi (SIXXAB platform standard, step 9). The language button moves to the next language.
+const LANGS=['en','hi','mr'],LANG_NAME={en:'English',hi:'हिन्दी',mr:'मराठी'},nextLang=l=>LANGS[(LANGS.indexOf(l)+1)%LANGS.length];
+const t=s=>lang==='mr'&&MR[s]||lang==='hi'&&HI[s]||s;
 const toast=x=>{const e=$('#toast');e.textContent=x;clearTimeout(toast.t);toast.t=setTimeout(()=>e.textContent='',4500)};
 const stageOf=i=>A.all?.suppliers.find(x=>x.id===i)?.stage||'found';
 const url=()=>'/api/estates'+(desk?'?desk=agency':agencySlug?'?agency='+agencySlug:'');
@@ -296,7 +301,7 @@ document.addEventListener('submit',e=>{const f=e.target,k=f.dataset.f;if(!k)retu
  if(k==='pick'){const n=norm(d.p),p=byId[d.p.trim()]||P.find(x=>norm(x.n)===n)||P.find(x=>norm(x.n).includes(n));if(p?.S)throw new Error(`Ads for ${stOf(p)} need that state’s agent number. Pick a Maharashtra project.`);if(!p)throw new Error('No project by that name in the index');camp={r:p.r,b:Math.max(3000,+d.b||15000)};draw()}})});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||/SELECT|INPUT/.test(b.tagName))return;const a=b.dataset.a;run(null,async()=>{
  if(a==='eg'){q=b.dataset.q;go('match')}
- if(a==='lang'){lang=lang==='mr'?'en':'mr';keep('est-lang',lang);document.documentElement.lang=lang;b.textContent=lang==='mr'?'English':'मराठी';draw()}
+ if(a==='lang'){lang=nextLang(lang);keep('est-lang',lang);document.documentElement.lang=lang;b.textContent=LANG_NAME[nextLang(lang)];draw()}
  if(a==='short'){const r=b.dataset.r,i=st.short.indexOf(r);i<0?st.short.push(r):st.short.splice(i,1);keep('est-short',JSON.stringify(st.short));if(cur()==='buyer')draw();else{b.textContent=i<0?'Saved':'Save';b.setAttribute('aria-pressed',i<0)}}
  if(a==='visit'||a==='asklist'){const p=byId[b.dataset.r],l=A.listings.find(x=>x.id===b.dataset.id);wantDraft=p?`${A.open.projects&&!p.S?'Visit':'Ask about'} ${p.n}, ${p.l||p.t}, ${p.D}`:`Ask about ${l.title}, ${l.place}`;$('#dlg').innerHTML=`<h2>${t(p&&A.open.projects&&!p.S?'Request a visit':'Ask about this')}</h2>${p?.S?`<p>We share facts and take your request for ${stOf(p)}. Visits open there once we hold that state’s agent registration.</p>`:p&&!A.open.projects?'<p>Visits to builder projects open once our MahaRERA agent registration is complete. We will contact you then.</p>':''}${needForm(l?.kind==='rent'?'renter':'buyer','')}<button data-a="close" style="margin-top:12px">Close</button>`;$('#dlg').showModal()}
  if(a==='close')$('#dlg').close();
@@ -355,7 +360,7 @@ let dt;document.addEventListener('input',e=>{const x=e.target;if(/^dh-/.test(x.i
  if(x.dataset.a==='supt'){sup.t=x.value;sup.n=25;clearTimeout(dt);dt=setTimeout(()=>{draw();const i=$('#st');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)}});
 /* ---------- start ---------- */
 (async()=>{try{st.short=JSON.parse(recall('est-short'))||[]}catch{/* start empty */}
- if(recall('est-lang')==='mr'){lang='mr';document.documentElement.lang='mr';$('[data-a=lang]').textContent='English'}
+ {const l=recall('est-lang');if(l==='mr'||l==='hi'){lang=l;document.documentElement.lang=l;$('[data-a=lang]').textContent=LANG_NAME[nextLang(l)]}}
  session=(await sessionFromRedirect().catch(()=>null))??(await getSession().catch(()=>null));
  const waiting=load(),more=Promise.all(SITE.more.map(m=>fetch(`/estates/${m.file}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]))).then(a=>{X=a.flat()});
  const [ok]=await Promise.all([fetch('/estates/projects.json').then(r=>r.json()).then(x=>{P=x;return true}).catch(()=>false),more]);

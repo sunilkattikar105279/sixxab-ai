@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../lib/auth';
 import type { PulseView } from '../../core/pulse';
+import { SECTORS } from '../../core/sectors';
 import { Spinner } from './ui';
 
 export const ONECLICK_LINE_KEY = 'sixxab.oneclick.line';
@@ -46,6 +47,16 @@ const LINES: Line[] = [
   },
   { line: 'SIXXAB Relaunch', name: 'Audit and Relaunch', site: 'sixxab.ai/relaunch', href: 'https://sixxab.ai/relaunch', stat: () => 'Business audits from $299 · relaunch in 30 days' },
   { line: 'Sunil Kattikar', name: 'Sunil Kattikar', site: 'sunilkattikar.com', href: 'https://sunilkattikar.com/', stat: () => 'Survival Kits and the book writing service' },
+  // The sector platforms built on the Estates model (core/sectors.ts): prospects in their CRM line, and whether the platform is open yet.
+  ...SECTORS.map((x): Line => ({
+    line: x.line, name: x.name, site: `sixxab.ai${x.path}`, href: `https://sixxab.ai${x.path}`,
+    stat: (p) => {
+      const r = p.sectors?.find((y) => y.id === x.id);
+      const state = x.stage === 'open' ? 'open, out of search' : x.stage === 'demo' ? 'demo' : 'not open yet';
+      return `${r ? plural(r.prospects, 'prospect') : '0 prospects'} · ${state}`;
+    },
+    ...(x.id === 'tech' ? { extra: { label: 'Desk', href: '/tech/desk' } } : x.id === 'health' ? { extra: { label: 'Desk', href: '/health/desk' } } : {}),
+  })),
 ];
 
 function greeting(d = new Date()) {

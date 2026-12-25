@@ -5,9 +5,13 @@
 // the founder site with the book writing and publishing service.
 // "SIXXAB Relaunch:" is the audit-and-relaunch service for existing businesses (sixxab.ai/relaunch): search, AI answers,
 // website, offer and reviews audited, then relaunched; "Relaunch:", "SEO:" and "AI search:" mean the same.
-// "SIXXAB Automation:" is the AI automation projects service (sixxab.ai/automation), delivered by CxO Network pods; "AI automation:" means the same. A lead with no line prefix (older leads, enquiries, contacts added by hand) is "Other".
+// "SIXXAB Automation:" is the AI automation projects service (sixxab.ai/automation), delivered by CxO Network pods; "AI automation:" means the same.
+// The sector platforms built on the SIXXAB Estates model each have their own line (core/sectors.ts lists them): "SIXXAB Estates:",
+// "SIXXAB Tech:", "SIXXAB Health:", "SIXXAB Agri:", "SIXXAB Finserv:", "SIXXAB Bazaar:" and "SIXXAB Campus:"; the bare words
+// "Estates:", "Agri:", "Finserv:", "Bazaar:" and "Campus:" mean the same. A lead with no line prefix (older leads, enquiries, contacts added by hand) is "Other".
 
-export const BUSINESS_LINES = ['SIXXAB AI', 'SIXXAB Money', 'SIXXAB Brands', 'SIXXAB School', 'SIXXAB CxO', 'SIXXAB Library', 'Sunil Kattikar', 'SIXXAB Automation', 'SIXXAB Relaunch'] as const;
+export const BUSINESS_LINES = ['SIXXAB AI', 'SIXXAB Money', 'SIXXAB Brands', 'SIXXAB School', 'SIXXAB CxO', 'SIXXAB Library', 'Sunil Kattikar', 'SIXXAB Automation', 'SIXXAB Relaunch',
+  'SIXXAB Estates', 'SIXXAB Tech', 'SIXXAB Health', 'SIXXAB Agri', 'SIXXAB Finserv', 'SIXXAB Bazaar', 'SIXXAB Campus'] as const;
 export const OTHER_LINE = 'Other';
 export const ALL_LINES = 'all';
 export type BusinessLine = (typeof BUSINESS_LINES)[number] | typeof OTHER_LINE;
@@ -22,6 +26,11 @@ const ALIASES: Record<string, BusinessLine> = {
   relaunch: 'SIXXAB Relaunch',
   seo: 'SIXXAB Relaunch',
   'ai search': 'SIXXAB Relaunch',
+  estates: 'SIXXAB Estates',
+  agri: 'SIXXAB Agri',
+  finserv: 'SIXXAB Finserv',
+  bazaar: 'SIXXAB Bazaar',
+  campus: 'SIXXAB Campus',
 };
 for (const l of BUSINESS_LINES) ALIASES[l.toLowerCase()] = l;
 

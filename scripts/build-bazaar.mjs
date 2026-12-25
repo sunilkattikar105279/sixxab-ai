@@ -4,13 +4,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { closedPage } from './sector-closed.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CLOSED = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SIXXAB Bazaar</title><meta name="robots" content="noindex"><link rel="icon" href="/icons/favicon-32.png">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#9bd8f1;color:#3a0f16;font:18px/1.55 system-ui,sans-serif;padding:24px;box-sizing:border-box}h1{font-size:40px;line-height:1.1;margin:0 0 .4em}main{max-width:32em}a{color:inherit}</style></head>
-<body><main><h1>SIXXAB Bazaar is not open yet</h1><p>We are finishing the legal and tax checks for shops, wholesalers and brands.</p><p><a href="/">Go to sixxab.ai</a></p></main></body></html>
-`;
+const CLOSED = closedPage('bazaar');
 
 /** A public launch needs both switches: "liveRecords" says the sample records were replaced by the server's. */
 export function bazaarMode(site, preview = false) {

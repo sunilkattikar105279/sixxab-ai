@@ -24,6 +24,16 @@ test('older prefixes and odd spacing or case land in the right line', () => {
   assert.equal(businessLineOf('SIXXAB MONEY:Wealth'), 'SIXXAB Money');
 });
 
+test('each sector platform has its own line, and the short names mean the same', () => {
+  assert.equal(businessLineOf('SIXXAB Estates: construction request'), 'SIXXAB Estates');
+  assert.equal(businessLineOf('Estates: builder'), 'SIXXAB Estates');
+  assert.equal(businessLineOf('SIXXAB Tech: software agency'), 'SIXXAB Tech');
+  assert.equal(businessLineOf('SIXXAB Health: hospital supplier'), 'SIXXAB Health');
+  assert.equal(businessLineOf('campus: college'), 'SIXXAB Campus');
+  assert.equal(businessLineOf('Tech: SaaS'), OTHER_LINE, 'a bare "Tech" is too common to mean the platform');
+  assert.equal(businessLineOf('Health: clinic'), OTHER_LINE, 'a bare "Health" is too common to mean the platform');
+});
+
 test('a lead with no line prefix is Other', () => {
   for (const n of ['Roofing', 'Med spa', '', null, undefined, ': no prefix', 'Dental: implants', 'SIXXAB Moneyish: x']) {
     assert.equal(businessLineOf(n), OTHER_LINE, String(n));
@@ -41,6 +51,13 @@ test('filters and counts a large board', () => {
     ...Array.from({ length: 500 }, () => ({ niche: 'Sunil Kattikar: executive coach' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'AI automation: roofing contractor' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Relaunch: plumbing contractor' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Estates: buyer request' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Tech: IT services firm' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Health: clinic' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'Agri: farmer producer organisation' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Finserv: cooperative bank' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'Bazaar: wholesaler' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Campus: coaching centre' })),
     ...Array.from({ length: 136 }, () => ({ niche: 'Roofing' })),
   ];
   const counts = businessLineCounts(contacts);
