@@ -74,3 +74,12 @@ test('no stage or payment before a signed contract, and the desk flags trouble',
   const w = deskWork(e, [], Date.parse(TODAY)).find((x) => x.agent === 'estate-construction')!;
   assert.deepEqual([w.urgency, w.tab], ['now', 'works']); assert.match(w.text, /12,00,000 paid ahead/);
 });
+
+test('before launch, search engines may list only pages that name no project', () => {
+  const site = json('site.json'); if (site.public) return;
+  const at = (f: string) => readFileSync(new URL(`../dist/${f}`, import.meta.url), 'utf8'), names = (json('projects.json') as { r: string }[]).map((p) => p.r);
+  for (const f of site.open) { const h = at(`estates/${f}.html`); assert.doesNotMatch(h, /noindex/); assert.ok(!names.some((r) => h.includes(r)), f); }
+  for (const f of ['index', 'pune', 'terms']) assert.match(at(`estates/${f}.html`), /noindex/);
+  assert.equal((at('estates-sitemap.xml').match(/<loc>/g) ?? []).length, site.open.length);
+  assert.match(at('robots.txt'), /estates-sitemap\.xml/);
+});

@@ -35,6 +35,8 @@ Each state is a file in `content/estates/more/` plus a line in `site.json` (`mor
 3. Set `"public": true` in `content/estates/site.json`, build and deploy: search engines may then list the city pages.
 4. Optional: add `estates.sixxab.ai` to the Vercel project. The redirect is ready.
 
+`site.json` also holds `open`, the pages search engines may list before the site is public (none may name a project), and `features`, which shows the free Pune features. Keep `features` off until the lawyer has checked them: MahaRERA treats free adverts as adverts.
+
 ## Agencies
 An agency asks for a desk under My dashboard, Agency desk. A SIXXAB admin switches it on with a plan and an end date under Agencies. Its records live in its own workspace and CRM. `/estates?agency=<slug>` is its public page. Billing is manual. The owner adds staff by email under Agency desk (seats: solo 2, pilot 5, team 10, managed 25, owner included). Staff open the same desk but cannot change its settings or staff.
 
