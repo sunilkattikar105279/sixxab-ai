@@ -1,10 +1,11 @@
 // SIXXAB Bazaar work that waits for a person: each desk's books (stock, money owed, campaigns), the jobs the rules find in
 // them, and the drafts made from those jobs. The same gates also run in Postgres (migration 0006).
-// Drafts come from fixed rules, not AI. Approving posts a stock request on the desk, or keeps words for a person to send.
+// Stock orders come from fixed rules. Reminders and campaigns use fixed wording, or Claude when asked (core/bazaar-writer.ts). Approving posts a stock request on the desk, or keeps words for a person to send.
 // Nothing here sends a message, publishes or pays.
 import { checkAd, deskWork, lateDays, reorder, type Rec } from './bazaar.js';
 import { CONTACT, DAY, day, id, lines, num, oneOf, text, today } from './bazaar-input.js';
-import { BazaarError, type BazaarStore, type Row } from './bazaar-store.js';
+import { AI_LIMIT, BazaarError, type BazaarStore, type Row } from './bazaar-store.js';
+import { fixedWords, LANGS, longDate as nice, mostMicro, writeWithClaude, type Facts, type Lang, type Writer } from './bazaar-writer.js';
 import type { Desk } from './bazaar-desk.js';
 
 export const UNITS = ['kg', 'tonnes', 'pieces', 'boxes', 'tins', 'litres', 'metres'];
@@ -13,7 +14,6 @@ const BLANK = /\[[A-Z][A-Z ]*\]/, REMIND_AGAIN = 7 * DAY, MAX_RECORDS = 300, HIS
 const YEARS_BACK = 5 * 366;
 const newest = { order: 'created_at.desc' };
 const rupees = (n: number) => `₹${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(n)}`;
-const nice = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const amount = (n: number) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(n);
 
 interface StockData { unit: string; stock: number; daily: number; lead: number; pack: number }
@@ -58,48 +58,64 @@ async function books(s: BazaarStore, desk: Desk) {
   return { records, drafts, approved, needs, recs: records.map((r) => asRec(r, approved, needs)) };
 }
 
-export async function workView(s: BazaarStore, desk: Desk): Promise<Row> {
-  const { records, drafts, approved, needs, recs } = await books(s, desk), name = new Map(records.map((r) => [r.id, r.name])), rev = new Map(records.map((r) => [r.id, Number(r.rev)]));
+/** AI drafts this desk asked for this month, or null while migration 0007 has not run. */
+async function aiUse(s: BazaarStore, desk: Desk): Promise<number | null> {
+  try { return thisMonth(await s.list('ai', { desk_id: desk.id }, { ...newest, limit: AI_PER_DESK + 1 })).length; } catch (e) { if (e instanceof BazaarError && e.status === 503) return null; throw e; }
+}
+
+export async function workView(s: BazaarStore, desk: Desk, ai: Writer | null = null): Promise<Row> {
+  const [{ records, drafts, approved, needs, recs }, used] = await Promise.all([books(s, desk), aiUse(s, desk)]), name = new Map(records.map((r) => [r.id, r.name])), rev = new Map(records.map((r) => [r.id, Number(r.rev)]));
   const waiting = new Set(drafts.filter((d) => d.status === 'waiting').map((d) => d.record_id));
   const reminded = new Set(approved.filter((d) => d.kind === 'reminder' && Date.now() - Date.parse(String(d.decided_at)) < REMIND_AGAIN).map((d) => d.record_id));
-  const show = (d: Row) => ({ id: d.id, kind: d.kind, name: name.get(d.record_id), body: d.body, final: d.final, qty: d.qty === null ? null : Number(d.qty), unit: d.unit, by_date: d.by_date, budget: d.budget_minor === null ? null : Number(d.budget_minor) / 100, status: d.status, stale: rev.get(d.record_id) !== Number(d.rev), edited: d.edited, reason: d.reason, made_by: d.made_by, decided_by: d.decided_by, decided_at: d.decided_at, created_at: d.created_at });
+  const show = (d: Row) => ({ id: d.id, kind: d.kind, name: name.get(d.record_id), body: d.body, final: d.final, qty: d.qty === null ? null : Number(d.qty), unit: d.unit, by_date: d.by_date, budget: d.budget_minor === null ? null : Number(d.budget_minor) / 100, status: d.status, stale: rev.get(d.record_id) !== Number(d.rev), edited: d.edited, reason: d.reason, lang: d.lang ?? 'en', writer: d.writer ?? 'rules', note: d.note ?? null, made_by: d.made_by, decided_by: d.decided_by, decided_at: d.decided_at, created_at: d.created_at });
   return {
+    ai: used === null ? null : { on: !!ai && ai.totalMicro > 0, used, most: AI_PER_DESK, langs: LANGS },
     waiting: drafts.filter((d) => d.status === 'waiting').map(show),
     decided: drafts.filter((d) => d.status !== 'waiting').sort((a, b) => Date.parse(String(b.decided_at)) - Date.parse(String(a.decided_at))).slice(0, HISTORY).map(show),
-    jobs: deskWork(recs, Date.now(), today()).filter((j) => !waiting.has(j.id) && !reminded.has(j.id)).map((j) => ({ record: j.id, when: j.when, text: j.text, can: j.agent !== 'studio' })),
+    jobs: deskWork(recs, Date.now(), today()).filter((j) => !waiting.has(j.id) && !reminded.has(j.id)).map((j) => ({ record: j.id, when: j.when, text: j.text, words: records.find((r) => r.id === j.id)?.kind !== 'stock', can: j.agent !== 'studio' })),
     records: records.map((r, i) => ({ arrived: r.kind === 'stock' && approved.some((d) => d.record_id === r.id && uncounted(r, needs.get(d.need_id))), id: r.id, kind: r.kind, name: r.name, data: r.data, coming: r.kind === 'stock' ? comingFor(r, approved, needs) : 0, status: (recs[i] as { status?: string }).status ?? null })),
   };
 }
 
-const LATE_CLEAR = 7, LATE_FIRM = 21;
-function reminder(desk: Desk, name: string, d: DueData, late: number): string {
-  const owed = `${rupees(d.amount)} was due on ${nice(d.due)}`;
-  const ask = late <= LATE_CLEAR ? `A friendly reminder: ${owed}. Which day suits you to pay?`
-    : late <= LATE_FIRM ? `${owed} and is still open. Please pay this week, or tell us the day you can.`
-    : `${owed} and is now ${late} days late. Please pay within three days, or call us to agree a date. New credit has to wait until this is settled.`;
-  return `Namaste ${name}, this is ${desk.name}. ${ask} If you have already paid, please ignore this message. Thank you.`;
-}
-const campaign = (desk: Desk, c: CampData): string => [
-  'POST FOR INSTAGRAM, FACEBOOK OR GOOGLE', `${c.product} at ${desk.name}, ${desk.city}.`, `${c.offer}. Until ${nice(c.ends)}.`, `Terms: ${c.terms}`, `Find us: ${c.link}`, '',
-  'WHATSAPP, ONLY TO CUSTOMERS WHO AGREED', `Namaste from ${desk.name}. ${c.product}: ${c.offer}, until ${nice(c.ends)}. Terms: ${c.terms} ${c.link}. Reply STOP to end messages.`].join('\n');
+/** AI drafts a desk can ask for in a month. The database holds the same number (migration 0007). */
+export const AI_PER_DESK = 60;
+/** The start of this month in India, as the database counts it. */
+export const monthStart = (now = Date.now()): number => { const d = new Date(now + 5.5 * 36e5); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - 5.5 * 36e5; };
+export const thisMonth = (rows: Row[]) => rows.filter((r) => Date.parse(String(r.created_at)) >= monthStart());
 
 /** The draft for one record, or the reason there is nothing to prepare. */
-function draftFor(desk: Desk, r: Row, rec: Rec): Row {
+function draftFor(desk: Desk, r: Row, rec: Rec): { row?: Row; facts?: Facts } {
   if (rec.t === 'stock') {
     const need = reorder(rec), days = Math.floor(need.days);
     if (!need.now || need.qty <= 0) throw new BazaarError('This item does not need ordering yet', 409);
     const by = today(Math.max(1, Math.trunc(rec.lead)));
-    return { qty: need.qty, unit: rec.unit, by_date: by, body: `You have ${amount(rec.stock)} ${rec.unit} and sell about ${amount(rec.daily)} a day, so stock lasts ${days} day${days === 1 ? '' : 's'}.${rec.coming ? ` ${amount(rec.coming)} ${rec.unit} is already on order.` : ''} Ask sellers to quote for ${amount(need.qty)} ${rec.unit}, needed by ${nice(by)}.` };
+    return { row: { qty: need.qty, unit: rec.unit, by_date: by, body: `You have ${amount(rec.stock)} ${rec.unit} and sell about ${amount(rec.daily)} a day, so stock lasts ${days} day${days === 1 ? '' : 's'}.${rec.coming ? ` ${amount(rec.coming)} ${rec.unit} is already on order.` : ''} Ask sellers to quote for ${amount(need.qty)} ${rec.unit}, needed by ${nice(by)}.` } };
   }
   if (rec.t === 'due') {
     const late = lateDays(rec.due, today());
     if (late <= 0) throw new BazaarError('This payment is not late yet', 409);
-    return { body: reminder(desk, rec.name, r.data as DueData, late) };
+    const d = r.data as DueData;
+    return { facts: { kind: 'reminder', customer: rec.name, shop: desk.name, amount: rupees(d.amount), due: d.due, late } };
   }
   const c = r.data as CampData;
   if ((rec as { status?: string }).status !== 'draft') throw new BazaarError('This campaign is already approved. Change it to prepare a new one', 409);
   if (c.ends < today()) throw new BazaarError('This offer has ended. Change the end date first', 409);
-  return { budget_minor: Math.round(c.budget * 100), body: campaign(desk, c) };
+  return { row: { budget_minor: Math.round(c.budget * 100) }, facts: { kind: 'campaign', shop: desk.name, town: desk.city, product: c.product, offer: c.offer, terms: c.terms, link: c.link, ends: c.ends } };
+}
+
+/** The words for a draft, and who wrote them. AI is used only when asked for, switched on and within its limits. */
+async function wordsFor(s: BazaarStore, desk: Desk, by: string, f: Facts, lang: Lang, wantsAi: boolean, ai: Writer | null): Promise<Row> {
+  const fixed = (note: string | null): Row => ({ body: fixedWords(f, lang), lang, note });
+  if (!wantsAi) return fixed(null);
+  if (!ai || ai.totalMicro <= 0) return fixed('off');
+  const call = globalThis.crypto.randomUUID();
+  try { await s.aiStart({ id: call, desk: desk.id, by, kind: f.kind, lang, most: mostMicro(ai), total: ai.totalMicro }); } catch (e) {
+    if (e instanceof BazaarError && e.message === AI_LIMIT) return fixed('limit');
+    throw e;
+  }
+  const w = await writeWithClaude(ai, f, lang);
+  await s.aiEnd(call, { ok: w.words !== null, cost: w.cost, tokensIn: w.tokensIn, tokensOut: w.tokensOut, model: w.model });
+  return w.words === null ? fixed('failed') : { body: w.words, lang, writer: 'ai', ai_id: call };
 }
 
 async function one(s: BazaarStore, table: 'records' | 'drafts', desk: Desk, v: unknown): Promise<Row> {
@@ -108,7 +124,7 @@ async function one(s: BazaarStore, table: 'records' | 'drafts', desk: Desk, v: u
   return r;
 }
 
-type Work = (s: BazaarStore, desk: Desk, b: Row, by: string) => Promise<void>;
+type Work = (s: BazaarStore, desk: Desk, b: Row, by: string, ai: Writer | null) => Promise<void>;
 export const WORK: Record<string, Work> = {
   async record_save(s, desk, b, by) {
     const kind = oneOf(b.kind, desk.kind === 'shop' ? ['stock', 'due', 'camp'] : ['due', 'camp'], 'kind'), name = text(b.name, 'Name', kind === 'stock' ? 3 : 2, 120), data = READ[kind](b);
@@ -117,11 +133,15 @@ export const WORK: Record<string, Work> = {
     if (!(await s.change('records', { id: id(b.id), desk_id: desk.id, kind }, { name, data, updated_by: by })).length) throw new BazaarError('That record was not found', 404);
   },
   async record_erase(s, desk, b, by) { await s.eraseRecord(id(b.id), desk.id, by); },
-  async prepare(s, desk, b, by) {
+  async prepare(s, desk, b, by, ai) {
+    const lang = (b.lang === undefined ? 'en' : oneOf(b.lang, LANGS.map(([l]) => l), 'language')) as Lang;
     const r = await one(s, 'records', desk, b.id), { recs, drafts } = await books(s, desk), rec = recs.find((x) => x.id === r.id);
     if (!rec) throw new BazaarError('Not found', 404);
     if (drafts.some((d) => d.record_id === r.id && d.status === 'waiting')) throw new BazaarError('A draft for this is already waiting for a decision', 409);
-    await s.add('drafts', { desk_id: desk.id, record_id: r.id, rev: r.rev, kind: DRAFT_KIND[String(r.kind)], made_by: by, ...draftFor(desk, r, rec) });
+    const { row, facts } = draftFor(desk, r, rec);
+    // Before migration 0007 has run, only the plain English wording can be saved.
+    const words = !facts ? {} : (await aiUse(s, desk)) === null ? { body: fixedWords(facts, 'en') } : await wordsFor(s, desk, by, facts, lang, b.ai === true, ai);
+    await s.add('drafts', { desk_id: desk.id, record_id: r.id, rev: r.rev, kind: DRAFT_KIND[String(r.kind)], made_by: by, ...row, ...words });
   },
   async approve(s, desk, b, by) {
     const d = await one(s, 'drafts', desk, b.id);
