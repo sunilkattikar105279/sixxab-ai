@@ -388,6 +388,26 @@ await check('planned steps that never ran can be continued from the Today tab', 
   await ctx.close();
 });
 
+await check('a sign-in link works only in the browser that asked for it', async () => {
+  const LINK = '/app?go=cxo#access_token=at&refresh_token=rt&expires_in=3600';
+  const stranger = await browser.newContext();
+  await mockServices(stranger, { otp: [], decisions: [], pending: [] });
+  await stranger.route('**/auth/v1/user', (r) => r.fulfill({ json: { id: 'u1', email: 'me@x.com' } }));
+  const p1 = await stranger.newPage();
+  await p1.goto(BASE + LINK);
+  await p1.waitForURL('**/login?next=cxo');
+  await p1.getByText('Sign-in links only work in the browser that asked for them').waitFor();
+  assert.equal(await p1.evaluate(() => localStorage.getItem('sixxab.session')), null);
+  await p1.getByLabel('Email', { exact: true }).fill('Me@x.com');
+  await p1.getByRole('button', { name: 'Send code' }).click();
+  await p1.getByText('We emailed a sign-in code').waitFor();
+  const p2 = await stranger.newPage(); // the link from that email, opened in a new tab
+  await p2.goto(BASE + LINK);
+  await p2.waitForURL((u) => u.pathname === '/cxo');
+  assert.equal(await p2.evaluate(() => JSON.parse(localStorage.getItem('sixxab.session')).user.email), 'me@x.com');
+  await stranger.close();
+});
+
 await check('signed-out visitor is sent from /app to /login', async () => {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();

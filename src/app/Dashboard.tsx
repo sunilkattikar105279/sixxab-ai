@@ -46,7 +46,9 @@ export default function Dashboard() {
     (async () => {
       const s = (await sessionFromRedirect()) ?? (await getSession());
       if (!s) {
-        location.replace('/login');
+        // Keep where they were going, so a sign-in link opened elsewhere still ends up in the right app. /login only honours known names.
+        const q = new URLSearchParams(location.search), next = q.get('go') ?? q.get('journey');
+        location.replace(next ? `/login?next=${encodeURIComponent(next)}` : '/login');
         return;
       }
       // An emailed sign-in link from the marketing app, the CxO Network, SIXXAB Brands or SIXXAB School lands here first (?go=marketing|cxo|brands|school): carry on there.
