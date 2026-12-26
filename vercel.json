@@ -29,7 +29,8 @@
     { "source": "/", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo", "permanent": false },
     { "source": "/", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "/brands", "permanent": false },
     { "source": "/brands/app/:path*", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "https://sixxab.ai/brands/app/:path*", "permanent": false },
-    { "source": "/app", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "https://sixxab.ai/brands/app", "permanent": false }
+    { "source": "/app", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "https://sixxab.ai/brands/app", "permanent": false },
+    { "source": "/login", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "https://sixxab.ai/login", "permanent": false }
   ],
   "functions": {
     "api/agents.js": { "maxDuration": 300 },

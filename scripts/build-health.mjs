@@ -11,7 +11,7 @@ const CLOSED = closedPage('health');
 
 const DESK = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SIXXAB Health desk</title><meta name="robots" content="noindex"><link rel="icon" href="/icons/favicon-32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@600;700&family=Anek+Latin:wght@600;700&family=Hind:wght@400;600&display=swap">
-<!--css--></head><body><header><div class="w"><a class="logo" href="/health/desk"><b>SIXXAB</b> Health desk</a><button type="button" id="out" data-a="out" hidden>Sign out</button></div></header>
+<!--css--><style>[hidden]{display:none!important}</style></head><body><header><div class="w"><a class="logo" href="/health/desk"><b>SIXXAB</b> Health desk</a><button type="button" id="out" data-a="out" hidden>Sign out</button></div></header>
 <main id="main"><section class="w band"><p>Loading…</p></section></main><dialog id="dlg" aria-label="Please confirm"></dialog><div id="toast" role="status"></div><script type="module" src="/health/desk/app.js"></script></body></html>
 `;
 

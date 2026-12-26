@@ -9577,11 +9577,11 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-26T06:45:21.212Z",
-  "files": 289,
-  "lines": 52643,
-  "tests": 673,
-  "e2e": 17,
+  "builtAt": "2026-12-26T06:59:37.998Z",
+  "files": 288,
+  "lines": 52372,
+  "tests": 678,
+  "e2e": 18,
   "rlsTables": 18,
   "cspHeader": true,
   "apiRoutes": 12
