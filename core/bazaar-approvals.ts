@@ -1,6 +1,6 @@
 // SIXXAB Bazaar work that waits for a person: each desk's books (stock, money owed, campaigns), the jobs the rules find in
 // them, and the drafts made from those jobs. The same gates also run in Postgres (migration 0006).
-// Stock orders come from fixed rules. Reminders and campaigns use fixed wording, or Claude when asked (core/bazaar-writer.ts). Approving posts a stock request on the desk, or keeps words for a person to send.
+// Stock orders and reminders come from fixed rules and wording. Claude can add friendly lines to a campaign (core/bazaar-writer.ts). Approving posts a stock request on the desk, or keeps words for a person to send.
 // Nothing here sends a message, publishes or pays.
 import { checkAd, deskWork, lateDays, reorder, type Rec } from './bazaar.js';
 import { CONTACT, DAY, day, id, lines, num, oneOf, text, today } from './bazaar-input.js';
@@ -72,7 +72,7 @@ export async function workView(s: BazaarStore, desk: Desk, ai: Writer | null = n
     ai: used === null ? null : { on: !!ai, used, most: AI_PER_DESK, langs: LANGS },
     waiting: drafts.filter((d) => d.status === 'waiting').map(show),
     decided: drafts.filter((d) => d.status !== 'waiting').sort((a, b) => Date.parse(String(b.decided_at)) - Date.parse(String(a.decided_at))).slice(0, HISTORY).map(show),
-    jobs: deskWork(recs, Date.now(), today()).filter((j) => !waiting.has(j.id) && !reminded.has(j.id)).map((j) => ({ record: j.id, when: j.when, text: j.text, words: records.find((r) => r.id === j.id)?.kind !== 'stock', can: j.agent !== 'studio' })),
+    jobs: deskWork(recs, Date.now(), today()).filter((j) => !waiting.has(j.id) && !reminded.has(j.id)).map((j) => ({ record: j.id, when: j.when, text: j.text, kind: DRAFT_KIND[String(records.find((r) => r.id === j.id)?.kind)], can: j.agent !== 'studio' })),
     records: records.map((r, i) => ({ arrived: r.kind === 'stock' && approved.some((d) => d.record_id === r.id && uncounted(r, needs.get(d.need_id))), id: r.id, kind: r.kind, name: r.name, data: r.data, coming: r.kind === 'stock' ? comingFor(r, approved, needs) : 0, status: (recs[i] as { status?: string }).status ?? null })),
   };
 }
@@ -106,7 +106,7 @@ function draftFor(desk: Desk, r: Row, rec: Rec): { row?: Row; facts?: Facts } {
 /** The words for a draft, and who wrote them. AI is used only when asked for, switched on and within its limits. */
 async function wordsFor(s: BazaarStore, desk: Desk, record: string, by: string, f: Facts, lang: Lang, wantsAi: boolean, ai: Writer | null): Promise<Row> {
   const fixed = (note: string | null): Row => ({ body: wording(f, lang), lang, note });
-  if (!wantsAi) return fixed(null);
+  if (!wantsAi || f.kind !== 'campaign') return fixed(null);
   const most = ai && ai.totalMicro > 0 ? mostMicro(ai.model) : null;
   if (!ai || most === null) return fixed('off');
   const call = globalThis.crypto.randomUUID();

@@ -1,4 +1,4 @@
--- 0007: AI-written drafts for SIXXAB Bazaar, with monthly limits kept here. Run it after 0006. Setup: docs/bazaar.md.
+-- 0007: reminders and campaigns in three languages for SIXXAB Bazaar, and AI-written lines for campaigns with monthly limits kept here. Run it after 0006. Setup: docs/bazaar.md.
 --
 --   * money is set aside before each AI call and settled after it. A call that never reports back stays charged in full
 --   * 60 AI drafts a desk a month, and one total for all of Bazaar (the server's setting, never above $100)
@@ -13,7 +13,8 @@ create table public.sixxab_bazaar_ai (
   desk_id uuid not null references public.sixxab_bazaar_desks (id),
   -- No foreign key: the count stays after the record is erased.
   record_id uuid not null,
-  kind text not null check (kind in ('reminder', 'campaign')),
+  -- Campaigns only: AI never writes to a person about money.
+  kind text not null check (kind = 'campaign'),
   lang text not null check (lang in ('en', 'hi', 'mr')),
   status text not null default 'started' check (status in ('started', 'done', 'failed')),
   -- Millionths of a US dollar. Starts at the most this call can cost.
@@ -71,7 +72,7 @@ alter table public.sixxab_bazaar_drafts
   -- Why fixed wording was used when AI was asked for.
   add column note text check (note in ('limit', 'off', 'failed')),
   add column ai_id uuid unique references public.sixxab_bazaar_ai (id),
-  add constraint sixxab_bazaar_drafts_writer check ((writer = 'ai') = (ai_id is not null) and (writer <> 'ai' or note is null) and (kind <> 'order' or (writer = 'rules' and lang = 'en')));
+  add constraint sixxab_bazaar_drafts_writer check ((writer = 'ai') = (ai_id is not null) and (writer <> 'ai' or note is null) and (kind = 'campaign' or (writer = 'rules' and note is null)) and (kind <> 'order' or lang = 'en'));
 create function public.sixxab_bazaar_guard_writer() returns trigger language plpgsql set search_path = '' as $$
 begin
   if tg_op = 'UPDATE' then

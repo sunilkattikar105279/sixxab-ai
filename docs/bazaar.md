@@ -40,12 +40,13 @@ Each desk keeps its own books: stock (shops only), money owed and campaigns. Fix
 - **Customers' names** sit only in the books and drafts, never in the log. Erasing a record, or closing the desk, erases them. A copied message is out of our hands.
 - **Limits:** 300 records a desk, 200 drafts a day.
 
-### AI-written drafts
-Reminders and campaigns come in English, Hindi or Marathi, in our fixed wording, with friendly lines by Claude if wanted (`ANTHROPIC_API_KEY`, worker model). The approval step is the same for both.
+### Three languages, and AI for campaigns
+Reminders and campaigns come in English, Hindi or Marathi, in our fixed wording. Claude (`ANTHROPIC_API_KEY`, worker model) can add two friendly lines to a campaign. The approval step is the same.
 
-- **What Claude writes:** two friendly lines. Names, amounts, dates, the offer, its terms and the request always come from our fixed sentences, so AI cannot change a fact.
-- **What Claude sees:** the tone and language for a reminder. For a campaign, its name and product, without numbers or the shop's name. Never a customer, an amount, a due date or the offer. Keep people's names out of campaign names.
-- **What we check:** a line with a number, a day, a link, the wrong script, a threat or a claim is thrown away and the fixed wording used alone. These are word lists, so the person approving is still the real check.
+- **AI never writes a payment reminder.** We tried it, and word filters could not reliably stop a line that threatens someone or cancels the debt.
+- **What Claude cannot change:** the offer, dates, terms and address always come from fixed sentences.
+- **What Claude sees:** the campaign's name and product, without numbers. Never a customer, a debt or the offer. A name typed into a campaign name would be sent, so keep people out of it.
+- **What we check:** a line with a number, a day, a link, the wrong script or a claim is thrown away and the fixed wording used alone. These are word lists and can miss things, so the person approving is the real check.
 - **Limits, held in the database:** 60 AI drafts a desk a month, and `BAZAAR_AI_MONTHLY_USD` for all desks together (default 10, 0 switches it off, never above 100). The most a call can cost is set aside first; if its real cost never comes back, that stays charged. A model without a known price (`core/cost.ts`) is not used.
 - **What is kept:** who asked, kind, language, size and cost. Not the words sent or received.
 - **Before real use:** ask a native reader to check the fixed Hindi and Marathi wording, and name the AI provider in the privacy notice.
