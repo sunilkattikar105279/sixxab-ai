@@ -9649,12 +9649,12 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-26T07:08:24.399Z",
-  "files": 290,
-  "lines": 52764,
-  "tests": 680,
+  "builtAt": "2026-12-26T07:14:48.451Z",
+  "files": 291,
+  "lines": 52626,
+  "tests": 691,
   "e2e": 18,
-  "rlsTables": 18,
+  "rlsTables": 20,
   "cspHeader": true,
   "apiRoutes": 12
 };
@@ -31249,7 +31249,7 @@ var SECTORS = [
       master: done,
       site: closedSite,
       rules: done,
-      server: { state: "part", note: "Signed-in desks at /bazaar/desk (/api/bazaar) with the rules in Postgres; samples only until its migration runs and the region opens." },
+      server: { state: "part", note: "Signed-in desks at /bazaar/desk (/api/bazaar) with the rules in Postgres, and drafts that wait for a named person (migration 0006); samples only until its migration runs and the region opens." },
       erasable: noErase,
       agents: { state: "done", note: "In core/agents.ts through core/sector-agents.ts, drafts only." },
       dashboards: { state: "part", note: "Shop, seller and admin desks run on the server; stock, credit and campaign screens still use sample records." },
