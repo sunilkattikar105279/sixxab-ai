@@ -52,6 +52,22 @@ test('approving a stock order posts exactly one request, with the person’s cha
   assert.equal((await see(s, shop)).work.jobs.length, 1, 'a cancelled order counts as needed again');
 });
 
+test('an order counts as on its way through stock counts, until the shop counts the goods in', async () => {
+  const { s, D, prepare, doit } = await setUp(), { id, draft } = await prepare(STOCK), stock = async () => (await see(s, shop)).work.records[0], jobs = async () => (await see(s, shop)).work.jobs.length;
+  await doit('approve', { id: draft.id, qty: 156, by_date: inDays(3) });
+  const need = String((await see(s, shop)).needs[0].id);
+  await act(s, seller, { action: 'quote', desk: D.seller, id: need, price: 100, gst: 5, freight: 0, days: 0, waste: 0, deliver_on: inDays(2) });
+  await doit('choose', { id: need, quote: ((await see(s, shop)).needs[0].quotes as Row[])[0].id }); await act(s, seller, { action: 'confirm', desk: D.seller, id: need });
+  await doit('record_save', { id, ...STOCK, stock: 9 }); // the daily count, before the goods come
+  await assert.rejects(doit('record_save', { id, ...STOCK, unit: 'boxes' }), /still open/);
+  await doit('received', { id: need });
+  assert.deepEqual([(await stock()).coming, (await stock()).arrived, await jobs()], [156, true, 0]);
+  await doit('record_save', { id, ...STOCK, stock: 9, daily: 8 });
+  assert.equal((await stock()).coming, 156, 'changing daily sales is not a count');
+  await doit('record_save', { id, ...STOCK, stock: 165 });
+  assert.deepEqual([(await stock()).coming, (await stock()).arrived], [0, false]);
+});
+
 test('approving the same draft many times at once posts one request', async () => {
   const { s, prepare, doit } = await setUp(), { draft } = await prepare(STOCK);
   const r = await Promise.allSettled(Array.from({ length: 5 }, () => doit('approve', { id: draft.id, qty: 156, by_date: inDays(3) })));
@@ -65,7 +81,9 @@ test('a reminder keeps the exact words approved, refuses blanks, and is not rais
   await assert.rejects(doit('approve', { id: draft.id, final: 'Please pay by [DATE]. Thank you.' }), /Fill in \[DATE\]/);
   await doit('approve', { id: draft.id, final: String(draft.body) });
   const w = (await see(s, shop)).work;
-  assert.deepEqual([w.decided[0].final, w.decided[0].edited], [draft.body, false]); assert.equal(w.jobs.length, 0);
+  assert.deepEqual([w.decided[0].final, w.decided[0].edited, w.decided[0].stale], [draft.body, false, false]); assert.equal(w.jobs.length, 0);
+  await doit('record_save', { id: w.records[0].id, ...DUE, amount: 450 });
+  assert.equal((await see(s, shop)).work.decided[0].stale, true, 'the old amount must not be sent by mistake');
 });
 
 test('a campaign needs clean claims, and changing the offer needs a new approval', async () => {

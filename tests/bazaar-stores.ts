@@ -5,6 +5,9 @@ import { execFileSync } from 'node:child_process';
 import { BazaarError, BazaarRestStore, type BazaarStore, type Row, type Table, type Where } from '../core/bazaar-store.js';
 
 const DEFAULTS: Partial<Record<Table, Row>> = { desks: { status: 'approved', papers_by: null }, needs: { stage: 'open', win: null, win_desk: null, cancelled_by: null, chosen_by: null, confirmed_by: null, received_by: null }, quotes: { declined_at: null }, records: { rev: 1 }, drafts: { status: 'waiting', final: null, edited: false, need_id: null, reason: null, decided_by: null, decided_at: null, qty: null, unit: null, by_date: null, budget_minor: null } };
+let clock = 0;
+/** Two events never share a moment, as in the database. */
+const tick = () => new Date((clock = Math.max(clock + 1, Date.now()))).toISOString();
 const DRAFT_OF: Record<string, string> = { stock: 'order', due: 'reminder', camp: 'campaign' };
 const progress = ({ spent: _s, leads: _l, ...rest }: Row) => rest;
 
@@ -17,6 +20,7 @@ export class MemoryBazaarStore implements BazaarStore {
     if ((t === 'quotes' && this.t.quotes.some((q) => q.need_id === row.need_id && q.desk_id === row.desk_id))) throw new BazaarError('That was already sent', 409);
     const r = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...DEFAULTS[t], ...row };
     if (t === 'drafts') { const rec = this.t.records.find((x) => x.id === row.record_id && x.desk_id === row.desk_id && x.rev === row.rev); if (!rec || DRAFT_OF[String(rec.kind)] !== row.kind) throw new BazaarError('This record changed. Reload and prepare it again', 409); }
+    if (t === 'records') r.counted_at = tick();
     this.t[t].push(r);
     if (t === 'records') this.note(row.updated_by, 'record_added', r.id);
     if (t === 'drafts') this.note(row.made_by, 'draft_prepared', r.id);
@@ -32,6 +36,12 @@ export class MemoryBazaarStore implements BazaarStore {
         r.rev = Number(r.rev) + 1;
         for (const d of this.t.drafts) if (d.record_id === r.id && d.status === 'waiting') d.status = 'withdrawn';
       }
+      if (t === 'records' && r.kind === 'stock') {
+        const [was, now] = [r.data as Row, patch.data as Row];
+        if (was.unit !== now.unit && this.t.drafts.some((d) => d.record_id === r.id && this.t.needs.some((n) => n.id === d.need_id && ['open', 'chosen', 'ordered'].includes(String(n.stage))))) throw new BazaarError('An order for this item is still open, so its unit cannot change yet', 409);
+        if (was.stock !== now.stock) r.counted_at = tick();
+      }
+      if (t === 'needs' && patch.stage === 'delivered') r.received_at = tick();
       if (t === 'drafts') this.decide(r, String(patch.decided_by), String(patch.status));
       if (t === 'records') this.note(patch.updated_by, 'record_changed', r.id);
       Object.assign(r, patch);
@@ -71,7 +81,7 @@ export class MemoryBazaarStore implements BazaarStore {
     if (d.kind === 'order') {
       const home = this.t.desks.find((x) => x.id === desk)!, rec = this.t.records.find((x) => x.id === d.record_id)!;
       const n = await this.add('needs', { desk_id: desk, want: rec.name, grp: home.grp, qty: a.qty, unit: d.unit, city: home.city, state: home.state, by_date: a.by_date, posted_by: by });
-      Object.assign(d, { need_id: n.id, edited: a.qty !== d.qty || a.by_date !== d.by_date });
+      Object.assign(d, { need_id: n.id, edited: a.qty !== d.qty || a.by_date !== d.by_date }); rec.rev = Number(rec.rev) + 1;
     } else Object.assign(d, { final: a.final, edited: a.final !== d.body });
     this.decide(d, by, 'approved');
   }

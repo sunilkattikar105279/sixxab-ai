@@ -30,10 +30,12 @@ const READ: Record<string, (b: Row) => StockData | DueData | CampData> = {
   }),
 };
 
-/** Stock already on its way: approved orders not yet cancelled. A received one counts until the stock figure is next changed. */
+/** A received order the shop has not counted into its stock figure yet. */
+const uncounted = (r: Row, n?: Row) => n?.stage === 'delivered' && n.unit === (r.data as StockData).unit && Date.parse(String(r.counted_at)) <= Date.parse(String(n.received_at));
+/** Stock already on its way: approved orders not cancelled, and received ones until the shop next counts its stock. */
 function comingFor(r: Row, approved: Row[], needs: Map<unknown, Row>): number {
   return approved.filter((d) => d.record_id === r.id && d.need_id).reduce((sum, d) => {
-    const n = needs.get(d.need_id), live = ['open', 'chosen', 'ordered'].includes(String(n?.stage)) || (n?.stage === 'delivered' && Number(d.rev) === Number(r.rev));
+    const n = needs.get(d.need_id), live = ['open', 'chosen', 'ordered'].includes(String(n?.stage)) || uncounted(r, n);
     return live ? sum + Number(n?.qty) : sum;
   }, 0);
 }
@@ -57,15 +59,15 @@ async function books(s: BazaarStore, desk: Desk) {
 }
 
 export async function workView(s: BazaarStore, desk: Desk): Promise<Row> {
-  const { records, drafts, approved, needs, recs } = await books(s, desk), name = new Map(records.map((r) => [r.id, r.name]));
+  const { records, drafts, approved, needs, recs } = await books(s, desk), name = new Map(records.map((r) => [r.id, r.name])), rev = new Map(records.map((r) => [r.id, Number(r.rev)]));
   const waiting = new Set(drafts.filter((d) => d.status === 'waiting').map((d) => d.record_id));
   const reminded = new Set(approved.filter((d) => d.kind === 'reminder' && Date.now() - Date.parse(String(d.decided_at)) < REMIND_AGAIN).map((d) => d.record_id));
-  const show = (d: Row) => ({ id: d.id, kind: d.kind, name: name.get(d.record_id), body: d.body, final: d.final, qty: d.qty === null ? null : Number(d.qty), unit: d.unit, by_date: d.by_date, budget: d.budget_minor === null ? null : Number(d.budget_minor) / 100, status: d.status, edited: d.edited, reason: d.reason, made_by: d.made_by, decided_by: d.decided_by, decided_at: d.decided_at, created_at: d.created_at });
+  const show = (d: Row) => ({ id: d.id, kind: d.kind, name: name.get(d.record_id), body: d.body, final: d.final, qty: d.qty === null ? null : Number(d.qty), unit: d.unit, by_date: d.by_date, budget: d.budget_minor === null ? null : Number(d.budget_minor) / 100, status: d.status, stale: rev.get(d.record_id) !== Number(d.rev), edited: d.edited, reason: d.reason, made_by: d.made_by, decided_by: d.decided_by, decided_at: d.decided_at, created_at: d.created_at });
   return {
     waiting: drafts.filter((d) => d.status === 'waiting').map(show),
     decided: drafts.filter((d) => d.status !== 'waiting').sort((a, b) => Date.parse(String(b.decided_at)) - Date.parse(String(a.decided_at))).slice(0, HISTORY).map(show),
     jobs: deskWork(recs, Date.now(), today()).filter((j) => !waiting.has(j.id) && !reminded.has(j.id)).map((j) => ({ record: j.id, when: j.when, text: j.text, can: j.agent !== 'studio' })),
-    records: records.map((r, i) => ({ id: r.id, kind: r.kind, name: r.name, data: r.data, coming: r.kind === 'stock' ? comingFor(r, approved, needs) : 0, status: (recs[i] as { status?: string }).status ?? null })),
+    records: records.map((r, i) => ({ arrived: r.kind === 'stock' && approved.some((d) => d.record_id === r.id && uncounted(r, needs.get(d.need_id))), id: r.id, kind: r.kind, name: r.name, data: r.data, coming: r.kind === 'stock' ? comingFor(r, approved, needs) : 0, status: (recs[i] as { status?: string }).status ?? null })),
   };
 }
 

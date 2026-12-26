@@ -19,6 +19,8 @@ create table public.sixxab_bazaar_records (
   data jsonb not null check (jsonb_typeof(data) = 'object' and length(data::text) <= 2000),
   -- Goes up when anything a draft relies on changes. Always set by the trigger.
   rev int not null default 1,
+  -- When the stock figure itself last changed. Always set by the trigger.
+  counted_at timestamptz not null default now(),
   updated_by text not null check (length(updated_by) between 3 and 200),
   updated_at timestamptz not null default now(),
   created_at timestamptz not null default now()
@@ -53,6 +55,15 @@ create index sixxab_bazaar_drafts_desk on public.sixxab_bazaar_drafts (desk_id, 
 create index sixxab_bazaar_drafts_record on public.sixxab_bazaar_drafts (record_id);
 create unique index sixxab_bazaar_drafts_waiting on public.sixxab_bazaar_drafts (record_id) where status = 'waiting';
 
+-- When the goods arrived, so a received order counts as stock on its way until the shop's next count.
+alter table public.sixxab_bazaar_needs add column received_at timestamptz;
+create function public.sixxab_bazaar_received() returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.received_at := case when new.stage = 'delivered' and old.stage <> 'delivered' then now() else old.received_at end;
+  return new;
+end $$;
+create trigger sixxab_bazaar_needs_received before update on public.sixxab_bazaar_needs for each row execute function public.sixxab_bazaar_received();
+
 -- Same lock as requests and quotes, so closing a desk never crosses paths with work being saved or approved.
 create trigger sixxab_bazaar_records_order before insert or update on public.sixxab_bazaar_records for each statement execute function public.sixxab_bazaar_guard_order();
 create trigger sixxab_bazaar_drafts_order before insert or update on public.sixxab_bazaar_drafts for each statement execute function public.sixxab_bazaar_guard_order();
@@ -76,11 +87,18 @@ begin
     perform pg_advisory_xact_lock(hashtext(new.desk_id::text));
     if (select count(*) from public.sixxab_bazaar_records where desk_id = new.desk_id) >= 300 then raise exception 'Erase some records first: a desk can keep 300'; end if;
     new.rev := 1;
+    new.counted_at := now();
     return new;
   end if;
   if (new.id, new.desk_id, new.kind, new.created_at) is distinct from (old.id, old.desk_id, old.kind, old.created_at) then raise exception 'A record cannot move or change its kind'; end if;
+  if old.kind = 'stock' and new.data ->> 'unit' is distinct from old.data ->> 'unit' and exists (
+    select 1 from public.sixxab_bazaar_drafts f join public.sixxab_bazaar_needs n on n.id = f.need_id where f.record_id = old.id and n.stage in ('open', 'chosen', 'ordered')) then
+    raise exception 'An order for this item is still open, so its unit cannot change yet';
+  end if;
+  new.counted_at := case when new.data -> 'stock' is distinct from old.data -> 'stock' then now() else old.counted_at end;
+  -- Approving an order asks for a new rev too, so a draft worked out before that approval cannot be saved after it.
   -- What a campaign has spent and brought in is progress, not a change to what was approved.
-  new.rev := old.rev + case when new.name is distinct from old.name or (new.data - 'spent' - 'leads') is distinct from (old.data - 'spent' - 'leads') then 1 else 0 end;
+  new.rev := old.rev + case when new.name is distinct from old.name or (new.data - 'spent' - 'leads') is distinct from (old.data - 'spent' - 'leads') or new.rev = old.rev + 1 then 1 else 0 end;
   new.updated_at := now();
   return new;
 end $$;
@@ -136,6 +154,7 @@ begin
   perform public.sixxab_bazaar_live(old.desk_id);
   if r.rev <> old.rev then raise exception 'This record changed. Reload and prepare it again'; end if;
   if new.reason is not null then raise exception 'A reason goes with a rejection'; end if;
+  if old.kind = 'reminder' and old.created_at < now() - interval '2 days' then raise exception 'This reminder is over two days old. Reject it and prepare a new one'; end if;
   if old.kind = 'order' then
     select * into n from public.sixxab_bazaar_needs where id = new.need_id;
     if n.id is null or n.desk_id <> old.desk_id or n.stage <> 'open' or n.want <> r.name or n.unit <> old.unit or n.posted_by <> new.decided_by or new.final is not null then
@@ -162,6 +181,7 @@ begin
   if tg_op = 'UPDATE' and new.rev <> old.rev then
     update public.sixxab_bazaar_drafts set status = 'withdrawn' where record_id = new.id and status = 'waiting';
   end if;
+  if tg_op = 'UPDATE' and (new.name, new.data) is not distinct from (old.name, old.data) then return null; end if;
   insert into public.sixxab_sector_log (sector, actor, action, ref) values ('bazaar', new.updated_by, case tg_op when 'INSERT' then 'record_added' else 'record_changed' end, new.id::text);
   return null;
 end $$;
@@ -184,16 +204,18 @@ create function public.sixxab_bazaar_approve(p_draft uuid, p_desk uuid, p_by tex
 declare f public.sixxab_bazaar_drafts; d public.sixxab_bazaar_desks; r public.sixxab_bazaar_records; v uuid;
 begin
   perform pg_advisory_xact_lock_shared(hashtext('sixxab_bazaar_close'));
+  -- The record first, then its draft: the same order as changing or erasing a record, so the two cannot block each other.
+  select x.* into r from public.sixxab_bazaar_records x join public.sixxab_bazaar_drafts y on y.record_id = x.id where y.id = p_draft and y.desk_id = p_desk for update of x;
   select * into f from public.sixxab_bazaar_drafts where id = p_draft and desk_id = p_desk for update;
   if f.id is null then raise exception 'That draft was not found'; end if;
   if f.status <> 'waiting' then raise exception 'This was already decided, or its record changed'; end if;
   if f.kind = 'order' then
     select * into d from public.sixxab_bazaar_desks where id = p_desk;
-    select * into r from public.sixxab_bazaar_records where id = f.record_id;
     insert into public.sixxab_bazaar_needs (desk_id, want, grp, qty, unit, city, state, by_date, posted_by)
       values (p_desk, r.name, d.grp, coalesce(p_qty, f.qty), f.unit, d.city, d.state, coalesce(p_by_date, f.by_date), p_by) returning id into v;
   end if;
   update public.sixxab_bazaar_drafts set status = 'approved', decided_by = p_by, need_id = v, final = case when f.kind = 'order' then null else p_final end where id = p_draft;
+  if f.kind = 'order' then update public.sixxab_bazaar_records set rev = rev + 1 where id = f.record_id; end if;
 end $$;
 
 create function public.sixxab_bazaar_record_erase(p_record uuid, p_desk uuid, p_by text) returns void language plpgsql set search_path = '' as $$

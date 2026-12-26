@@ -32,6 +32,7 @@ A shop posts a request. Sellers in the same trade quote once. The shop compares 
 Each desk keeps its own books: stock (shops only), money owed and campaigns. Fixed rules find the work in them and prepare a draft when someone asks. No AI writes here yet. A named person of the desk reads, changes, approves or rejects.
 
 - **Approving a stock order** posts the buying request in the same step. The shop still chooses the seller.
+- **On order** counts an approved order until it is cancelled, or received and then counted into the stock figure.
 - **Approving a reminder or campaign** saves the exact words to copy. Nothing is sent, published or paid from here.
 - **Changing a record** withdraws its waiting draft. Changing a campaign's offer or budget needs a new approval; recording what it has spent does not.
 - **The database** allows one decision per draft, by someone on that desk (on a sample desk, also an admin), never lets a prepared draft be rewritten, and refuses words with a [BLANK] left. The advert checker runs on the server only.

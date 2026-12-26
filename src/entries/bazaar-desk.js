@@ -53,12 +53,13 @@ ${a.regions.map((r) => `<h3>Launch checks for India ${r.open ? '<span class="tag
 }
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+const formKey = (f) => `${f.dataset.f} ${f.dataset.id} ${f.elements.kind?.value ?? ''}`;
 /** What someone typed into a draft or record form, so a redraw caused by another button does not lose it. */
-const typed = () => [...document.querySelectorAll('form[data-f=approve], form[data-f=record_save]')].flatMap((f) => [...f.elements].filter((x) => x.name && x.type !== 'hidden' && x.value !== (x.tagName === 'SELECT' ? [...x.options].find((o) => o.defaultSelected)?.value ?? x.options[0]?.value : x.defaultValue)).map((x) => [f.dataset.f, f.dataset.id, x.name, x.value]));
+const typed = () => [...document.querySelectorAll('form[data-f=approve], form[data-f=record_save]')].flatMap((f) => [...f.elements].filter((x) => x.name && x.type !== 'hidden' && x.value !== (x.tagName === 'SELECT' ? [...x.options].find((o) => o.defaultSelected)?.value ?? x.options[0]?.value : x.defaultValue)).map((x) => [formKey(f), x.name, x.value]));
 function draw() {
   const kept = typed();
   paint();
-  for (const [f, id, name, v] of kept) { const x = [...document.querySelectorAll(`form[data-f=${f}]`)].find((y) => y.dataset.id === id)?.elements[name]; if (x) x.value = v; }
+  for (const [key, name, v] of kept) { const x = [...document.querySelectorAll('form[data-f]')].find((y) => formKey(y) === key)?.elements[name]; if (x) x.value = v; }
 }
 function paint() {
   $('#out').hidden = !session;

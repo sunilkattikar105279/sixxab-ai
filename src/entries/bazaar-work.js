@@ -17,7 +17,7 @@ ${d.kind === 'order' ? `<p>${esc(d.body)}</p>` : ''}${d.kind === 'campaign' ? `<
 <div class="row"><button class="pri">${d.kind === 'order' ? 'Approve and ask sellers' : 'Approve these words'}</button>${btn('reject', d.id, 'Reject')}</div></form>
 <p class="sm mut" style="margin:10px 0 0">Prepared by fixed rules for ${esc(d.made_by)}. ${d.kind === 'order' ? 'Approving posts this as a request on your desk. You still choose the seller.' : 'Approving saves the words. Nothing is sent or published: you copy and send them yourself.'}</p></article>`;
 
-  const decided = (d) => [`${KIND[d.kind]}: ${esc(d.name)}`, `<span class="tag ${d.status === 'approved' ? '' : 'o'}">${d.status === 'approved' ? (d.edited ? 'Approved with changes' : 'Approved') : 'Rejected'}</span>${d.reason ? `<br><span class="sm">${esc(d.reason)}</span>` : ''}`, `${esc(d.decided_by)}<br><span class="sm mut">${esc(day(String(d.decided_at).slice(0, 10)))}</span>`, d.final ? btn('copy', d.id, 'Copy the words') : ''];
+  const decided = (d) => [`${KIND[d.kind]}: ${esc(d.name)}`, `<span class="tag ${d.status === 'approved' ? '' : 'o'}">${d.status === 'approved' ? (d.edited ? 'Approved with changes' : 'Approved') : 'Rejected'}</span>${d.reason ? `<br><span class="sm">${esc(d.reason)}</span>` : ''}`, `${esc(d.decided_by)}<br><span class="sm mut">${esc(day(String(d.decided_at).slice(0, 10)))}</span>`, !d.final ? '' : d.stale ? '<span class="sm mut">The record changed since, so these words may be wrong. Prepare a new draft.</span>' : btn('copy', d.id, 'Copy the words')];
 
   const form = (kind, r) => {
     const v = r?.data ?? {}, n = (name, label, value, more = 'min="0" step="any"') => field(name, label, `type="number" ${more} required ${val(value)}`);
@@ -29,7 +29,7 @@ ${d.kind === 'order' ? `<p>${esc(d.body)}</p>` : ''}${d.kind === 'campaign' ? `<
     return `<form data-f="record_save" data-id="${esc(r?.id ?? '')}" class="card" style="margin-top:12px"><input type="hidden" name="kind" value="${kind}">${body}<div class="row"><button class="pri">Save</button>${btn('record_cancel', '', 'Cancel')}</div></form>`;
   };
   const COLS = {
-    stock: [['Item', 'In stock', 'Sold a day', 'On order', ''], (r) => [`<b>${esc(r.name)}</b>`, `${N(r.data.stock)} ${esc(r.data.unit)}`, N(r.data.daily), r.coming ? N(r.coming) : 'None']],
+    stock: [['Item', 'In stock', 'Sold a day', 'On order', ''], (r) => [`<b>${esc(r.name)}</b>`, `${N(r.data.stock)} ${esc(r.data.unit)}`, N(r.data.daily), `${r.coming ? N(r.coming) : 'None'}${r.arrived ? '<br><span class="tag o">Arrived: count your stock</span>' : ''}`]],
     due: [['Customer', 'Amount', 'Due on', ''], (r) => [`<b>${esc(r.name)}</b>`, cash(r.data.amount), `${esc(day(r.data.due))}${r.data.due < date(0) ? ' <span class="tag r">Late</span>' : ''}`]],
     camp: [['Campaign', 'Budget a month', 'Spent', 'Ends', 'State', ''], (r) => [`<b>${esc(r.name)}</b><br><span class="sm mut">${esc(r.data.offer)}</span>`, cash(r.data.budget), `${cash(r.data.spent)}<br><span class="sm mut">${N(r.data.leads)} enquiries</span>`, esc(day(r.data.ends)), `<span class="tag ${r.status === 'draft' ? 'o' : ''}">${CAMP[r.status]}</span>`]],
   };

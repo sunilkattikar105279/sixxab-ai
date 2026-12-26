@@ -59,6 +59,10 @@ select pg_temp.refused(pg_temp.up('d1', 'status = ''withdrawn'''), 'Only a chang
 select pg_temp.refused(pg_temp.up('d2', 'status = ''approved'', decided_by = ''s@x.com'''), 'posts its own request');
 select pg_temp.refused('delete from public.sixxab_bazaar_drafts', 'cannot be deleted');
 
+insert into public.sixxab_bazaar_records (id, desk_id, kind, name, data, updated_by) select id, (select id from ids where k = 'shop'), 'due', 'Old bill', '{}', 's@x.com' from ids where k = 'one';
+select pg_temp.go(pg_temp.draft('d5', 'shop', 'one', 'reminder', ', created_at', ', now() - interval ''3 days'''));
+select pg_temp.refused(pg_temp.approve('d5', 'shop', 's@x.com', 'Please pay the bill'), 'two days old');
+
 -- Approving works once, and an order posts its request
 select pg_temp.go(pg_temp.approve('d4', 'real', 's@x.com', 'Please pay the bill')), pg_temp.go(pg_temp.approve('d1', 'shop', 's@x.com', 'Please pay the bill, thank you')), pg_temp.go(pg_temp.approve('d2', 'shop', 's@x.com', null));
 select pg_temp.is('edited is worked out here', (select count(*) = 1 from public.sixxab_bazaar_drafts where edited));
@@ -66,6 +70,11 @@ select pg_temp.is('one request', (select count(*) = 1 from public.sixxab_bazaar_
 select pg_temp.refused(pg_temp.approve('d1', 'shop', 's@x.com', 'Please pay the bill'), 'already decided');
 select pg_temp.refused(pg_temp.up('d1', 'status = ''rejected'''), 'already decided');
 select pg_temp.refused(pg_temp.up('d1', 'final = ''Something else entirely'''), 'already decided');
+
+-- A draft worked out before that approval cannot be saved after it, and the unit waits for the open order
+update ids set id = gen_random_uuid() where k = 'd5';
+select pg_temp.refused(pg_temp.draft('d5', 'shop', 'stock', 'order', ', qty, unit, by_date', ', 40, ''tins'', current_date + 3'), 'This record changed');
+select pg_temp.refused('update public.sixxab_bazaar_records set data = ''{"unit":"kg"}'' where kind = ''stock''', 'still open');
 
 -- Progress keeps a draft; a real change withdraws it
 update public.sixxab_bazaar_records set data = data || '{"spent": 50}' where kind = 'camp';
