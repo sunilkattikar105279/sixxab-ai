@@ -378,6 +378,6 @@ let dt;document.addEventListener('input',e=>{const x=e.target;if(/^dh-/.test(x.i
  /* Public pages need only the lists, so they show before the server answers. A second draw never wipes what someone has started to type. */
  let typed=false;addEventListener('input',()=>typed=true,{once:true,capture:true}); /* A guide's button opens its tool at once, and again after the second draw unless the visitor has scrolled. */
  const jump=()=>{const card=$('#'+TOOL_AT[params.get('tool')])?.closest('.card');if(card&&!typed){card.style.scrollMarginTop='130px';card.scrollIntoView()}};
- if(cur()!=='me'&&!agencySlug)draw();jump();
- await waiting;const at=scrollY;if(!typed||cur()==='me'||agencySlug)if(!$('#dlg').open)draw();
- if(scrollY===at)jump()})();
+ if(cur()!=='me'&&!agencySlug)draw();jump();const at=scrollY;
+ await waiting;const still=scrollY===at;if(!typed||cur()==='me'||agencySlug)if(!$('#dlg').open)draw();
+ if(still)jump()})();

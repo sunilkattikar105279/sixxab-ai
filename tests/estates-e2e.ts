@@ -154,6 +154,7 @@ await guest.fill('#u-ad', 'Pre-launch homes with guaranteed returns <b>'); asser
 await guest.fill('#u-rent', '40000'); await guest.fill('#u-months', '60'); await guest.fill('#u-dep', '200000'); assert.match(await guest.locator('#u-lease').innerText(), /₹7,250/); assert.doesNotMatch(await guest.locator('#main').innerText(), /NaN|undefined|Infinity/); await shot(guest, 'tools'); ok('project, payment, advert and rent tools work signed out');
 const slow = async (r: import('playwright').Route) => { await new Promise((f) => setTimeout(f, 1500)); await r.continue(); }; await guest.route('**/api/**', slow);
 for (const [t, id] of [['pay', 'u-price'], ['rent', 'dh-r-price']]) { await guest.goto(guest.url().split('/estates')[0] + `/estates?tool=${t}#tools`); for (const ms of [900, 1800]) { await guest.waitForTimeout(ms); const y = (await guest.locator('#' + id).boundingBox())!.y; assert.ok(y > 100 && y < 330, `${t} card at ${y} after ${ms}`); } }
+await guest.reload(); await guest.waitForTimeout(700); await guest.evaluate(() => scrollTo(0, 0)); await guest.waitForTimeout(2200); assert.ok(await guest.evaluate(() => scrollY) < 50, 'a visitor who scrolls is left alone');
 await guest.unroute('**/api/**', slow);
 ok('guide pages open the right tool');
 // An agency brings leads in, replies, runs a rental and adds staff.
