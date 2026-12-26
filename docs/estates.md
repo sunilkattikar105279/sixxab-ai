@@ -34,6 +34,8 @@ Each state is a file in `content/estates/more/` plus a line in `site.json` (`mor
 
 `scripts/estates-guides.mjs` writes `/estates/read-the-record`, `/estates/pune-premium-report` and `/estates/indians-abroad`. Figures come from the project list at build time. They name no project or builder, so search engines may list them. An area needs 5 priced projects. The list starts in August 2025, so say "new projects" when quoting its delay figures. Check the rules on the abroad page every three months.
 
+Six tool pages (`/estates/when-to-pay-the-builder`, `rent-or-buy`, `finish-home-loan-early`, `rent-agreement-cost`, `house-construction-cost`, `check-a-property-advert`) come from `core/estates-tool-pages.ts`. Their examples use the tools' own sums. `/estates?tool=pay|rent|early|lease|ad#tools` opens Tools at that card.
+
 ## Launch
 1. Merge. The pages work but stay out of search.
 2. Sign in with an address in `ADMIN_EMAILS`, open My dashboard, then Launch checks. Rent and resale open after the lawyer and privacy checks. Builder projects also need our MahaRERA agent number.
