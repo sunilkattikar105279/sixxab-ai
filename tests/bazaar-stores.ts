@@ -92,11 +92,13 @@ export class MemoryBazaarStore implements BazaarStore {
     for (const d of this.t.drafts) if (d.record_id === record) Object.assign(d, { body: 'Erased', final: null, reason: null, status: d.status === 'waiting' ? 'withdrawn' : d.status });
     this.note(by, 'record_erased', record);
   }
-  async aiStart(a: { id: string; desk: string; by: string; kind: string; lang: string; most: number; total: number }) {
+  async aiStart(a: { id: string; desk: string; record: string; by: string; kind: string; lang: string; most: number; total: number }) {
+    if (this.t.ai.some((x) => x.record_id === a.record && x.status === 'started')) throw new BazaarError('AI is already writing this draft. Please wait a minute', 409);
     const spent = this.t.ai.reduce((n, x) => n + Number(x.cost_micro), 0);
     if (this.t.ai.filter((x) => x.desk_id === a.desk).length >= 60 || spent + a.most > a.total) throw new BazaarError(AI_LIMIT, 409);
-    this.t.ai.push({ id: a.id, desk_id: a.desk, kind: a.kind, lang: a.lang, status: 'started', cost_micro: a.most, asked_by: a.by, created_at: new Date().toISOString() });
+    this.t.ai.push({ id: a.id, desk_id: a.desk, record_id: a.record, kind: a.kind, lang: a.lang, status: 'started', cost_micro: a.most, asked_by: a.by, created_at: new Date().toISOString() });
   }
+  async aiMonth() { return { drafts: this.t.ai.length, micro: this.t.ai.reduce((n, x) => n + Number(x.cost_micro), 0) }; }
   async aiEnd(id: string, a: { ok: boolean; cost: number | null; tokensIn: number | null; tokensOut: number | null; model: string | null }) {
     const x = this.t.ai.find((y) => y.id === id && y.status === 'started')!;
     Object.assign(x, { status: a.ok ? 'done' : 'failed', cost_micro: a.cost ?? x.cost_micro, tokens_in: a.tokensIn, tokens_out: a.tokensOut, model: a.model });
@@ -122,7 +124,8 @@ export const postgres: typeof fetch = async (input, init) => {
     where.push(op === 'in' ? `${k}::text in (${(JSON.parse(`[${rest.slice(1, -1)}]`) as string[]).map(lit).join(',')})` : `${k}::text = ${lit(rest)}`);
   }
   const w = where.length ? `where ${where.join(' and ')}` : '', all = (q: string) => `with x as (${q} returning *) select coalesce(json_agg(x), '[]') from x`;
-  const q = u.pathname.includes('/rpc/') ? `select public.${name}(${keys.map((k) => `${k} => ${lit(body[k])}`)})`
+  const q = name.endsWith('_ai_month') ? `select json_agg(x) from public.${name}() x`
+    : u.pathname.includes('/rpc/') ? `select public.${name}(${keys.map((k) => `${k} => ${lit(body[k])}`)})`
     : init?.method === 'DELETE' ? all(`delete from ${name} ${w}`)
     : init?.method === 'POST' ? all(`insert into ${name} (${keys}) values (${keys.map((k) => lit(body[k]))})`)
     : init?.method === 'PATCH' ? all(`update ${name} set ${keys.map((k) => `${k} = ${lit(body[k])}`)} ${w}`)

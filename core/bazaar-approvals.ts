@@ -5,7 +5,7 @@
 import { checkAd, deskWork, lateDays, reorder, type Rec } from './bazaar.js';
 import { CONTACT, DAY, day, id, lines, num, oneOf, text, today } from './bazaar-input.js';
 import { AI_LIMIT, BazaarError, type BazaarStore, type Row } from './bazaar-store.js';
-import { fixedWords, LANGS, longDate as nice, mostMicro, writeWithClaude, type Facts, type Lang, type Writer } from './bazaar-writer.js';
+import { LANGS, longDate as nice, mostMicro, wording, writeWithClaude, type Facts, type Lang, type Writer } from './bazaar-writer.js';
 import type { Desk } from './bazaar-desk.js';
 
 export const UNITS = ['kg', 'tonnes', 'pieces', 'boxes', 'tins', 'litres', 'metres'];
@@ -69,7 +69,7 @@ export async function workView(s: BazaarStore, desk: Desk, ai: Writer | null = n
   const reminded = new Set(approved.filter((d) => d.kind === 'reminder' && Date.now() - Date.parse(String(d.decided_at)) < REMIND_AGAIN).map((d) => d.record_id));
   const show = (d: Row) => ({ id: d.id, kind: d.kind, name: name.get(d.record_id), body: d.body, final: d.final, qty: d.qty === null ? null : Number(d.qty), unit: d.unit, by_date: d.by_date, budget: d.budget_minor === null ? null : Number(d.budget_minor) / 100, status: d.status, stale: rev.get(d.record_id) !== Number(d.rev), edited: d.edited, reason: d.reason, lang: d.lang ?? 'en', writer: d.writer ?? 'rules', note: d.note ?? null, made_by: d.made_by, decided_by: d.decided_by, decided_at: d.decided_at, created_at: d.created_at });
   return {
-    ai: used === null ? null : { on: !!ai && ai.totalMicro > 0, used, most: AI_PER_DESK, langs: LANGS },
+    ai: used === null ? null : { on: !!ai, used, most: AI_PER_DESK, langs: LANGS },
     waiting: drafts.filter((d) => d.status === 'waiting').map(show),
     decided: drafts.filter((d) => d.status !== 'waiting').sort((a, b) => Date.parse(String(b.decided_at)) - Date.parse(String(a.decided_at))).slice(0, HISTORY).map(show),
     jobs: deskWork(recs, Date.now(), today()).filter((j) => !waiting.has(j.id) && !reminded.has(j.id)).map((j) => ({ record: j.id, when: j.when, text: j.text, words: records.find((r) => r.id === j.id)?.kind !== 'stock', can: j.agent !== 'studio' })),
@@ -81,7 +81,7 @@ export async function workView(s: BazaarStore, desk: Desk, ai: Writer | null = n
 export const AI_PER_DESK = 60;
 /** The start of this month in India, as the database counts it. */
 export const monthStart = (now = Date.now()): number => { const d = new Date(now + 5.5 * 36e5); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - 5.5 * 36e5; };
-export const thisMonth = (rows: Row[]) => rows.filter((r) => Date.parse(String(r.created_at)) >= monthStart());
+const thisMonth = (rows: Row[]) => rows.filter((r) => Date.parse(String(r.created_at)) >= monthStart());
 
 /** The draft for one record, or the reason there is nothing to prepare. */
 function draftFor(desk: Desk, r: Row, rec: Rec): { row?: Row; facts?: Facts } {
@@ -100,22 +100,23 @@ function draftFor(desk: Desk, r: Row, rec: Rec): { row?: Row; facts?: Facts } {
   const c = r.data as CampData;
   if ((rec as { status?: string }).status !== 'draft') throw new BazaarError('This campaign is already approved. Change it to prepare a new one', 409);
   if (c.ends < today()) throw new BazaarError('This offer has ended. Change the end date first', 409);
-  return { row: { budget_minor: Math.round(c.budget * 100) }, facts: { kind: 'campaign', shop: desk.name, town: desk.city, product: c.product, offer: c.offer, terms: c.terms, link: c.link, ends: c.ends } };
+  return { row: { budget_minor: Math.round(c.budget * 100) }, facts: { kind: 'campaign', title: String(r.name), shop: desk.name, town: desk.city, product: c.product, offer: c.offer, terms: c.terms, link: c.link, ends: c.ends } };
 }
 
 /** The words for a draft, and who wrote them. AI is used only when asked for, switched on and within its limits. */
-async function wordsFor(s: BazaarStore, desk: Desk, by: string, f: Facts, lang: Lang, wantsAi: boolean, ai: Writer | null): Promise<Row> {
-  const fixed = (note: string | null): Row => ({ body: fixedWords(f, lang), lang, note });
+async function wordsFor(s: BazaarStore, desk: Desk, record: string, by: string, f: Facts, lang: Lang, wantsAi: boolean, ai: Writer | null): Promise<Row> {
+  const fixed = (note: string | null): Row => ({ body: wording(f, lang), lang, note });
   if (!wantsAi) return fixed(null);
-  if (!ai || ai.totalMicro <= 0) return fixed('off');
+  const most = ai && ai.totalMicro > 0 ? mostMicro(ai.model) : null;
+  if (!ai || most === null) return fixed('off');
   const call = globalThis.crypto.randomUUID();
-  try { await s.aiStart({ id: call, desk: desk.id, by, kind: f.kind, lang, most: mostMicro(ai), total: ai.totalMicro }); } catch (e) {
+  try { await s.aiStart({ id: call, desk: desk.id, record, by, kind: f.kind, lang, most, total: ai.totalMicro }); } catch (e) {
     if (e instanceof BazaarError && e.message === AI_LIMIT) return fixed('limit');
     throw e;
   }
   const w = await writeWithClaude(ai, f, lang);
-  await s.aiEnd(call, { ok: w.words !== null, cost: w.cost, tokensIn: w.tokensIn, tokensOut: w.tokensOut, model: w.model });
-  return w.words === null ? fixed('failed') : { body: w.words, lang, writer: 'ai', ai_id: call };
+  await s.aiEnd(call, { ok: w.lines !== null, cost: w.cost, tokensIn: w.tokensIn, tokensOut: w.tokensOut, model: w.model });
+  return w.lines === null ? fixed('failed') : { body: wording(f, lang, w.lines), lang, writer: 'ai', ai_id: call };
 }
 
 async function one(s: BazaarStore, table: 'records' | 'drafts', desk: Desk, v: unknown): Promise<Row> {
@@ -140,7 +141,7 @@ export const WORK: Record<string, Work> = {
     if (drafts.some((d) => d.record_id === r.id && d.status === 'waiting')) throw new BazaarError('A draft for this is already waiting for a decision', 409);
     const { row, facts } = draftFor(desk, r, rec);
     // Before migration 0007 has run, only the plain English wording can be saved.
-    const words = !facts ? {} : (await aiUse(s, desk)) === null ? { body: fixedWords(facts, 'en') } : await wordsFor(s, desk, by, facts, lang, b.ai === true, ai);
+    const words = !facts ? {} : (await aiUse(s, desk)) === null ? { body: wording(facts, 'en') } : await wordsFor(s, desk, String(r.id), by, facts, lang, b.ai === true, ai);
     await s.add('drafts', { desk_id: desk.id, record_id: r.id, rev: r.rev, kind: DRAFT_KIND[String(r.kind)], made_by: by, ...row, ...words });
   },
   async approve(s, desk, b, by) {

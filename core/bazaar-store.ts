@@ -22,8 +22,10 @@ export interface BazaarStore {
   /** Approves a waiting draft. A stock order's buying request is posted in the same step. */
   approve(draft: string, desk: string, by: string, a: { final: string | null; qty: number | null; by_date: string | null }): Promise<void>;
   /** Sets aside the most an AI call can cost, or refuses with AI_LIMIT (migration 0007). */
-  aiStart(a: { id: string; desk: string; by: string; kind: string; lang: string; most: number; total: number }): Promise<void>;
+  aiStart(a: { id: string; desk: string; record: string; by: string; kind: string; lang: string; most: number; total: number }): Promise<void>;
   aiEnd(id: string, a: { ok: boolean; cost: number | null; tokensIn: number | null; tokensOut: number | null; model: string | null }): Promise<void>;
+  /** AI drafts asked for this month by every desk, and what they cost. */
+  aiMonth(): Promise<{ drafts: number; micro: number }>;
   /** Erases a record and the words of every draft made from it. */
   eraseRecord(record: string, desk: string, by: string): Promise<void>;
 }
@@ -88,6 +90,7 @@ export class BazaarRestStore implements BazaarStore {
   async closeDesk(desk: string, by: string) { await this.run('close', { p_desk: desk, p_by: by }); }
   async approve(draft: string, desk: string, by: string, a: { final: string | null; qty: number | null; by_date: string | null }) { await this.run('approve', { p_draft: draft, p_desk: desk, p_by: by, p_final: a.final, p_qty: a.qty, p_by_date: a.by_date }); }
   async eraseRecord(record: string, desk: string, by: string) { await this.run('record_erase', { p_record: record, p_desk: desk, p_by: by }); }
-  async aiStart(a: { id: string; desk: string; by: string; kind: string; lang: string; most: number; total: number }) { await this.run('ai_start', { p_id: a.id, p_desk: a.desk, p_by: a.by, p_kind: a.kind, p_lang: a.lang, p_most: a.most, p_total: a.total }); }
+  async aiStart(a: { id: string; desk: string; record: string; by: string; kind: string; lang: string; most: number; total: number }) { await this.run('ai_start', { p_id: a.id, p_desk: a.desk, p_record: a.record, p_by: a.by, p_kind: a.kind, p_lang: a.lang, p_most: a.most, p_total: a.total }); }
+  async aiMonth() { const [m] = await this.req('rpc/sixxab_bazaar_ai_month', { method: 'POST', body: '{}' }); return { drafts: Number(m?.drafts ?? 0), micro: Number(m?.micro ?? 0) }; }
   async aiEnd(id: string, a: { ok: boolean; cost: number | null; tokensIn: number | null; tokensOut: number | null; model: string | null }) { await this.run('ai_end', { p_id: id, p_ok: a.ok, p_cost: a.cost, p_in: a.tokensIn, p_out: a.tokensOut, p_model: a.model }); }
 }

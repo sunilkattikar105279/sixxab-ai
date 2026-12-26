@@ -1,7 +1,7 @@
 // SIXXAB Bazaar desks: what each person may see and do. The same gates also run in Postgres (migration 0004).
 // SIXXAB introduces buyers and sellers. It takes no payment and no share, and paying never changes what anyone sees.
 import { CHECK_NAME } from './sector-kit.js';
-import { thisMonth, UNITS, WORK, sampleWork, workView } from './bazaar-approvals.js';
+import { UNITS, WORK, sampleWork, workView } from './bazaar-approvals.js';
 import type { Writer } from './bazaar-writer.js';
 import { CONTACT, day, emails, id, num, oneOf, text, today } from './bazaar-input.js';
 import { BazaarError, type BazaarStore, type Row } from './bazaar-store.js';
@@ -80,8 +80,8 @@ async function adminView(s: BazaarStore, ai: Writer | null) {
   const [regions, desks, members, orders, entries] = await Promise.all([
     s.list('regions', { sector: 'bazaar' }), s.list('desks', {}, { ...newest, limit: 500 }), s.list('members', {}, { limit: 1000 }),
     s.list('needs', { stage: ['chosen', 'ordered', 'delivered'] }, newest), s.list('log', { sector: 'bazaar' }, { order: 'at.desc', limit: 50 })]);
-  const calls = await ifReady(() => s.list('ai', {}, { ...newest, limit: 5000 })), month = calls && thisMonth(calls);
-  return { ai: month && { on: !!ai, drafts: month.length, usd: month.reduce((sum, c) => sum + Number(c.cost_micro), 0) / 1e6, most: (ai?.totalMicro ?? 0) / 1e6 }, regions, checks: Object.entries(CHECK_NAME), desks: desks.map((d) => ({ ...d, members: members.filter((m) => m.desk_id === d.id).map((m) => m.email) })), orders: orders.map(needView), log: entries };
+  const month = await ifReady(() => s.aiMonth());
+  return { ai: month && { on: !!ai, drafts: month.drafts, usd: month.micro / 1e6, most: (ai?.totalMicro ?? 0) / 1e6 }, regions, checks: Object.entries(CHECK_NAME), desks: desks.map((d) => ({ ...d, members: members.filter((m) => m.desk_id === d.id).map((m) => m.email) })), orders: orders.map(needView), log: entries };
 }
 
 type Act = (s: BazaarStore, who: Who, b: Row) => Promise<void>;
