@@ -77,8 +77,8 @@ test('no stage or payment before a signed contract, and the desk flags trouble',
 
 test('before launch, search engines may list only pages that name no project', () => {
   const site = json('site.json'); if (site.public) return;
-  const at = (f: string) => readFileSync(new URL(`../dist/${f}`, import.meta.url), 'utf8'), names = (json('projects.json') as { r: string }[]).map((p) => p.r);
-  for (const f of site.open) { const h = at(`estates/${f}.html`); assert.doesNotMatch(h, /noindex/); assert.ok(!names.some((r) => h.includes(r)), f); }
+  const at = (f: string) => readFileSync(new URL(`../dist/${f}`, import.meta.url), 'utf8'), names = (json('projects.json') as { r: string }[]).map((p) => p.r), titles = (json('projects.json') as { d: string }[]).map((p) => p.d);
+  for (const f of site.open) { const h = at(`estates/${f}.html`); assert.doesNotMatch(h, /noindex/); assert.ok(!names.some((r) => h.includes(r)), f); if (f !== 'dream-home') { const body = h.split('<main')[1].split('</main')[0]; for (const p of titles) assert.ok(!body.includes(`>${p}<`), `${f}: ${p}`); assert.doesNotMatch(body, /NaN|undefined/); } }
   for (const f of ['index', 'pune', 'terms']) assert.match(at(`estates/${f}.html`), /noindex/);
   assert.equal((at('estates-sitemap.xml').match(/<loc>/g) ?? []).length, site.open.length);
   assert.match(at('robots.txt'), /estates-sitemap\.xml/);
