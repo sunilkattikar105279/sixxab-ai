@@ -149,7 +149,7 @@ await guest.reload(); await guest.waitForTimeout(600); await nav(guest, 'build')
 // Tools for everyone.
 await nav(guest, 'tools'); await guest.fill('form[data-f=tcheck] input', 'a'); await guest.locator('form[data-f=tcheck] button').click(); await guest.waitForTimeout(150);
 assert.match(await guest.locator('#main').innerText(), /Ask the builder/); assert.match(await guest.locator('#u-pay').innerText(), /₹5 lakh too much/);
-assert.match(await guest.locator('#main').innerText(), /What the record means for your decision/); await guest.fill('#u-work', '5'); assert.match(await guest.locator('#u-deal').innerText(), /What to say[\s\S]*I am interested in/); await shot(guest, 'record');
+assert.match(await guest.locator('#main').innerText(), /What the record means for your decision/); assert.doesNotMatch(await guest.locator('#u-deal').innerText(), /Little room/); await guest.fill('#u-work', '5'); assert.match(await guest.locator('#u-deal').innerText(), /What to say[\s\S]*I am interested in/); await shot(guest, 'record');
 await guest.fill('#u-ad', 'Pre-launch homes with guaranteed returns <b>'); assert.match(await guest.locator('#u-adout').innerText(), /do not promise a return/);
 await guest.fill('#u-rent', '40000'); await guest.fill('#u-months', '60'); await guest.fill('#u-dep', '200000'); assert.match(await guest.locator('#u-lease').innerText(), /₹7,250/); assert.doesNotMatch(await guest.locator('#main').innerText(), /NaN|undefined|Infinity/); await shot(guest, 'tools'); ok('project, payment, advert and rent tools work signed out');
 // An agency brings leads in, replies, runs a rental and adds staff.
