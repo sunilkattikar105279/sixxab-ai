@@ -34502,6 +34502,8 @@ var EMAIL10 = /^[^\s@,;"<>]{1,80}@[^\s@,;"<>]{1,100}\.[a-z]{2,24}$/;
 var DAY_MS7 = 864e5;
 var INDIA_MS = 5.5 * 36e5;
 var MAX_EMAILS = 10;
+var PAPER_BATCH = 100;
+var MAX_ROWS = 1e3;
 var text29 = (v, what, min, max) => {
   const s = typeof v === "string" ? v.trim() : "";
   if (s.length < min || s.length > max) throw new FinservError(`${what}: use ${min} to ${max} characters`);
@@ -34538,23 +34540,31 @@ async function own2(s, table, v, desk) {
 }
 var allowed = (d, k) => (k === "bank" ? d.loan_ref : d.irdai_reg) !== "";
 var hide = ({ contact_id: _c, ...r }) => r;
+async function papersOf(s, requests) {
+  const ids = requests.map((r) => String(r.id)), batches = Array.from({ length: Math.ceil(ids.length / PAPER_BATCH) }, (_, i) => ids.slice(i * PAPER_BATCH, (i + 1) * PAPER_BATCH));
+  return (await Promise.all(batches.map((b) => s.list("papers", { request_id: b }, { limit: MAX_ROWS, order: "item.asc" })))).flat();
+}
 async function view8(s, who, wanted, today3 = todayIndia3()) {
   const desks = await desksFor3(s, who), desk = desks.find((d) => d.id === wanted) ?? desks[0] ?? null;
   const base2 = { me: who, desks, desk, langs: LANGS2, consent: CONSENT2, needs: [], policies: [], admin: who.admin ? await adminView4(s) : null };
   if (!desk) return base2;
   if (!desk.sample) await log3(s, who.email, "desk_viewed", desk.id);
-  const [waiting, recent, renewals] = await Promise.all([
+  const [waiting, working, closed, renewals, settled] = await Promise.all([
     s.list("requests", { desk_id: desk.id, stage: "new" }, { order: "created_at.asc", limit: 500 }),
-    s.list("requests", { desk_id: desk.id, stage: ["replied", "passed", "done", "withdrawn"] }, newest3),
-    s.list("renewals", { desk_id: desk.id, stage: ["due", "reminded"] }, { order: "due.asc", limit: 500 })
+    s.list("requests", { desk_id: desk.id, stage: ["replied", "passed"] }, { order: "created_at.asc", limit: 500 }),
+    s.list("requests", { desk_id: desk.id, stage: ["done", "withdrawn"] }, newest3),
+    s.list("renewals", { desk_id: desk.id, stage: ["due", "reminded"] }, { order: "due.asc", limit: 500 }),
+    s.list("renewals", { desk_id: desk.id, stage: ["renewed", "lapsed"] }, newest3)
   ]);
-  const all = [...waiting, ...recent], papers = await s.list("papers", { request_id: all.map((r) => String(r.id)) }, { limit: 5e3, order: "item.asc" });
+  const open3 = [...waiting, ...working], papers = await papersOf(s, open3);
   return {
     ...base2,
     needs: Object.keys(NEEDS2).filter((n) => allowed(desk, NEEDS2[n].kind)),
     policies: allowed(desk, "cover") ? POLICIES : [],
-    requests: all.map((r) => ({ ...hide(r), papers: papers.filter((p) => p.request_id === r.id).map((p) => ({ id: p.id, item: p.item, ready: p.ready })) })),
-    renewals: renewals.map((r) => ({ ...hide(r), days: daysLeft(String(r.due), today3) }))
+    requests: [...open3, ...closed].map((r) => ({ ...hide(r), papers: papers.filter((p) => p.request_id === r.id).map((p) => ({ id: p.id, item: p.item, ready: p.ready })) })),
+    renewals: renewals.map((r) => ({ ...hide(r), days: daysLeft(String(r.due), today3) })),
+    settled: settled.map(hide)
+    // kept in view so these people can still be erased
   };
 }
 async function adminView4(s) {
