@@ -1,10 +1,10 @@
 // Two stores for the SIXXAB Bazaar desk tests: memory (every run) and a real Postgres reached through the real REST client
-// (BAZAAR_TEST_DB=1 with PG* set, after migrations 0003, 0004 and 0006). The second proves the client and the rules together.
+// (BAZAAR_TEST_DB=1 with PG* set, after migrations 0003, 0004, 0006 and 0007). The second proves the client and the rules together.
 import { isDeepStrictEqual } from 'node:util';
 import { execFileSync } from 'node:child_process';
-import { BazaarError, BazaarRestStore, type BazaarStore, type Row, type Table, type Where } from '../core/bazaar-store.js';
+import { AI_LIMIT, BazaarError, BazaarRestStore, type BazaarStore, type Row, type Table, type Where } from '../core/bazaar-store.js';
 
-const DEFAULTS: Partial<Record<Table, Row>> = { desks: { status: 'approved', papers_by: null }, needs: { stage: 'open', win: null, win_desk: null, cancelled_by: null, chosen_by: null, confirmed_by: null, received_by: null }, quotes: { declined_at: null }, records: { rev: 1 }, drafts: { status: 'waiting', final: null, edited: false, need_id: null, reason: null, decided_by: null, decided_at: null, qty: null, unit: null, by_date: null, budget_minor: null } };
+const DEFAULTS: Partial<Record<Table, Row>> = { desks: { status: 'approved', papers_by: null }, needs: { stage: 'open', win: null, win_desk: null, cancelled_by: null, chosen_by: null, confirmed_by: null, received_by: null }, quotes: { declined_at: null }, records: { rev: 1 }, drafts: { status: 'waiting', final: null, edited: false, need_id: null, reason: null, decided_by: null, decided_at: null, qty: null, unit: null, by_date: null, budget_minor: null, lang: 'en', writer: 'rules', note: null, ai_id: null } };
 let clock = 0;
 /** Two events never share a moment, as in the database. */
 const tick = () => new Date((clock = Math.max(clock + 1, Date.now()))).toISOString();
@@ -12,7 +12,7 @@ const DRAFT_OF: Record<string, string> = { stock: 'order', due: 'reminder', camp
 const progress = ({ spent: _s, leads: _l, ...rest }: Row) => rest;
 
 export class MemoryBazaarStore implements BazaarStore {
-  t: Record<Table, Row[]> = { regions: [{ sector: 'bazaar', region: 'in', open: false }], desks: [], members: [], needs: [], quotes: [], log: [], records: [], drafts: [] };
+  t: Record<Table, Row[]> = { regions: [{ sector: 'bazaar', region: 'in', open: false }], desks: [], members: [], needs: [], quotes: [], log: [], records: [], drafts: [], ai: [] };
   private hit(where: Where) { return (r: Row) => Object.entries(where).every(([k, v]) => (Array.isArray(v) ? v.includes(String(r[k])) : String(r[k]) === v)); }
   async list(t: Table, where: Where, o: { limit?: number } = {}) { return this.t[t].filter(this.hit(where)).slice(0, o.limit ?? 200).map((r) => ({ ...r })); }
   async add(t: Table, row: Row) {
@@ -92,6 +92,17 @@ export class MemoryBazaarStore implements BazaarStore {
     for (const d of this.t.drafts) if (d.record_id === record) Object.assign(d, { body: 'Erased', final: null, reason: null, status: d.status === 'waiting' ? 'withdrawn' : d.status });
     this.note(by, 'record_erased', record);
   }
+  async aiStart(a: { id: string; desk: string; record: string; by: string; kind: string; lang: string; most: number; total: number }) {
+    if (this.t.ai.some((x) => x.record_id === a.record && x.status === 'started')) throw new BazaarError('AI is already writing this draft. Please wait a minute', 409);
+    const spent = this.t.ai.reduce((n, x) => n + Number(x.cost_micro), 0);
+    if (this.t.ai.filter((x) => x.desk_id === a.desk).length >= 60 || spent + a.most > a.total) throw new BazaarError(AI_LIMIT, 409);
+    this.t.ai.push({ id: a.id, desk_id: a.desk, record_id: a.record, kind: a.kind, lang: a.lang, status: 'started', cost_micro: a.most, asked_by: a.by, created_at: new Date().toISOString() });
+  }
+  async aiMonth() { return { drafts: this.t.ai.length, micro: this.t.ai.reduce((n, x) => n + Number(x.cost_micro), 0) }; }
+  async aiEnd(id: string, a: { ok: boolean; cost: number | null; tokensIn: number | null; tokensOut: number | null; model: string | null }) {
+    const x = this.t.ai.find((y) => y.id === id && y.status === 'started')!;
+    Object.assign(x, { status: a.ok ? 'done' : 'failed', cost_micro: a.cost ?? x.cost_micro, tokens_in: a.tokensIn, tokens_out: a.tokensOut, model: a.model });
+  }
   async closeDesk(desk: string, by: string) {
     for (const x of this.t.records.filter((y) => y.desk_id === desk)) await this.eraseRecord(String(x.id), desk, by);
     for (const n of this.t.needs.filter((x) => x.stage === 'chosen')) if (this.t.quotes.some((q) => q.id === n.win && q.desk_id === desk)) await this.decline(String(n.id), desk, by);
@@ -113,7 +124,8 @@ export const postgres: typeof fetch = async (input, init) => {
     where.push(op === 'in' ? `${k}::text in (${(JSON.parse(`[${rest.slice(1, -1)}]`) as string[]).map(lit).join(',')})` : `${k}::text = ${lit(rest)}`);
   }
   const w = where.length ? `where ${where.join(' and ')}` : '', all = (q: string) => `with x as (${q} returning *) select coalesce(json_agg(x), '[]') from x`;
-  const q = u.pathname.includes('/rpc/') ? `select public.${name}(${keys.map((k) => `${k} => ${lit(body[k])}`)})`
+  const q = name.endsWith('_ai_month') ? `select json_agg(x) from public.${name}() x`
+    : u.pathname.includes('/rpc/') ? `select public.${name}(${keys.map((k) => `${k} => ${lit(body[k])}`)})`
     : init?.method === 'DELETE' ? all(`delete from ${name} ${w}`)
     : init?.method === 'POST' ? all(`insert into ${name} (${keys}) values (${keys.map((k) => lit(body[k]))})`)
     : init?.method === 'PATCH' ? all(`update ${name} set ${keys.map((k) => `${k} = ${lit(body[k])}`)} ${w}`)
@@ -128,6 +140,6 @@ export async function openRegion(s: BazaarStore): Promise<void> {
 export function freshStore(): BazaarStore {
   if (!process.env.BAZAAR_TEST_DB) return new MemoryBazaarStore();
   // The tables protect themselves, so a clean start empties them with triggers off.
-  psql(["set session_replication_role = replica; update sixxab_bazaar_needs set win = null; delete from sixxab_bazaar_drafts; delete from sixxab_bazaar_records; delete from sixxab_bazaar_quotes; delete from sixxab_bazaar_needs; delete from sixxab_bazaar_members; delete from sixxab_bazaar_desks; delete from sixxab_sector_log; update sixxab_sector_regions set law=false,privacy=false,grievance=false,data=false,ads=false,pay=false,open=false;"]);
+  psql(["set session_replication_role = replica; update sixxab_bazaar_needs set win = null; delete from sixxab_bazaar_drafts; delete from sixxab_bazaar_ai; delete from sixxab_bazaar_records; delete from sixxab_bazaar_quotes; delete from sixxab_bazaar_needs; delete from sixxab_bazaar_members; delete from sixxab_bazaar_desks; delete from sixxab_sector_log; update sixxab_sector_regions set law=false,privacy=false,grievance=false,data=false,ads=false,pay=false,open=false;"]);
   return new BazaarRestStore('http://db.test', 'sb_secret_x', postgres);
 }

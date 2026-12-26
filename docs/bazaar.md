@@ -7,15 +7,16 @@ A retail and wholesale trade platform: a directory, buying requests with quotes 
 | Trade models, fee test, landed cost, reorder, matching, advert checker, agents, work queue | `core/bazaar.ts` |
 | Search wording | `core/bazaar-search.ts` |
 | Desks: who sees and does what | `core/bazaar-desk.ts`, store in `core/bazaar-store.ts` |
+| Words for reminders and campaigns, fixed or by Claude | `core/bazaar-writer.ts` |
 | Books, jobs, drafts and approvals | `core/bazaar-approvals.ts`, input checks in `core/bazaar-input.ts` |
 | Endpoint | `server/routes/bazaar.ts` (`/api/bazaar`) |
-| Database and its rules | `supabase/migrations/0004_sixxab_bazaar_desks.sql`, `0006_sixxab_bazaar_approvals.sql` |
+| Database and its rules | `supabase/migrations/0004_sixxab_bazaar_desks.sql`, `0006_sixxab_bazaar_approvals.sql`, `0007_sixxab_bazaar_ai.sql` |
 | Desk page (sign-in) | `src/entries/bazaar-desk.js`, `src/entries/bazaar-work.js`, at `/bazaar/desk` |
 | Browser app (sample records, no server) | `src/entries/bazaar.js`, `content/bazaar/preview.html`, `content/bazaar/sample.js` |
 | Listings | `content/bazaar/{brands,markets,meta}.json` |
 | Switches | `content/bazaar/site.json` |
 | Build | `scripts/build-bazaar.mjs` (`npm run build:bazaar`, also part of `npm run build`) |
-| Tests | `tests/bazaar.test.ts`, `tests/bazaar-desk.test.ts`, `tests/bazaar-approvals.test.ts`; database rules: `tests/bazaar-db.test.sql`, `tests/bazaar-approvals-db.test.sql` |
+| Tests | `tests/bazaar.test.ts`, `tests/bazaar-desk.test.ts`, `tests/bazaar-approvals.test.ts`, `tests/bazaar-writer.test.ts`; database rules: `tests/bazaar-db.test.sql`, `tests/bazaar-approvals-db.test.sql` |
 
 See it: `node scripts/build-bazaar.mjs --preview`, `node scripts/dev-server.mjs 4173`, open `/bazaar`. Run `npm run build:bazaar` again before you commit.
 
@@ -29,7 +30,7 @@ A shop posts a request. Sellers in the same trade quote once. The shop compares 
 - **Real desks** are refused by the database until all six launch checks are done and Bazaar is opened.
 
 ### Books and approvals
-Each desk keeps its own books: stock (shops only), money owed and campaigns. Fixed rules find the work in them and prepare a draft when someone asks. No AI writes here yet. A named person of the desk reads, changes, approves or rejects.
+Each desk keeps its own books: stock (shops only), money owed and campaigns. Fixed rules find the work in them and prepare a draft when someone asks. Stock orders are arithmetic, so AI never writes them. A named person of the desk reads, changes, approves or rejects.
 
 - **Approving a stock order** posts the buying request in the same step. The shop still chooses the seller.
 - **On order** counts an approved order until it is cancelled, or received and then counted into the stock figure.
@@ -39,15 +40,27 @@ Each desk keeps its own books: stock (shops only), money owed and campaigns. Fix
 - **Customers' names** sit only in the books and drafts, never in the log. Erasing a record, or closing the desk, erases them. A copied message is out of our hands.
 - **Limits:** 300 records a desk, 200 drafts a day.
 
+### Three languages, and AI for campaigns
+Reminders and campaigns come in English, Hindi or Marathi, in our fixed wording. Claude (`ANTHROPIC_API_KEY`, worker model) can add two friendly lines to a campaign. The approval step is the same.
+
+- **AI never writes a payment reminder.** We tried it, and word filters could not reliably stop a line that threatens someone or cancels the debt.
+- **What Claude cannot change:** the offer, dates, terms and address always come from fixed sentences.
+- **What Claude sees:** the campaign's name and product, without numbers. Never a customer, a debt or the offer. A name typed into a campaign name would be sent, so keep people out of it.
+- **What we check:** a line with a number, a day, a link, the wrong script or a claim is thrown away and the fixed wording used alone. These are word lists and can miss things, so the person approving is the real check.
+- **Limits, held in the database:** 60 AI drafts a desk a month, and `BAZAAR_AI_MONTHLY_USD` for all desks together (default 10, 0 switches it off, never above 100). The most a call can cost is set aside first; if its real cost never comes back, that stays charged. A model without a known price (`core/cost.ts`) is not used.
+- **What is kept:** who asked, kind, language, size and cost. Not the words sent or received.
+- **Before real use:** ask a native reader to check the fixed Hindi and Marathi wording, and name the AI provider in the privacy notice.
+
 Switch it on (owner, about 5 minutes), in the main sixxab.ai Supabase project, SQL Editor:
 1. If not done yet, run all of `supabase/migrations/0003_sixxab_sector_kit.sql` once.
 2. Run all of `supabase/migrations/0004_sixxab_bazaar_desks.sql` once.
 3. Run all of `supabase/migrations/0006_sixxab_bazaar_approvals.sql` once. Until then the desks work without books and approvals.
-4. Open sixxab.ai/bazaar/desk, sign in with an admin email (`ADMIN_EMAILS`) and press "Add five sample desks to try".
+4. Run all of `supabase/migrations/0007_sixxab_bazaar_ai.sql` once. Until then reminders and campaigns use fixed English wording.
+5. Open sixxab.ai/bazaar/desk, sign in with an admin email (`ADMIN_EMAILS`) and press "Add five sample desks to try".
 
 Sign-in trusts the email address, so check that "Confirm email" is on in Supabase.
 
-Database tests against Postgres 16, in a scratch database with roles `anon`, `authenticated` and `service_role`: run 0003, 0004, 0006, then `tests/bazaar-db.test.sql` and `tests/bazaar-approvals-db.test.sql` with `psql -v ON_ERROR_STOP=1`; then `BAZAAR_TEST_DB=1 node --import tsx --test --test-concurrency=1 tests/bazaar-desk.test.ts tests/bazaar-approvals.test.ts`.
+Database tests against Postgres 16, in a scratch database with roles `anon`, `authenticated` and `service_role`: run 0003, 0004, 0006, 0007, then `tests/bazaar-db.test.sql` and `tests/bazaar-approvals-db.test.sql` with `psql -v ON_ERROR_STOP=1`; then `BAZAAR_TEST_DB=1 node --import tsx --test --test-concurrency=1 tests/bazaar-desk.test.ts tests/bazaar-approvals.test.ts tests/bazaar-writer.test.ts`.
 
 ## Rules that shape it
 - Fixed monthly fees first. Wholesale margins are thin, so the 5 to 10% used in Estates usually costs the seller too much. The fee test uses SIXXAB's own rule of thumb: at most a fifth of the seller's margin.
