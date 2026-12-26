@@ -53,6 +53,11 @@ ${app ? '<dialog id="dlg" style="border:0;border-radius:16px;padding:22px;max-wi
   const day = new Date(`${site.asOf}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   for (const g of guides(P, { asOf: site.asOf, N, day })) put(`${g.file}.html`, page({ pathName: `/estates/${g.file}`, title: g.title, desc: g.desc, main: `<section class="w band">${g.main}</section>` }));
 
+  // Tool pages use the tools' own sums, so bundle that file and load it here.
+  const js = (await esbuild.build({ entryPoints: ['core/estates-tool-pages.ts'], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'warning', absWorkingDir: root })).outputFiles[0].text;
+  const tools = (await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`)).toolPages(JSON.parse(fs.readFileSync(path.join(src, 'build-rates.json'), 'utf8')));
+  for (const t of tools) put(`${t.file}.html`, page({ pathName: `/estates/${t.file}`, title: t.title, desc: t.desc, main: `<section class="w band">${t.main}<h2 style="margin-top:36px">More free guides</h2><ul class="pub">${tools.filter((x) => x !== t).map((x) => `<li><a href="/estates/${x.file}">${x.main.match(/<h1>(.*?)<\/h1>/)[1]}</a></li>`).join('')}</ul></section>` }));
+
   // City pages: plain HTML with real figures, for people searching by place.
   const cityPages = (P, st) => {
   const by = Object.groupBy ? Object.groupBy(P, (p) => p.D) : P.reduce((m, p) => ((m[p.D] ??= []).push(p), m), {});
