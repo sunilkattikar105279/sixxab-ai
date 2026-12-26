@@ -32,3 +32,4 @@ Disallow: /partners
 Disallow: /doors
 Sitemap: https://sixxab.ai/sitemap.xml
 Sitemap: https://brands.sixxab.ai/brands-sitemap.xml
+Sitemap: https://sixxab.ai/estates-sitemap.xml
