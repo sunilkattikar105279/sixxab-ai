@@ -28,7 +28,7 @@ Sign-in only, not linked from anywhere, not indexed. Advisers answer requests, t
 
 | Part | File |
 | --- | --- |
-| Tables and their rules | `supabase/finserv/0001_finserv.sql` |
+| Tables and their rules | `supabase/finserv/0001_finserv.sql`, `0002_close_desk_safely.sql` |
 | What each person may see and do | `core/finserv-desk.ts` |
 | Database client | `core/finserv-store.ts` |
 | Endpoint | `server/routes/finserv.ts` (`/api/finserv`) |
@@ -53,7 +53,11 @@ Erasing blanks the name, phone, message, need, bank and checklist in one step. T
 - A set time after which details are erased without being asked.
 - Sending: approved messages are not sent. A person does that.
 - Log lines written by the database in the same step (now the server writes them just after).
-- `security-reviewer` on the desk.
+- Saving the person and their request in one database step, so a stopped server cannot leave details without a request.
+- A limit on how many requests one visitor or adviser can add.
+- In the new Mumbai project, run `0001_finserv.sql` and then `0002_close_desk_safely.sql`. The sample desk works without the second one.
+
+Reviewed against the security checklist on 26 December 2026: sign-in, desk separation, typed input, page output, log and erasing. This was a read-through with tests, not an outside audit.
 
 Run the desk tests on a real Postgres: load the SQL file in a scratch database with roles `anon`, `authenticated` and `service_role`, then `FINSERV_TEST_DB=1 node --import tsx --test tests/finserv-desk.test.ts`. Run `psql -v ON_ERROR_STOP=1 -f tests/finserv-db.test.sql` on another fresh one.
 

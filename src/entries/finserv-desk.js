@@ -9,8 +9,8 @@ const opts = (a) => a.map((x) => { const [k, t] = Array.isArray(x) ? x : [x, x];
 const table = (cols, rows, empty) => rows.length ? `<table class="stack"><thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td data-l="${cols[i]}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<p class="card">${empty}</p>`;
 const field = (name, label, attrs = '') => `<label>${label}<input name="${name}" ${attrs}></label>`;
 const toast = (x) => { $('#toast').textContent = x; clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast').textContent = ''; }, 6000); };
-const STAGE = { new: 'Waiting for a reply', replied: 'Reply approved', passed: 'With the bank or insurer', done: 'Finished', withdrawn: 'Withdrawn', due: 'Not reminded yet', reminded: 'Reminder approved', closed: 'Closed' };
-const tag = (s, urgent) => `<span class="tag ${urgent ? 'r' : ['withdrawn', 'closed', 'done', 'due'].includes(s) ? 'o' : ''}">${STAGE[s] ?? esc(s)}</span>`;
+const STAGE = { new: 'Waiting for a reply', replied: 'Reply approved', passed: 'With the bank or insurer', done: 'Finished', withdrawn: 'Withdrawn', due: 'Not reminded yet', reminded: 'Reminder approved', renewed: 'Renewed', lapsed: 'Not renewed', closed: 'Closed' };
+const tag = (s, urgent) => `<span class="tag ${urgent ? 'r' : ['withdrawn', 'closed', 'done', 'due', 'renewed', 'lapsed'].includes(s) ? 'o' : ''}">${STAGE[s] ?? esc(s)}</span>`;
 const when = (t) => esc(new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
 const inDays = (n) => (n < 0 ? `${-n} day${n === -1 ? '' : 's'} late` : n === 0 ? 'today' : `in ${n} day${n === 1 ? '' : 's'}`);
 
@@ -34,13 +34,15 @@ ${r.stage === 'withdrawn' ? '' : personButtons(r, 'requests', ['replied', 'passe
 const renewal = (r) => `<article class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(r.policy)}, ${inDays(r.days)}</h3>${tag(r.stage, r.stage === 'due' && r.days <= 7)}</div><p class="mut">Renews ${esc(String(r.due).slice(0, 10).split('-').reverse().join('/'))}, ${esc(r.lang)}</p>${person(r)}
 ${r.stage === 'due' ? (r.draft ? message(r, 'remind', 'Reminder to read and approve') : btn('draft_reminder', r.id, 'Write a reminder', 'pri')) : approved(r)}${personButtons(r, 'renewals', btn('renewed', r.id, 'Renewed') + btn('lapsed', r.id, 'Not renewed'))}</article>`;
 
+const settled = (r) => `<article class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(r.policy)}</h3>${tag(r.stage)}</div><p class="mut">Renewal date ${esc(String(r.due).slice(0, 10).split('-').reverse().join('/'))}, ${esc(r.lang)}</p>${person(r)}${personButtons(r, 'renewals')}</article>`;
+
 const desk = () => {
   const R = S.requests, wait = R.filter((r) => r.stage === 'new'), work = R.filter((r) => ['replied', 'passed'].includes(r.stage)), old = R.filter((r) => ['done', 'withdrawn'].includes(r.stage)), add = 'class="card grid" style="align-items:end;margin-bottom:16px"';
   return `<div class="kpi">${[[wait.length, 'waiting for a reply'], [work.filter((r) => r.papers.some((p) => !p.ready)).length, 'missing papers'], [S.renewals.filter((r) => r.days <= 30).length, 'renewals in 30 days'], [work.filter((r) => r.stage === 'passed').length, 'with a bank or insurer']].map(([n, l]) => `<div><b>${n}</b>${l}</div>`).join('')}</div>
 <h2>Waiting for a reply</h2>${S.desk.sample ? `<form data-f="sample_request" ${add}><label>Need<select name="need">${opts(S.needs)}</select></label><label>Language<select name="lang">${opts(S.langs)}</select></label><button class="pri">Add a sample request</button></form>` : ''}${wait.map(request).join('') || '<p class="card">No one is waiting.</p>'}
 <h2 class="gap">In progress</h2>${work.map(request).join('') || '<p class="card">Nothing in progress.</p>'}
 ${S.policies.length ? `<h2 class="gap">Insurance renewals</h2>${S.desk.sample ? `<form data-f="sample_renewal" ${add}><label>Policy<select name="policy">${opts(S.policies)}</select></label><label>Language<select name="lang">${opts(S.langs)}</select></label>${field('days', 'Days until renewal', 'type="number" min="0" max="366" value="14" required')}<button class="pri">Add a sample renewal</button></form>` : ''}${S.renewals.map(renewal).join('') || '<p class="card">No renewals coming up.</p>'}` : '<h2 class="gap">Insurance</h2><p class="card">This desk has no IRDAI registration number, so insurance requests and renewals are off.</p>'}
-${old.length ? `<h2 class="gap">Closed</h2>${old.map(request).join('')}` : ''}`;
+${old.length || S.settled.length ? `<h2 class="gap">Closed</h2>${old.map(request).join('')}${S.settled.map(settled).join('')}` : ''}`;
 };
 
 const admin = (a) => {

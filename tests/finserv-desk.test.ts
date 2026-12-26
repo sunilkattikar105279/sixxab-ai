@@ -9,7 +9,7 @@ import { freshStore } from './finserv-stores.js';
 
 const REAL_DB = !!process.env.FINSERV_TEST_DB;
 const boss: Who = { email: 'boss@x.com', admin: true }, asha: Who = { email: 'asha@x.com', admin: false }, ravi: Who = { email: 'ravi@x.com', admin: false }, stranger: Who = { email: 'z@x.com', admin: false };
-type V = { desk: Row | null; needs: string[]; policies: string[]; requests: (Row & { papers: Row[] })[]; renewals: (Row & { days: number })[]; admin: Record<string, Row[]> | null };
+type V = { desk: Row | null; needs: string[]; policies: string[]; requests: (Row & { papers: Row[] })[]; renewals: (Row & { days: number })[]; settled: Row[]; admin: Record<string, Row[]> | null };
 const see = async (s: FinservStore, w: Who, desk?: string) => (await view(s, w, desk)) as unknown as V;
 
 async function setUp(sample = true) {
@@ -114,6 +114,36 @@ test('renewals count days in India, are reminded only after approval, and leave 
   assert.equal((await see(s, asha)).renewals[0]!.stage, 'reminded');
   await act(s, asha, { action: 'renewal_end', desk: both, id: n.id, renewed: true });
   assert.equal((await see(s, asha)).renewals.length, 0);
+});
+
+test('a settled renewal stays findable, so the person on it can still be erased', async () => {
+  const { s, both } = await setUp();
+  await act(s, asha, { action: 'sample_renewal', desk: both, policy: 'Motor insurance', lang: 'English', days: 5 });
+  await act(s, asha, { action: 'renewal_end', desk: both, id: (await see(s, asha)).renewals[0]!.id, renewed: false });
+  const old = (await see(s, asha)).settled;
+  assert.equal(old.length, 1); assert.equal(old[0]!.stage, 'lapsed'); assert.equal(old[0]!.contact_id, undefined);
+  await act(s, asha, { action: 'erase', desk: both, list: 'renewals', id: old[0]!.id });
+  assert.equal((await see(s, asha)).settled.length, 0);
+  assert.ok((await s.list('contacts', {})).every((c) => c.name === null));
+});
+
+test('open work is never pushed off the list by closed work, and checklists load in small batches for open work only', async () => {
+  const calls: { table: string; where: Record<string, string | string[]>; limit?: number }[] = [], desk = { id: 'd', sample: true, status: 'approved', loan_ref: 'L', irdai_reg: 'I' };
+  const rows = (stage: string, n: number) => Array.from({ length: n }, (_, i) => ({ id: `${stage}${i}`, stage }));
+  const s = { list: async (table: string, where: Record<string, string | string[]>, o: { limit?: number } = {}) => {
+    calls.push({ table, where, limit: o.limit });
+    if (table === 'desks') return [desk];
+    if (table === 'papers') return (where.request_id as string[]).map((r) => ({ id: `p-${r}`, request_id: r, item: 'x', ready: false }));
+    if (table !== 'requests') return [];
+    return [where.stage].flat().flatMap((st) => rows(String(st), st === 'new' ? 150 : st === 'replied' ? 180 : 3));
+  } } as unknown as FinservStore;
+  const v = await see(s, boss);
+  const asked = calls.filter((c) => c.table === 'requests').map((c) => [c.where.stage].flat());
+  assert.ok(asked.every((st) => !(st.includes('replied') && st.includes('done'))), 'open and closed work are separate lists');
+  const papers = calls.filter((c) => c.table === 'papers');
+  assert.ok(papers.length > 1); assert.ok(papers.every((c) => c.where.request_id!.length <= 100 && c.limit! <= 1000));
+  assert.ok(!papers.flatMap((c) => c.where.request_id as string[]).some((x) => /done|withdrawn/.test(x)));
+  assert.ok(v.requests.filter((r) => ['new', 'replied', 'passed'].includes(String(r.stage))).every((r) => r.papers.length === 1));
 });
 
 test('the standard messages pass the advert checker, never ask for identity numbers and warn against sending them', () => {
