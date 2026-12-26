@@ -1,6 +1,8 @@
 // SIXXAB Bazaar desks: what each person may see and do. The same gates also run in Postgres (migration 0004).
 // SIXXAB introduces buyers and sellers. It takes no payment and no share, and paying never changes what anyone sees.
 import { CHECK_NAME } from './sector-kit.js';
+import { UNITS, WORK, sampleWork, workView } from './bazaar-approvals.js';
+import { CONTACT, day, emails, id, num, oneOf, text, today } from './bazaar-input.js';
 import { BazaarError, type BazaarStore, type Row } from './bazaar-store.js';
 
 export interface Who { email: string; admin: boolean }
@@ -8,40 +10,10 @@ export interface Desk { id: string; kind: 'shop' | 'wholesaler' | 'brand'; name:
 
 /** Same order as content/bazaar/meta.json "groups" (a test compares them). */
 export const GROUPS = ['Food and grocery', 'Fashion and jewellery', 'Home and hardware', 'Electronics and phones', 'Health and beauty', 'Vehicles and parts', 'Books, toys and leisure', 'Department and value stores', 'Wholesale and trade supply'];
-export const UNITS = ['kg', 'tonnes', 'pieces', 'boxes', 'tins', 'litres', 'metres'];
+export { UNITS } from './bazaar-approvals.js';
 export const MAX_OPEN = 50;
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const EMAIL = /^[^\s@,;"<>|]{1,80}@[^\s@,;"<>|]{1,100}\.[a-z]{2,24}$/;
-// Every seller in the trade reads the product line, so it must not carry a person's contact details.
-const CONTACT = /\S+@\S+\.\S+|(?:\d[\s().-]?){10,}/;
 const HISTORY = 100, LIVE = 500;
-const DAY = 864e5, YEAR = 366 * DAY;
-
-const text = (v: unknown, what: string, min: number, max: number): string => {
-  const s = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '';
-  if (s.length < min || s.length > max) throw new BazaarError(`${what}: use ${min} to ${max} characters`);
-  return s;
-};
-const id = (v: unknown): string => { if (typeof v !== 'string' || !UUID.test(v)) throw new BazaarError('Not found', 404); return v; };
-const num = (v: unknown, what: string, min: number, max: number): number => {
-  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
-  if (!Number.isFinite(n) || n < min || n > max) throw new BazaarError(`${what}: use ${min} to ${max}`);
-  return n;
-};
-const oneOf = (v: unknown, list: string[], what: string): string => { if (typeof v !== 'string' || !list.includes(v)) throw new BazaarError(`Choose a ${what}`); return v; };
 const group = (v: unknown) => Math.trunc(num(v, 'Trade', 0, GROUPS.length - 1));
-/** A day from yesterday (it may still be yesterday somewhere) up to a year ahead. */
-function day(v: unknown, what: string): string {
-  const t = typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? Date.parse(`${v}T00:00:00Z`) : NaN;
-  if (!Number.isFinite(t) || new Date(t).toISOString().slice(0, 10) !== v) throw new BazaarError(`${what}: pick a date`);
-  if (t < Date.now() - 2 * DAY || t > Date.now() + YEAR) throw new BazaarError(`${what}: pick a date within a year`);
-  return v as string;
-}
-const emails = (v: unknown): string[] => {
-  const out = [...new Set(text(v, 'Emails', 5, 1000).toLowerCase().split(/[\s,;]+/).filter(Boolean))];
-  if (out.length > 10 || out.some((e) => !EMAIL.test(e))) throw new BazaarError('Add 1 to 10 valid emails');
-  return out;
-};
 const log = (s: BazaarStore, actor: string, action: string, ref: unknown = null) => s.add('log', { sector: 'bazaar', actor, action, ref: ref === null ? null : String(ref) });
 const newest = { order: 'created_at.desc' };
 
@@ -60,14 +32,19 @@ async function deskOf(s: BazaarStore, who: Who, v: unknown, seller: boolean): Pr
 const quoteView = (q: Row) => ({ id: q.id, price: Number(q.price_minor) / 100, gst: Number(q.gst), freight: Number(q.freight_minor) / 100, days: Number(q.days), waste: Number(q.waste), deliver_on: q.deliver_on, declined: q.declined_at != null });
 const needView = (n: Row) => ({ id: n.id, want: n.want, grp: Number(n.grp), qty: Number(n.qty), unit: n.unit, city: n.city, state: n.state, by_date: n.by_date, stage: n.stage, created_at: n.created_at });
 
-export async function view(s: BazaarStore, who: Who, wanted?: string | null) {
-  const desks = await desksFor(s, who), desk = desks.find((d) => d.id === wanted) ?? desks[0] ?? null;
-  const base = { me: who, desks: desks.map(({ id: i, name, kind }) => ({ id: i, name, kind })), desk, groups: GROUPS, units: UNITS, needs: [] as Row[], admin: who.admin ? await adminView(s) : null };
-  if (!desk) return base;
-  return { ...base, needs: desk.kind === 'shop' ? await shopNeeds(s, desk) : await sellerNeeds(s, desk) };
+/** Books and approvals need migration 0006. Until it has run, the rest of the desk keeps working without them. */
+async function ifReady<T>(f: () => Promise<T>): Promise<T | null> {
+  try { return await f(); } catch (e) { if (e instanceof BazaarError && e.status === 503) return null; throw e; }
 }
 
-const today = (add = 0) => new Date(Date.now() + add * DAY).toISOString().slice(0, 10);
+export async function view(s: BazaarStore, who: Who, wanted?: string | null) {
+  const desks = await desksFor(s, who), desk = desks.find((d) => d.id === wanted) ?? desks[0] ?? null;
+  const base = { me: who, desks: desks.map(({ id: i, name, kind }) => ({ id: i, name, kind })), desk, groups: GROUPS, units: UNITS, needs: [] as Row[], work: null as Row | null, admin: who.admin ? await adminView(s) : null };
+  if (!desk) return base;
+  const [needs, work] = await Promise.all([desk.kind === 'shop' ? shopNeeds(s, desk) : sellerNeeds(s, desk), ifReady(() => workView(s, desk))]);
+  return { ...base, needs, work };
+}
+
 /** Yesterday still counts: it may be yesterday somewhere. */
 const expired = (n: Row) => String(n.by_date) < today(-1);
 const merge = (...lists: Row[][]) => [...new Map(lists.flat().map((r) => [r.id, r])).values()];
@@ -166,6 +143,7 @@ const ACTIONS: Record<string, Act> = {
     const n = await addNeed(s, shop, { want: 'Toor dal, machine cleaned', qty: 500, unit: 'kg', by_date: today(7) }, who.email);
     await addQuote(s, one, { id: n.id, price: 118, gst: 0, freight: 0, days: 0, waste: 1, deliver_on: today(3) }, who.email);
     await addQuote(s, two, { id: n.id, price: 112, gst: 0, freight: 3500, days: 0, waste: 3, deliver_on: today(5) }, who.email);
+    await ifReady(() => sampleWork(s, shop, who.email));
     await log(s, who.email, 'samples_added');
   },
   async desk_add(s, who, b) {
@@ -184,6 +162,10 @@ const ACTIONS: Record<string, Act> = {
 
 export async function act(s: BazaarStore, who: Who, b: Row): Promise<void> {
   const f = typeof b.action === 'string' && Object.prototype.hasOwnProperty.call(ACTIONS, b.action) ? ACTIONS[b.action] : null;
-  if (!f) throw new BazaarError('Unknown action');
-  await f(s, who, b);
+  if (f) return f(s, who, b);
+  const work = typeof b.action === 'string' && Object.prototype.hasOwnProperty.call(WORK, b.action) ? WORK[b.action] : null;
+  if (!work) throw new BazaarError('Unknown action');
+  const desk = (await desksFor(s, who)).find((d) => d.id === b.desk);
+  if (!desk) throw new BazaarError('This desk is not open to you', 403);
+  await work(s, desk, b, who.email);
 }

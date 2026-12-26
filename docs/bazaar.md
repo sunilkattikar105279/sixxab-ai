@@ -7,14 +7,15 @@ A retail and wholesale trade platform: a directory, buying requests with quotes 
 | Trade models, fee test, landed cost, reorder, matching, advert checker, agents, work queue | `core/bazaar.ts` |
 | Search wording | `core/bazaar-search.ts` |
 | Desks: who sees and does what | `core/bazaar-desk.ts`, store in `core/bazaar-store.ts` |
+| Books, jobs, drafts and approvals | `core/bazaar-approvals.ts`, input checks in `core/bazaar-input.ts` |
 | Endpoint | `server/routes/bazaar.ts` (`/api/bazaar`) |
-| Database and its rules | `supabase/migrations/0004_sixxab_bazaar_desks.sql` |
-| Desk page (sign-in) | `src/entries/bazaar-desk.js`, at `/bazaar/desk` |
+| Database and its rules | `supabase/migrations/0004_sixxab_bazaar_desks.sql`, `0006_sixxab_bazaar_approvals.sql` |
+| Desk page (sign-in) | `src/entries/bazaar-desk.js`, `src/entries/bazaar-work.js`, at `/bazaar/desk` |
 | Browser app (sample records, no server) | `src/entries/bazaar.js`, `content/bazaar/preview.html`, `content/bazaar/sample.js` |
 | Listings | `content/bazaar/{brands,markets,meta}.json` |
 | Switches | `content/bazaar/site.json` |
 | Build | `scripts/build-bazaar.mjs` (`npm run build:bazaar`, also part of `npm run build`) |
-| Tests | `tests/bazaar.test.ts`, `tests/bazaar-desk.test.ts`; database rules: `tests/bazaar-db.test.sql` |
+| Tests | `tests/bazaar.test.ts`, `tests/bazaar-desk.test.ts`, `tests/bazaar-approvals.test.ts`; database rules: `tests/bazaar-db.test.sql`, `tests/bazaar-approvals-db.test.sql` |
 
 See it: `node scripts/build-bazaar.mjs --preview`, `node scripts/dev-server.mjs 4173`, open `/bazaar`. Run `npm run build:bazaar` again before you commit.
 
@@ -27,14 +28,25 @@ A shop posts a request. Sellers in the same trade quote once. The shop compares 
 - **The log** is written by the database together with each change, and names anyone added to or removed from a desk.
 - **Real desks** are refused by the database until all six launch checks are done and Bazaar is opened.
 
+### Books and approvals
+Each desk keeps its own books: stock (shops only), money owed and campaigns. Fixed rules find the work in them and prepare a draft when someone asks. No AI writes here yet. A named person of the desk reads, changes, approves or rejects.
+
+- **Approving a stock order** posts the buying request in the same step. The shop still chooses the seller.
+- **Approving a reminder or campaign** saves the exact words to copy. Nothing is sent, published or paid from here.
+- **Changing a record** withdraws its waiting draft. Changing a campaign's offer or budget needs a new approval; recording what it has spent does not.
+- **The database** allows one decision per draft, by someone on that desk (on a sample desk, also an admin), never lets a prepared draft be rewritten, and refuses words with a [BLANK] left. The advert checker runs on the server only.
+- **Customers' names** sit only in the books and drafts, never in the log. Erasing a record, or closing the desk, erases them. A copied message is out of our hands.
+- **Limits:** 300 records a desk, 200 drafts a day.
+
 Switch it on (owner, about 5 minutes), in the main sixxab.ai Supabase project, SQL Editor:
 1. If not done yet, run all of `supabase/migrations/0003_sixxab_sector_kit.sql` once.
 2. Run all of `supabase/migrations/0004_sixxab_bazaar_desks.sql` once.
-3. Open sixxab.ai/bazaar/desk, sign in with an admin email (`ADMIN_EMAILS`) and press "Add five sample desks to try".
+3. Run all of `supabase/migrations/0006_sixxab_bazaar_approvals.sql` once. Until then the desks work without books and approvals.
+4. Open sixxab.ai/bazaar/desk, sign in with an admin email (`ADMIN_EMAILS`) and press "Add five sample desks to try".
 
 Sign-in trusts the email address, so check that "Confirm email" is on in Supabase.
 
-Database tests against Postgres 16, in a scratch database with roles `anon`, `authenticated` and `service_role`: run 0003, 0004, then `tests/bazaar-db.test.sql` with `psql -v ON_ERROR_STOP=1`; then `BAZAAR_TEST_DB=1 node --import tsx --test tests/bazaar-desk.test.ts`.
+Database tests against Postgres 16, in a scratch database with roles `anon`, `authenticated` and `service_role`: run 0003, 0004, 0006, then `tests/bazaar-db.test.sql` and `tests/bazaar-approvals-db.test.sql` with `psql -v ON_ERROR_STOP=1`; then `BAZAAR_TEST_DB=1 node --import tsx --test --test-concurrency=1 tests/bazaar-desk.test.ts tests/bazaar-approvals.test.ts`.
 
 ## Rules that shape it
 - Fixed monthly fees first. Wholesale margins are thin, so the 5 to 10% used in Estates usually costs the seller too much. The fee test uses SIXXAB's own rule of thumb: at most a fifth of the seller's margin.
@@ -47,9 +59,10 @@ Database tests against Postgres 16, in a scratch database with roles `anon`, `au
 ## Before launch
 1. Switch on the desks (above) and try them with sample records.
 2. Business names and staff emails: decide how a closed desk's name is erased. Closing a desk deletes its emails; the name stays on past orders, and staff emails stay in the log and on each step they took. A sole trader's name is personal data.
-3. A way for the shop and the chosen seller to exchange phone numbers after an order is confirmed. Today they see only each other's business name.
-4. Replace `sample.js` with server records, then set `liveRecords`. Take the preview strip out of `preview.html`; the dashboard then needs its role from sign-in, because the strip holds the role and records switches.
-5. Finish the launch checks in the admin dashboard, then set `public`. The build refuses `public` until `liveRecords` is set and the app no longer loads `sample.js`.
+3. Money owed is about private customers. Before real use, a lawyer should confirm what a shop must tell them, and how long to keep it.
+4. A way for the shop and the chosen seller to exchange phone numbers after an order is confirmed. Today they see only each other's business name.
+5. Replace `sample.js` with server records, then set `liveRecords`. Take the preview strip out of `preview.html`; the dashboard then needs its role from sign-in, because the strip holds the role and records switches.
+6. Finish the launch checks in the admin dashboard, then set `public`. The build refuses `public` until `liveRecords` is set and the app no longer loads `sample.js`.
 
 ## Listings
 No phone numbers or contact names. Rebuild with `scripts/import-bazaar.py`.

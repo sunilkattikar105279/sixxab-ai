@@ -2,6 +2,7 @@
 // from /api/bazaar. Nothing is kept in the browser. Launch checks go through the shared /api/sector.
 import { api, getSession, isEmail, sendEmailCode, sessionFromRedirect, signOut, verifyEmailCode } from '../lib/auth';
 import { landed } from '../../core/bazaar.js';
+import { makeWork } from './bazaar-work.js';
 
 const $ = (s) => document.querySelector(s), esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const N = (v, d = 2) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: d }).format(v), cash = (v) => `₹${N(v)}`;
@@ -17,6 +18,7 @@ const STAGE = { open: 'Open', chosen: 'Waiting for the seller', ordered: 'Ordere
 const tag = (s) => `<span class="tag ${s === 'chosen' ? 'r' : ['open', 'cancelled', 'lost', 'closed', 'waiting', 'declined'].includes(s) ? 'o' : ''}">${STAGE[s] ?? esc(s)}</span>`;
 const what = (n) => `${esc(n.want)}, ${N(n.qty)} ${esc(n.unit)}`;
 let session = null, S = null, problem = '', codeFor = '', deskId = null, busy = false, claim = true, rate = 18;
+const work = makeWork({ esc, N, cash, day, date, btn, field, pick, table, units: () => S.units });
 
 const signIn = () => `<form data-f="${codeFor ? 'code' : 'email'}" class="card" style="max-width:440px"><p style="margin:0">We email you a one-time code. No password.</p>${codeFor ? `<label>Code sent to ${esc(codeFor)}<input name="code" required inputmode="numeric" autocomplete="one-time-code"></label><button class="pri">Sign in</button>${btn('newmail', '', 'Use another email')}` : `${field('email', 'Email', 'type="email" required autocomplete="email"')}<button class="pri">Email me a code</button>`}</form>`;
 const card = (n, tagName, body) => `<article class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${what(n)}</h3>${tag(tagName)}</div>${body}</article>`;
@@ -51,12 +53,19 @@ ${a.regions.map((r) => `<h3>Launch checks for India ${r.open ? '<span class="tag
 }
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** What someone typed into a draft or record form, so a redraw caused by another button does not lose it. */
+const typed = () => [...document.querySelectorAll('form[data-f=approve], form[data-f=record_save]')].flatMap((f) => [...f.elements].filter((x) => x.name && x.type !== 'hidden' && x.value !== (x.tagName === 'SELECT' ? [...x.options].find((o) => o.defaultSelected)?.value ?? x.options[0]?.value : x.defaultValue)).map((x) => [f.dataset.f, f.dataset.id, x.name, x.value]));
 function draw() {
+  const kept = typed();
+  paint();
+  for (const [f, id, name, v] of kept) { const x = [...document.querySelectorAll(`form[data-f=${f}]`)].find((y) => y.dataset.id === id)?.elements[name]; if (x) x.value = v; }
+}
+function paint() {
   $('#out').hidden = !session;
   if (!session) { $('#main').innerHTML = `<section class="w band"><h1>SIXXAB Bazaar desk</h1><p>For shops, wholesalers and brands in the pilot.</p>${signIn()}</section>`; return; }
   if (problem) { $('#main').innerHTML = `<section class="w band"><h1>SIXXAB Bazaar desk</h1><p class="card">${esc(problem)}</p><p>${btn('reload', '', 'Try again')}</p></section>`; return; }
   const d = S.desk;
-  $('#main').innerHTML = `<section class="w band">${S.desks.length > 1 ? `<label style="max-width:420px;margin-bottom:22px">Desk<select id="desk">${opts(S.desks.map((x) => [x.id, x.name]), d?.id)}</select></label>` : ''}${d ? `<h1 style="font-size:clamp(28px,4vw,42px)">${esc(d.name)}</h1>${d.sample ? '<p><span class="tag">Sample desk</span> For trying it out. Orders here are not real.</p>' : ''}${d.kind === 'shop' ? shopDesk() : sellerDesk()}` : `<h1>No desk yet</h1><p>${S.me.admin ? 'Add the sample desks below to start.' : 'Ask SIXXAB to add your email to a desk.'}</p>`}</section>${S.admin ? adminDesk(S.admin) : ''}`;
+  $('#main').innerHTML = `<section class="w band">${S.desks.length > 1 ? `<label style="max-width:420px;margin-bottom:22px">Desk<select id="desk">${opts(S.desks.map((x) => [x.id, x.name]), d?.id)}</select></label>` : ''}${d ? `<h1 style="font-size:clamp(28px,4vw,42px)">${esc(d.name)}</h1>${d.sample ? '<p><span class="tag">Sample desk</span> For trying it out. Orders here are not real.</p>' : ''}${work.top(S)}${d.kind === 'shop' ? shopDesk() : sellerDesk()}${work.books(S)}` : `<h1>No desk yet</h1><p>${S.me.admin ? 'Add the sample desks below to start.' : 'Ask SIXXAB to add your email to a desk.'}</p>`}</section>${S.admin ? adminDesk(S.admin) : ''}`;
 }
 async function load() {
   problem = '';
@@ -68,7 +77,7 @@ async function once(f, done) {
   busy = true;
   try { await f(); const y = scrollY; draw(); scrollTo(0, y); if (done) toast(done); } catch (e) { toast(e?.message || 'That did not work. Try again.'); } finally { busy = false; }
 }
-const send = (b, done) => once(async () => { S = (await api('/api/bazaar', { method: 'POST', body: JSON.stringify({ desk: S.desk?.id, ...b }) })).state; }, done);
+const send = (b, done) => once(async () => { S = (await api('/api/bazaar', { method: 'POST', body: JSON.stringify({ desk: S.desk?.id, ...b }) })).state; if (b.action === 'record_save') work.saved(); }, done);
 const launch = (b, done) => once(async () => { await api('/api/sector', { method: 'POST', body: JSON.stringify({ action: 'checks', s: 'bazaar', ...b }) }); S = await api(`/api/bazaar${S.desk ? `?desk=${encodeURIComponent(S.desk.id)}` : ''}`); }, done);
 const sure = (t, yes) => { $('#dlg').innerHTML = `<p>${esc(t)}</p><div class="row"><button type="button" class="pri" id="yes">Yes</button><button type="button" id="no">No</button></div>`; $('#dlg').showModal(); $('#yes').onclick = () => { $('#dlg').close(); yes(); }; $('#no').onclick = () => $('#dlg').close(); };
 const CLICK = {
@@ -80,6 +89,7 @@ const CLICK = {
   member_remove: (v) => { const [id, email] = v.split('|'); sure(`Remove ${email} from this desk?`, () => send({ action: 'member_remove', id, email }, 'Removed')); },
   open: (region) => sure('Open Bazaar to real businesses in India?', () => launch({ region, open: true }, 'Bazaar is open')), shut: (region) => launch({ region, open: false }, 'Closed'),
 };
+Object.assign(CLICK, work.clicks({ state: () => S, draw, send, sure, toast }));
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && Object.hasOwn(CLICK, b.dataset.a)) CLICK[b.dataset.a](b.dataset.id); });
 document.addEventListener('change', async (e) => {
   const t = e.target;
@@ -89,7 +99,7 @@ document.addEventListener('change', async (e) => {
   if (t.dataset.papers) { await send({ action: 'papers', id: t.dataset.papers, on: t.checked }); return draw(); }
   if (t.dataset.check) { await launch({ region: t.dataset.region, checks: { [t.dataset.check]: t.checked } }); return draw(); }
 });
-const DONE = { need: 'Posted. Sellers in this trade can now quote.', quote: 'Quote sent', desk_add: 'Desk added', member_add: 'Added' };
+const DONE = { need: 'Posted. Sellers in this trade can now quote.', quote: 'Quote sent', desk_add: 'Desk added', member_add: 'Added', approve: 'Approved', record_save: 'Saved' };
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, k = f.dataset.f, d = Object.fromEntries(new FormData(f));
