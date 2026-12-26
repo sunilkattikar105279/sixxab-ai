@@ -29,6 +29,11 @@ Each state is a file in `content/estates/more/` plus a line in `site.json` (`mor
 ## Dream home
 `#dream` is the six-step journey, using the money.sixxab.com stage names. Words, coach questions and social links: `content/estates/dream.json`. Sums: `core/estates-dream.ts`. `/estates/dream-home` is the same six steps as plain HTML with a share picture: every share button points there. Numbers typed into the plan are never stored; step ticks stay in the browser. The order (debt, six months saved, deposit, a payment within a quarter of pay) is common money teaching: do not use another teacher's name, brand or step names on the page. Offers arrive as ordinary requests that start with "Free".
 
+## Record and guides
+"Check a project" reads each register fact as a buying step: `core/estates-record.ts`. "What can you ask for?" compares work done with time used and share sold, then writes a first message: `core/estates-deal.ts`. The buyer types the work done, because our list does not hold it. Neither says a project is safe or forecasts a discount, and a project 30 points behind gets a warning.
+
+`scripts/estates-guides.mjs` writes `/estates/read-the-record`, `/estates/pune-premium-report` and `/estates/indians-abroad`. Figures come from the project list at build time. They name no project or builder, so search engines may list them. An area needs 5 priced projects. The list starts in August 2025, so say "new projects" when quoting its delay figures. Check the rules on the abroad page every three months.
+
 ## Launch
 1. Merge. The pages work but stay out of search.
 2. Sign in with an address in `ADMIN_EMAILS`, open My dashboard, then Launch checks. Rent and resale open after the lawyer and privacy checks. Builder projects also need our MahaRERA agent number.
