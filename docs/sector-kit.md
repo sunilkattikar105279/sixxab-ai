@@ -17,6 +17,11 @@ launch checks per region, consent, erasable contacts, an append-only log, and re
 
 Every region starts closed. While closed, the database refuses any real person and takes only records marked as samples.
 
+3. Then paste and run `supabase/migrations/0005_sixxab_sector_health_block.sql` once. It keeps Health out of this back end.
+
+**Health never uses this back end.** It has its own desk (`/api/care`, `docs/health.md`). Here Health cannot be opened and takes no
+enquiry, not even a sample, because a request to a clinic must not reach the CRM, whose log cannot be erased.
+
 ## What Postgres itself refuses
 A real person while the region is closed; opening a region before all six checks (lawyer, privacy notice, grievance officer,
 data and erasure, advert rules, fees checked by an accountant); a change by no named person; editing a consent record;

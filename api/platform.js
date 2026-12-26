@@ -9577,10 +9577,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-25T16:31:47.733Z",
-  "files": 285,
-  "lines": 52203,
-  "tests": 658,
+  "builtAt": "2026-12-26T06:59:37.998Z",
+  "files": 288,
+  "lines": 52372,
+  "tests": 678,
   "e2e": 18,
   "rlsTables": 18,
   "cspHeader": true,
@@ -32811,6 +32811,8 @@ var ROLES2 = {
   bazaar: ["shop", "wholesaler", "brand"],
   campus: ["student", "parent", "college", "coaching"]
 };
+var OWN_DESK_ONLY = ["health"];
+var kitOnly = (sector) => need3(!OWN_DESK_ONLY.includes(sector), "SIXXAB Health takes requests only through its own desk", 409);
 var CONSENT_VERSION2 = "draft-1";
 function consentText2(sectorName, lang) {
   if (lang === "hi") return `\u092E\u0948\u0902 \u0938\u0939\u092E\u0924 \u0939\u0942\u0901 \u0915\u093F ${sectorName} \u0907\u0938 \u0905\u0928\u0941\u0930\u094B\u0927 \u0915\u0947 \u092C\u093E\u0930\u0947 \u092E\u0947\u0902 \u092E\u0941\u091D\u0938\u0947 \u0938\u0902\u092A\u0930\u094D\u0915 \u0915\u0930 \u0938\u0915\u0924\u093E \u0939\u0948 \u0914\u0930 \u0907\u0938\u0947 \u092E\u0947\u0932 \u0916\u093E\u0924\u0947 \u0938\u093E\u091D\u0947\u0926\u093E\u0930\u094B\u0902 \u0915\u094B \u092D\u0947\u091C \u0938\u0915\u0924\u093E \u0939\u0948\u0964 \u092E\u0948\u0902 \u0915\u092D\u0940 \u092D\u0940 \u0938\u0939\u092E\u0924\u093F \u0935\u093E\u092A\u0938 \u0932\u0947 \u0938\u0915\u0924\u093E \u0939\u0942\u0901\u0964`;
@@ -32834,6 +32836,7 @@ var REGION = /^[a-z]{2}(-[a-z]{2})?$/;
 function checkEnquiry(input) {
   const sector = SECTORS.find((s) => s.id === text24(input.sector, 20).toLowerCase());
   need3(sector, "Pick a SIXXAB platform");
+  kitOnly(sector.id);
   const roles = ROLES2[sector.id] ?? [];
   const e = {
     sector: sector.id,
@@ -32859,6 +32862,7 @@ function checkEnquiry(input) {
 }
 var enquiryNiche = (e) => `${SECTORS.find((s) => s.id === e.sector).line}: ${e.role.replace(/_/g, " ")} enquiry`;
 function checkRegionChange(input, current) {
+  if (input.open === true) kitOnly(current.sector);
   const checks = Object.fromEntries(CHECKS2.map((c) => [c, typeof input.checks?.[c] === "boolean" ? Boolean(input.checks[c]) : current.checks[c]]));
   const open3 = typeof input.open === "boolean" ? input.open : current.open && CHECKS2.every((c) => checks[c]);
   need3(!open3 || CHECKS2.every((c) => checks[c]), "Finish all six launch checks first", 409);
@@ -34498,6 +34502,8 @@ var EMAIL10 = /^[^\s@,;"<>]{1,80}@[^\s@,;"<>]{1,100}\.[a-z]{2,24}$/;
 var DAY_MS7 = 864e5;
 var INDIA_MS = 5.5 * 36e5;
 var MAX_EMAILS = 10;
+var PAPER_BATCH = 100;
+var MAX_ROWS = 1e3;
 var text29 = (v, what, min, max) => {
   const s = typeof v === "string" ? v.trim() : "";
   if (s.length < min || s.length > max) throw new FinservError(`${what}: use ${min} to ${max} characters`);
@@ -34534,23 +34540,31 @@ async function own2(s, table, v, desk) {
 }
 var allowed = (d, k) => (k === "bank" ? d.loan_ref : d.irdai_reg) !== "";
 var hide = ({ contact_id: _c, ...r }) => r;
+async function papersOf(s, requests) {
+  const ids = requests.map((r) => String(r.id)), batches = Array.from({ length: Math.ceil(ids.length / PAPER_BATCH) }, (_, i) => ids.slice(i * PAPER_BATCH, (i + 1) * PAPER_BATCH));
+  return (await Promise.all(batches.map((b) => s.list("papers", { request_id: b }, { limit: MAX_ROWS, order: "item.asc" })))).flat();
+}
 async function view8(s, who, wanted, today3 = todayIndia3()) {
   const desks = await desksFor3(s, who), desk = desks.find((d) => d.id === wanted) ?? desks[0] ?? null;
   const base2 = { me: who, desks, desk, langs: LANGS2, consent: CONSENT2, needs: [], policies: [], admin: who.admin ? await adminView4(s) : null };
   if (!desk) return base2;
   if (!desk.sample) await log3(s, who.email, "desk_viewed", desk.id);
-  const [waiting, recent, renewals] = await Promise.all([
+  const [waiting, working, closed, renewals, settled] = await Promise.all([
     s.list("requests", { desk_id: desk.id, stage: "new" }, { order: "created_at.asc", limit: 500 }),
-    s.list("requests", { desk_id: desk.id, stage: ["replied", "passed", "done", "withdrawn"] }, newest3),
-    s.list("renewals", { desk_id: desk.id, stage: ["due", "reminded"] }, { order: "due.asc", limit: 500 })
+    s.list("requests", { desk_id: desk.id, stage: ["replied", "passed"] }, { order: "created_at.asc", limit: 500 }),
+    s.list("requests", { desk_id: desk.id, stage: ["done", "withdrawn"] }, newest3),
+    s.list("renewals", { desk_id: desk.id, stage: ["due", "reminded"] }, { order: "due.asc", limit: 500 }),
+    s.list("renewals", { desk_id: desk.id, stage: ["renewed", "lapsed"] }, newest3)
   ]);
-  const all = [...waiting, ...recent], papers = await s.list("papers", { request_id: all.map((r) => String(r.id)) }, { limit: 5e3, order: "item.asc" });
+  const open3 = [...waiting, ...working], papers = await papersOf(s, open3);
   return {
     ...base2,
     needs: Object.keys(NEEDS2).filter((n) => allowed(desk, NEEDS2[n].kind)),
     policies: allowed(desk, "cover") ? POLICIES : [],
-    requests: all.map((r) => ({ ...hide(r), papers: papers.filter((p) => p.request_id === r.id).map((p) => ({ id: p.id, item: p.item, ready: p.ready })) })),
-    renewals: renewals.map((r) => ({ ...hide(r), days: daysLeft(String(r.due), today3) }))
+    requests: [...open3, ...closed].map((r) => ({ ...hide(r), papers: papers.filter((p) => p.request_id === r.id).map((p) => ({ id: p.id, item: p.item, ready: p.ready })) })),
+    renewals: renewals.map((r) => ({ ...hide(r), days: daysLeft(String(r.due), today3) })),
+    settled: settled.map(hide)
+    // kept in view so these people can still be erased
   };
 }
 async function adminView4(s) {

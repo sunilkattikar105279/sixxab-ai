@@ -29,6 +29,8 @@ export const CONSENT = 'This adviser may contact me about my request. They must 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@,;"<>]{1,80}@[^\s@,;"<>]{1,100}\.[a-z]{2,24}$/;
 const DAY_MS = 86_400_000, INDIA_MS = 5.5 * 3_600_000, MAX_EMAILS = 10;
+/** The database returns at most 1,000 rows a time, and a long list of ids makes the address too long: 100 requests of up to 7 papers fit both. */
+const PAPER_BATCH = 100, MAX_ROWS = 1000;
 
 const text = (v: unknown, what: string, min: number, max: number): string => {
   const s = typeof v === 'string' ? v.trim() : '';
@@ -65,23 +67,31 @@ const allowed = (d: Desk, k: Kind) => (k === 'bank' ? d.loan_ref : d.irdai_reg) 
 /** The list never carries a name, phone or contact id. Opening one is a separate, logged action. */
 const hide = ({ contact_id: _c, ...r }: Row): Row => r;
 
+async function papersOf(s: FinservStore, requests: Row[]): Promise<Row[]> {
+  const ids = requests.map((r) => String(r.id)), batches = Array.from({ length: Math.ceil(ids.length / PAPER_BATCH) }, (_, i) => ids.slice(i * PAPER_BATCH, (i + 1) * PAPER_BATCH));
+  return (await Promise.all(batches.map((b) => s.list('papers', { request_id: b }, { limit: MAX_ROWS, order: 'item.asc' })))).flat();
+}
+
 export async function view(s: FinservStore, who: Who, wanted?: string | null, today = todayIndia()) {
   const desks = await desksFor(s, who), desk = desks.find((d) => d.id === wanted) ?? desks[0] ?? null;
   const base = { me: who, desks, desk, langs: LANGS, consent: CONSENT, needs: [] as string[], policies: [] as string[], admin: who.admin ? await adminView(s) : null };
   if (!desk) return base;
   if (!desk.sample) await log(s, who.email, 'desk_viewed', desk.id);
-  // Everyone still waiting, longest first, so nobody drops off the end of a long list.
-  const [waiting, recent, renewals] = await Promise.all([
+  // Open work has its own lists, longest wait first, so closed records never push anyone off the end.
+  const [waiting, working, closed, renewals, settled] = await Promise.all([
     s.list('requests', { desk_id: desk.id, stage: 'new' }, { order: 'created_at.asc', limit: 500 }),
-    s.list('requests', { desk_id: desk.id, stage: ['replied', 'passed', 'done', 'withdrawn'] }, newest),
+    s.list('requests', { desk_id: desk.id, stage: ['replied', 'passed'] }, { order: 'created_at.asc', limit: 500 }),
+    s.list('requests', { desk_id: desk.id, stage: ['done', 'withdrawn'] }, newest),
     s.list('renewals', { desk_id: desk.id, stage: ['due', 'reminded'] }, { order: 'due.asc', limit: 500 }),
+    s.list('renewals', { desk_id: desk.id, stage: ['renewed', 'lapsed'] }, newest),
   ]);
-  const all = [...waiting, ...recent], papers = await s.list('papers', { request_id: all.map((r) => String(r.id)) }, { limit: 5000, order: 'item.asc' });
+  const open = [...waiting, ...working], papers = await papersOf(s, open);
   return {
     ...base,
     needs: Object.keys(NEEDS).filter((n) => allowed(desk, NEEDS[n]!.kind)), policies: allowed(desk, 'cover') ? POLICIES : [],
-    requests: all.map((r) => ({ ...hide(r), papers: papers.filter((p) => p.request_id === r.id).map((p) => ({ id: p.id, item: p.item, ready: p.ready })) })),
+    requests: [...open, ...closed].map((r) => ({ ...hide(r), papers: papers.filter((p) => p.request_id === r.id).map((p) => ({ id: p.id, item: p.item, ready: p.ready })) })),
     renewals: renewals.map((r) => ({ ...hide(r), days: daysLeft(String(r.due), today) })),
+    settled: settled.map(hide), // kept in view so these people can still be erased
   };
 }
 async function adminView(s: FinservStore) {

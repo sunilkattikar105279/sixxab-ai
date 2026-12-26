@@ -11,7 +11,7 @@ const CLOSED = closedPage('finserv');
 
 const DESK = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SIXXAB Finserv adviser desk</title><meta name="robots" content="noindex"><link rel="icon" href="/icons/favicon-32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Rozha+One&display=swap">
-<!--css--><style>header button{border-color:#fff}[hidden]{display:none!important}</style></head><body><header><div class="w"><a class="logo" href="/finserv/desk">SIXXAB Finserv</a><button type="button" id="out" data-a="out" hidden>Sign out</button></div></header>
+<!--css--><style>header button{border-color:#fff}button[hidden]{display:none}</style></head><body><header><div class="w"><a class="logo" href="/finserv/desk">SIXXAB Finserv</a><button type="button" id="out" data-a="out" hidden>Sign out</button></div></header>
 <main id="main"><section class="w band"><p>Loading…</p></section></main><dialog id="dlg" aria-label="Please confirm"></dialog><div id="toast" role="status"></div><script type="module" src="/finserv/desk/app.js"></script></body></html>
 `;
 
