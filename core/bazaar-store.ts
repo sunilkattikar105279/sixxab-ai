@@ -1,8 +1,8 @@
-// Where SIXXAB Bazaar keeps desks, requests and quotes (supabase/migrations/0004_sixxab_bazaar_desks.sql). The database is the
+// Where SIXXAB Bazaar keeps desks, requests and quotes (supabase/migrations/0004_sixxab_bazaar_desks.sql), and their books and drafts (0006). The database is the
 // last word on every rule. This file only carries requests to it and its refusals back.
 import { isLegacyJwt } from './supabase-store.js';
 
-const TABLES = { desks: 'sixxab_bazaar_desks', members: 'sixxab_bazaar_members', needs: 'sixxab_bazaar_needs', quotes: 'sixxab_bazaar_quotes', regions: 'sixxab_sector_regions', log: 'sixxab_sector_log' } as const;
+const TABLES = { desks: 'sixxab_bazaar_desks', members: 'sixxab_bazaar_members', needs: 'sixxab_bazaar_needs', quotes: 'sixxab_bazaar_quotes', records: 'sixxab_bazaar_records', drafts: 'sixxab_bazaar_drafts', regions: 'sixxab_sector_regions', log: 'sixxab_sector_log' } as const;
 export type Table = keyof typeof TABLES;
 export type Row = Record<string, unknown>;
 export type Where = Record<string, string | string[]>;
@@ -17,6 +17,10 @@ export interface BazaarStore {
   removeMember(desk: string, email: string, by: string): Promise<void>;
   decline(need: string, desk: string, by: string): Promise<void>;
   closeDesk(desk: string, by: string): Promise<void>;
+  /** Approves a waiting draft. A stock order's buying request is posted in the same step. */
+  approve(draft: string, desk: string, by: string, a: { final: string | null; qty: number | null; by_date: string | null }): Promise<void>;
+  /** Erases a record and the words of every draft made from it. */
+  eraseRecord(record: string, desk: string, by: string): Promise<void>;
 }
 
 /** A refusal the person may read. Never holds a private detail. */
@@ -77,4 +81,6 @@ export class BazaarRestStore implements BazaarStore {
   async removeMember(desk: string, email: string, by: string) { await this.run('member_remove', { p_desk: desk, p_email: email, p_by: by }); }
   async decline(need: string, desk: string, by: string) { await this.run('decline', { p_need: need, p_desk: desk, p_by: by }); }
   async closeDesk(desk: string, by: string) { await this.run('close', { p_desk: desk, p_by: by }); }
+  async approve(draft: string, desk: string, by: string, a: { final: string | null; qty: number | null; by_date: string | null }) { await this.run('approve', { p_draft: draft, p_desk: desk, p_by: by, p_final: a.final, p_qty: a.qty, p_by_date: a.by_date }); }
+  async eraseRecord(record: string, desk: string, by: string) { await this.run('record_erase', { p_record: record, p_desk: desk, p_by: by }); }
 }
