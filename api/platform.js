@@ -9649,12 +9649,12 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-26T07:14:48.451Z",
-  "files": 291,
-  "lines": 52626,
-  "tests": 691,
+  "builtAt": "2026-12-26T07:12:41.493Z",
+  "files": 290,
+  "lines": 52764,
+  "tests": 680,
   "e2e": 18,
-  "rlsTables": 20,
+  "rlsTables": 18,
   "cspHeader": true,
   "apiRoutes": 12
 };
@@ -34141,9 +34141,10 @@ var READ2 = {
     leads: Math.trunc(num12(b.leads ?? 0, "Enquiries so far", 0, 1e6))
   })
 };
+var uncounted = (r, n) => n?.stage === "delivered" && n.unit === r.data.unit && Date.parse(String(r.counted_at)) <= Date.parse(String(n.received_at));
 function comingFor(r, approved2, needs) {
   return approved2.filter((d) => d.record_id === r.id && d.need_id).reduce((sum, d) => {
-    const n = needs.get(d.need_id), live = ["open", "chosen", "ordered"].includes(String(n?.stage)) || n?.stage === "delivered" && Number(d.rev) === Number(r.rev);
+    const n = needs.get(d.need_id), live = ["open", "chosen", "ordered"].includes(String(n?.stage)) || uncounted(r, n);
     return live ? sum + Number(n?.qty) : sum;
   }, 0);
 }
@@ -34166,15 +34167,15 @@ async function books(s, desk) {
   return { records, drafts, approved: approved2, needs, recs: records.map((r) => asRec(r, approved2, needs)) };
 }
 async function workView(s, desk) {
-  const { records, drafts, approved: approved2, needs, recs } = await books(s, desk), name = new Map(records.map((r) => [r.id, r.name]));
+  const { records, drafts, approved: approved2, needs, recs } = await books(s, desk), name = new Map(records.map((r) => [r.id, r.name])), rev = new Map(records.map((r) => [r.id, Number(r.rev)]));
   const waiting = new Set(drafts.filter((d) => d.status === "waiting").map((d) => d.record_id));
   const reminded = new Set(approved2.filter((d) => d.kind === "reminder" && Date.now() - Date.parse(String(d.decided_at)) < REMIND_AGAIN).map((d) => d.record_id));
-  const show = (d) => ({ id: d.id, kind: d.kind, name: name.get(d.record_id), body: d.body, final: d.final, qty: d.qty === null ? null : Number(d.qty), unit: d.unit, by_date: d.by_date, budget: d.budget_minor === null ? null : Number(d.budget_minor) / 100, status: d.status, edited: d.edited, reason: d.reason, made_by: d.made_by, decided_by: d.decided_by, decided_at: d.decided_at, created_at: d.created_at });
+  const show = (d) => ({ id: d.id, kind: d.kind, name: name.get(d.record_id), body: d.body, final: d.final, qty: d.qty === null ? null : Number(d.qty), unit: d.unit, by_date: d.by_date, budget: d.budget_minor === null ? null : Number(d.budget_minor) / 100, status: d.status, stale: rev.get(d.record_id) !== Number(d.rev), edited: d.edited, reason: d.reason, made_by: d.made_by, decided_by: d.decided_by, decided_at: d.decided_at, created_at: d.created_at });
   return {
     waiting: drafts.filter((d) => d.status === "waiting").map(show),
     decided: drafts.filter((d) => d.status !== "waiting").sort((a5, b) => Date.parse(String(b.decided_at)) - Date.parse(String(a5.decided_at))).slice(0, HISTORY).map(show),
     jobs: deskWork(recs, Date.now(), today2()).filter((j) => !waiting.has(j.id) && !reminded.has(j.id)).map((j) => ({ record: j.id, when: j.when, text: j.text, can: j.agent !== "studio" })),
-    records: records.map((r, i) => ({ id: r.id, kind: r.kind, name: r.name, data: r.data, coming: r.kind === "stock" ? comingFor(r, approved2, needs) : 0, status: recs[i].status ?? null }))
+    records: records.map((r, i) => ({ arrived: r.kind === "stock" && approved2.some((d) => d.record_id === r.id && uncounted(r, needs.get(d.need_id))), id: r.id, kind: r.kind, name: r.name, data: r.data, coming: r.kind === "stock" ? comingFor(r, approved2, needs) : 0, status: recs[i].status ?? null }))
   };
 }
 var LATE_CLEAR = 7;
