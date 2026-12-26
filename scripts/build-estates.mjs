@@ -32,7 +32,7 @@ export async function buildEstates(dist = path.join(root, 'dist')) {
   for (const l of ['hi', 'mr']) fs.writeFileSync(path.join(out, `lang-${l}.json`), JSON.stringify(JSON.parse(fs.readFileSync(path.join(src, 'i18n', `${l}.json`), 'utf8'))));
 
   const nav = [['home', 'Home'], ['match', 'Find a property'], ['cities', 'Cities'], ['market', 'Market'], ['tools', 'Tools'], ['build', 'Build'], ['homes', 'Rent and resale'], ['builders', 'For builders'], ['agencies', 'For agencies'], ['me', 'My dashboard']];
-  const page = ({ title, desc, pathName, main, app = false, legal = false, index = site.public }) => `<!doctype html>
+  const page = ({ title, desc, pathName, main, app = false, legal = false, index = site.public || site.open.includes(pathName.replace('/estates/', '')) }) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">${index ? '' : '<meta name="robots" content="noindex">'}
 <link rel="canonical" href="https://sixxab.ai${pathName}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="https://sixxab.ai${pathName}"><meta property="og:type" content="website"><meta property="og:image" content="https://sixxab.ai/estates/art/dream-share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
@@ -68,7 +68,9 @@ ${app ? '<dialog id="dlg" style="border:0;border-radius:16px;padding:22px;max-wi
   };
   const cities = [cityPages(P, { register: 'MahaRERA' }), ...more.map((m) => cityPages(m.P, m))].flat();
   for (const [f, title] of [['privacy', 'Privacy notice'], ['terms', 'Terms and fees']]) put(`${f}.html`, page({ legal: true, pathName: `/estates/${f}`, title: `${title} | SIXXAB Estates`, desc: `${title} for SIXXAB Estates.`, index: false, main: `<section class="w band legal">${fs.readFileSync(path.join(src, `${f}.html`), 'utf8')}</section>` }));
-  if (site.public) fs.writeFileSync(path.join(dist, 'estates-sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', ...cities.map(([d]) => '/' + slug(d))].map((u) => `<url><loc>https://sixxab.ai/estates${u}</loc></url>`).join('')}</urlset>\n`);
+  // site.open lists the pages search engines may show before the whole site is public.
+  const listed = site.public ? ['', ...cities.map(([d]) => '/' + slug(d)), ...site.open.map((f) => '/' + f)] : site.open.map((f) => '/' + f);
+  fs.writeFileSync(path.join(dist, 'estates-sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${listed.map((u) => `<url><loc>https://sixxab.ai/estates${u}</loc></url>`).join('')}</urlset>\n`);
   return { projects: total, cities: cities.length };
 }
 
