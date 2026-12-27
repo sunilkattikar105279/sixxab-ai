@@ -1,4 +1,4 @@
--- Tries to break each rule in 0006 and 0007 against a real Postgres, past the server. Load 0003, 0004, 0006 and 0007 first, then:
+-- Tries to break each rule in 0006 and 0008 against a real Postgres, past the server. Load 0003, 0004, 0006 and 0008 first, then:
 --   psql -v ON_ERROR_STOP=1 -f tests/bazaar-approvals-db.test.sql
 -- in a scratch database with roles anon, authenticated and service_role. Everything is rolled back.
 \set QUIET on
@@ -92,7 +92,7 @@ select pg_temp.refused(pg_temp.rec('rdue', 'real', 'due', 'Sunita', '{}'), 'clos
 select pg_temp.is('no names in the log', not exists (select 1 from public.sixxab_sector_log where concat(ref, about) ~ 'Ramesh|Sunita'));
 select pg_temp.is('decisions logged', (select count(*) = 3 from public.sixxab_sector_log where action like 'draft_approved%'));
 
--- AI use (0007): set aside, settled once, counted for the month, and tied to one draft
+-- AI use (0008): set aside, settled once, counted for the month, and tied to one draft
 create temp table ai (k text primary key, id uuid default gen_random_uuid());
 insert into ai (k) select unnest(array['a', 'b', 'c', 'd']);
 create function pg_temp.a(text) returns text language sql as $$ select quote_literal(id) from ai where k = $1 $$;

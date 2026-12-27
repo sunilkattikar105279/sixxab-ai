@@ -10,7 +10,7 @@ A retail and wholesale trade platform: a directory, buying requests with quotes 
 | Words for reminders and campaigns, fixed or by Claude | `core/bazaar-writer.ts` |
 | Books, jobs, drafts and approvals | `core/bazaar-approvals.ts`, input checks in `core/bazaar-input.ts` |
 | Endpoint | `server/routes/bazaar.ts` (`/api/bazaar`) |
-| Database and its rules | `supabase/migrations/0004_sixxab_bazaar_desks.sql`, `0006_sixxab_bazaar_approvals.sql`, `0007_sixxab_bazaar_ai.sql` |
+| Database and its rules | `supabase/migrations/0004_sixxab_bazaar_desks.sql`, `0006_sixxab_bazaar_approvals.sql`, `0008_sixxab_bazaar_ai.sql` |
 | Desk page (sign-in) | `src/entries/bazaar-desk.js`, `src/entries/bazaar-work.js`, at `/bazaar/desk` |
 | Browser app (sample records, no server) | `src/entries/bazaar.js`, `content/bazaar/preview.html`, `content/bazaar/sample.js` |
 | Listings | `content/bazaar/{brands,markets,meta}.json` |
@@ -55,12 +55,12 @@ Switch it on (owner, about 5 minutes), in the main sixxab.ai Supabase project, S
 1. If not done yet, run all of `supabase/migrations/0003_sixxab_sector_kit.sql` once.
 2. Run all of `supabase/migrations/0004_sixxab_bazaar_desks.sql` once.
 3. Run all of `supabase/migrations/0006_sixxab_bazaar_approvals.sql` once. Until then the desks work without books and approvals.
-4. Run all of `supabase/migrations/0007_sixxab_bazaar_ai.sql` once. Until then reminders and campaigns use fixed English wording.
+4. Run all of `supabase/migrations/0008_sixxab_bazaar_ai.sql` once. Until then reminders and campaigns use fixed English wording.
 5. Open sixxab.ai/bazaar/desk, sign in with an admin email (`ADMIN_EMAILS`) and press "Add five sample desks to try".
 
 Sign-in trusts the email address, so check that "Confirm email" is on in Supabase.
 
-Database tests against Postgres 16, in a scratch database with roles `anon`, `authenticated` and `service_role`: run 0003, 0004, 0006, 0007, then `tests/bazaar-db.test.sql` and `tests/bazaar-approvals-db.test.sql` with `psql -v ON_ERROR_STOP=1`; then `BAZAAR_TEST_DB=1 node --import tsx --test --test-concurrency=1 tests/bazaar-desk.test.ts tests/bazaar-approvals.test.ts tests/bazaar-writer.test.ts`.
+Database tests against Postgres 16, in a scratch database with roles `anon`, `authenticated` and `service_role`: run 0003, 0004, 0006, 0008, then `tests/bazaar-db.test.sql` and `tests/bazaar-approvals-db.test.sql` with `psql -v ON_ERROR_STOP=1`; then `BAZAAR_TEST_DB=1 node --import tsx --test --test-concurrency=1 tests/bazaar-desk.test.ts tests/bazaar-approvals.test.ts tests/bazaar-writer.test.ts`.
 
 ## Rules that shape it
 - Fixed monthly fees first. Wholesale margins are thin, so the 5 to 10% used in Estates usually costs the seller too much. The fee test uses SIXXAB's own rule of thumb: at most a fifth of the seller's margin.

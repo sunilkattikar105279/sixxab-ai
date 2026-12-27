@@ -1,4 +1,4 @@
--- 0007: reminders and campaigns in three languages for SIXXAB Bazaar, and AI-written lines for campaigns with monthly limits kept here. Run it after 0006. Setup: docs/bazaar.md.
+-- 0008: reminders and campaigns in three languages for SIXXAB Bazaar, and AI-written lines for campaigns with monthly limits kept here. Run it after 0006. Setup: docs/bazaar.md.
 --
 --   * money is set aside before each AI call and settled after it. A call that never reports back stays charged in full
 --   * 60 AI drafts a desk a month, and one total for all of Bazaar (the server's setting, never above $100)

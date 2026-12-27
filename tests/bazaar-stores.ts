@@ -1,5 +1,5 @@
 // Two stores for the SIXXAB Bazaar desk tests: memory (every run) and a real Postgres reached through the real REST client
-// (BAZAAR_TEST_DB=1 with PG* set, after migrations 0003, 0004, 0006 and 0007). The second proves the client and the rules together.
+// (BAZAAR_TEST_DB=1 with PG* set, after migrations 0003, 0004, 0006 and 0008). The second proves the client and the rules together.
 import { isDeepStrictEqual } from 'node:util';
 import { execFileSync } from 'node:child_process';
 import { AI_LIMIT, BazaarError, BazaarRestStore, type BazaarStore, type Row, type Table, type Where } from '../core/bazaar-store.js';

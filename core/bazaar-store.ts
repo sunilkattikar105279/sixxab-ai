@@ -3,7 +3,7 @@
 import { isLegacyJwt } from './supabase-store.js';
 
 const TABLES = { desks: 'sixxab_bazaar_desks', members: 'sixxab_bazaar_members', needs: 'sixxab_bazaar_needs', quotes: 'sixxab_bazaar_quotes', records: 'sixxab_bazaar_records', drafts: 'sixxab_bazaar_drafts', ai: 'sixxab_bazaar_ai', regions: 'sixxab_sector_regions', log: 'sixxab_sector_log' } as const;
-/** The refusal in migration 0007 when a monthly AI limit is reached. */
+/** The refusal in migration 0008 when a monthly AI limit is reached. */
 export const AI_LIMIT = 'The AI limit for this month is reached';
 export type Table = keyof typeof TABLES;
 export type Row = Record<string, unknown>;
@@ -21,7 +21,7 @@ export interface BazaarStore {
   closeDesk(desk: string, by: string): Promise<void>;
   /** Approves a waiting draft. A stock order's buying request is posted in the same step. */
   approve(draft: string, desk: string, by: string, a: { final: string | null; qty: number | null; by_date: string | null }): Promise<void>;
-  /** Sets aside the most an AI call can cost, or refuses with AI_LIMIT (migration 0007). */
+  /** Sets aside the most an AI call can cost, or refuses with AI_LIMIT (migration 0008). */
   aiStart(a: { id: string; desk: string; record: string; by: string; kind: string; lang: string; most: number; total: number }): Promise<void>;
   aiEnd(id: string, a: { ok: boolean; cost: number | null; tokensIn: number | null; tokensOut: number | null; model: string | null }): Promise<void>;
   /** AI drafts asked for this month by every desk, and what they cost. */

@@ -31258,7 +31258,7 @@ var SECTORS = [
       master: done,
       site: closedSite,
       rules: done,
-      server: { state: "part", note: "Signed-in desks at /bazaar/desk (/api/bazaar) with the rules in Postgres, and drafts that wait for a named person (migrations 0006 and 0007); samples only until its migration runs and the region opens." },
+      server: { state: "part", note: "Signed-in desks at /bazaar/desk (/api/bazaar) with the rules in Postgres, and drafts that wait for a named person (migrations 0006 and 0008); samples only until its migration runs and the region opens." },
       erasable: noErase,
       agents: { state: "done", note: "In core/agents.ts through core/sector-agents.ts, drafts only." },
       dashboards: { state: "part", note: "Shop, seller and admin desks run on the server; stock, credit and campaign screens still use sample records." },

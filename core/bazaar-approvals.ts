@@ -58,7 +58,7 @@ async function books(s: BazaarStore, desk: Desk) {
   return { records, drafts, approved, needs, recs: records.map((r) => asRec(r, approved, needs)) };
 }
 
-/** AI drafts this desk asked for this month, or null while migration 0007 has not run. */
+/** AI drafts this desk asked for this month, or null while migration 0008 has not run. */
 async function aiUse(s: BazaarStore, desk: Desk): Promise<number | null> {
   try { return thisMonth(await s.list('ai', { desk_id: desk.id }, { ...newest, limit: AI_PER_DESK + 1 })).length; } catch (e) { if (e instanceof BazaarError && e.status === 503) return null; throw e; }
 }
@@ -77,7 +77,7 @@ export async function workView(s: BazaarStore, desk: Desk, ai: Writer | null = n
   };
 }
 
-/** AI drafts a desk can ask for in a month. The database holds the same number (migration 0007). */
+/** AI drafts a desk can ask for in a month. The database holds the same number (migration 0008). */
 export const AI_PER_DESK = 60;
 /** The start of this month in India, as the database counts it. */
 export const monthStart = (now = Date.now()): number => { const d = new Date(now + 5.5 * 36e5); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - 5.5 * 36e5; };
@@ -140,7 +140,7 @@ export const WORK: Record<string, Work> = {
     if (!rec) throw new BazaarError('Not found', 404);
     if (drafts.some((d) => d.record_id === r.id && d.status === 'waiting')) throw new BazaarError('A draft for this is already waiting for a decision', 409);
     const { row, facts } = draftFor(desk, r, rec);
-    // Before migration 0007 has run, only the plain English wording can be saved.
+    // Before migration 0008 has run, only the plain English wording can be saved.
     const words = !facts ? {} : (await aiUse(s, desk)) === null ? { body: wording(facts, 'en') } : await wordsFor(s, desk, String(r.id), by, facts, lang, b.ai === true, ai);
     await s.add('drafts', { desk_id: desk.id, record_id: r.id, rev: r.rev, kind: DRAFT_KIND[String(r.kind)], made_by: by, ...row, ...words });
   },

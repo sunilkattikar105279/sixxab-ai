@@ -1,4 +1,4 @@
-// AI-written Bazaar drafts (core/bazaar-writer.ts, migration 0007), with a stand-in for Claude. In memory, or on Postgres with BAZAAR_TEST_DB=1.
+// AI-written Bazaar drafts (core/bazaar-writer.ts, migration 0008), with a stand-in for Claude. In memory, or on Postgres with BAZAAR_TEST_DB=1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { monthStart } from '../core/bazaar-approvals.js';
