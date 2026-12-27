@@ -81,7 +81,7 @@ const MAX_ADVERT = 5000;
 export function checkAd(text: string): [string, string][] {
   const t = text.slice(0, MAX_ADVERT).toLowerCase(), out: [string, string][] = [], has = (re: RegExp, why: string) => { const m = t.match(re); if (m) out.push([m[0].trim(), why]) };
   has(/100\s?%\s?(pure|natural|atta|whole|organic|original|genuine|veg|safe|fresh)/, 'India’s consumer authority fined “100%” food claims in 2026. Say what the product contains instead.');
-  has(/\b(lowest|cheapest|best) (price|rate|deal)s?\b|\bno\.? ?1\b|\bnumber one\b/, 'Needs dated proof against named competitors, or remove it.');
+  has(/\b(lowest|cheapest|best) (price|rate|deal)s?\b|\b(?:the|our|your) (?:shop|store) no\.? ?1\b|(?<!\b(?:shop|block|house|gala|plot|flat|gate|road|ward|lane|room|stall|unit|building|sector|office|phone|godown|survey|gat) )\bno\.? ?1\b|\bnumber one\b/, 'Needs dated proof against named competitors, or remove it.');
   has(/\b(up ?to|flat)? ?(?:[6-9]\d|100) ?% off\b/, 'Show the real earlier price and how many items get this discount.');
   has(/\b(hurry|last chance|only \d+ left|today only|stock ending)\b/, 'False urgency. Give the real end date or real stock count.');
   has(/\b(cures?|heals?|immunity|boosts? immunity|weight loss|anti[- ]?cancer|diabetes)\b/, 'Health claims need approval and evidence. Remove it.');
@@ -89,6 +89,11 @@ export function checkAd(text: string): [string, string][] {
   has(/\b(guaranteed?|assured) (profit|returns?|margin|sales?|income)\b/, 'No profit or sales can be promised to a dealer or distributor.');
   has(/(?<!\b(?:sugar|gluten|fat|oil|lactose|dairy|nut|salt|chemical|paraben|cruelty|bpa|duty|tax|rust|stain|hands|toll)[- ])\bfree\b(?![^.]*\b(condition|with|on orders|delivery (above|over))\b)/, 'Say what the customer must buy to get it free.');
   has(/\b(first copy|replica|master copy|duplicate brand)\b/, 'Counterfeit goods. Do not list or advertise them.');
+  // Hindi and Marathi. A word list cannot catch everything, so a person still reads every advert.
+  has(/सबसे (सस्ता|सस्ती|सस्ते|कम (दाम|कीमत|क़ीमत))|सर्वात (स्वस्त|कमी (दर|किंमत|किमती))|(नंबर|नं\.?) ?(एक|वन|1) (का |की |के |चा |ची |चे )?(ब्रांड|ब्रँड|दुकान|कंपनी|क्वालिटी|दर्जा|गुणवत्ता|पसंद)|(नंबर|नं\.?) ?(एक|वन|1) (है|हैं|आहे|आहोत)/, 'Needs dated proof against named competitors, or remove it.');
+  has(/(100|१००) ?(%|टक्के|प्रतिशत) ?(शुद्ध|असली|अस्सल|नैसर्गिक|प्राकृतिक)/, 'India’s consumer authority fined “100%” food claims in 2026. Say what the product contains instead.');
+  has(/जल्दी करें|आखिरी मौका|आख़िरी मौका|घाई करा|शेवटची संधी|त्वरा करा|(सिर्फ|फक्त) आज/, 'False urgency. Give the real end date or real stock count.');
+  has(/रोग बरा|बीमारी ठीक|रोगप्रतिकार|मधुमेह|कर्करोग|कैंसर/, 'Health claims need approval and evidence. Remove it.');
   return out;
 }
 

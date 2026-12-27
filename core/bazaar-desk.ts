@@ -2,6 +2,7 @@
 // SIXXAB introduces buyers and sellers. It takes no payment and no share, and paying never changes what anyone sees.
 import { CHECK_NAME } from './sector-kit.js';
 import { UNITS, WORK, sampleWork, workView } from './bazaar-approvals.js';
+import type { Writer } from './bazaar-writer.js';
 import { CONTACT, day, emails, id, num, oneOf, text, today } from './bazaar-input.js';
 import { BazaarError, type BazaarStore, type Row } from './bazaar-store.js';
 
@@ -37,11 +38,11 @@ async function ifReady<T>(f: () => Promise<T>): Promise<T | null> {
   try { return await f(); } catch (e) { if (e instanceof BazaarError && e.status === 503) return null; throw e; }
 }
 
-export async function view(s: BazaarStore, who: Who, wanted?: string | null) {
+export async function view(s: BazaarStore, who: Who, wanted?: string | null, ai: Writer | null = null) {
   const desks = await desksFor(s, who), desk = desks.find((d) => d.id === wanted) ?? desks[0] ?? null;
-  const base = { me: who, desks: desks.map(({ id: i, name, kind }) => ({ id: i, name, kind })), desk, groups: GROUPS, units: UNITS, needs: [] as Row[], work: null as Row | null, admin: who.admin ? await adminView(s) : null };
+  const base = { me: who, desks: desks.map(({ id: i, name, kind }) => ({ id: i, name, kind })), desk, groups: GROUPS, units: UNITS, needs: [] as Row[], work: null as Row | null, admin: who.admin ? await adminView(s, ai) : null };
   if (!desk) return base;
-  const [needs, work] = await Promise.all([desk.kind === 'shop' ? shopNeeds(s, desk) : sellerNeeds(s, desk), ifReady(() => workView(s, desk))]);
+  const [needs, work] = await Promise.all([desk.kind === 'shop' ? shopNeeds(s, desk) : sellerNeeds(s, desk), ifReady(() => workView(s, desk, ai))]);
   return { ...base, needs, work };
 }
 
@@ -75,11 +76,12 @@ async function sellerNeeds(s: BazaarStore, desk: Desk): Promise<Row[]> {
   });
 }
 
-async function adminView(s: BazaarStore) {
+async function adminView(s: BazaarStore, ai: Writer | null) {
   const [regions, desks, members, orders, entries] = await Promise.all([
     s.list('regions', { sector: 'bazaar' }), s.list('desks', {}, { ...newest, limit: 500 }), s.list('members', {}, { limit: 1000 }),
     s.list('needs', { stage: ['chosen', 'ordered', 'delivered'] }, newest), s.list('log', { sector: 'bazaar' }, { order: 'at.desc', limit: 50 })]);
-  return { regions, checks: Object.entries(CHECK_NAME), desks: desks.map((d) => ({ ...d, members: members.filter((m) => m.desk_id === d.id).map((m) => m.email) })), orders: orders.map(needView), log: entries };
+  const month = await ifReady(() => s.aiMonth());
+  return { ai: month && { on: !!ai, drafts: month.drafts, usd: month.micro / 1e6, most: (ai?.totalMicro ?? 0) / 1e6 }, regions, checks: Object.entries(CHECK_NAME), desks: desks.map((d) => ({ ...d, members: members.filter((m) => m.desk_id === d.id).map((m) => m.email) })), orders: orders.map(needView), log: entries };
 }
 
 type Act = (s: BazaarStore, who: Who, b: Row) => Promise<void>;
@@ -160,12 +162,12 @@ const ACTIONS: Record<string, Act> = {
   async member_remove(s, who, b) { needAdmin(who); await s.removeMember(id(b.id), text(b.email, 'Email', 5, 200).toLowerCase(), who.email); },
 };
 
-export async function act(s: BazaarStore, who: Who, b: Row): Promise<void> {
+export async function act(s: BazaarStore, who: Who, b: Row, ai: Writer | null = null): Promise<void> {
   const f = typeof b.action === 'string' && Object.prototype.hasOwnProperty.call(ACTIONS, b.action) ? ACTIONS[b.action] : null;
   if (f) return f(s, who, b);
   const work = typeof b.action === 'string' && Object.prototype.hasOwnProperty.call(WORK, b.action) ? WORK[b.action] : null;
   if (!work) throw new BazaarError('Unknown action');
   const desk = (await desksFor(s, who)).find((d) => d.id === b.desk);
   if (!desk) throw new BazaarError('This desk is not open to you', 403);
-  await work(s, desk, b, who.email);
+  await work(s, desk, b, who.email, ai);
 }
