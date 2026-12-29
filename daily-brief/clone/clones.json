@@ -1,5 +1,5 @@
 {
- "_note": "Cached clone stills per shirt colour (low-cost rule, Dec 18). Reuse these instead of generating new images. Download in the workbench (media.everygen.ai is reachable there).",
+ "_note": "Cached clone stills per shirt colour. RULE (Sunil, Dec 29): NEVER generate a new clone image. Pick the still by the Nifty stage: accumulation/bottom fishing -> blue; bullish/markup -> green; distribution -> light-red; bearish/breakdown -> dark-red if present, otherwise light-red. Download in the workbench (media.everygen.ai is reachable there).",
  "blue": {
   "url": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/c71838ca-32f6-49e8-902e-fe07557e28fb.jpg",
   "generationId": "cmxvts0xt0fixuq2cnde6e9dd",
@@ -16,5 +16,11 @@
   "generationId": "cmxzdabv20fcqnt273ptg52km",
   "made": "2026-12-22",
   "check": "shirt avg RGB (201,73,72)"
+ },
+ "_map": {
+  "accumulation": "blue",
+  "bullish": "green",
+  "distribution": "light-red",
+  "bearish": "dark-red|light-red"
  }
 }
