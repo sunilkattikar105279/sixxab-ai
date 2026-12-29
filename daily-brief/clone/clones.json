@@ -1,5 +1,5 @@
 {
- "_note": "Cached clone stills per shirt colour. RULE (Sunil, Dec 29): NEVER generate a new clone image. Pick the still by the Nifty stage: accumulation/bottom fishing -> blue; bullish/markup -> green; distribution -> light-red; bearish/breakdown -> dark-red if present, otherwise light-red. Download in the workbench (media.everygen.ai is reachable there).",
+ "_note": "Cached clone stills per shirt colour. RULE (Sunil, Dec 29): reuse these; never generate a clone image for a colour that is already here. Pick by the Nifty stage: accumulation/bottom fishing -> blue; bullish/markup -> green; distribution -> light-red; bearish/breakdown -> dark-red. dark-red is not made yet: the FIRST time a bearish stage is needed, generate it ONCE (same clone character and pose as the others, deep maroon-red polo, cheapest image model), check the shirt colour, add it here as 'dark-red' with url, generationId and date, commit, and reuse it from then on. Download in the workbench (media.everygen.ai is reachable there).",
  "blue": {
   "url": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/c71838ca-32f6-49e8-902e-fe07557e28fb.jpg",
   "generationId": "cmxvts0xt0fixuq2cnde6e9dd",
@@ -21,6 +21,6 @@
   "accumulation": "blue",
   "bullish": "green",
   "distribution": "light-red",
-  "bearish": "dark-red|light-red"
+  "bearish": "dark-red (create once when first needed)"
  }
 }
