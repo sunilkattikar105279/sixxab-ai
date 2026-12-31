@@ -24,7 +24,7 @@ export interface Sign { state: SignState; value: string; detail: string }
 export const PROPERTIES = [
   { id: 'platform', name: 'SIXXAB AI platform', site: 'sixxab.ai', lines: ['SIXXAB AI', 'SIXXAB CxO', 'SIXXAB Automation', 'SIXXAB Relaunch', 'SIXXAB Modernize', 'SIXXAB Workforce', 'Other'] as BusinessLine[] },
   { id: 'brands', name: 'SIXXAB Brands', site: 'brands.sixxab.ai', lines: ['SIXXAB Brands', 'SIXXAB Investing'] as BusinessLine[] },
-  { id: 'money', name: 'SIXXAB Money', site: 'money.sixxab.com', lines: ['SIXXAB Money'] as BusinessLine[] },
+  { id: 'money', name: 'SIXXAB Money', site: 'money.sixxab.com', lines: ['SIXXAB Money', 'SIXXAB Money Algo'] as BusinessLine[] },
   { id: 'school', name: 'SIXXAB School', site: 'school.sixxab.com', lines: ['SIXXAB School'] as BusinessLine[] },
   { id: 'library', name: 'SIXXAB Library and sunilkattikar.com', site: 'library.sixxab.com', lines: ['SIXXAB Library', 'Sunil Kattikar'] as BusinessLine[] },
   { id: 'sectors', name: 'SIXXAB sector platforms', site: 'sixxab.ai/estates and more', lines: [...SECTORS.map((x) => x.line), 'SIXXAB Local', ...PLANNED_SECTOR_LINES] as BusinessLine[] },

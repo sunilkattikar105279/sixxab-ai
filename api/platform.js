@@ -2228,6 +2228,7 @@ var BUSINESS_LINES = [
   "SIXXAB Modernize",
   "SIXXAB Workforce",
   "SIXXAB Investing",
+  "SIXXAB Money Algo",
   "SIXXAB Estates",
   "SIXXAB Tech",
   "SIXXAB Health",
@@ -2260,6 +2261,9 @@ var ALIASES = {
   "sixxab workforce ai": "SIXXAB Workforce",
   "autonomous org": "SIXXAB Workforce",
   "sixxab autonomous org": "SIXXAB Workforce",
+  "money algo": "SIXXAB Money Algo",
+  algo: "SIXXAB Money Algo",
+  "sixxab algo": "SIXXAB Money Algo",
   investing: "SIXXAB Investing",
   backed: "SIXXAB Investing",
   "backed by sixxab": "SIXXAB Investing",
@@ -9845,10 +9849,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T13:10:57.441Z",
+  "builtAt": "2026-12-31T13:20:09.769Z",
   "files": 315,
-  "lines": 55340,
-  "tests": 779,
+  "lines": 55372,
+  "tests": 780,
   "e2e": 18,
   "rlsTables": 21,
   "cspHeader": true,
@@ -10868,6 +10872,16 @@ var OUTREACH_PRESETS = [
     pain: "back-office work grows with every new customer and hiring more people to keep up is slow and costly",
     ask: "a 20-minute call be worth it to see which function at {company} an AI team could take on first",
     inboundNext: "a free 20-minute call to go through your check, then the Workforce AI Assessment if it fits"
+  },
+  {
+    line: "SIXXAB Money Algo",
+    short: "Money Algo",
+    landing: "https://sixxab.ai/algo",
+    who: "SIXXAB Money Algo, a light, rules-based trading app for Nifty and top F&O stocks that is in a private pilot",
+    value: "It puts rule checks and fixed risk limits around trading, and orders go through your own broker. It is education and tools only, not advice, and it promises no returns.",
+    pain: "trades placed on tips and feelings, with no fixed risk limits",
+    ask: "it be useful to hear when the pilot opens to more people",
+    inboundNext: "a note when the pilot opens to more people, with the risks written out in plain words"
   },
   {
     line: "SIXXAB Investing",
@@ -17748,6 +17762,23 @@ var LINE_PRESETS = [
     maxCostPerLeadUsd: 80,
     dailyUsd: 25,
     landing: "https://sixxab.ai/workforce"
+  },
+  {
+    line: "SIXXAB Money Algo",
+    short: "Money Algo",
+    offer: "SIXXAB Money Algo: a light, rules-based trading app for Nifty and top F&O stocks, with rule checks, risk limits and a dashboard; orders go through your own broker. It is in a private pilot and not open to the public yet",
+    price: "Not open yet; no fees are set",
+    audience: "Indian retail traders who want rules and risk limits around their own trading, and learners on SIXXAB Money",
+    area: "India",
+    goal: "leads",
+    painPoints: "Trading on tips and feelings, no fixed risk limits, losses that come from breaking your own rules",
+    voice: "Calm, plain and careful, teacher to learner. Show the risk limits and the dashboard, never profits. Use the One founder, ten jobs poster frame",
+    avoid: 'Do not run until it opens and the compliance checks are done. No promised or past returns, no profit screenshots, no buy or sell tips, no claim of SEBI registration, no "easy money" words, always say derivatives carry a high risk of loss, no red arrows',
+    presenter: "A person in their 30s reviewing a risk-limit dashboard on a laptop at home",
+    split: { meta: 60, google: 40 },
+    maxCostPerLeadUsd: 3,
+    dailyUsd: 5,
+    landing: "https://sixxab.ai/algo"
   },
   {
     line: "SIXXAB Investing",
@@ -31811,7 +31842,7 @@ var PULSE_DAYS = 14;
 var PROPERTIES = [
   { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "SIXXAB Automation", "SIXXAB Relaunch", "SIXXAB Modernize", "SIXXAB Workforce", "Other"] },
   { id: "brands", name: "SIXXAB Brands", site: "brands.sixxab.ai", lines: ["SIXXAB Brands", "SIXXAB Investing"] },
-  { id: "money", name: "SIXXAB Money", site: "money.sixxab.com", lines: ["SIXXAB Money"] },
+  { id: "money", name: "SIXXAB Money", site: "money.sixxab.com", lines: ["SIXXAB Money", "SIXXAB Money Algo"] },
   { id: "school", name: "SIXXAB School", site: "school.sixxab.com", lines: ["SIXXAB School"] },
   { id: "library", name: "SIXXAB Library and sunilkattikar.com", site: "library.sixxab.com", lines: ["SIXXAB Library", "Sunil Kattikar"] },
   { id: "sectors", name: "SIXXAB sector platforms", site: "sixxab.ai/estates and more", lines: [...SECTORS.map((x) => x.line), "SIXXAB Local", ...PLANNED_SECTOR_LINES] }
@@ -35557,7 +35588,7 @@ var HELP_MAX_CHARS = 500;
 var PERSON_TOKEN = "[[PERSON]]";
 var SIXXAB = "SIXXAB AI (sixxab.ai) is a platform where AI agents run marketing, sales, operations and finance for founders and small businesses, and a person approves every move that reaches customers or spends money. Founder: Sunil Kattikar. Support email: support@sunilkattikar.com.";
 var PORTALS = [
-  { id: "home", name: "SIXXAB AI", facts: `${SIXXAB} On this page you can see the AI agents and the plans, and book a free 30-minute strategy call with Sunil Kattikar. The pricing section shows three plans, each a 12-month contract: Founder from $5,000 a month (startups and small businesses), Growth from $20,000 a month (medium businesses) and Enterprise from $50,000 a month (large businesses). The strategy call is booked with Choose a time on the page. The See all SIXXAB businesses list on the page links to CxO Network, AI Automation, SIXXAB Revive, SIXXAB Modernize, SIXXAB Workforce AI, SIXXAB Brands, SIXXAB Brand House, SIXXAB Investing, SIXXAB Money, SIXXAB School, SIXXAB Maker Lab, SIXXAB Library, SIXXAB Publishing, SIXXAB Estates, Tech, Health, Agri, Finserv, Bazaar, Campus and SIXXAB Local.` },
+  { id: "home", name: "SIXXAB AI", facts: `${SIXXAB} On this page you can see the AI agents and the plans, and book a free 30-minute strategy call with Sunil Kattikar. The pricing section shows three plans, each a 12-month contract: Founder from $5,000 a month (startups and small businesses), Growth from $20,000 a month (medium businesses) and Enterprise from $50,000 a month (large businesses). The strategy call is booked with Choose a time on the page. The See all SIXXAB businesses list on the page links to CxO Network, AI Automation, SIXXAB Revive, SIXXAB Modernize, SIXXAB Workforce AI, SIXXAB Brands, SIXXAB Brand House, SIXXAB Investing, SIXXAB Money, SIXXAB Money Algo, SIXXAB School, SIXXAB Maker Lab, SIXXAB Library, SIXXAB Publishing, SIXXAB Estates, Tech, Health, Agri, Finserv, Bazaar, Campus and SIXXAB Local.` },
   { id: "app", name: "SIXXAB AI workspace", facts: `${SIXXAB} The signed-in workspace has tabs such as Home, Agents, CRM, Marketing, Support and Billing. Sign-in is by email or mobile link on sixxab.ai/login. You cannot see the visitor's account or data.` },
   { id: "cxo", name: "SIXXAB CxO Network", facts: `${SIXXAB} The SIXXAB CxO Network (cxo.sixxab.com) is free to join in the pilot: experienced leaders and emerging talent deliver AI projects for growing businesses, with SIXXAB bringing the clients and the AI agents. People apply at cxo.sixxab.com/apply; partners read cxo.sixxab.com/partners; cxo.sixxab.com/doors has eight free doors (graduates, laid-off professionals, people returning after a break, seniors, freelancers, small-town talent, business owners) and a free AI Skill Check. Applications are reviewed by a person.` },
   { id: "brands", name: "SIXXAB Brands", facts: `${SIXXAB} SIXXAB Brands (brands.sixxab.ai) helps people start, scale and run a D2C consumer brand from India: an AI Brand Co-founder chat, a supplier directory of Indian makers, a website and store builder with WhatsApp and UPI orders, operations and customer CRM. Plans: Free, Store at \u20B9100 a month (\u20B980 a month billed yearly) and Pro at \u20B9499 a month (\u20B9399 a month billed yearly). Paid plan checkout is not switched on yet. Questions about making a product, costs or suppliers go to the Brand Co-founder chat on the page. SIXXAB Brand House (brands.sixxab.ai/brands/house) offers furnished spaces for startups and small brands in Wakad and Pimple Saudagar, Pune, with desks, cabins, meeting rooms, a library, a brand shelf and a caf\xE9; founding prices before 18% GST are a flexi membership \u20B93,500 a month, a dedicated desk \u20B96,000 a month, a private cabin \u20B935,000 a month and a day pass \u20B9350; tours are booked with the form on that page. SIXXAB Investing (brands.sixxab.ai/brands/backed) is Sunil Kattikar's own angel investing in Indian consumer brands: founders on SIXXAB Brands who have a first sale and a first reorder apply free from the Get backed tab of their dashboard, with no pitch deck. If it fits, there is a short call, a product sample and written terms in plain words. Applying is not a promise of investment, and nothing here promises funding, growth or returns. The page invites brands to apply; it does not offer anyone a chance to invest money.` },
@@ -35565,6 +35596,7 @@ var PORTALS = [
   { id: "estates", name: "SIXXAB Estates", facts: `${SIXXAB} SIXXAB Estates lets people search active housing projects across Maharashtra and Karnataka in plain words, from the state RERA registers, and see the builder, registration number, completion date and record before they call. SIXXAB is not a broker and does not guarantee any project; visitors should check the RERA register and documents themselves.` },
   { id: "campus", name: "SIXXAB Campus", minors: true, facts: `${SIXXAB} SIXXAB Campus helps people search universities in 200 countries and territories and colleges across India, plan the full cost of study, and build an honest campaign for an education business. Forms are closed until launch checks are done.` },
   { id: "finserv", name: "SIXXAB Finserv", facts: `${SIXXAB} SIXXAB Finserv is not open yet; the team is finishing legal and privacy checks. SIXXAB is not a bank, lender or insurance seller. Never give financial, investment, loan or insurance advice.` },
+  { id: "algo", name: "SIXXAB Money Algo", facts: `${SIXXAB} SIXXAB Money Algo (sixxab.ai/algo) is a light trading app for Nifty and top F&O stocks: rule checks, risk limits and a dashboard, with orders placed through the user's own broker. It is not open to the public yet; it is in a private pilot while the team finishes the legal and compliance checks. It is education and tools only, not investment advice. Never recommend a stock, option, strategy or trade, never say what to buy or sell, never promise or predict returns, and never say it is registered with SEBI or any regulator. Derivatives trading carries a high risk of loss. For learning about money, point to money.sixxab.com.` },
   { id: "health", name: "SIXXAB Health", health: true, facts: `${SIXXAB} SIXXAB Health is not open yet; the team is finishing legal and privacy checks. It is not an emergency service.` },
   { id: "agri", name: "SIXXAB Agri", facts: `${SIXXAB} SIXXAB Agri is not open yet; the team is finishing legal and privacy checks. For crop problems in India, the free Kisan Call Centre is on 1800-180-1551.` },
   { id: "tech", name: "SIXXAB Tech", facts: `${SIXXAB} At sixxab.ai/tech people can write a brief for an IT problem, see a likely price and search a public list of IT companies. Sending a brief and company sign-up are not open yet. A listed company has not joined unless the page says so. IT companies that want to be among the first ten can write to support@sunilkattikar.com.` },

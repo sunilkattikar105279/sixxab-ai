@@ -64,6 +64,7 @@ test('filters and counts a large board', () => {
     ...Array.from({ length: 500 }, () => ({ niche: 'Modernization: regional distributor' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Workforce AI: home health agency' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Backed by SIXXAB: honey brand' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'Money Algo: trading learners' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Tech: IT services firm' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Health: clinic' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Agri: farmer producer organisation' })),
@@ -106,4 +107,9 @@ test('SIXXAB Investing has its own line, and its working name Backed by SIXXAB m
   assert.equal(businessLineOf('SIXXAB Investing: Honey brand'), 'SIXXAB Investing');
   assert.equal(businessLineOf('Backed by SIXXAB: Spice brand'), 'SIXXAB Investing');
   assert.equal(businessLineOf('Investing: Skincare brand'), 'SIXXAB Investing');
+});
+
+test('SIXXAB Money Algo leads map to their own line', () => {
+  for (const n of ['SIXXAB Money Algo: Trading learners group', 'Money Algo: Option traders', 'Algo: Nifty traders']) assert.equal(businessLineOf(n), 'SIXXAB Money Algo', n);
+  assert.equal(businessLineOf('SIXXAB Money: Budget learners'), 'SIXXAB Money');
 });

@@ -47,6 +47,7 @@ const LINES: Line[] = [
     extra: { label: 'Brands app', href: '/brands/app' },
     more: [{ label: 'Brand House', href: 'https://brands.sixxab.ai/brands/house' }],
   },
+  { line: 'SIXXAB Money Algo', name: 'SIXXAB Money Algo', site: 'algo.sixxab.com', href: 'https://algo.sixxab.com', stat: (p) => `${leads(p, 'SIXXAB Money Algo')} · private pilot` },
   { line: 'SIXXAB Investing', name: 'SIXXAB Investing', site: 'brands.sixxab.ai/brands/backed', href: 'https://brands.sixxab.ai/brands/backed', stat: (p) => `${leads(p, 'SIXXAB Investing')} · founders apply from SIXXAB Brands` },
   { line: 'SIXXAB Library', name: 'SIXXAB Library', site: 'library.sixxab.com', href: 'https://library.sixxab.com/', stat: (p) => `${kpi(p, 'library', 'Prospects in CRM') ?? '0'} prospects · sales on Payhip` },
   {

@@ -12,7 +12,7 @@
 
   // Landing pages only, so app screens, forms and stores stay clean.
   var PAGES = {
-    'sixxab.ai': ['/', '/modernize', '/automation', '/workforce', '/relaunch', '/appointments', '/local', '/estates', '/campus', '/agri', '/bazaar', '/finserv', '/health', '/tech', '/brands', '/brands/house', '/brands/backed', '/school', '/cxo', '/investors'],
+    'sixxab.ai': ['/', '/modernize', '/automation', '/workforce', '/relaunch', '/appointments', '/local', '/estates', '/campus', '/agri', '/bazaar', '/finserv', '/health', '/tech', '/algo', '/brands', '/brands/house', '/brands/backed', '/school', '/cxo', '/investors'],
     'brands.sixxab.ai': ['/', '/brands', '/brands/house', '/brands/backed', '/brands/all'],
     'cxo.sixxab.com': ['/'],
     'money.sixxab.com': ['/'],

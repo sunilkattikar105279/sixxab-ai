@@ -117,6 +117,14 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     inboundNext: 'a free 20-minute call to go through your check, then the Workforce AI Assessment if it fits',
   },
   {
+    line: 'SIXXAB Money Algo', short: 'Money Algo', landing: 'https://sixxab.ai/algo',
+    who: 'SIXXAB Money Algo, a light, rules-based trading app for Nifty and top F&O stocks that is in a private pilot',
+    value: 'It puts rule checks and fixed risk limits around trading, and orders go through your own broker. It is education and tools only, not advice, and it promises no returns.',
+    pain: 'trades placed on tips and feelings, with no fixed risk limits',
+    ask: 'it be useful to hear when the pilot opens to more people',
+    inboundNext: 'a note when the pilot opens to more people, with the risks written out in plain words',
+  },
+  {
     line: 'SIXXAB Investing', short: 'Investing', landing: 'https://brands.sixxab.ai/brands/backed',
     who: 'SIXXAB Investing, where Sunil Kattikar invests his own money in Indian consumer brands that have made a first sale and earned a first reorder',
     value: 'Founders apply free from their SIXXAB Brands dashboard; applying is not a promise of investment, and there is no pitch deck to write.',
@@ -427,6 +435,7 @@ export function sampleLead(line: string): Lead {
     'SIXXAB Relaunch': { company: 'Cedar Creek Plumbing', niche: 'SIXXAB Relaunch: Plumbing contractor', city: 'Arlington', painPoints: 'Website gets few calls from Google; competitors show in AI answers' },
     'SIXXAB Modernize': { company: 'Prairie Distribution', niche: 'SIXXAB Modernize: Regional distributor', city: 'Oklahoma City', painPoints: 'Order system on a 14-year-old custom app; database on a server in the back office' },
     'SIXXAB Workforce': { company: 'Bluebonnet Home Health', niche: 'SIXXAB Workforce: Home health agency', city: 'San Antonio', painPoints: 'Billing and scheduling staff keep growing; intake questions answered by hand' },
+    'SIXXAB Money Algo': { company: 'Pune Traders Circle', niche: 'SIXXAB Money Algo: Trading learners group', city: 'Pune', painPoints: 'Members trade on tips with no fixed risk limits' },
     'SIXXAB Investing': { company: 'Sahyadri Farm Honey', niche: 'SIXXAB Investing: Honey brand', city: 'Satara', painPoints: 'First reorders coming in; no money for the next batch and packaging' },
     'SIXXAB Automation': { company: 'Ridgeline Roofing', niche: 'SIXXAB Automation: Roofing contractor', city: 'Fort Worth', painPoints: 'Quotes chased by hand; storm-season calls go to voicemail' },
     'SIXXAB Energy': { company: 'Sunridge Solar', niche: 'SIXXAB Energy: Solar installer / developer', city: 'Phoenix', painPoints: 'Leads cost too much; commercial quotes chased by hand' },

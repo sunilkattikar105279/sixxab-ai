@@ -161,6 +161,18 @@ export const LINE_PRESETS: LinePreset[] = [
     split: { linkedin: 50, google: 30, meta: 20 }, maxCostPerLeadUsd: 80, dailyUsd: 25, landing: 'https://sixxab.ai/workforce',
   },
   {
+    line: 'SIXXAB Money Algo', short: 'Money Algo',
+    offer: 'SIXXAB Money Algo: a light, rules-based trading app for Nifty and top F&O stocks, with rule checks, risk limits and a dashboard; orders go through your own broker. It is in a private pilot and not open to the public yet',
+    price: 'Not open yet; no fees are set',
+    audience: 'Indian retail traders who want rules and risk limits around their own trading, and learners on SIXXAB Money',
+    area: 'India', goal: 'leads',
+    painPoints: 'Trading on tips and feelings, no fixed risk limits, losses that come from breaking your own rules',
+    voice: 'Calm, plain and careful, teacher to learner. Show the risk limits and the dashboard, never profits. Use the One founder, ten jobs poster frame',
+    avoid: 'Do not run until it opens and the compliance checks are done. No promised or past returns, no profit screenshots, no buy or sell tips, no claim of SEBI registration, no "easy money" words, always say derivatives carry a high risk of loss, no red arrows',
+    presenter: 'A person in their 30s reviewing a risk-limit dashboard on a laptop at home',
+    split: { meta: 60, google: 40 }, maxCostPerLeadUsd: 3, dailyUsd: 5, landing: 'https://sixxab.ai/algo',
+  },
+  {
     line: 'SIXXAB Investing', short: 'Investing',
     offer: 'SIXXAB Investing: Sunil Kattikar invests his own money in Indian consumer brands that have made a first sale and earned a first reorder. Founders on SIXXAB Brands apply free from their dashboard; if it fits, a short call, a product sample and written terms in plain words',
     price: 'Free to apply; no pitch deck needed. Applying is not a promise of investment',
