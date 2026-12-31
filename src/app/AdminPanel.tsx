@@ -66,7 +66,7 @@ function OrgRow({ org, onSaved }: { org: Org; onSaved: () => void }) {
   );
 }
 
-// ---- Backed by SIXXAB review board (admin only; nothing here reaches the founder) ----
+// ---- SIXXAB Investing review board (admin only; nothing here reaches the founder) ----
 
 const OPEN: BackedReviewStatus[] = ['new', 'reviewing'];
 const statusOf = (r: BackedRow): BackedReviewStatus => r.review?.status ?? 'new';
@@ -81,8 +81,8 @@ function ReviewBoard({ rows, onSaved }: { rows: BackedRow[]; onSaved: () => void
     .filter((r) => filter === 'all' || (filter === 'open' ? OPEN.includes(statusOf(r)) : statusOf(r) === filter))
     .sort((a, b) => (OPEN.includes(statusOf(a)) && OPEN.includes(statusOf(b)) ? (a.at < b.at ? -1 : 1) : (a.at < b.at ? 1 : -1)));
   return (
-    <section className="backed-board" aria-label="Backed by SIXXAB review board">
-      <h3>Backed by SIXXAB review board</h3>
+    <section className="backed-board" aria-label="SIXXAB Investing review board">
+      <h3>SIXXAB Investing review board</h3>
       <p className="muted small">
         {rows.length} application{rows.length === 1 ? '' : 's'} · {open.length} waiting for review{late ? ` · ${late} waiting more than ${BACKED_ANSWER_DAYS} days` : ''}.
         Statuses, notes and reasons are for you only; nothing here is shown or sent to the founder.

@@ -22,7 +22,7 @@ const PRODUCT_SUPPLIER_CATEGORIES = SUPPLIER_CATEGORIES.filter((c) => !(SHARED_S
 
 interface Hub { home: BrandHome; shop: BrandShop | null; suppliers: BrandSupplier[]; orders: BrandOrder[]; categories: BrandCategory[]; brandStart: Record<string, string> | null; businessName: string; admin: boolean; backed?: BackedRecord | null; milestones?: BrandMilestone[]; fee?: { thisMonth: MonthFee; lastMonth: MonthFee } }
 type Tab = 'home' | 'chat' | 'suppliers' | 'workspace' | 'store' | 'orders' | 'plan' | 'backed';
-const TABS: [Tab, string][] = [['home', 'Home'], ['chat', 'Co-founder'], ['suppliers', 'Suppliers'], ['workspace', 'Workspace'], ['store', 'Store'], ['orders', 'Orders'], ['plan', 'Plan'], ['backed', 'Get backed']];
+const TABS: [Tab, string][] = [['home', 'Home'], ['chat', 'Co-founder'], ['suppliers', 'Suppliers'], ['workspace', 'Workspace'], ['store', 'Store'], ['orders', 'Orders'], ['plan', 'Plan'], ['backed', 'Get investment']];
 const TAB_KEY = 'sx-brands-tab';
 const STORE_HOST = 'brands.sixxab.ai';
 const inr = (n: number) => money(n, 'INR');
@@ -684,7 +684,7 @@ function Orders({ hub, onSaved, go }: { hub: Hub; onSaved: (h: Hub) => void; go:
   );
 }
 
-// ---- Get backed (Backed by SIXXAB, working name) ----
+// ---- Get investment (SIXXAB Investing, formerly Backed by SIXXAB) ----
 
 interface BackedForm { brandName: string; founderName: string; city: string; category: string; stage: BackedStage | ''; product: string; costPrice: string; sellPrice: string; sales: string; useOfMoney: string; licences: string; links: string; consent: boolean }
 
@@ -712,9 +712,9 @@ function Backed({ hub, onSaved, go }: { hub: Hub; onSaved: (h: Hub) => void; go:
   }
   return (
     <div className="stack">
-      <section className="panel glass-card" aria-label="Backed by SIXXAB">
-        <p className="eyebrow">Backed by SIXXAB</p>
-        <h2>Real products. Real buyers. Apply to be backed.</h2>
+      <section className="panel glass-card" aria-label="SIXXAB Investing">
+        <p className="eyebrow">SIXXAB Investing</p>
+        <h2>Real products. Real buyers. Apply for investment.</h2>
         <p className="muted">Sunil Kattikar invests his own money in brands building on SIXXAB Brands, and promotes the brands he backs. He looks for a product people pay for, a founder who shows up every day, and honest numbers, even small ones.</p>
         <p className="ba-label" style={{ marginTop: 12 }}>Your progress, as you marked it</p>
         <ul className="ba-ticks" aria-label="Your progress">
@@ -749,7 +749,7 @@ function Backed({ hub, onSaved, go }: { hub: Hub; onSaved: (h: Hub) => void; go:
           <label className="ba-check ba-wide"><input type="checkbox" required checked={d.consent} onChange={(e) => set({ consent: e.target.checked })} /> {BACKED_CONSENT}</label>
         </div>
         <div className="ba-actions">
-          <button type="submit" className="btn-primary" disabled={busy}>{busy ? <Spinner label="Sending…" /> : prev ? 'Update application' : 'Apply to be backed'}</button>
+          <button type="submit" className="btn-primary" disabled={busy}>{busy ? <Spinner label="Sending…" /> : prev ? 'Update application' : 'Apply for investment'}</button>
         </div>
         {note && <p className="notice" role="status">{note}</p>}
         {msg && <p className="error" role="alert">{msg}</p>}

@@ -1,4 +1,4 @@
-/* Backed by SIXXAB (working name): the apply page. Same cream, gold and emerald as the SIXXAB Brands pages, hairline
+/* SIXXAB Investing: the apply page. Same cream, gold and emerald as the SIXXAB Brands pages, hairline
    borders, no dark backgrounds. Share buttons come from kit.css. */
 [hidden]{display:none!important}
 :root{color-scheme:light;--paper:#FAF6F0;--paper2:#F1EBE1;--ink:#14213D;--text:#1C1917;--mute:#57534E;--line:rgba(28,25,23,.14);--gold:#C9A227;--goldtxt:#8A6A0F;--em:#047857;--emb:#E2F3EC}
@@ -65,5 +65,22 @@ a{color:inherit}
 .bk-foot nav{display:flex;gap:18px}
 .bk-foot a{text-decoration:none}
 .bk-foot a:hover{color:var(--em)}
-@media(max-width:960px){.bk-hero-grid{grid-template-columns:1fr}.bk-grid4,.bk-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.bk-grid3{grid-template-columns:1fr}}
+.bk-brand{display:flex;align-items:center;gap:12px}
+.bk-tag{font:700 12px Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--em);border:1px solid rgba(4,120,87,.35);border-radius:999px;padding:4px 10px}
+.bk-pics{position:relative;height:520px}
+.bk-pic{position:absolute;margin:0;border-radius:28px;overflow:hidden;box-shadow:0 24px 48px -24px rgba(20,33,61,.35);background:var(--paper2)}
+.bk-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.bk-pic.a{left:4%;top:8%;width:50%;height:80%;transform:rotate(-2.5deg)}
+.bk-pic.b{right:2%;top:0;width:42%;height:44%;transform:rotate(3deg)}
+.bk-pic.c{right:0;bottom:2%;width:44%;height:46%;transform:rotate(-3deg)}
+.bk-stat{display:flex;flex-direction:column;justify-content:space-between;padding:22px;background:#fff;border:1px solid var(--line)}
+.bk-stat small{font:800 11px Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--goldtxt)}
+.bk-stat b{font:700 24px 'Bricolage Grotesque',Inter,sans-serif;color:var(--ink);line-height:1.1}
+.bk-stat span{color:var(--mute);font-size:14px}
+.bk-chips{display:flex;flex-wrap:wrap;gap:6px}
+.bk-chips span{font-size:12px;font-weight:700;color:var(--em);background:var(--emb);border-radius:999px;padding:3px 10px}
+.bk-look-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,56px);align-items:center}
+.bk-look h2{font-size:clamp(26px,3.2vw,38px)}
+@media(max-width:960px){.bk-look-grid{grid-template-columns:1fr}.bk-pics{height:420px}
+.bk-hero-grid{grid-template-columns:1fr}.bk-grid4,.bk-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.bk-grid3{grid-template-columns:1fr}}
 @media(max-width:560px){.bk-grid4,.bk-steps{grid-template-columns:1fr}.bk-cta .bk-btn{width:100%}}

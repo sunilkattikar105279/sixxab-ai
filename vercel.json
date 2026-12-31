@@ -25,6 +25,7 @@
     { "source": "/school/:path*", "destination": "/school" }
   ],
   "redirects": [
+    { "source": "/brands/investing", "destination": "/brands/backed", "permanent": false },
     { "source": "/", "has": [{ "type": "host", "value": "estates.sixxab.ai" }], "destination": "/estates", "permanent": false },
     { "source": "/", "has": [{ "type": "host", "value": "cxo.sixxab.com" }], "destination": "/cxo", "permanent": false },
     { "source": "/", "has": [{ "type": "host", "value": "brands.sixxab.ai" }], "destination": "/brands", "permanent": false },

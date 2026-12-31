@@ -853,7 +853,7 @@ fieldset.field legend { padding: 0; margin-bottom: 4px; }
 @media (max-width: 960px) { .cxd-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cxd-result { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .cxd-seg { grid-template-columns: minmax(0, 1fr); } .cxd-seg button { justify-content: flex-start; } .cxd-lang select { min-height: 36px; } }
 
-/* Backed by SIXXAB review board (admin panel) */
+/* SIXXAB Investing review board (admin panel) */
 .backed-board { margin: 16px 0; padding-top: 12px; border-top: 1px solid var(--line, rgba(0,0,0,.12)); }
 .backed-board h3 { margin: 0 0 4px; }
 .backed-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }

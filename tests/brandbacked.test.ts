@@ -74,6 +74,11 @@ test('backed page: kept out of search, discloses ownership, promises no returns 
   for (const net of ['wa', 'fb', 'li', 'x', 'tg', 'copy']) assert.match(html, new RegExp(`data-net="${net}"`));
   const js = fs.readFileSync('content/brands/backed/backed.js', 'utf8');
   assert.match(js, /https:\/\/brands\.sixxab\.ai\/brands\/backed/);
+  assert.match(html, /<p class="bk-kicker">SIXXAB Investing<\/p>/);
+  assert.match(html, /not an offer for anyone else to invest/);
+  assert.doesNotMatch(html + js, /Backed by SIXXAB/, 'old program name is gone from the page');
+  const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+  assert.ok(vercel.redirects.some((r: { source: string; destination: string }) => r.source === '/brands/investing' && r.destination === '/brands/backed'), '/brands/investing points to the page');
   for (const host of ['wa.me', 'facebook.com/sharer', 'x.com/intent/tweet', 'linkedin.com/sharing', 't.me/share']) assert.ok(js.includes(host), host);
 });
 

@@ -1,9 +1,9 @@
 // Admin only (ADMIN_EMAILS). GET /api/admin → every business with its assigned n8n workflow.
 // Also the SIXXAB Brands page test (sign-ups per page), brand progress (first sale, reorders, ONDC, quick commerce) and
-// applications to Backed by SIXXAB, and each brand's success fee on store sales this month and last (worked out only).
+// applications to SIXXAB Investing, and each brand's success fee on store sales this month and last (worked out only).
 // POST /api/admin { orgId, path | null } → assign or remove a business's workflow path.
 // POST /api/admin { action: 'reviewBacked', orgId, status, note, reason } → the review board's status and notes on a
-//      Backed by SIXXAB application. Admin only; nothing is shown or sent to the founder.
+//      SIXXAB Investing application. Admin only; nothing is shown or sent to the founder.
 import { automationPath, setAutomationPath } from '../../core/automation.js';
 import { brandProgressCounts, brandSignupCounts } from '../../core/brandstart.js';
 import { backedApplications, saveBackedReview } from '../../core/brandbacked.js';
