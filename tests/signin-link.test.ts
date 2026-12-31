@@ -75,3 +75,12 @@ test('an old request, a broken one, a bad token and blocked storage all fail clo
   const { auth } = await openPage(new Map(), link('me@x.com'), true);
   assert.equal(await auth.sessionFromRedirect(), null);
 });
+
+test('early access sign-ups from a closed sector page name that platform, and nothing else does', async () => {
+  const { earlyAccessFor } = (await openPage(new Map())).auth;
+  assert.deepEqual(earlyAccessFor('?from=bazaar'), { id: 'bazaar', name: 'SIXXAB Bazaar' });
+  assert.deepEqual(earlyAccessFor('?from=health'), { id: 'health', name: 'SIXXAB Health' });
+  assert.equal(earlyAccessFor('?from=brands'), null);
+  assert.equal(earlyAccessFor('?from=constructor'), null);
+  assert.equal(earlyAccessFor(''), null);
+});

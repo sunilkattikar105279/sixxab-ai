@@ -46,14 +46,17 @@ test('every sector has its doc, rules, app, content and tests in the repo', () =
   }
 });
 
-test('every closed sector publishes the same "not open yet" page in English, Hindi and Marathi, out of search', () => {
+test('every closed sector publishes the same "opening soon" early access page in English, Hindi and Marathi, out of search', () => {
   for (const s of SECTORS.filter((x) => x.stage === 'closed')) {
     assert.ok(CLOSED_TEXT[s.id], `${s.id} has closed page text`);
     const html: string = closedPage(s.id);
     assert.match(html, /<meta name="robots" content="noindex">/);
-    assert.match(html, new RegExp(`${s.name} is not open yet`));
-    assert.match(html, /lang="hi"[\s\S]*अभी शुरू नहीं हुआ है/);
-    assert.match(html, /lang="mr"[\s\S]*अजून सुरू झालेले नाही/);
+    assert.match(html, new RegExp(`${s.name} is opening soon`));
+    assert.match(html, /lang="hi"[\s\S]*जल्द शुरू हो रहा है/);
+    assert.match(html, /lang="mr"[\s\S]*लवकरच सुरू होत आहे/);
+    // Dec 31 (owner's "Add early access"): the only way in is a free sixxab.ai account; the platform itself stays shut.
+    assert.match(html, new RegExp(`href="https://sixxab\\.ai/login\\?from=${s.id}"`), `${s.id} links to the early access sign-up`);
+    assert.doesNotMatch(html, /not open yet/);
     assert.doesNotMatch(html, /<script|<form/i, 'a closed page runs nothing and collects nothing');
     assert.match(fs.readFileSync(`scripts/build-${s.id}.mjs`, 'utf8'), new RegExp(`closedPage\\('${s.id}'\\)`), `${s.id} build uses the shared page`);
   }

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { afterSignInPath, getConfig, getSession, isEmail, linkWasRefused, sendEmailCode, sendSmsCode, toE164, verifyEmailCode, verifySmsCode, type PublicConfig } from '../lib/auth';
+import { afterSignInPath, earlyAccessFor, getConfig, getSession, isEmail, linkWasRefused, sendEmailCode, sendSmsCode, toE164, verifyEmailCode, verifySmsCode, type PublicConfig } from '../lib/auth';
 import { Brand, Spinner } from './ui';
 import { stashBrandStart } from '../lib/brandstart';
 
 type Method = 'email' | 'mobile';
+
 type Step = 'enter' | 'code';
 
 const COUNTRIES = [
@@ -86,15 +87,25 @@ export default function Login() {
     }
   }
 
+  const early = earlyAccessFor(location.search);
   return (
     <div className="auth-page">
       <header className="auth-top">
         <Brand />
-        <a href="/#begin" className="link-quiet">Book a strategy call</a>
+        {early ? <a href={`/${early.id}`} className="link-quiet">Back to {early.name}</a> : <a href="/#begin" className="link-quiet">Book a strategy call</a>}
       </header>
       <main className="auth-card glass-card">
-        <h1>Sign in to SIXXAB AI</h1>
-        <p className="muted">New here? Signing in creates your workspace.</p>
+        {early ? (
+          <>
+            <h1>Join {early.name} early access</h1>
+            <p className="muted">Sign in with your email or mobile to get your free account. We will tell you when {early.name} opens; nothing is bought or sold there yet.</p>
+          </>
+        ) : (
+          <>
+            <h1>Sign in to SIXXAB AI</h1>
+            <p className="muted">New here? Signing in creates your workspace.</p>
+          </>
+        )}
 
         {!ready && (
           <p className="notice" role="status">
