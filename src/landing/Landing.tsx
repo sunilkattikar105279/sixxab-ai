@@ -5,13 +5,15 @@ import React from 'react';
 import { useDC } from './dc.js';
 import { Component } from './logic.js';
 
+const U = (id, w, h) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&h=${h}&q=80`;
+// Free Unsplash photos (Unsplash License), no brand marks, hot-linked the same way as brands.sixxab.ai/brands/house.
 const FEATURED = [
-  { href: 'https://cxo.sixxab.com/', name: 'CxO Network', line: 'Fractional leaders on demand' },
-  { href: '/automation', name: 'AI Automation', line: 'One process automated at a fixed price' },
-  { href: '/relaunch', name: 'SIXXAB Revive', line: 'Get found and grow again' },
-  { href: 'https://money.sixxab.com/', name: 'SIXXAB Money', line: 'Your free money coach' },
-  { href: 'https://school.sixxab.com/', name: 'SIXXAB School', line: 'The School of Real Life' },
-  { href: '/estates', name: 'SIXXAB Estates', line: 'Buy, rent, invest and build' }
+  { href: 'https://cxo.sixxab.com/', name: 'CxO Network', line: 'Fractional leaders on demand', img: 'photo-1517048676732-d65bc937f952', alt: 'A leadership team planning around a table' },
+  { href: '/automation', name: 'AI Automation', line: 'One process automated at a fixed price', img: 'photo-1781559818983-c32838ee3d55', alt: 'A warehouse worker checking orders on a tablet' },
+  { href: '/relaunch', name: 'SIXXAB Revive', line: 'Get found and grow again', img: 'photo-1753351052363-53ce102830eb', alt: 'A smiling owner standing in her coffee shop' },
+  { href: 'https://money.sixxab.com/', name: 'SIXXAB Money', line: 'Your free money coach', img: 'photo-1772588627373-729b0f47e5bb', alt: 'Someone reviewing bills with a calculator and laptop' },
+  { href: 'https://school.sixxab.com/', name: 'SIXXAB School', line: 'The School of Real Life', img: 'photo-1758270704080-e3556e6794a7', alt: 'A teacher leading a class of adult learners' },
+  { href: '/estates', name: 'SIXXAB Estates', line: 'Buy, rent, invest and build', img: 'photo-1775733924031-521cd86c69cc', alt: 'A modern apartment building with balconies and greenery' }
 ];
 const ALL = [
   ['https://cxo.sixxab.com/', 'CxO Network'], ['/automation', 'AI Automation'], ['/relaunch', 'SIXXAB Revive'], ['https://brands.sixxab.ai/brands', 'SIXXAB Brands'],
@@ -37,12 +39,18 @@ export default function Landing(props) {
 {v.menuOpen && (<div className="sx-menu"><a href="#how" onClick={v.toggleMenu}>How it works</a><a href="#explore" onClick={v.toggleMenu}>All SIXXAB</a><a href="#pricing" onClick={v.toggleMenu}>Pricing</a><a href="#faq" onClick={v.toggleMenu}>Questions</a><a href="https://cxo.sixxab.com/partners">Partners</a><a href="/login">Log in</a><a href={v.bookHref} target="_blank" rel="noopener">Book a free call</a></div>)}
 <div className="sx-hero">
 <div>
-<h1>More customers.<br />More revenue.<br />One AI executive team.<span className="tag">You approve every move.</span></h1>
+<p className="sx-pill">SIXXAB AI · Your AI executive team</p>
+<h1>More customers.<br />More revenue.<br />One AI <span className="sx-u">executive team.</span><span className="tag">You approve every move.</span></h1>
 <p className="lead">AI agents run your marketing, sales, operations and finance every day. Nothing reaches a customer or spends money until you say yes.</p>
 <div className="cta"><a className="sx-btn" href={v.bookHref} target="_blank" rel="noopener">Book a free strategy call</a><a className="sx-link" href="/login?next=start">Start your business <span aria-hidden="true">→</span></a></div>
 <p className="note">30 minutes with founder Sunil Kattikar. Free, no obligation.</p>
 </div>
-<figure className="sx-pic" style={{ margin: 0 }}><img src="/media/hero-growth.webp" alt="A founder approving the work of AI agents as they carry the business up a rising growth curve" width="1200" height="1000" fetchpriority="high" /></figure>
+<div className="sx-pics" aria-hidden="true">
+<figure className="p a"><img src={U('photo-1753164597612-5e71b83fda91', 640, 880)} width="640" height="880" alt="" fetchPriority="high" decoding="async" /></figure>
+<figure className="p b"><img src={U('photo-1758691737543-09a1b2b715fa', 600, 460)} width="600" height="460" alt="" decoding="async" /></figure>
+<div className="p c card"><small>Your AI executive team</small><b>You approve</b><span className="sub">every post, email and payment before it goes out</span><div className="row"><span>Marketing</span><span>Sales</span><span>Finance</span></div></div>
+<span className="ring"></span>
+</div>
 </div>
 </header>
 <main>
@@ -57,7 +65,7 @@ export default function Landing(props) {
 </div></section>
 <section id="explore" className="sx-sec"><div className="wrap">
 <div className="sx-head"><div><p className="sx-eyebrow">All SIXXAB</p><h2 className="sx-h2">Pick what you <em>want to grow.</em></h2></div></div>
-<div className="sx-grid">{FEATURED.map((t) => (<a key={t.name} className="sx-tile" href={t.href}><b>{t.name}</b><span>{t.line}</span></a>))}</div>
+<div className="sx-grid">{FEATURED.map((t) => (<a key={t.name} className="sx-tile ph" href={t.href}><span className="im"><img src={U(t.img, 640, 400)} width="640" height="400" alt={t.alt} loading="lazy" decoding="async" /></span><b>{t.name}</b><span>{t.line}</span></a>))}</div>
 <details className="sx-all"><summary>See all SIXXAB businesses</summary><ul className="sx-chips">{ALL.map(([href, name]) => (<li key={name} style={{ padding: 0, border: 0, background: 'none' }}><a href={href}>{name}</a></li>))}</ul></details>
 </div></section>
 <section id="pricing" className="sx-sec"><div className="wrap">
