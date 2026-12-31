@@ -66,6 +66,7 @@ export function portalFor(host: string, path: string): Portal {
   if (h === 'school.sixxab.com' || p.startsWith('/school')) return portalById('school');
   if (h === 'estates.sixxab.ai') return portalById('estates');
   if (h === 'money.sixxab.com') return portalById('money');
+  if (h === 'algo.sixxab.com') return portalById('algo');
   if (h === 'library.sixxab.com' || h === 'sunilkattikar.com') {
     if (/^\/(school|pathways|makerlab|circle|read|habits)/.test(p)) return portalById('school');
     if (p.startsWith('/money')) return portalById('money');
@@ -167,6 +168,6 @@ export const helpOriginAllowed = (origin: string): boolean => HELP_ORIGINS.inclu
 
 /** Origins that may call the help desk from another SIXXAB site. */
 export const HELP_ORIGINS = [
-  'https://sixxab.ai', 'https://www.sixxab.ai', 'https://brands.sixxab.ai', 'https://estates.sixxab.ai', 'https://cxo.sixxab.com',
+  'https://sixxab.ai', 'https://www.sixxab.ai', 'https://brands.sixxab.ai', 'https://estates.sixxab.ai', 'https://cxo.sixxab.com', 'https://algo.sixxab.com',
   'https://school.sixxab.com', 'https://library.sixxab.com', 'https://sunilkattikar.com', 'https://www.sunilkattikar.com', 'https://money.sixxab.com',
 ];

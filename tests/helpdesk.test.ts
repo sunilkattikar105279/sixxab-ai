@@ -14,6 +14,8 @@ test('every portal is found from its host or path', () => {
   assert.equal(portalFor('sixxab.ai', '/modernize').id, 'modernize');
   assert.equal(portalFor('sixxab.ai', '/workforce/check').id, 'workforce');
   assert.equal(portalFor('sixxab.ai', '/local/hi').id, 'local');
+  assert.equal(portalFor('algo.sixxab.com', '/').id, 'algo');
+  assert.equal(portalFor('sixxab.ai', '/algo').id, 'algo');
   assert.equal(portalFor('sixxab.ai', '/login').id, 'app');
   assert.equal(portalFor('www.sixxab.ai', '/').id, 'home');
   assert.equal(portalById('nope').id, 'home', 'an unknown id falls back to the home portal');
@@ -89,6 +91,7 @@ test('the other SIXXAB sites map to their portals, and only SIXXAB origins and t
   assert.ok(portalById('money').minors, 'SIXXAB Money starts from age 11');
   assert.match(helpRules(portalById('money')), /Never recommend a stock/);
   assert.ok(helpOriginAllowed('https://school.sixxab.com'));
+  assert.ok(helpOriginAllowed('https://algo.sixxab.com'));
   assert.ok(helpOriginAllowed('https://sixxab-money-abc123-sunil-kattikar-s-projects.vercel.app'));
   assert.equal(helpOriginAllowed('https://evil.example.com'), false);
   assert.equal(helpOriginAllowed('https://x-sunil-kattikar-s-projects.vercel.app.evil.com'), false);

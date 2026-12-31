@@ -9849,9 +9849,9 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T13:39:46.608Z",
+  "builtAt": "2026-12-31T13:57:23.833Z",
   "files": 315,
-  "lines": 55391,
+  "lines": 55392,
   "tests": 781,
   "e2e": 18,
   "rlsTables": 21,
@@ -35691,6 +35691,7 @@ var HELP_ORIGINS = [
   "https://brands.sixxab.ai",
   "https://estates.sixxab.ai",
   "https://cxo.sixxab.com",
+  "https://algo.sixxab.com",
   "https://school.sixxab.com",
   "https://library.sixxab.com",
   "https://sunilkattikar.com",
