@@ -47,7 +47,10 @@
     Email: 'M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1.6 2L12 12.2 19.4 7zM20 8.6l-8 5.6-8-5.6V17h16z',
     Link: 'M10.6 13.4a1 1 0 0 0 1.4 1.4l3.5-3.5a3 3 0 0 0-4.2-4.2l-1.4 1.4a1 1 0 1 0 1.4 1.4l1.4-1.4a1 1 0 0 1 1.4 1.4zm2.8-2.8a1 1 0 0 0-1.4-1.4l-3.5 3.5a3 3 0 0 0 4.2 4.2l1.4-1.4a1 1 0 0 0-1.4-1.4l-1.4 1.4a1 1 0 0 1-1.4-1.4z'
   };
-  function icon(n) { return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="' + I[n] + '"/></svg>'; }
+  function icon(n) {
+    if (n === 'Link') return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4l-1.1 1.1M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.1-1.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="' + I[n] + '"/></svg>';
+  }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   function shareUrl() {
@@ -76,11 +79,16 @@
       ['Telegram', 'https://t.me/share/url?url=' + U + '&text=' + T],
       ['Email', 'mailto:?subject=' + T + '&body=' + e(text + '\n' + url)]
     ];
-    var h = '<style>' + CSS + '</style><div class="sxs-w"><div class="sxs-in"><div class="sxs-g s" role="group" aria-label="Share this page"><b>Share this page</b>';
-    share.forEach(function (s) {
-      h += '<a class="ic" href="' + esc(s[1]) + '"' + (s[0] === 'Email' ? '' : ' target="_blank" rel="noopener noreferrer"') + ' title="Share on ' + s[0] + '">' + icon(s[0]) + '<span class="sr">Share on ' + s[0] + '</span></a>';
-    });
-    h += '<button type="button" class="ic" data-sxs-copy title="Copy link">' + icon('Link') + '<span class="sr">Copy link</span></button></div>';
+    // A page that already has its own share buttons (Backed by SIXXAB, CxO apply) only gets the Follow links.
+    var own = document.querySelector('a[href*="facebook.com/sharer"]');
+    var h = '<style>' + CSS + '</style><div class="sxs-w"><div class="sxs-in">';
+    if (!own) {
+      h += '<div class="sxs-g s" role="group" aria-label="Share this page"><b>Share this page</b>';
+      share.forEach(function (s) {
+        h += '<a class="ic" href="' + esc(s[1]) + '"' + (s[0] === 'Email' ? '' : ' target="_blank" rel="noopener noreferrer"') + ' title="Share on ' + s[0] + '">' + icon(s[0]) + '<span class="sr">Share on ' + s[0] + '</span></a>';
+      });
+      h += '<button type="button" class="ic" data-sxs-copy title="Copy link">' + icon('Link') + '<span class="sr">Copy link</span></button></div>';
+    }
     h += '<div class="sxs-g f" role="group" aria-label="' + esc(follow.t) + '"><b>' + esc(follow.t) + '</b>';
     follow.a.forEach(function (a) {
       h += '<a href="' + a.u + '" target="_blank" rel="noopener noreferrer me" title="' + a.n + ' ' + esc(a.h) + '">' + icon(a.n) + '<span>' + a.n + '</span></a>';
@@ -90,7 +98,8 @@
     sec.className = 'sxs';
     sec.setAttribute('aria-label', 'Share and follow');
     sec.innerHTML = h;
-    sec.querySelector('[data-sxs-copy]').addEventListener('click', function () {
+    var copy = sec.querySelector('[data-sxs-copy]');
+    if (copy) copy.addEventListener('click', function () {
       var b = this, done = function () { b.title = 'Link copied'; b.querySelector('.sr').textContent = 'Link copied'; b.style.color = '#0F766E'; b.style.borderColor = '#0F766E'; };
       if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) { navigator.share({ title: text, url: url }).catch(function () {}); return; }
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link', url); });

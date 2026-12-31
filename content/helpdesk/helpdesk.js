@@ -9,6 +9,15 @@
   var SUPPORT = 'support@sunilkattikar.com';
   var me = document.currentScript;
   var API = (me && me.src ? new URL(me.src).origin : location.origin) + '/api/helpdesk';
+  // The share and follow bar ships with Zabby, so every site that loads this file gets it too (it shows only on landing pages).
+  (function () {
+    if (window.__sxSocial || document.querySelector('script[data-sx-social]')) return;
+    var s = document.createElement('script');
+    s.src = (me && me.src ? new URL(me.src).origin : 'https://sixxab.ai') + '/social.js';
+    s.defer = true; s.setAttribute('data-sx-social', '');
+    (document.body || document.head).appendChild(s);
+  })();
+
   var host = location.hostname.replace(/^www\./, '').toLowerCase();
   var path = location.pathname.toLowerCase();
 

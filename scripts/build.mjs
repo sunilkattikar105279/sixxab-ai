@@ -331,26 +331,10 @@ fs.writeFileSync(path.join(dist, 'llms.txt'), fs.readFileSync('content/llms.txt'
   console.log(`Support chat added to ${n} pages`);
 }
 
-// 5a2. Share and follow bar (content/social/social.js) above the footer of every SIXXAB landing page. The script itself
-// decides which pages show it; it is added to the same pages as Zabby and served at https://sixxab.ai/social.js for the other sites.
+// 5a2. Share and follow bar (content/social/social.js), served at https://sixxab.ai/social.js. Zabby's helpdesk.js loads it on
+// every site, and the script itself shows the bar only on SIXXAB landing pages.
 {
-  const widget = fs.readFileSync(path.join(root, 'content', 'social', 'social.js'), 'utf8');
-  const file = `/assets/social-${hash(widget)}.js`;
-  fs.writeFileSync(path.join(dist, file), widget);
-  fs.writeFileSync(path.join(dist, 'social.js'), widget);
-  const tag = `<script src="${file}" defer></script>`;
-  const skip = new Set([path.join(dist, 'brands', 'shop', 'index.html')]);
-  const walkHtml = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkHtml(path.join(dir, e.name)) : e.name.endsWith('.html') ? [path.join(dir, e.name)] : []));
-  let n = 0;
-  for (const f of walkHtml(dist)) {
-    if (skip.has(f)) continue;
-    const html = fs.readFileSync(f, 'utf8');
-    if (html.includes('/assets/social-')) continue;
-    const at = html.lastIndexOf('</body>');
-    fs.writeFileSync(f, at >= 0 ? `${html.slice(0, at)}${tag}\n${html.slice(at)}` : `${html}\n${tag}\n`);
-    n++;
-  }
-  console.log(`Share and follow script added to ${n} pages`);
+  fs.writeFileSync(path.join(dist, 'social.js'), fs.readFileSync(path.join(root, 'content', 'social', 'social.js'), 'utf8'));
 }
 
 // 5b. Build info for the admin Governance tab: code size, tests, security config (no secrets).
