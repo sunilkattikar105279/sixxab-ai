@@ -77,3 +77,25 @@ test('brand house: the page offers every interest, keeps noindex and never shows
   assert.doesNotMatch(html, /White ?Square|Hinjewadi Road|411057|\b304\b/i);
   assert.doesNotMatch(html, /<script(?![^>]*src=)/, 'no inline scripts (the site CSP allows only same-origin scripts)');
 });
+
+test('brand house: each real enquiry emails the admins once, never the visitor, and a failed email still keeps the lead', async () => {
+  const s = new MemoryStore(), home = async () => 'org_home', env = { ADMIN_EMAILS: 'owner@example.com, Owner@example.com' };
+  const sent: { to: string[]; subject: string; text: string; replyTo?: string }[] = [];
+  const mailer = async (m: { to: string[]; subject: string; text: string; replyTo?: string }) => { sent.push(m); return { sent: true, detail: 'ok' }; };
+  const r = await receiveBrandHouse(post(form()), s, home, new BrandHouseLimiter(), NOW, mailer, env);
+  assert.equal(r.status, 200);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].to, ['owner@example.com']);
+  assert.match(sent[0].subject, /^Brand House enquiry: Asha Patil \(Brand shelf slot\)$/);
+  assert.match(sent[0].text, /SIXXAB Brands line: https:\/\/sixxab\.ai\/app\?tab=crm/);
+  assert.equal(sent[0].replyTo, 'asha@example.com');
+  // A bot sends nothing; with no admin address nothing is sent; a mail failure still saves the lead and answers ok.
+  await receiveBrandHouse(post(form({ website: 'x' }), '7.7.7.7'), s, home, new BrandHouseLimiter(), NOW, mailer, env);
+  assert.equal(sent.length, 1);
+  await receiveBrandHouse(post(form({ email: 'x@example.com', phone: '' }), '6.6.6.6'), s, home, new BrandHouseLimiter(), NOW, mailer, {});
+  assert.equal(sent.length, 1);
+  const failing = async () => ({ sent: false, detail: 'Resend 403' });
+  const ok = await receiveBrandHouse(post(form({ email: 'y@example.com', phone: '' }), '5.5.5.5'), s, home, new BrandHouseLimiter(), NOW, failing, env);
+  assert.equal(ok.status, 200);
+  assert.ok((await loadCrm(s, 'org_home')).contacts.some((c) => c.email === 'y@example.com'));
+});

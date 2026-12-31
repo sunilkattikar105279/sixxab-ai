@@ -105,3 +105,34 @@ export class BrandHouseLimiter {
     return this.take(`v:${visitor}`, 3_600_000, this.perVisitorHour, now) && this.take('all', 86_400_000, this.perDay, now);
   }
 }
+
+/** The alert a SIXXAB admin gets for a new Brand House enquiry, or null when nobody is set to receive it. It goes to the
+ * admins alone (alertRecipients: NETWORK_ALERT_EMAILS, else ADMIN_EMAILS), never to the visitor; replying goes to the
+ * visitor's email when they gave one. What the visitor typed is shown as plain text on single lines. */
+export function brandHouseAlert(e: BrandHouseEnquiry, to: string[], crmUrl: string, repeat = false): { to: string[]; subject: string; text: string; replyTo?: string } | null {
+  if (!to.length) return null;
+  const one = (v: string, max = 200) => v.replace(/\s+/g, ' ').trim().slice(0, max);
+  const rows: [string, string][] = [
+    ['Interested in', e.interest],
+    ['Name', one(e.name, 80)],
+    ['Brand or company', one(e.brand, 120)],
+    ['WhatsApp or phone', e.phone],
+    ['Email', e.email],
+    ['Team size', e.team ? String(e.team) : ''],
+    ['Start', e.start],
+    ['Can offer other members', one(e.offer, 300)],
+    ['Message', one(e.message, 600)],
+  ];
+  const text = [
+    `New SIXXAB Brand House enquiry from ${one(e.name, 80)}.`,
+    repeat ? 'This person has written before, so it was added to their existing deal.' : '',
+    '',
+    ...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`),
+    '',
+    `It is in your CRM on the SIXXAB Brands line: ${crmUrl}`,
+    'They agreed on the page to be contacted about Brand House.',
+    '',
+    e.email ? 'You get this email because your address is a SIXXAB admin. Replying goes to the visitor.' : 'You get this email because your address is a SIXXAB admin. They left no email, so reply on WhatsApp or phone.',
+  ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
+  return { to, subject: `Brand House enquiry: ${one(e.name, 60)} (${e.interest})`, text, ...(e.email ? { replyTo: e.email } : {}) };
+}
