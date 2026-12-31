@@ -1,4 +1,4 @@
-// Backed by SIXXAB: the stage bands and the application's shape, kept apart from brandbacked.ts so the browser can import them.
+// SIXXAB Investing: the stage bands and the application's shape, kept apart from brandbacked.ts so the browser can import them.
 import type { BrandMilestone } from './brandmilestones.js';
 
 /** The three stage bands from the plan: what the founder has, not a promise of what they get. */

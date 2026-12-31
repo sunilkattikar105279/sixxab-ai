@@ -1,4 +1,4 @@
-// Backed by SIXXAB (working name): a founder on SIXXAB Brands applies to be considered for an angel investment from
+// SIXXAB Investing (formerly Backed by SIXXAB): a founder on SIXXAB Brands applies to be considered for an angel investment from
 // SIXXAB's founder. The application is saved to the founder's own business, with a snapshot of the progress the
 // founder has marked, and shown to admins. Applying promises nothing: there are no amounts or terms here, nobody is
 // messaged, and nothing is published. The founder must agree that their dashboard data may be reviewed for it.
@@ -58,7 +58,7 @@ export async function saveBackedApplication(store: Store, orgId: string, raw: un
   const app = checkBackedApplication(raw);
   const snapshot = { milestones: await brandMilestones(store, orgId) };
   const at = nowIso();
-  await store.audit({ id: newId(), orgId, at, actor: by, action: BACKED_ACTION, taskId: null, detail: { ...app, snapshot, consent: true, summary: `Applied to Backed by SIXXAB as ${app.brandName}` } });
+  await store.audit({ id: newId(), orgId, at, actor: by, action: BACKED_ACTION, taskId: null, detail: { ...app, snapshot, consent: true, summary: `Applied to SIXXAB Investing as ${app.brandName}` } });
   return { ...app, at, by, snapshot };
 }
 

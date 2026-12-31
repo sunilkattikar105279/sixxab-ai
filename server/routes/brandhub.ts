@@ -8,7 +8,7 @@
 //                    { action: 'saveSuppliers', suppliers }          → save the founder's own maker list
 //                    { action: 'orderStatus', orderId, status }      → mark an order confirmed, paid, shipped, delivered or cancelled
 //                    { action: 'ordersCsv' }                         → the orders as a spreadsheet (Pro)
-//                    { action: 'applyBacked', application }          → apply to Backed by SIXXAB (saved to this business only)
+//                    { action: 'applyBacked', application }          → apply to SIXXAB Investing (saved to this business only)
 // Nothing here spends money or messages anyone.
 import { AnthropicClient, modelsFromEnv } from '../../core/model.js';
 import { checkMemberChat, memberAnswer } from '../../core/brandchat.js';
