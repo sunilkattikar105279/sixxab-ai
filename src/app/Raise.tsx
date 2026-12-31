@@ -7,13 +7,14 @@ import { Spinner } from './ui';
 import { useLoad } from './useLoad';
 import { Campaign, Investors, Sources } from './RaiseParts';
 import { RaiseFunds } from './RaiseFunds';
-import { raiseAction, usd, type RaiseState, type Source } from './raiseApi';
+import { INDIA_INSTRUMENTS, money, pricedLike, raiseAction, US_INSTRUMENTS, type RaiseState, type Source } from './raiseApi';
 
 interface RunResult { taskId: string; status: string; output: string | null; queued: number }
 
 const EXEMPTION_NOTE: Record<string, string> = {
   '506b': 'Private round (Rule 506(b)): approach only people you know or were introduced to, and don’t mention the raise publicly. Up to 35 non-accredited investors are allowed but need extra disclosure, so most founders take accredited investors only.',
   '506c': 'Public round (Rule 506(c)): you may talk about the raise publicly, but every investor must be accredited and verified before you accept their money.',
+  'in-private': 'Indian private placement: offer the round only to people you know or were introduced to, never in public, and to at most 200 people in a financial year. Money from outside India, such as from an NRI or a US account, counts as foreign investment under FEMA. Your CA or lawyer confirms the documents: offer letter, valuation report, shareholders’ agreement and the filings after allotment.',
 };
 
 export function Raise({ goApprovals }: { goApprovals: () => void }) {
@@ -22,6 +23,8 @@ export function Raise({ goApprovals }: { goApprovals: () => void }) {
   if (!data) return <Spinner label="Loading your raise…" />;
   const { raise, sources } = data;
   const t = raise.totals;
+  const c = raise.round?.currency;
+  const usd = (n: number) => money(n, c);
   const tracks = ['Prepare', 'Raise', 'Pre-orders'] as const;
   return (
     <div className="stack">
@@ -33,11 +36,12 @@ export function Raise({ goApprovals }: { goApprovals: () => void }) {
           <div><span className="muted small">Target</span><strong>{t.target ? usd(t.target) : 'Not set'}</strong></div>
           <div><span className="muted small">Committed</span><strong>{usd(t.committed)}</strong><span className="muted small">{t.pctCommitted}% of target</span></div>
           <div><span className="muted small">Received</span><strong>{usd(t.funded)}</strong></div>
-          <div><span className="muted small">{raise.round?.instrument === 'priced' ? 'Investors own' : 'Est. dilution'}</span><strong>{t.dilutionPct === null ? '—' : `${t.dilutionPct}%`}</strong>{t.postMoney ? <span className="muted small">{usd(t.postMoney)} post-money</span> : null}</div>
+          <div><span className="muted small">{pricedLike(raise.round?.instrument) ? 'Investors own' : 'Est. dilution'}</span><strong>{t.dilutionPct === null ? '—' : `${t.dilutionPct}%`}</strong>{t.postMoney ? <span className="muted small">{usd(t.postMoney)} post-money</span> : null}</div>
           {t.preorders > 0 && <div><span className="muted small">Pre-orders (sales)</span><strong>{usd(t.preorders)}</strong></div>}
         </div>
         {t.target > 0 && <div className="complete"><div className="complete-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, t.pctCommitted)}%` }} /></div><span className="muted small">{t.pctCommitted}% committed</span></div>}
         {raise.round && <p className="notice">{EXEMPTION_NOTE[raise.round.exemption]}</p>}
+        {(raise.warnings ?? []).map((w) => <p key={w} className="error" role="alert">{w}</p>)}
       </section>
 
       <RoundForm round={raise.round} onSaved={reload} />
@@ -57,23 +61,32 @@ export function Raise({ goApprovals }: { goApprovals: () => void }) {
         })}
       </section>
 
-      <Investors investors={raise.investors} pipeline={raise.pipeline} onChange={reload} />
+      <Investors investors={raise.investors} pipeline={raise.pipeline} currency={c} onChange={reload} />
       <RaiseFunds investors={raise.investors} onChange={reload} />
       <Campaign campaign={raise.campaign} onChange={reload} />
       <Sources sources={sources} />
-      <p className="muted small">SIXXAB is not a broker-dealer or funding portal and does not give legal or investment advice. Have a securities lawyer review your round before you take money.</p>
+      <p className="muted small">SIXXAB is not a broker-dealer or funding portal and does not give legal or investment advice. Have a securities lawyer review your round before you take money; for a rupee round, your CA or company lawyer.</p>
     </div>
   );
 }
 
 function RoundForm({ round, onSaved }: { round: RaiseState['round']; onSaved: () => void }) {
   const [f, setF] = useState({
-    name: round?.name ?? 'Seed', instrument: round?.instrument ?? 'priced', exemption: round?.exemption ?? '506b',
+    currency: round?.currency ?? 'USD', name: round?.name ?? 'Seed', instrument: round?.instrument ?? 'priced', exemption: round?.exemption ?? '506b',
     target: round ? String(round.target) : '', cap: round?.cap ? String(round.cap) : '', preMoney: round?.preMoney ? String(round.preMoney) : '', discount: round?.discount ? String(round.discount) : '', minCheck: round?.minCheck ? String(round.minCheck) : '',
   });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const num = (v: string) => v.replace(/[^\d.]/g, '');
+  const india = f.currency === 'INR';
+  const cur = india ? 'INR' : 'USD';
+  const usd = (n: number) => money(n, f.currency);
+  const instruments = india ? INDIA_INSTRUMENTS : US_INSTRUMENTS;
+  const priced = pricedLike(f.instrument);
+  function setCurrency(next: string) {
+    const list = next === 'INR' ? INDIA_INSTRUMENTS : US_INSTRUMENTS;
+    setF({ ...f, currency: next as 'USD' | 'INR', instrument: list.some(([v]) => v === f.instrument) ? f.instrument : list[0][0], exemption: next === 'INR' ? 'in-private' : f.exemption === 'in-private' ? '506b' : f.exemption });
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -97,25 +110,32 @@ function RoundForm({ round, onSaved }: { round: RaiseState['round']; onSaved: ()
       <form className="form" onSubmit={save}>
         <div className="grid3">
           <label className="field"><span>Round name</span><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={60} /></label>
+          <label className="field"><span>Currency and company</span><select value={f.currency} onChange={(e) => setCurrency(e.target.value)}>
+            <option value="USD">US dollars: US company</option><option value="INR">Rupees: Indian company</option>
+          </select></label>
           <label className="field"><span>Instrument</span><select value={f.instrument} onChange={(e) => setF({ ...f, instrument: e.target.value })}>
-            <option value="priced">Priced equity round</option><option value="safe-post">Post-money SAFE</option><option value="safe-pre">Pre-money SAFE</option><option value="note">Convertible note</option>
+            {instruments.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select></label>
-          <label className="field"><span>How you raise</span><select value={f.exemption} onChange={(e) => setF({ ...f, exemption: e.target.value })}>
-            <option value="506b">Private: Rule 506(b)</option><option value="506c">Public, accredited only: Rule 506(c)</option>
-          </select></label>
-          <label className="field"><span>Target (USD)</span><input inputMode="numeric" value={f.target} onChange={(e) => setF({ ...f, target: num(e.target.value) })} placeholder="100000" /></label>
-          {f.instrument === 'priced' ? (
-            <label className="field"><span>Pre-money valuation (USD)</span><input inputMode="numeric" value={f.preMoney} onChange={(e) => setF({ ...f, preMoney: num(e.target.value) })} placeholder="1900000" /></label>
+          {india ? (
+            <label className="field"><span>How you raise</span><select value="in-private" disabled><option value="in-private">Private placement (India)</option></select></label>
           ) : (
-            <label className="field"><span>Valuation cap (USD)</span><input inputMode="numeric" value={f.cap} onChange={(e) => setF({ ...f, cap: num(e.target.value) })} placeholder="2000000" /></label>
+            <label className="field"><span>How you raise</span><select value={f.exemption} onChange={(e) => setF({ ...f, exemption: e.target.value })}>
+              <option value="506b">Private: Rule 506(b)</option><option value="506c">Public, accredited only: Rule 506(c)</option>
+            </select></label>
           )}
-          {f.instrument === 'priced' ? (
-            <label className="field"><span>Minimum cheque (USD)</span><input inputMode="numeric" value={f.minCheck} onChange={(e) => setF({ ...f, minCheck: num(e.target.value) })} placeholder="10000" /></label>
+          <label className="field"><span>Target ({cur})</span><input inputMode="numeric" value={f.target} onChange={(e) => setF({ ...f, target: num(e.target.value) })} placeholder="100000" /></label>
+          {priced ? (
+            <label className="field"><span>Pre-money valuation ({cur})</span><input inputMode="numeric" value={f.preMoney} onChange={(e) => setF({ ...f, preMoney: num(e.target.value) })} placeholder="1900000" /></label>
+          ) : (
+            <label className="field"><span>Valuation cap ({cur})</span><input inputMode="numeric" value={f.cap} onChange={(e) => setF({ ...f, cap: num(e.target.value) })} placeholder="2000000" /></label>
+          )}
+          {priced ? (
+            <label className="field"><span>Minimum cheque ({cur})</span><input inputMode="numeric" value={f.minCheck} onChange={(e) => setF({ ...f, minCheck: num(e.target.value) })} placeholder="10000" /></label>
           ) : (
             <label className="field"><span>Discount % / minimum cheque</span><span className="grid2"><input aria-label="Discount percent" inputMode="decimal" value={f.discount} onChange={(e) => setF({ ...f, discount: num(e.target.value) })} placeholder="0" /><input aria-label="Minimum cheque" inputMode="numeric" value={f.minCheck} onChange={(e) => setF({ ...f, minCheck: num(e.target.value) })} placeholder="10000" /></span></label>
           )}
         </div>
-        {f.instrument === 'priced' && Number(f.target) > 0 && Number(f.preMoney) > 0 && (
+        {priced && Number(f.target) > 0 && Number(f.preMoney) > 0 && (
           <p className="muted small">{usd(Number(f.target))} at {usd(Number(f.preMoney))} pre-money is {usd(Number(f.target) + Number(f.preMoney))} post-money: investors get {Math.round((Number(f.target) / (Number(f.target) + Number(f.preMoney))) * 1000) / 10}%.</p>
         )}
         <div className="row-end">

@@ -9,6 +9,7 @@
 //                    { action: 'orderStatus', orderId, status }      → mark an order confirmed, paid, shipped, delivered or cancelled
 //                    { action: 'ordersCsv' }                         → the orders as a spreadsheet (Pro)
 //                    { action: 'applyBacked', application }          → apply to SIXXAB Investing (saved to this business only)
+//                    { action: 'acceptOffer' }                       → accept a shared SIXXAB Investing offer into this business's Fundraising tab
 // Nothing here spends money or messages anyone.
 import { AnthropicClient, modelsFromEnv } from '../../core/model.js';
 import { checkMemberChat, memberAnswer } from '../../core/brandchat.js';
@@ -18,18 +19,20 @@ import {
 } from '../../core/brandhub.js';
 import { brandMilestones, loadBrandStart } from '../../core/brandstart.js';
 import { brandFee } from '../../core/brandfee.js';
-import { loadBackedApplication, saveBackedApplication } from '../../core/brandbacked.js';
+import { acceptBackedOffer, loadBackedApplication, loadBackedOffer, saveBackedApplication } from '../../core/brandbacked.js';
 import { loadBusinessProfile } from '../../core/profile.js';
 import { isAdmin } from '../../core/automation.js';
 import type { SupabaseStore } from '../../core/supabase-store.js';
 import { handle, HttpError, json, readJson, requireUser } from '../context.js';
 
 async function view(store: SupabaseStore, orgId: string, admin: boolean) {
-  const [home, shop, suppliers, orders, brandStart, profile, backed, milestones, fee] = await Promise.all([
+  const [home, shop, suppliers, orders, brandStart, profile, backed, milestones, fee, offer] = await Promise.all([
     brandHome(store, orgId, admin), loadShop(store, orgId), loadSuppliers(store, orgId), loadOrders(store, orgId), loadBrandStart(store, orgId), loadBusinessProfile(store, orgId),
-    loadBackedApplication(store, orgId), brandMilestones(store, orgId), brandFee(store, orgId),
+    loadBackedApplication(store, orgId), brandMilestones(store, orgId), brandFee(store, orgId), loadBackedOffer(store, orgId),
   ]);
-  return { home, shop, suppliers, orders: orders.slice(0, 100), categories: BRAND_CATEGORIES, brandStart, businessName: profile?.name ?? '', admin, backed, milestones, fee };
+  // The founder sees an offer only after the reviewer chose to show it; drafts stay with the reviewer.
+  const backedOffer = offer?.sharedAt ? offer : null;
+  return { home, shop, suppliers, orders: orders.slice(0, 100), categories: BRAND_CATEGORIES, brandStart, businessName: profile?.name ?? '', admin, backed, milestones, fee, backedOffer };
 }
 
 /** What the co-founder knows of this brand: the founder's own answers and setup, kept short. */
@@ -82,6 +85,10 @@ export const POST = handle(async (request) => {
     }
     if (b.action === 'orderStatus') {
       await setOrderStatus(store, orgId, String(b.orderId ?? ''), b.status, label);
+      return json(await view(store, orgId, admin));
+    }
+    if (b.action === 'acceptOffer') {
+      await acceptBackedOffer(store, orgId, label);
       return json(await view(store, orgId, admin));
     }
     if (b.action === 'applyBacked') {

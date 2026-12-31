@@ -1,4 +1,4 @@
-// Fundraising guide: the SIXXAB fund list (39 funds, each with a checked website or none), its filters (generalist
+// Fundraising guide: the SIXXAB fund list (44 funds, each with a checked website or none), its filters (generalist
 // funds in every sector, global funds in every region), adding a fund to the investor pipeline without opening
 // outreach (the 506(b) guard), the founder and partner process, and the static /fundraising page (no inline script,
 // escaped, safe external links, no round terms, noindex and out of the sitemap).
@@ -17,10 +17,10 @@ import { FUNDRAISING_DESC, FUNDRAISING_PATH, FUNDRAISING_TITLE, filterCss, rende
 const ORG = 'org-fr';
 const byId = (id: string) => VC_FUNDS.find((f) => f.id === id) as Fund;
 
-test('the fund list has all 39 funds, unique ids and names, and only known stages, sectors and regions', () => {
-  assert.equal(VC_FUNDS.length, 39);
-  assert.equal(new Set(VC_FUNDS.map((f) => f.id)).size, 39);
-  assert.equal(new Set(VC_FUNDS.map((f) => f.name.toLowerCase())).size, 39);
+test('the fund list has all 44 funds, unique ids and names, and only known stages, sectors and regions', () => {
+  assert.equal(VC_FUNDS.length, 44);
+  assert.equal(new Set(VC_FUNDS.map((f) => f.id)).size, 44);
+  assert.equal(new Set(VC_FUNDS.map((f) => f.name.toLowerCase())).size, 44);
   for (const f of VC_FUNDS) {
     assert.match(f.id, /^[a-z0-9-]+$/, f.id);
     assert.ok(f.stages.length > 0 && f.stages.every((s) => FUND_STAGES.includes(s)), `${f.id} stages`);
@@ -59,9 +59,9 @@ test('filters: generalist funds show under every sector, global funds under ever
     assert.ok(f.stages.includes('seed'));
     assert.ok(f.sectors.includes('ai') || f.sectors.includes('generalist'));
   }
-  assert.equal(filterFunds({}).length, 39);
+  assert.equal(filterFunds({}).length, 44);
   const clean = filterFunds({ hideCaution: true });
-  assert.ok(clean.length < 39 && clean.every((f) => !f.caution));
+  assert.ok(clean.length < 44 && clean.every((f) => !f.caution));
 });
 
 test('the list sorts by name with check-first funds last', () => {
@@ -123,7 +123,7 @@ test('the /fundraising page lists every fund, needs no inline script, and opens 
   assert.ok(FUNDRAISING_TITLE.includes('Fundraising') && FUNDRAISING_DESC.length < 200);
   assert.doesNotMatch(html, /<script/i, 'CSP allows no inline script');
   assert.doesNotMatch(html, /\son[a-z]+=/i, 'no inline event handlers');
-  assert.equal((html.match(/<li class="fund"/g) ?? []).length, 39);
+  assert.equal((html.match(/<li class="fund"/g) ?? []).length, 44);
   for (const f of VC_FUNDS) {
     const name = f.name.replace(/&/g, '&amp;');
     assert.ok(html.includes(name), `${f.id} on the page`);

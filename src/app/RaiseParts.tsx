@@ -1,14 +1,17 @@
 // Raise tab parts: investor pipeline (add, import, move through stages), the founding-member pre-order campaign and sources.
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Spinner } from './ui';
-import { raiseAction, usd, type InvestorView, type RaiseState, type Source } from './raiseApi';
+import { money, raiseAction, usd, type InvestorView, type RaiseState, type Source } from './raiseApi';
 
 const STAGES = ['target', 'contacted', 'meeting', 'diligence', 'committed', 'signed', 'funded', 'passed'];
 const TYPES: [string, string][] = [['angel', 'Angel'], ['syndicate', 'Syndicate'], ['vc', 'VC fund'], ['accelerator', 'Accelerator'], ['strategic', 'Strategic'], ['family', 'Friends & family']];
-const blank = { name: '', firm: '', email: '', type: 'angel', relationship: '', accredited: 'unknown' };
+const blank = { name: '', firm: '', email: '', type: 'angel', relationship: '', accredited: 'unknown', deal: '', foreign: false };
 
-export function Investors({ investors, pipeline, onChange }: { investors: InvestorView[]; pipeline: Record<string, number>; onChange: () => void }) {
+export function Investors({ investors, pipeline, currency, onChange }: { investors: InvestorView[]; pipeline: Record<string, number>; currency?: string; onChange: () => void }) {
   const [f, setF] = useState(blank);
+  const [deal, setDeal] = useState('all');
+  const deals = useMemo(() => [...new Set(investors.map((i) => (i.deal ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [investors]);
+  const shown = deal === 'all' ? investors : investors.filter((i) => (i.deal ?? '').trim() === deal);
   const [csv, setCsv] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -41,23 +44,31 @@ export function Investors({ investors, pipeline, onChange }: { investors: Invest
           <label className="field"><span>Type</span><select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
           <label className="field"><span>How you know them</span><input value={f.relationship} onChange={(e) => setF({ ...f, relationship: e.target.value })} placeholder="e.g. former colleague, intro from Ravi" maxLength={200} /></label>
           <label className="field"><span>Accredited</span><select value={f.accredited} onChange={(e) => setF({ ...f, accredited: e.target.value })}><option value="unknown">Not known</option><option value="self-certified">Says so</option><option value="verified">Verified</option></select></label>
+          <label className="field"><span>Deal (optional)</span><input list="raise-deals" value={f.deal} onChange={(e) => setF({ ...f, deal: e.target.value })} placeholder="e.g. the brand they looked at" maxLength={60} /><datalist id="raise-deals">{deals.map((d) => <option key={d} value={d} />)}</datalist></label>
         </div>
+        <label className="check"><input type="checkbox" checked={f.foreign} onChange={(e) => setF({ ...f, foreign: e.target.checked })} /> Their money comes from outside India (for a rupee round, FEMA applies)</label>
         <div className="row-end"><button type="submit" className="btn-primary" disabled={!!busy || !f.name.trim()}>{busy === 'add' ? <Spinner label="Adding…" /> : 'Add investor'}</button></div>
       </form>
 
-      {investors.length > 0 && (
+      {deals.length > 0 && (
+        <label className="field"><span>Show deal</span><select aria-label="Show deal" value={deal} onChange={(e) => setDeal(e.target.value)}>
+          <option value="all">All investors ({investors.length})</option>
+          {deals.map((d) => <option key={d} value={d}>{d} ({investors.filter((i) => (i.deal ?? '').trim() === d).length})</option>)}
+        </select></label>
+      )}
+      {shown.length > 0 && (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Investor</th><th>Stage</th><th>Amount</th><th /></tr></thead>
-            <tbody>{investors.map((i) => <InvestorRow key={i.id} i={i} busy={busy} run={run} />)}</tbody>
+            <thead><tr><th>Investor</th><th>Stage</th><th>Amount{currency === 'INR' ? ' (₹)' : ''}</th><th /></tr></thead>
+            <tbody>{shown.map((i) => <InvestorRow key={i.id} i={i} busy={busy} run={run} currency={currency} />)}</tbody>
           </table>
         </div>
       )}
 
       <details className="head-group">
         <summary>Import a list <span className="muted small">CSV from Crunchbase, Signal, AngelList or your contacts</span></summary>
-        <label className="field"><span>One investor per line: name, firm, email, type, how you know them</span>
-          <textarea rows={5} value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={'name,firm,email,type,relationship\nAsha Rao,,asha@example.com,angel,Former colleague'} /></label>
+        <label className="field"><span>One investor per line: name, firm, email, type, how you know them, deal (optional)</span>
+          <textarea rows={5} value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={'name,firm,email,type,relationship,deal\nAsha Rao,,asha@example.com,angel,Former colleague,Farm honey brand'} /></label>
         <div className="row-end"><button type="button" className="btn-ghost" disabled={!!busy || !csv.trim()} onClick={() => run('import', { action: 'import', csv }, () => setCsv(''))}>{busy === 'import' ? <Spinner label="Importing…" /> : 'Import'}</button></div>
       </details>
       {msg && <p className={/^Imported/.test(msg) ? 'muted small' : 'error'} role="status">{msg}</p>}
@@ -65,7 +76,7 @@ export function Investors({ investors, pipeline, onChange }: { investors: Invest
   );
 }
 
-function InvestorRow({ i, busy, run }: { i: InvestorView; busy: string | null; run: (key: string, body: Record<string, unknown>) => Promise<void> }) {
+function InvestorRow({ i, busy, run, currency }: { i: InvestorView; busy: string | null; run: (key: string, body: Record<string, unknown>) => Promise<void>; currency?: string }) {
   const [stage, setStage] = useState(i.stage);
   const [amount, setAmount] = useState(i.amount ? String(i.amount) : '');
   const changed = stage !== i.stage || amount !== (i.amount ? String(i.amount) : '');
@@ -73,7 +84,9 @@ function InvestorRow({ i, busy, run }: { i: InvestorView; busy: string | null; r
     <tr>
       <td>
         <strong>{i.name}</strong>{i.firm && <span className="muted"> · {i.firm}</span>}
-        <div className="muted small">{i.type}{i.relationship ? ` · ${i.relationship}` : ''}{i.email ? ` · ${i.canEmail ? 'can email' : 'no outreach yet'}` : ''}</div>
+        <div className="muted small">{i.type}{i.relationship ? ` · ${i.relationship}` : ''}{i.email ? ` · ${i.canEmail ? 'can email' : 'no outreach yet'}` : ''}{i.foreign ? ' · money from outside India' : ''}</div>
+        {i.deal && <span className="pill pill-planned" title="Deal">{i.deal}</span>}
+        {i.amount > 0 && <span className="muted small"> {money(i.amount, currency)}</span>}
         {i.warnings.length > 0 && <ul className="warnings">{i.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
       </td>
       <td><select aria-label={`Stage for ${i.name}`} value={stage} onChange={(e) => setStage(e.target.value)}>{STAGES.map((s) => <option key={s}>{s}</option>)}</select></td>

@@ -3,7 +3,7 @@
 // keeps outreach blocked until the founder records a warm introduction.
 import React, { useMemo, useState } from 'react';
 import {
-  CHECKED_ON, FUND_REGIONS, FUND_SECTORS, FUND_STAGES, REGION_LABEL, SECTOR_LABEL, STAGE_LABEL, VC_FUNDS, filterFunds, fundToInvestor,
+  CHECKED_ON, FUND_REGIONS, FUND_SECTORS, FUND_STAGES, REGION_LABEL, SECTOR_LABEL, STAGE_LABEL, VC_FUNDS, filterFunds, fundToInvestor, indiaConsumerFunds,
   type Fund, type FundFilter,
 } from '../../core/vc-funds';
 import { Spinner } from './ui';
@@ -13,9 +13,10 @@ const norm = (s: string) => s.trim().toLowerCase();
 
 export function RaiseFunds({ investors, onChange }: { investors: InvestorView[]; onChange: () => void }) {
   const [q, setQ] = useState<FundFilter>({ stage: 'all', sector: 'all', region: 'all', hideCaution: false });
+  const [india, setIndia] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const funds = useMemo(() => filterFunds(q), [q]);
+  const funds = useMemo(() => (india ? indiaConsumerFunds().filter((f) => (q.stage === 'all' || !q.stage || f.stages.includes(q.stage)) && !(q.hideCaution && f.caution)) : filterFunds(q)), [q, india]);
   const inPipeline = useMemo(() => new Set(investors.map((i) => norm(i.name))), [investors]);
 
   async function add(f: Fund) {
@@ -37,17 +38,21 @@ export function RaiseFunds({ investors, onChange }: { investors: InvestorView[];
       <p className="eyebrow">Fund list · checked {CHECKED_ON}</p>
       <h2>Early-stage funds to research</h2>
       <p className="muted small">{VC_FUNDS.length} funds, each checked against its own website where one exists. Add a fund to your pipeline, then look for a warm introduction: under a private 506(b) round, nothing goes out to an investor you have no relationship with. <a className="btn-link" href="/fundraising#funds" target="_blank" rel="noopener">Open the full guide</a></p>
+      <div className="row-end" role="group" aria-label="Ready filters">
+        <button type="button" className={india ? 'btn-mini on' : 'btn-mini'} aria-pressed={india} onClick={() => setIndia(!india)}>Indian consumer and food funds</button>
+      </div>
+      {india && <p className="muted small">Funds based in India that back consumer, food or any sector, for brands on SIXXAB Brands. A rupee round is a private placement: approach only funds you have a warm introduction to.</p>}
       <div className="grid3">
         <label className="field"><span>Stage</span>
           <select value={q.stage} onChange={(e) => setQ({ ...q, stage: e.target.value as FundFilter['stage'] })}>
             <option value="all">All stages</option>{FUND_STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
           </select></label>
         <label className="field"><span>Sector</span>
-          <select value={q.sector} onChange={(e) => setQ({ ...q, sector: e.target.value as FundFilter['sector'] })}>
+          <select disabled={india} value={q.sector} onChange={(e) => setQ({ ...q, sector: e.target.value as FundFilter['sector'] })}>
             <option value="all">All sectors</option>{FUND_SECTORS.map((s) => <option key={s} value={s}>{SECTOR_LABEL[s]}</option>)}
           </select></label>
         <label className="field"><span>Region</span>
-          <select value={q.region} onChange={(e) => setQ({ ...q, region: e.target.value as FundFilter['region'] })}>
+          <select disabled={india} value={q.region} onChange={(e) => setQ({ ...q, region: e.target.value as FundFilter['region'] })}>
             <option value="all">All regions</option>{FUND_REGIONS.map((s) => <option key={s} value={s}>{REGION_LABEL[s]}</option>)}
           </select></label>
       </div>
