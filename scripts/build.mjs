@@ -50,6 +50,16 @@ fs.cpSync(path.join(root, 'content', 'brands'), path.join(dist, 'brands'), { rec
   const brandFaqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: brandFaq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
   html = html.replace('</head>', `${familyGraph([{ '@type': 'WebSite', '@id': 'https://brands.sixxab.ai/#site', name: 'SIXXAB Brands', url: 'https://brands.sixxab.ai/brands', publisher: { '@id': 'https://brands.sixxab.ai/#org' } }])}\n<script type="application/ld+json">${JSON.stringify(brandFaqLd)}</script>\n</head>`);
   fs.writeFileSync(file, html);
+  // Dec 31: the clean landing (S's banalo.business standard) becomes brands.sixxab.ai/brands; the full page, with every
+  // category, store, service, price and the whole FAQ, moves to /brands/all. Its links are absolute, so they keep working.
+  const clean = path.join(root, 'content', 'clean', 'brands.html');
+  if (fs.existsSync(clean)) {
+    fs.mkdirSync(path.join(dist, 'brands', 'all'), { recursive: true });
+    fs.writeFileSync(path.join(dist, 'brands', 'all', 'index.html'), html.replace('<link rel="canonical" href="https://brands.sixxab.ai/brands">', '<link rel="canonical" href="https://brands.sixxab.ai/brands/all">'));
+    let landing = fs.readFileSync(clean, 'utf8');
+    landing = landing.replace('</head>', `${familyGraph([{ '@type': 'WebSite', '@id': 'https://brands.sixxab.ai/#site', name: 'SIXXAB Brands', url: 'https://brands.sixxab.ai/brands', publisher: { '@id': 'https://brands.sixxab.ai/#org' } }])}\n</head>`);
+    fs.writeFileSync(file, landing);
+  }
 }
 
 const common = { bundle: true, minify: true, sourcemap: false, target: ['es2020'], jsx: 'automatic', legalComments: 'none', logLevel: 'warning', define: { 'process.env.NODE_ENV': '"production"' } };
@@ -283,7 +293,7 @@ const PREVIEW_BOTS = ['LinkedInBot', 'Twitterbot', 'facebookexternalhit', 'Faceb
 fs.writeFileSync(path.join(dist, 'robots.txt'), `${PREVIEW_BOTS.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /cxo\nAllow: /apply\nAllow: /partners\nAllow: /doors\nAllow: /og/\nAllow: /media/\nDisallow: /cxo/p/\nDisallow: /p/\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\n\nUser-agent: *\nAllow: /\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\nDisallow: /cxo\nDisallow: /p/\nDisallow: /apply\nDisallow: /partners\nDisallow: /doors\nSitemap: ${SITE}/sitemap.xml\nSitemap: https://brands.sixxab.ai/brands-sitemap.xml\nSitemap: ${SITE}/estates-sitemap.xml\n`);
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', ...SEARCH_PAGES.map((p) => p.path), '/investors', '/privacy', '/terms'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
 // SIXXAB Brands lives on its own host (brands.sixxab.ai), so it gets its own sitemap; robots.txt points to it.
-fs.writeFileSync(path.join(dist, 'brands-sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://brands.sixxab.ai/brands</loc></url>${brandCategoryUrls.map((u) => `<url><loc>${u}</loc></url>`).join('')}</urlset>\n`);
+fs.writeFileSync(path.join(dist, 'brands-sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://brands.sixxab.ai/brands</loc></url><url><loc>https://brands.sixxab.ai/brands/all</loc></url>${brandCategoryUrls.map((u) => `<url><loc>${u}</loc></url>`).join('')}</urlset>\n`);
 await buildBazaar(dist);
 // SIXXAB Estates (sixxab.ai/estates): search, dashboards and city pages. Kept out of search until content/estates/site.json says public.
 await buildEstates(dist);

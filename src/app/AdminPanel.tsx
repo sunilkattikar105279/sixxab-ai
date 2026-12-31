@@ -2,11 +2,17 @@
 import React, { useState } from 'react';
 import { api } from '../lib/auth';
 import { useLoad } from './useLoad';
+import {
+  BACKED_ANSWER_DAYS, BACKED_REVIEW_STATUSES, BACKED_STAGES, backedScore, type BackedRecord, type BackedReview, type BackedReviewStatus,
+} from '../../core/brandbacked-shared';
+import { BRAND_MILESTONES } from '../../core/brandmilestones';
+
+type BackedRow = BackedRecord & { orgId: string; business: string | null; review: BackedReview | null };
 
 interface Org { orgId: string; name: string | null; path: string | null }
 
 export function AdminPanel() {
-  const { data, error, reload } = useLoad<{ orgs: Org[]; brandPageTest?: { start: number; full: number }; brandProgress?: Record<'brands' | 'first-sale' | 'repeat-orders' | 'ondc' | 'quick-commerce', number> }>('/api/admin');
+  const { data, error, reload } = useLoad<{ orgs: Org[]; brandPageTest?: { start: number; full: number }; brandProgress?: Record<'brands' | 'first-sale' | 'repeat-orders' | 'ondc' | 'quick-commerce', number>; backed?: BackedRow[] }>('/api/admin');
   if (error || !data) return null; // not an admin, or not loaded yet
   return (
     <section className="panel glass-card">
@@ -22,6 +28,7 @@ export function AdminPanel() {
           SIXXAB Brands progress: {data.brandProgress.brands} brand businesses, {data.brandProgress['first-sale']} with a first sale, {data.brandProgress['repeat-orders']} with customers reordering, {data.brandProgress.ondc} live on ONDC, {data.brandProgress['quick-commerce']} live on quick commerce. Founders mark these themselves.
         </p>
       )}
+      {data.backed && <ReviewBoard rows={data.backed} onSaved={reload} />}
       <div className="table-wrap">
         <table>
           <thead><tr><th>Business</th><th>n8n workflow path</th><th /></tr></thead>
@@ -55,5 +62,103 @@ function OrgRow({ org, onSaved }: { org: Org; onSaved: () => void }) {
       <td><input className="path-input" aria-label={`Workflow path for ${org.name ?? org.orgId}`} placeholder="e.g. ortho-tasgaon" value={path} onChange={(e) => setPath(e.target.value)} /></td>
       <td className="nowrap"><button type="button" className="btn-mini" disabled={busy || path === (org.path ?? '')} onClick={save}>Save</button>{msg && <span className="muted small"> {msg}</span>}</td>
     </tr>
+  );
+}
+
+// ---- Backed by SIXXAB review board (admin only; nothing here reaches the founder) ----
+
+const OPEN: BackedReviewStatus[] = ['new', 'reviewing'];
+const statusOf = (r: BackedRow): BackedReviewStatus => r.review?.status ?? 'new';
+const daysSince = (iso: string, now = Date.now()) => Math.max(0, Math.floor((now - Date.parse(iso)) / 86_400_000));
+
+function ReviewBoard({ rows, onSaved }: { rows: BackedRow[]; onSaved: () => void }) {
+  const [filter, setFilter] = useState<BackedReviewStatus | 'open' | 'all'>('open');
+  const counts = Object.fromEntries(BACKED_REVIEW_STATUSES.map((s) => [s.id, rows.filter((r) => statusOf(r) === s.id).length])) as Record<BackedReviewStatus, number>;
+  const open = rows.filter((r) => OPEN.includes(statusOf(r)));
+  const late = open.filter((r) => daysSince(r.at) > BACKED_ANSWER_DAYS).length;
+  const shown = rows
+    .filter((r) => filter === 'all' || (filter === 'open' ? OPEN.includes(statusOf(r)) : statusOf(r) === filter))
+    .sort((a, b) => (OPEN.includes(statusOf(a)) && OPEN.includes(statusOf(b)) ? (a.at < b.at ? -1 : 1) : (a.at < b.at ? 1 : -1)));
+  return (
+    <section className="backed-board" aria-label="Backed by SIXXAB review board">
+      <h3>Backed by SIXXAB review board</h3>
+      <p className="muted small">
+        {rows.length} application{rows.length === 1 ? '' : 's'} · {open.length} waiting for review{late ? ` · ${late} waiting more than ${BACKED_ANSWER_DAYS} days` : ''}.
+        Statuses, notes and reasons are for you only; nothing here is shown or sent to the founder.
+      </p>
+      <div className="backed-filters" role="group" aria-label="Filter applications">
+        {(['open', 'all'] as const).map((f) => <button key={f} type="button" className={filter === f ? 'btn-mini on' : 'btn-mini'} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f === 'open' ? `To review (${open.length})` : `All (${rows.length})`}</button>)}
+        {BACKED_REVIEW_STATUSES.map((s) => <button key={s.id} type="button" className={filter === s.id ? 'btn-mini on' : 'btn-mini'} aria-pressed={filter === s.id} onClick={() => setFilter(s.id)}>{s.label} ({counts[s.id]})</button>)}
+      </div>
+      {shown.length === 0 ? <p className="muted small">Nothing here.</p> : shown.map((r) => <ReviewCard key={r.orgId} row={r} onSaved={onSaved} />)}
+    </section>
+  );
+}
+
+function ReviewCard({ row: a, onSaved }: { row: BackedRow; onSaved: () => void }) {
+  const st = statusOf(a);
+  const [status, setStatus] = useState<BackedReviewStatus>(st);
+  const [note, setNote] = useState(a.review?.note ?? '');
+  const [reason, setReason] = useState(a.review?.reason ?? '');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const score = backedScore(a);
+  const wait = daysSince(a.at);
+  const late = OPEN.includes(st) && wait > BACKED_ANSWER_DAYS;
+  const dirty = status !== st || note !== (a.review?.note ?? '') || reason !== (a.review?.reason ?? '');
+  async function save() {
+    setBusy(true); setMsg(null);
+    try {
+      await api('/api/admin', { method: 'POST', body: JSON.stringify({ action: 'reviewBacked', orgId: a.orgId, status, note, reason }) });
+      setMsg('Saved'); onSaved();
+    } catch (e) { setMsg(e instanceof Error ? e.message : 'Could not save'); } finally { setBusy(false); }
+  }
+  return (
+    <details className="backed-card" data-backed-card={a.orgId} data-status={st}>
+      <summary>
+        <span className="backed-score" title="Automatic part of the scorecard">{score.auto}/{score.autoMax}</span>
+        <strong>{a.brandName}</strong>
+        <span className="muted small">{a.category} · {BACKED_STAGES.find((s) => s.id === a.stage)?.hint ?? a.stage}</span>
+        <span className={late ? 'backed-wait late' : 'backed-wait'}>{BACKED_REVIEW_STATUSES.find((s) => s.id === st)?.label} · applied {wait === 0 ? 'today' : `${wait} day${wait === 1 ? '' : 's'} ago`}</span>
+      </summary>
+      <div className="backed-body">
+        <div className="backed-cols">
+          <div>
+            <p className="eyebrow">Application</p>
+            <p><b>{a.founderName}</b>{a.city ? `, ${a.city}` : ''}{a.business && a.business !== a.brandName ? <span className="muted small"> · business: {a.business}</span> : null}<br /><span className="muted small">{a.by}</span></p>
+            <p className="small"><b>Makes:</b> {a.product}</p>
+            {(a.costPrice != null || a.sellPrice != null) && <p className="small"><b>Unit cost / price:</b> ₹{a.costPrice ?? '?'} / ₹{a.sellPrice ?? '?'}</p>}
+            {a.sales && <p className="small"><b>Sales so far:</b> {a.sales}</p>}
+            <p className="small"><b>Money for:</b> {a.useOfMoney}</p>
+            {a.licences && <p className="small"><b>Licences:</b> {a.licences}</p>}
+            {a.links && <p className="small"><b>Links:</b> {a.links}</p>}
+            <p className="small"><b>Progress marked:</b> {a.snapshot.milestones.length ? a.snapshot.milestones.map((m) => BRAND_MILESTONES.find((x) => x.id === m)?.label ?? m).join(', ') : 'none yet'}</p>
+          </div>
+          <div>
+            <p className="eyebrow">Scorecard (weights are proposals)</p>
+            <table className="backed-score-table">
+              <tbody>{score.parts.map((p) => (
+                <tr key={p.label}><td>{p.label}</td><td className="nowrap">{p.points == null ? `you / ${p.max}` : `${p.points} / ${p.max}`}</td><td className="muted small">{p.why}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </div>
+        <div className="backed-review">
+          <label className="field">Status
+            <select value={status} onChange={(e) => setStatus(e.target.value as BackedReviewStatus)}>
+              {BACKED_REVIEW_STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+            </select>
+          </label>
+          <label className="field">Your notes<textarea rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you saw, questions for the call, next step" /></label>
+          {status === 'not-yet' && <label className="field">The one thing to fix before applying again<input maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Show three months of reorders" /></label>}
+          <div className="backed-actions">
+            <button type="button" className="btn-mini" disabled={busy || !dirty} onClick={save}>Save review</button>
+            {msg && <span className="muted small" role="status"> {msg}</span>}
+            {a.review && <span className="muted small"> Last saved {a.review.at.slice(0, 10)} by {a.review.by}{a.review.reapplyAfter ? ` · may apply again from ${a.review.reapplyAfter}` : ''}</span>}
+          </div>
+          <p className="muted small">Saving records your review only. Telling the founder is a separate step, yours to take.</p>
+        </div>
+      </div>
+    </details>
   );
 }

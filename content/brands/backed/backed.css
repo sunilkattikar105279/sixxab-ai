@@ -1,0 +1,69 @@
+/* Backed by SIXXAB (working name): the apply page. Same cream, gold and emerald as the SIXXAB Brands pages, hairline
+   borders, no dark backgrounds. Share buttons come from kit.css. */
+[hidden]{display:none!important}
+:root{color-scheme:light;--paper:#FAF6F0;--paper2:#F1EBE1;--ink:#14213D;--text:#1C1917;--mute:#57534E;--line:rgba(28,25,23,.14);--gold:#C9A227;--goldtxt:#8A6A0F;--em:#047857;--emb:#E2F3EC}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--text);font:16px/1.55 Inter,Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Bricolage Grotesque',Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0;color:var(--ink)}
+p{margin:0}
+a{color:inherit}
+.bk-wrap{max-width:1120px;margin:0 auto;padding-inline:max(5vw,16px)}
+.bk-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.bk-top{position:sticky;top:0;z-index:10;background:rgba(250,246,240,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-block:12px}
+.sx-logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;line-height:1}
+.sx-logo svg{display:block;flex:none}
+.sx-wm{display:flex;flex-direction:column}
+.sx-wm b{font:700 19px Montserrat,Manrope,sans-serif;letter-spacing:.2em;padding-left:.2em;background:linear-gradient(180deg,#C9A227,#7A5A17);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sx-wm small{display:flex;align-items:center;gap:7px;margin-top:5px;font:600 10px Montserrat,Manrope,sans-serif;letter-spacing:.34em;padding-left:.34em;color:var(--goldtxt)}
+.sx-wm small i{flex:1 1;height:1.5px;min-width:10px;background:#C8962F;display:block}
+.bk-btn{display:inline-flex;align-items:center;justify-content:center;font:700 16px Manrope,sans-serif;border-radius:999px;padding:13px 26px;min-height:48px;text-decoration:none;white-space:nowrap}
+.bk-sm{font-size:14px;padding:9px 18px;min-height:40px}
+.bk-dark{background:var(--ink);color:#fff}
+.bk-dark:hover{filter:brightness(1.15)}
+.bk-line{border:1px solid var(--line);color:var(--ink);background:#fff}
+.bk-line:hover{border-color:var(--em)}
+.bk-btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.bk-hero{padding-block:clamp(40px,7vw,96px);background:radial-gradient(90% 80% at 90% 20%,#F1EBDD 0,var(--paper) 60%)}
+.bk-hero-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(28px,5vw,64px);align-items:center}
+.bk-kicker{display:inline-block;font:800 12px Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--em);background:var(--emb);border-radius:999px;padding:5px 14px;margin-bottom:18px}
+.bk-hero h1{font-size:clamp(38px,5.4vw,64px)}
+.bk-lede{font-size:clamp(17px,1.6vw,19px);color:#44403C;max-width:34em;margin-top:18px}
+.bk-strong{color:var(--ink);font-weight:600}
+.bk-cta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:26px}
+.bk-small{font-size:14px;color:var(--mute);margin-top:12px}
+.bk-card{margin:0;background:#fff;border:1px solid var(--line);border-radius:24px;padding:26px 26px 22px}
+.bk-card figcaption{font:800 12px Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--goldtxt)}
+.bk-proof{list-style:none;padding:0;margin:14px 0 0;counter-reset:p}
+.bk-proof li{display:grid;grid-template-columns:36px 1fr;column-gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.bk-proof li:first-child{border-top:0}
+.bk-proof li::before{counter-increment:p;content:counter(p);grid-row:span 2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--em);color:var(--em);font:800 14px Manrope,sans-serif}
+.bk-proof b{font:700 18px 'Bricolage Grotesque',Inter,sans-serif;color:var(--ink)}
+.bk-proof span{color:var(--mute);font-size:15px}
+.bk-sign{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font:700 16px 'Bricolage Grotesque',Inter,sans-serif;color:var(--ink)}
+.bk-sign span{font:500 14px Inter,sans-serif;color:var(--mute)}
+.bk-band{padding-block:clamp(40px,6vw,80px)}
+.bk-alt{background:#fff;border-block:1px solid var(--line)}
+.bk-band h2{font-size:clamp(28px,3.6vw,42px)}
+.bk-sub{color:var(--mute);font-size:17px;margin-top:10px;max-width:40em}
+.bk-grid4,.bk-grid3{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:16px}
+.bk-grid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bk-grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bk-grid4 li,.bk-grid3 li{border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--paper);display:flex;flex-direction:column;gap:6px}
+.bk-grid3 li{background:#fff}
+.bk-grid4 b,.bk-grid3 b{font:700 19px 'Bricolage Grotesque',Inter,sans-serif;color:var(--ink)}
+.bk-grid4 span,.bk-grid3 span{color:var(--mute);font-size:15px}
+.bk-grid3 i{font:800 11px Manrope,sans-serif;font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--em)}
+.bk-steps{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:s}
+.bk-steps li{border-top:2px solid var(--gold);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+.bk-steps li::before{counter-increment:s;content:'Step ' counter(s);font:800 12px Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--goldtxt)}
+.bk-steps b{font:700 18px 'Bricolage Grotesque',Inter,sans-serif;color:var(--ink)}
+.bk-steps span{color:var(--mute);font-size:15px}
+.share .wa,.share .fb,.share .x,.share .li,.share .tg{color:#fff}
+.bk-disclose{max-width:52em;margin:28px auto 0;text-align:center;font-size:13px;color:var(--mute)}
+.bk-foot{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:var(--mute)}
+.bk-foot nav{display:flex;gap:18px}
+.bk-foot a{text-decoration:none}
+.bk-foot a:hover{color:var(--em)}
+@media(max-width:960px){.bk-hero-grid{grid-template-columns:1fr}.bk-grid4,.bk-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.bk-grid3{grid-template-columns:1fr}}
+@media(max-width:560px){.bk-grid4,.bk-steps{grid-template-columns:1fr}.bk-cta .bk-btn{width:100%}}
