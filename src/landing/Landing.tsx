@@ -70,7 +70,7 @@ export default function Landing(props) {
 <section id="explore" className="sx-sec"><div className="wrap">
 <div className="sx-head"><div><p className="sx-eyebrow">All SIXXAB</p><h2 className="sx-h2">Pick what you <em>want to grow.</em></h2></div></div>
 <div className="sx-grid">{FEATURED.map((t) => (<a key={t.name} className="sx-tile ph" href={t.href}><span className="im"><img src={U(t.img, 640, 400)} width="640" height="400" alt={t.alt} loading="lazy" decoding="async" /></span><b>{t.name}</b><span>{t.line}</span></a>))}</div>
-<details className="sx-all" open><summary>All SIXXAB businesses</summary><ul className="sx-minis">{ALL.map(([href, name, key]) => { const p = BUSINESS_PHOTOS[key]; return (<li key={name}><a href={href}><span className="im"><img src={unsplash(p.id, 400, 250)} width="400" height="250" alt={p.alt} loading="lazy" decoding="async" /></span><b>{name}</b></a></li>); })}</ul></details>
+<details className="sx-all" open><summary>More SIXXAB businesses</summary><ul className="sx-minis">{ALL.filter(([, name]) => !FEATURED.some((f) => f.name === name)).map(([href, name, key]) => { const p = BUSINESS_PHOTOS[key]; return (<li key={name}><a href={href}><span className="im"><img src={unsplash(p.id, 400, 250)} width="400" height="250" alt={p.alt} loading="lazy" decoding="async" /></span><b>{name}</b></a></li>); })}</ul></details>
 </div></section>
 <section id="pricing" className="sx-sec"><div className="wrap">
 <p className="sx-eyebrow">Pricing</p>
