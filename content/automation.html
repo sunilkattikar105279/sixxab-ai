@@ -120,7 +120,7 @@
 .sx-link{display:inline-flex;align-items:center;gap:8px;color:var(--ink)!important;font-weight:600;font-size:15.5px;border-bottom:1.5px solid var(--line);padding-bottom:3px}
 .sx-link:hover{border-color:var(--acc)}
 .sx-hero{display:grid;grid-template-columns:1.05fr .95fr;gap:64px;align-items:center;padding:64px 0 104px}
-.sx-hero h1{font-family:var(--disp);font-size:clamp(40px,5.4vw,68px);line-height:1.06;letter-spacing:-.035em;font-weight:600;margin:0;color:var(--ink)}
+.sx-hero h1{font-family:var(--disp);font-size:clamp(38px,4.6vw,58px);line-height:1.06;letter-spacing:-.035em;font-weight:600;margin:0;color:var(--ink)}
 .sx-hero h1 .tag{display:block;margin-top:20px;font-size:clamp(18px,1.7vw,22px);line-height:1.3;letter-spacing:0;font-weight:600;color:var(--acc2)}
 .sx-hero .lead{font-size:19px;line-height:1.6;color:var(--ink2);max-width:30em;margin:22px 0 34px}
 .sx-hero .cta{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
@@ -201,6 +201,22 @@
 }
 
 /* AI Automation on the simple layout */
+.aut.sx nav{padding:22px 0}
+.aut.sx header{padding:0;text-align:left;background:none}
+.aut.sx h1{margin:0;max-width:none;font-weight:600;font-size:clamp(38px,4.6vw,58px)}
+.aut.sx h1 .tag{text-transform:none;letter-spacing:0}
+.aut.sx h2{margin:0}
+.aut.sx .lead{margin:22px 0 34px;max-width:30em;font-size:19px}
+.aut.sx section{border-top:0;padding:104px 0}
+.aut.sx section.sx-close{padding:120px 0}
+.aut.sx .cta{padding:0;border:0;border-radius:0;background:none;text-align:left}
+.aut.sx .sx-close .cta{justify-content:center}
+.aut.sx p.sx-statement{font-size:clamp(26px,3.3vw,42px);line-height:1.28;color:var(--ink)}
+.aut.sx .sx-sub{margin-top:18px}
+.aut.sx .sx-close .sx-sub{margin:18px auto 34px}
+.aut.sx .note{margin-top:20px;font-size:14px;color:var(--ink3)}
+.aut.sx .sx-fine{margin-top:22px;font-size:14px;color:var(--ink3)}
+@media (max-width:920px){.aut.sx section{padding:76px 0}.aut.sx section.sx-close{padding:88px 0}}
 .aut.sx{min-height:auto}
 .aut.sx h1,.aut.sx h2,.aut.sx h3{color:var(--ink)}
 .aut.sx table{border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.8);margin-top:36px}
