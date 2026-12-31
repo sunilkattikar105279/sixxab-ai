@@ -3,7 +3,7 @@
    and nothing is shared until the visitor picks a network, whose own page asks them to confirm. */
 (function(){
 var url='https://brands.sixxab.ai/brands/house';
-var text='SIXXAB Brand House in Wakad, Pimple Saudagar and Hinjewadi, Pune: spaces for startups and brands to work, sell to each other and grow together.';
+var text='SIXXAB Brand House in Wakad and Pimple Saudagar, Pune: spaces for startups and brands to work, sell to each other and grow together.';
 var u=encodeURIComponent(url),t=encodeURIComponent(text);
 var NET={wa:'https://wa.me/?text='+encodeURIComponent(text+' '+url),
   fb:'https://www.facebook.com/sharer/sharer.php?u='+u,

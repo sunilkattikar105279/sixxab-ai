@@ -74,7 +74,7 @@ test('brand house: the page offers every interest, keeps noindex and never shows
   for (const i of BRAND_HOUSE_INTERESTS) assert.ok(html.includes(`>${i}<`), i);
   assert.match(html, /<meta name="robots" content="noindex">/);
   for (const l of BRAND_HOUSE_LOCATIONS) assert.ok(html.includes(`>${l}<`), l);
-  for (const area of ['Wakad', 'Pimple Saudagar', 'Hinjewadi']) assert.ok(html.includes(`<h3>${area}</h3>`), area);
+  for (const area of ['Wakad', 'Pimple Saudagar', 'Partner spaces']) assert.ok(html.includes(`<h3>${area}</h3>`), area);
   assert.doesNotMatch(html, /White ?Square|Hinjewadi Road|411057|\b304\b|Prime ?Square|Kunal Icon|\b404\b/i);
   assert.doesNotMatch(html, /<script(?![^>]*src=)/, 'no inline scripts (the site CSP allows only same-origin scripts)');
 });
@@ -106,6 +106,6 @@ test('brand house: the location they pick is kept on the lead and in the alert, 
   assert.equal(checkBrandHouseEnquiry({ ...good, location: 'Mars' }).location, '');
   assert.match(brandHouseNote(checkBrandHouseEnquiry({ ...good, location: 'Wakad' })), /Location: Wakad/);
   const sent: { text: string }[] = [];
-  await receiveBrandHouse(post(form({ location: 'Hinjewadi (opening soon)' }), '4.4.4.4'), new MemoryStore(), async () => 'org_home', new BrandHouseLimiter(), NOW, async (m) => { sent.push(m); return { sent: true, detail: 'ok' }; }, { ADMIN_EMAILS: 'owner@example.com' });
-  assert.match(sent[0].text, /Location: Hinjewadi \(opening soon\)/);
+  await receiveBrandHouse(post(form({ location: 'Pimple Saudagar' }), '4.4.4.4'), new MemoryStore(), async () => 'org_home', new BrandHouseLimiter(), NOW, async (m) => { sent.push(m); return { sent: true, detail: 'ok' }; }, { ADMIN_EMAILS: 'owner@example.com' });
+  assert.match(sent[0].text, /Location: Pimple Saudagar/);
 });

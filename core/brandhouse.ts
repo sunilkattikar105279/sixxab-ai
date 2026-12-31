@@ -10,8 +10,8 @@ export const BRAND_HOUSE_INTERESTS = [
 ] as const;
 export type BrandHouseInterest = (typeof BRAND_HOUSE_INTERESTS)[number];
 
-/** Where they would like to be. Hinjewadi is opening soon; the page shows area names only, never a street address. */
-export const BRAND_HOUSE_LOCATIONS = ['Any location', 'Wakad', 'Pimple Saudagar', 'Hinjewadi (opening soon)'] as const;
+/** Where they would like to be: the Wakad main house or the Pimple Saudagar cabin. The page shows area names only, never a street address. */
+export const BRAND_HOUSE_LOCATIONS = ['Any location', 'Wakad', 'Pimple Saudagar'] as const;
 export const BRAND_HOUSE_STARTS = ['As soon as possible', 'This month', 'Next month', 'In 2 to 3 months', 'Just looking'] as const;
 
 export const BRAND_HOUSE_CONSENT =

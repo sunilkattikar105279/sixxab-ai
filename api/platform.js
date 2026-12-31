@@ -9792,7 +9792,7 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T12:25:41.020Z",
+  "builtAt": "2026-12-31T12:29:12.059Z",
   "files": 312,
   "lines": 55086,
   "tests": 774,
@@ -30863,7 +30863,7 @@ var BRAND_HOUSE_INTERESTS = [
   "Mentor or speak at an event",
   "Something else"
 ];
-var BRAND_HOUSE_LOCATIONS = ["Any location", "Wakad", "Pimple Saudagar", "Hinjewadi (opening soon)"];
+var BRAND_HOUSE_LOCATIONS = ["Any location", "Wakad", "Pimple Saudagar"];
 var BRAND_HOUSE_STARTS = ["As soon as possible", "This month", "Next month", "In 2 to 3 months", "Just looking"];
 var BRAND_HOUSE_CONSENT_VERSION = "brand-house-2026-12-31";
 var BRAND_HOUSE_MIN_FILL_MS = 2500;
