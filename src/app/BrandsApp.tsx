@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, getSession, sessionFromRedirect, signOut, type Session } from '../lib/auth';
 import { clearBrandPage, clearBrandStart, takeBrandPage, takeBrandStart } from '../lib/brandstart';
 import type { BrandCategory, BrandHome, BrandOrder, BrandShop, BrandSupplier, StoreProduct } from '../../core/brandhub';
+import { SUCCESS_FEE_TEXT, type MonthFee } from '../../core/brandfee-shared';
 import { Mark, Spinner } from './ui';
 import { money } from './AgentRun';
 import { BrandPlans } from './BrandPlans';
@@ -19,7 +20,7 @@ import { BRAND_MILESTONES, type BrandMilestone } from '../../core/brandmilestone
 const SUPPLIER_LISTINGS_COUNT = SUPPLIER_LISTINGS.length;
 const PRODUCT_SUPPLIER_CATEGORIES = SUPPLIER_CATEGORIES.filter((c) => !(SHARED_SERVICE_IDS as readonly string[]).includes(c.id));
 
-interface Hub { home: BrandHome; shop: BrandShop | null; suppliers: BrandSupplier[]; orders: BrandOrder[]; categories: BrandCategory[]; brandStart: Record<string, string> | null; businessName: string; admin: boolean; backed?: BackedRecord | null; milestones?: BrandMilestone[] }
+interface Hub { home: BrandHome; shop: BrandShop | null; suppliers: BrandSupplier[]; orders: BrandOrder[]; categories: BrandCategory[]; brandStart: Record<string, string> | null; businessName: string; admin: boolean; backed?: BackedRecord | null; milestones?: BrandMilestone[]; fee?: { thisMonth: MonthFee; lastMonth: MonthFee } }
 type Tab = 'home' | 'chat' | 'suppliers' | 'workspace' | 'store' | 'orders' | 'plan' | 'backed';
 const TABS: [Tab, string][] = [['home', 'Home'], ['chat', 'Co-founder'], ['suppliers', 'Suppliers'], ['workspace', 'Workspace'], ['store', 'Store'], ['orders', 'Orders'], ['plan', 'Plan'], ['backed', 'Get backed']];
 const TAB_KEY = 'sx-brands-tab';
@@ -167,6 +168,13 @@ function Home({ hub, who, go }: { hub: Hub; who: string; go: (t: Tab) => void })
           <p className="ba-big">{home.orders30.count}</p>
           <p className="muted small">{home.orders30.count ? `${inr(home.orders30.total)} in orders` : 'No orders yet'}</p>
         </div>
+        {hub.fee && (
+          <div className="ba-stat glass-card" data-fee="home">
+            <p className="eyebrow">SIXXAB fee · this month</p>
+            <p className="ba-big">{inr(hub.fee.thisMonth.fee)}</p>
+            <p className="muted small">{feeLine(hub.fee.thisMonth)}</p>
+          </div>
+        )}
       </section>
       <section className="ba-steps" aria-label="How it works">
         <Step n={1} title="Ask anything" text="Costs, materials, pricing and compliance, answered for your category by your Brand Co-founder." onClick={() => go('chat')} />
@@ -612,6 +620,12 @@ function StoreBuilder({ hub, onSaved, go }: { hub: Hub; onSaved: (h: Hub) => voi
 
 // ---- Orders ----
 
+/** One line on this month's success fee: what's counted and how far to ₹1 lakh. */
+function feeLine(f: MonthFee): string {
+  if (f.reached) return `${inr(f.sales)} in sales this month, so 1% applies.`;
+  return f.sales ? `${inr(f.sales)} in sales this month. No fee until ₹1 lakh: ${inr(f.toGo)} to go.` : 'No fee until your store sells ₹1 lakh in a month.';
+}
+
 const ORDER_STATUSES: BrandOrder['status'][] = ['new', 'confirmed', 'paid', 'shipped', 'delivered', 'cancelled'];
 function Orders({ hub, onSaved, go }: { hub: Hub; onSaved: (h: Hub) => void; go: (t: Tab) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -633,6 +647,13 @@ function Orders({ hub, onSaved, go }: { hub: Hub; onSaved: (h: Hub) => void; go:
     <section className="panel glass-card" aria-label="Orders">
       <p className="eyebrow">Orders</p>
       <h2>{hub.orders.length ? `${hub.orders.length} order${hub.orders.length === 1 ? '' : 's'}` : 'No orders yet'}</h2>
+      {hub.fee && (
+        <div className="ba-fee" data-fee="orders">
+          <p className="small"><strong>SIXXAB fee this month: {inr(hub.fee.thisMonth.fee)}.</strong> {feeLine(hub.fee.thisMonth)}</p>
+          {hub.fee.lastMonth.orders > 0 && <p className="muted small">Last month: {inr(hub.fee.lastMonth.sales)} in sales, fee {inr(hub.fee.lastMonth.fee)}.</p>}
+          <p className="muted small">{SUCCESS_FEE_TEXT} Orders count once you mark them paid, shipped or delivered.</p>
+        </div>
+      )}
       {!hub.orders.length && (hub.shop?.status === 'live'
         ? <p className="muted">Share your store link. Each order a customer sends shows here, and the customer's message reaches you on WhatsApp.</p>
         : <p className="muted">Orders show here once your store is live. <button type="button" className="btn-link" onClick={() => go('store')}>Build your store</button></p>)}

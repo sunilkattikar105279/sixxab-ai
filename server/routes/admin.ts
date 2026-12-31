@@ -1,12 +1,13 @@
 // Admin only (ADMIN_EMAILS). GET /api/admin → every business with its assigned n8n workflow.
 // Also the SIXXAB Brands page test (sign-ups per page), brand progress (first sale, reorders, ONDC, quick commerce) and
-// applications to Backed by SIXXAB.
+// applications to Backed by SIXXAB, and each brand's success fee on store sales this month and last (worked out only).
 // POST /api/admin { orgId, path | null } → assign or remove a business's workflow path.
 // POST /api/admin { action: 'reviewBacked', orgId, status, note, reason } → the review board's status and notes on a
 //      Backed by SIXXAB application. Admin only; nothing is shown or sent to the founder.
 import { automationPath, setAutomationPath } from '../../core/automation.js';
 import { brandProgressCounts, brandSignupCounts } from '../../core/brandstart.js';
 import { backedApplications, saveBackedReview } from '../../core/brandbacked.js';
+import { successFees } from '../../core/brandfee.js';
 import { loadBusinessProfile } from '../../core/profile.js';
 import { handle, HttpError, json, readJson, requireAdmin, requireUser } from '../context.js';
 
@@ -18,9 +19,9 @@ export const GET = handle(async (request) => {
     const [profile, path] = await Promise.all([loadBusinessProfile(store, orgId), automationPath(store, orgId)]);
     return { orgId, name: profile?.name ?? null, path };
   }));
-  const [brandPageTest, brandProgress, backed] = await Promise.all([brandSignupCounts(store, ids), brandProgressCounts(store, ids), backedApplications(store, ids)]);
+  const [brandPageTest, brandProgress, backed, fees] = await Promise.all([brandSignupCounts(store, ids), brandProgressCounts(store, ids), backedApplications(store, ids), successFees(store, ids)]);
   const names = new Map(orgs.map((o) => [o.orgId, o.name]));
-  return json({ orgs, brandPageTest, brandProgress, backed: backed.map((a) => ({ ...a, business: names.get(a.orgId) ?? null })) });
+  return json({ orgs, brandPageTest, brandProgress, backed: backed.map((a) => ({ ...a, business: names.get(a.orgId) ?? null })), successFees: { ...fees, rows: fees.rows.map((r) => ({ ...r, business: names.get(r.orgId) ?? null })) } });
 });
 
 export const POST = handle(async (request) => {

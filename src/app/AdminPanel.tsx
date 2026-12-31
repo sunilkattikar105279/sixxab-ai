@@ -12,7 +12,7 @@ type BackedRow = BackedRecord & { orgId: string; business: string | null; review
 interface Org { orgId: string; name: string | null; path: string | null }
 
 export function AdminPanel() {
-  const { data, error, reload } = useLoad<{ orgs: Org[]; brandPageTest?: { start: number; full: number }; brandProgress?: Record<'brands' | 'first-sale' | 'repeat-orders' | 'ondc' | 'quick-commerce', number>; backed?: BackedRow[] }>('/api/admin');
+  const { data, error, reload } = useLoad<{ orgs: Org[]; brandPageTest?: { start: number; full: number }; brandProgress?: Record<'brands' | 'first-sale' | 'repeat-orders' | 'ondc' | 'quick-commerce', number>; backed?: BackedRow[]; successFees?: { thisMonth: string; lastMonth: string; rows: { orgId: string; business: string | null; month: string; sales: number; orders: number; fee: number }[] } }>('/api/admin');
   if (error || !data) return null; // not an admin, or not loaded yet
   return (
     <section className="panel glass-card">
@@ -28,6 +28,7 @@ export function AdminPanel() {
           SIXXAB Brands progress: {data.brandProgress.brands} brand businesses, {data.brandProgress['first-sale']} with a first sale, {data.brandProgress['repeat-orders']} with customers reordering, {data.brandProgress.ondc} live on ONDC, {data.brandProgress['quick-commerce']} live on quick commerce. Founders mark these themselves.
         </p>
       )}
+      {data.successFees && <FeeTable fees={data.successFees} />}
       {data.backed && <ReviewBoard rows={data.backed} onSaved={reload} />}
       <div className="table-wrap">
         <table>
@@ -160,5 +161,28 @@ function ReviewCard({ row: a, onSaved }: { row: BackedRow; onSaved: () => void }
         </div>
       </div>
     </details>
+  );
+}
+
+
+const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
+/** Success fee on store sales: no fee until a brand sells ₹1 lakh in a month, then 1%. Worked out only; nothing is billed. */
+function FeeTable({ fees }: { fees: { thisMonth: string; lastMonth: string; rows: { orgId: string; business: string | null; month: string; sales: number; orders: number; fee: number }[] } }) {
+  const total = (m: string) => fees.rows.filter((r) => r.month === m).reduce((s, r) => s + r.fee, 0);
+  return (
+    <div aria-label="Success fees">
+      <p className="muted small">
+        SIXXAB Brands success fee: {rupees(total(fees.thisMonth))} this month ({fees.thisMonth}), {rupees(total(fees.lastMonth))} last month ({fees.lastMonth}). No fee until a brand's store sells ₹1 lakh in a month, then 1% of that month's sales. Counts orders marked paid, shipped or delivered. Worked out only: nothing is billed yet.
+      </p>
+      {fees.rows.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Brand</th><th>Month</th><th>Orders</th><th>Sales</th><th>Fee</th></tr></thead>
+            <tbody>{fees.rows.map((r) => <tr key={`${r.orgId}-${r.month}`}><td>{r.business ?? r.orgId.slice(0, 8)}</td><td>{r.month}</td><td>{r.orders}</td><td>{rupees(r.sales)}</td><td>{rupees(r.fee)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
