@@ -458,6 +458,68 @@ await check('keyboard: the chat button and onboarding work without a mouse', asy
   await ctx.close();
 });
 
+// ---------- Brand House and Backed by SIXXAB (Dec 31 pages) ----------
+await check('Brand House: kept out of search, the form checks its fields, a sent enquiry thanks the visitor, a refusal shows its reason', async () => {
+  const { ctx, page, errors } = await open('/brands/house');
+  assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(), 1, 'noindex');
+  assert.equal(await page.locator('h1').count(), 1, 'one main heading');
+  assert.equal(await page.locator('#bh-form [name="website"]').isVisible(), false, 'the bot trap field is hidden');
+  const sent = [];
+  let reply = { status: 200, body: { ok: true } };
+  await page.route(`${BASE}/api/brandhouse`, async (r) => { sent.push(JSON.parse(r.request().postData() || '{}')); await r.fulfill({ status: reply.status, contentType: 'application/json', body: JSON.stringify(reply.body) }); });
+  const form = page.locator('#bh-form');
+  const msg = page.locator('#bh-msg');
+  await form.locator('button[type="submit"]').click();
+  await msg.getByText('Your name is needed.').waitFor();
+  await form.locator('[name="name"]').fill('Test Founder');
+  await form.locator('button[type="submit"]').click();
+  await msg.getByText('Add a WhatsApp number or an email').waitFor();
+  await form.locator('[name="email"]').fill('founder@example.com');
+  const firstInterest = await form.locator('[name="interest"] option').evaluateAll((os) => os.map((o) => o.value).find((v) => v));
+  await form.locator('[name="interest"]').selectOption(firstInterest);
+  await form.locator('button[type="submit"]').click();
+  await msg.getByText('Tick the box').waitFor();
+  await form.locator('[name="consent"]').check();
+  await page.waitForTimeout(2600); // the API drops forms sent within 2.5 seconds as bots
+  await form.locator('button[type="submit"]').click();
+  await msg.getByText('Thank you.').waitFor();
+  assert.equal(sent.length, 1, 'one enquiry sent');
+  assert.equal(sent[0].consent, true);
+  assert.equal(sent[0].email, 'founder@example.com');
+  assert.equal(await form.locator('[name="name"]').inputValue(), '', 'the form clears after sending');
+  reply = { status: 429, body: { error: 'We have had many enquiries just now. Please try again in an hour.' } };
+  await form.locator('[name="name"]').fill('Test Founder');
+  await form.locator('[name="email"]').fill('founder@example.com');
+  await form.locator('[name="interest"]').selectOption(firstInterest);
+  await form.locator('[name="consent"]').check();
+  await form.locator('button[type="submit"]').click();
+  await msg.getByText('many enquiries').waitFor();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+  const phone = await open('/brands/house', { viewport: { width: 390, height: 844 } });
+  const over = await phone.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(over <= 1, `Brand House at 390px is ${over}px wider than the screen`);
+  await phone.page.screenshot({ path: `${SHOTS}/house-390.png`, fullPage: true });
+  await phone.ctx.close();
+});
+
+await check('Backed by SIXXAB: kept out of search, Apply leads to the Get backed tab, share links point at the page, fits a phone', async () => {
+  const { ctx, page, errors } = await open('/brands/backed');
+  assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(), 1, 'noindex');
+  assert.equal(await page.locator('h1').count(), 1, 'one main heading');
+  const apply = await page.locator('a[data-apply]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  assert.ok(apply.length >= 1 && apply.every((h) => h === 'https://sixxab.ai/brands/app?tab=backed'), `Apply links: ${apply.join(', ')}`);
+  const shares = await page.locator('[data-share] a[data-net]').evaluateAll((as) => as.map((a) => a.href));
+  assert.ok(shares.length >= 5 && shares.every((h) => decodeURIComponent(h).includes('https://brands.sixxab.ai/brands/backed')), 'share links carry the Backed page');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+  const phone = await open('/brands/backed', { viewport: { width: 390, height: 844 } });
+  const over = await phone.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(over <= 1, `Backed at 390px is ${over}px wider than the screen`);
+  await phone.page.screenshot({ path: `${SHOTS}/backed-390.png`, fullPage: true });
+  await phone.ctx.close();
+});
+
 await browser.close();
 for (const r of results) console.log(r.join('  '));
 const failed = results.filter((r) => r[0] === 'FAIL').length;
