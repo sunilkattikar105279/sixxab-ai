@@ -98,7 +98,7 @@ export default function Login() {
         {early ? (
           <>
             <h1>Join {early.name} early access</h1>
-            <p className="muted">Sign in with your email or mobile to get your free account. We will tell you when {early.name} opens; nothing is bought or sold there yet.</p>
+            <p className="muted">Sign in with your email or mobile to get your free account. {early.name} opens after its legal checks; nothing is bought or sold there yet.</p>
           </>
         ) : (
           <>
