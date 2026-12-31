@@ -136,6 +136,7 @@ html,body{overflow-x:clip}
 .sx-close .sx-sub{margin:18px auto 34px}
 .sx-close .cta{display:flex;gap:26px;justify-content:center;align-items:center;flex-wrap:wrap}
 .sx-foot{display:flex;justify-content:space-between;gap:16px 28px;flex-wrap:wrap;padding:30px 0 44px;border-top:1px solid var(--line);font-size:14px;color:var(--ink3)}
+.sx .wrap.sx-foot{padding-top:30px;padding-bottom:44px}
 .sx-foot nav{display:flex;flex-wrap:wrap;gap:8px 22px}
 .sx-foot a{color:var(--ink3)}
 .sx-foot a:hover{color:var(--ink)}
