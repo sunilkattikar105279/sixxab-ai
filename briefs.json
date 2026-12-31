@@ -1,5 +1,28 @@
 [
  {
+  "id": "brief-1231g",
+  "type": "global",
+  "date": "2026-12-31",
+  "title": "Global Brief: Wall Street down 3 days, Nifty slips",
+  "url": "https://www.instagram.com/reel/DhmDT_DO46g/",
+  "account": "sixxab_money",
+  "topics": [
+   "global-brief",
+   "markets",
+   "us",
+   "india"
+  ],
+  "thumb": "https://media.everygen.ai/users/5CsPXUOC6B2P2tCfo9UCiuCFJXw4Limz/generated/06fa846c-f1ea-4c2b-8f20-22ed5d87d6a0.jpg",
+  "story": "daily-brief/g-1231/story.json",
+  "stage": "The lower high",
+  "links": {
+   "instagram": "https://www.instagram.com/reel/DhmDT_DO46g/",
+   "instagram_personal": "https://www.instagram.com/reel/DhmDdhGvKMD/",
+   "linkedin": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7544214352174936064/",
+   "x": "https://x.com/i/status/2138448743976296538"
+  }
+ },
+ {
   "id": "brief-1230g",
   "type": "global",
   "date": "2026-12-30",
