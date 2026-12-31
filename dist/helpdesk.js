@@ -25,7 +25,7 @@
     }
     if (/^sixxab-money-/.test(host)) return 'money';
     var first = (path.split('/')[1] || '').replace(/\.html$/, '');
-    var known = ['app', 'estates', 'campus', 'finserv', 'health', 'agri', 'tech', 'bazaar', 'relaunch', 'automation', 'appointments', 'fundraising', 'marketing'];
+    var known = ['app', 'estates', 'campus', 'finserv', 'health', 'agri', 'tech', 'bazaar', 'relaunch', 'automation', 'appointments', 'fundraising', 'marketing', 'modernize', 'workforce', 'local'];
     if (known.indexOf(first) >= 0) return first;
     if (first === 'login') return 'app';
     return 'home';
@@ -33,7 +33,7 @@
   var P = portalId();
   var MINORS = P === 'school' || P === 'campus' || P === 'money';
   var HEALTH = P === 'health';
-  var ACCENT = { home: '#C8962F', app: '#C8962F', cxo: '#1F6F5C', brands: '#0E7C66', school: '#6A4BD8', estates: '#B4532A', money: '#0F6E56', library: '#B08A1E', campus: '#2F6FD6', finserv: '#5B3FB0', health: '#C2410C', agri: '#3F7D20', tech: '#1D5FA8', bazaar: '#9F1239', relaunch: '#C8962F', automation: '#C8962F', appointments: '#C8962F', fundraising: '#C8962F', marketing: '#C8962F' }[P] || '#C8962F';
+  var ACCENT = { home: '#C8962F', app: '#C8962F', cxo: '#1F6F5C', brands: '#0E7C66', school: '#6A4BD8', estates: '#B4532A', money: '#0F6E56', library: '#B08A1E', campus: '#2F6FD6', finserv: '#5B3FB0', health: '#C2410C', agri: '#3F7D20', tech: '#1D5FA8', bazaar: '#9F1239', relaunch: '#C8962F', automation: '#C8962F', appointments: '#C8962F', fundraising: '#C8962F', marketing: '#C8962F', modernize: '#0F766E', workforce: '#0F766E', local: '#0F766E' }[P] || '#C8962F';
   var CHIPS = {
     home: ['What do your AI agents do?', 'How do I book a strategy call?', 'Who approves what the agents do?'],
     app: ['I can\u2019t sign in', 'Where is my CRM?', 'How do approvals work?'],
@@ -49,6 +49,9 @@
     agri: ['When will it open?', 'Can I talk to a person?'],
     tech: ['When will it open?', 'Can I talk to a person?'],
     bazaar: ['When will it open?', 'Can I talk to a person?'],
+    modernize: ['What does the free scan do?', 'What does a pilot cost?', 'Can I talk to a person?'],
+    workforce: ['Is this about cutting jobs?', 'What does a pilot cost?', 'Can I talk to a person?'],
+    local: ['Which areas do you serve?', 'When will it open?', 'Can I talk to a person?'],
   }[P] || ['What can SIXXAB do for my business?', 'Can I talk to a person?'];
   var GREETING = MINORS
     ? 'Hey! I\u2019m ' + NAME + ', the SIXXAB help bot. Ask me anything about this page. If you\u2019re under 18, ask a parent or guardian to help with sign-ups or talking to our team.'
