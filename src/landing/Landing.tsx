@@ -9,7 +9,7 @@ const U = (id, w, h) => `https://images.unsplash.com/${id}?auto=format&fit=crop&
 // Free Unsplash photos (Unsplash License), no brand marks, hot-linked the same way as brands.sixxab.ai/brands/house.
 const FEATURED = [
   { href: 'https://cxo.sixxab.com/', name: 'CxO Network', line: 'Fractional leaders on demand', img: 'photo-1517048676732-d65bc937f952', alt: 'A leadership team planning around a table' },
-  { href: '/automation', name: 'AI Automation', line: 'One process automated at a fixed price', img: 'photo-1781559818983-c32838ee3d55', alt: 'A warehouse worker checking orders on a tablet' },
+  { href: '/automation', name: 'AI Automation', line: 'One process automated at a fixed price', img: 'photo-1758691737124-05c5bffe46f0', alt: 'A team reviewing work together on a laptop' },
   { href: '/relaunch', name: 'SIXXAB Revive', line: 'Get found and grow again', img: 'photo-1753351052363-53ce102830eb', alt: 'A smiling owner standing in her coffee shop' },
   { href: 'https://money.sixxab.com/', name: 'SIXXAB Money', line: 'Your free money coach', img: 'photo-1772588627373-729b0f47e5bb', alt: 'Someone reviewing bills with a calculator and laptop' },
   { href: 'https://school.sixxab.com/', name: 'SIXXAB School', line: 'The School of Real Life', img: 'photo-1758270704080-e3556e6794a7', alt: 'A teacher leading a class of adult learners' },

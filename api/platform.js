@@ -9790,7 +9790,7 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T10:53:27.704Z",
+  "builtAt": "2026-12-31T10:55:37.323Z",
   "files": 306,
   "lines": 54614,
   "tests": 750,
