@@ -13,6 +13,7 @@ const LEGAL = [
   ['owbpa', 'Age-waiver disclosures prepared if releases are asked of workers aged 40 and over'],
   ['impact', 'Selection criteria reviewed for adverse impact on protected groups'],
   ['comms', 'Plan for telling affected staff, with support and severance terms'],
+  ['ainotice', 'If AI tools play any part in an employment decision: notices to staff and applicants checked (Illinois since Jan 1, 2026; Colorado from Jan 1, 2027)'],
 ];
 const GATES = [
   { key: 'g1', phase: 'Assess', when: 'Weeks 1 to 3', gate: 'Client signs the business case' },
@@ -138,7 +139,7 @@ const views = {
     <p class="small">These steps belong to you and your employment lawyer; SIXXAB does not choose who leaves. This list is a reminder, not legal advice.</p>
     <div class="card" style="margin-top:10px">${LEGAL.map(([k, l]) => `<label style="font-weight:400;display:flex;gap:10px;align-items:flex-start;margin:6px 0"><input type="checkbox" data-legal="${k}"${st.legal[k] ? ' checked' : ''}> ${l}</label>`).join('')}</div>
     ${reduce > 0 && !legalDone ? '<p class="note warn" style="margin-top:14px">The plan includes reductions and the checklist is not complete. Keep these roles out of any announcement until your counsel signs off.</p>' : ''}
-    <p class="tiny" style="margin-top:12px">References: <a href="https://webapps.dol.gov/elaws/elg/layoffs.htm" target="_blank" rel="noopener">US Department of Labor on WARN</a> · <a href="https://www.eeoc.gov/node/130190" target="_blank" rel="noopener">EEOC on waivers in severance agreements</a></p>`;
+    <p class="tiny" style="margin-top:12px">References: <a href="https://webapps.dol.gov/elaws/elg/layoffs.htm" target="_blank" rel="noopener">US Department of Labor on WARN</a> · <a href="https://www.eeoc.gov/node/130190" target="_blank" rel="noopener">EEOC on waivers in severance agreements</a> · <a href="https://natlawreview.com/article/illinois-anti-discrimination-law-address-ai-goes-effect-1-january-2026" target="_blank" rel="noopener">Illinois AI notice rule</a> · <a href="https://www.ebglaw.com/workforce-bulletin/inside-colorados-senate-bill-26-189-impacts-and-implications-for-employers" target="_blank" rel="noopener">Colorado AI law</a></p>`;
   },
   roadmap() {
     let open = true;
@@ -161,7 +162,16 @@ const views = {
       <li>Hiring, discipline, termination and legal sign-off stay with people.</li>
       <li>Every action and approval is written to an audit log that cannot be edited.</li>
       <li>Tasks are scored, never people; this portal stores no employee names.</li>
-    </ul>`;
+    </ul>
+    <h3 style="margin-top:28px">Run as a risk system</h3>
+    <p class="small">Laid out under the four headings of NIST's voluntary AI Risk Management Framework.</p>
+    <div class="grid" style="margin-top:10px">
+      <div class="card"><b>Govern</b><p class="small" style="margin:6px 0 0">Each team has a named owner and supervisor; this page holds the rules they agreed.</p></div>
+      <div class="card"><b>Map</b><p class="small" style="margin:6px 0 0">Every agent's tasks, systems and data are listed in the Teams tab before it runs.</p></div>
+      <div class="card"><b>Measure</b><p class="small" style="margin:6px 0 0">Quality sample, escalation rate and cost per unit, reviewed every month.</p></div>
+      <div class="card"><b>Manage</b><p class="small" style="margin:6px 0 0">A missed quality target drops the task back to approval until the supervisor clears it.</p></div>
+    </div>
+    <p class="tiny" style="margin-top:10px">Reference: <a href="https://airc.nist.gov/airmf-resources/airmf/5-sec-core/" target="_blank" rel="noopener">NIST AI RMF core</a></p>`;
   },
 };
 

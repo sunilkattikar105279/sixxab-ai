@@ -69,3 +69,23 @@ test('function results carry a task mix that sums to one', () => {
   const sum = Object.values(f.mix).reduce((a: number, b) => a + (b as number), 0);
   assert.ok(Math.abs(sum - 1) < 1e-9);
 });
+
+test('built pages: every picture exists, pages stay out of search, and the people-decision rule is stated', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { buildWorkforce } = await import('../scripts/build-workforce.mjs');
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'wf-'));
+  assert.equal(buildWorkforce(dist), 3);
+  for (const page of ['index.html', 'check.html', 'portal.html']) {
+    const html = fs.readFileSync(path.join(dist, 'workforce', page), 'utf8');
+    assert.match(html, /<meta name="robots" content="noindex">/);
+    for (const [, src] of html.matchAll(/(?:src|href)="(\/workforce\/img\/[^"]+)"/g)) assert.ok(fs.existsSync(path.join(dist, src)), `${page}: missing ${src}`);
+    for (const [, set] of html.matchAll(/srcset="([^"]+)"/g)) for (const part of set.split(',')) assert.ok(fs.existsSync(path.join(dist, part.trim().split(' ')[0])), `${page}: missing ${part}`);
+    for (const img of html.match(/<img [^>]+>/g) ?? []) assert.match(img, /alt="/, `${page}: picture without alt text`);
+  }
+  const index = fs.readFileSync(path.join(dist, 'workforce', 'index.html'), 'utf8');
+  assert.match(index, /never make or recommend employment decisions/);
+  assert.match(index, /href="\/modernize"/);
+  fs.rmSync(dist, { recursive: true, force: true });
+});
