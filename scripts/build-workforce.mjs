@@ -16,8 +16,8 @@ const PAGES = [
   { file: 'portal', out: 'portal.html', path: '/workforce/portal', nav: 'portal', title: 'Client portal | SIXXAB Workforce AI', desc: 'Your autonomous teams, approvals, realized value, people plan and roadmap in one place.', script: 'portal.js' },
 ];
 
-const nav = (cur) => `<header class="top"><div class="w"><nav class="top" aria-label="Main"><a class="brand" href="/workforce" aria-label="SIXXAB Workforce AI home">${MARK}<span><b>SIXXAB</b><small>Workforce AI</small></span></a><div class="links"><a class="opt" href="/workforce"${cur === 'service' ? ' aria-current="page"' : ''}>Service</a><a href="/workforce/check"${cur === 'check' ? ' aria-current="page"' : ''}>Free check</a><a class="opt" href="/workforce/portal"${cur === 'portal' ? ' aria-current="page"' : ''}>Client portal</a><a class="opt also" href="/modernize">SIXXAB Modernize</a><a class="btn sm pri" href="${BOOK}" target="_blank" rel="noopener">Book a call</a></div></nav></div></header>`;
-const foot = `<footer><div class="w row" style="justify-content:space-between"><span>SIXXAB Workforce AI is a service of <a href="/">SIXXAB AI</a>. Savings shown on these pages are estimates, not results.</span><span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span></div></footer>`;
+const nav = (cur) => `<header class="top"><div class="w"><nav class="top" aria-label="Main"><a class="brand" href="/workforce" aria-label="SIXXAB Workforce AI home">${MARK}<span><b>SIXXAB</b><small>Workforce AI</small></span></a><div class="links"><a class="opt" href="/workforce#how">How it works</a><a class="opt" href="/workforce#offer">Pricing</a><a href="/workforce/portal"${cur === 'portal' ? ' aria-current="page"' : ''}>Client portal</a><a class="btn sm pri" href="/workforce/check"${cur === 'check' ? ' aria-current="page"' : ''}>Free check</a></div></nav></div></header>`;
+const foot = `<footer><div class="w foot-line"><span>© 2026 SIXXAB AI · SIXXAB Workforce AI. Savings shown are estimates, not results.</span><nav aria-label="Footer"><a href="/workforce/check">Free check</a><a href="/workforce/portal">Client portal</a><a href="${BOOK}" target="_blank" rel="noopener">Book a call</a><a href="/modernize">SIXXAB Modernize</a><a href="/">SIXXAB AI</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></div></footer>`;
 
 export function buildWorkforce(dist = path.join(root, 'dist')) {
   const out = path.join(dist, 'workforce');
@@ -37,7 +37,7 @@ export function buildWorkforce(dist = path.join(root, 'dist')) {
 <link rel="icon" href="/icons/favicon-32.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600..800&family=Manrope:wght@400..800&display=swap">
 <link rel="stylesheet" href="/workforce/kit.css">
-${p.file === 'index' ? '<link rel="preload" as="image" href="/workforce/img/hero-teams.webp" imagesrcset="/workforce/img/hero-teams-800.webp 800w, /workforce/img/hero-teams.webp 1440w" imagesizes="(min-width:980px) 52vw, 100vw">\n' : ''}<meta name="theme-color" content="#0B1530">
+${p.file === 'index' ? '<link rel="preload" as="image" href="/workforce/img/hero-teams.webp" imagesrcset="/workforce/img/hero-teams-800.webp 800w, /workforce/img/hero-teams.webp 1440w" imagesizes="(min-width:980px) 46vw, 100vw">\n' : ''}<meta name="theme-color" content="#0B2545">
 <meta property="og:image" content="https://sixxab.ai/workforce/img/hero-teams.webp">
 ${p.script ? `<script type="module" src="/workforce/${p.script}"></script>\n` : ''}</head>
 <body>${nav(p.nav)}
