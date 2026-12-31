@@ -13,6 +13,7 @@ export const BUSINESS_PHOTOS: Record<string, Photo> = {
   'SIXXAB Modernize': { id: 'photo-1785682117028-6fcf2c0b515b', alt: 'A technician working on server equipment with tools' },
   'SIXXAB Workforce': { id: 'photo-1748256622734-92241ae7b43f', alt: 'An open-plan office with people working at computers' },
   'SIXXAB Brands': { id: 'photo-1692624569166-675f068a059b', alt: 'A jar of farm honey on a wooden board outdoors' },
+  'SIXXAB Investing': { id: 'photo-1521791136064-7986c2920216', alt: 'Two people shaking hands across a table' },
   'SIXXAB Brand House': { id: 'photo-1527192491265-7e15c55b1ed2', alt: 'People working at desks in a shared office' },
   'SIXXAB Money': { id: 'photo-1772588627373-729b0f47e5bb', alt: 'Someone reviewing bills with a calculator and laptop' },
   'SIXXAB School': { id: 'photo-1758270704080-e3556e6794a7', alt: 'A teacher leading a class of adult learners' },

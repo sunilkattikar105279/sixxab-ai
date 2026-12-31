@@ -19,7 +19,7 @@ const FEATURED = [
 const ALL = [
   ['https://cxo.sixxab.com/', 'CxO Network', 'SIXXAB CxO'], ['/automation', 'AI Automation', 'SIXXAB Automation'], ['/relaunch', 'SIXXAB Revive', 'SIXXAB Relaunch'],
   ['/modernize', 'SIXXAB Modernize', 'SIXXAB Modernize'], ['/workforce', 'SIXXAB Workforce AI', 'SIXXAB Workforce'],
-  ['https://brands.sixxab.ai/brands', 'SIXXAB Brands', 'SIXXAB Brands'], ['https://brands.sixxab.ai/brands/house', 'SIXXAB Brand House', 'SIXXAB Brand House'],
+  ['https://brands.sixxab.ai/brands', 'SIXXAB Brands', 'SIXXAB Brands'], ['https://brands.sixxab.ai/brands/house', 'SIXXAB Brand House', 'SIXXAB Brand House'], ['https://brands.sixxab.ai/brands/backed', 'SIXXAB Investing', 'SIXXAB Investing'],
   ['https://money.sixxab.com/', 'SIXXAB Money', 'SIXXAB Money'], ['https://school.sixxab.com/', 'SIXXAB School', 'SIXXAB School'], ['https://school.sixxab.com/makerlab', 'SIXXAB Maker Lab', 'SIXXAB Maker Lab'],
   ['https://library.sixxab.com/', 'SIXXAB Library', 'SIXXAB Library'], ['https://sunilkattikar.com/publish.html', 'SIXXAB Publishing', 'Sunil Kattikar'], ['/estates', 'SIXXAB Estates', 'SIXXAB Estates'],
   ['/tech', 'SIXXAB Tech', 'SIXXAB Tech'], ['/health', 'SIXXAB Health', 'SIXXAB Health'], ['/agri', 'SIXXAB Agri', 'SIXXAB Agri'], ['/finserv', 'SIXXAB Finserv', 'SIXXAB Finserv'],
