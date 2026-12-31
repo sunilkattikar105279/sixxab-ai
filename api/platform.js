@@ -364,6 +364,559 @@ async function backedApplications(store2, orgIds) {
   return all.filter((r) => r !== null).sort((a5, b) => a5.at < b.at ? 1 : a5.at > b.at ? -1 : 0);
 }
 
+// core/billing.ts
+var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+var CURRENCIES = ["USD", "INR"];
+async function setPlan(store2, orgId, plan, by) {
+  const name = String(plan.name ?? "").trim().slice(0, 60);
+  const fee2 = Number(plan.monthlyFee);
+  if (!name || !Number.isFinite(fee2) || fee2 < 0 || !CURRENCIES.includes(plan.currency)) throw new Error("A plan needs a name, a monthly fee of zero or more, and USD or INR");
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "billing.plan", taskId: null, detail: { name, monthlyFee: fee2, currency: plan.currency, summary: `Plan set: ${name}, ${fee2} ${plan.currency} a month` } });
+}
+async function loadPlan(store2, orgId) {
+  const last = (await store2.listAuditByActions(orgId, ["billing.plan"])).at(-1);
+  return last ? { name: String(last.detail.name), monthlyFee: Number(last.detail.monthlyFee), currency: String(last.detail.currency) } : null;
+}
+async function listInvoices(store2, orgId) {
+  const events = await store2.listAuditByActions(orgId, ["invoice.drafted", "invoice.status"]);
+  const map = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === "invoice.drafted") {
+      map.set(String(d.invoiceId), {
+        id: String(d.invoiceId),
+        number: String(d.number),
+        orgId,
+        period: String(d.period),
+        currency: String(d.currency),
+        lines: d.lines,
+        total: Number(d.total),
+        status: "draft",
+        createdAt: e.at,
+        sentAt: null,
+        paidAt: null
+      });
+    } else {
+      const inv = map.get(String(d.invoiceId));
+      if (!inv) continue;
+      inv.status = d.status;
+      if (d.status === "sent") inv.sentAt = e.at;
+      if (d.status === "paid") inv.paidAt = e.at;
+    }
+  }
+  return [...map.values()].sort((a5, b) => a5.period < b.period ? 1 : -1);
+}
+async function draftInvoice(store2, orgId, period, by) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) throw new Error("period must look like 2026-11");
+  const existing = (await listInvoices(store2, orgId)).find((i) => i.period === period && i.status !== "void");
+  if (existing) return existing;
+  const plan = await loadPlan(store2, orgId);
+  if (!plan) throw new Error("Set a plan for this business before invoicing");
+  const id5 = newId();
+  const number = `SIX-${period.replace("-", "")}-${orgId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+  const lines3 = [{ description: `${plan.name} plan, ${MONTHS[Number(period.slice(5)) - 1]} ${period.slice(0, 4)}`, amount: plan.monthlyFee }];
+  const total = lines3.reduce((s, l) => s + l.amount, 0);
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "invoice.drafted", taskId: null, detail: { invoiceId: id5, number, period, currency: plan.currency, lines: lines3, total, summary: `Invoice ${number} drafted: ${total} ${plan.currency}` } });
+  return (await listInvoices(store2, orgId)).find((i) => i.id === id5);
+}
+async function setInvoiceStatus(store2, orgId, invoiceId, status, by) {
+  if (!["sent", "paid", "void"].includes(status)) throw new Error("status must be sent, paid or void");
+  const inv = (await listInvoices(store2, orgId)).find((i) => i.id === invoiceId);
+  if (!inv) throw new Error("Invoice not found");
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "invoice.status", taskId: null, detail: { invoiceId, status, summary: `Invoice ${inv.number} marked ${status}` } });
+  return (await listInvoices(store2, orgId)).find((i) => i.id === invoiceId);
+}
+
+// core/brandplans.ts
+var BRAND_TIER_FEATURES = {
+  free: { name: "Free", includes: [
+    "Brand Co-founder chat, 15 questions a day",
+    "Maker shortlist from the Supplier Scout and your own supplier list",
+    "Workspace with the six-stage tracker and 18 brand agents",
+    "Store builder: draft and preview up to 10 products"
+  ] },
+  store: { name: "Store", includes: [
+    "Everything in Free",
+    "Publish your store at brands.sixxab.ai/s/your-brand",
+    "Up to 50 products in your catalog",
+    "WhatsApp orders with a UPI pay link",
+    "Orders list with status tracking",
+    "Brand Co-founder chat, 50 questions a day"
+  ] },
+  pro: { name: "Pro", includes: [
+    "Everything in Store",
+    "Up to 200 products in your catalog",
+    "Brand Co-founder chat, 200 questions a day",
+    "Your store without the SIXXAB Brands badge",
+    "Download your orders as a spreadsheet (CSV)"
+  ] }
+};
+var BRAND_PLANS = [
+  { id: "brand-store", name: "Store", tier: "store", period: "monthly", priceInr: 100, perMonthInr: 100, priceUsd: 0, stage: "Startup", checkout: true, includes: BRAND_TIER_FEATURES.store.includes },
+  { id: "brand-store-yearly", name: "Store", tier: "store", period: "yearly", priceInr: 960, perMonthInr: 80, priceUsd: 0, stage: "Startup", checkout: true, includes: BRAND_TIER_FEATURES.store.includes },
+  { id: "brand-pro", name: "Pro", tier: "pro", period: "monthly", priceInr: 499, perMonthInr: 499, priceUsd: 0, stage: "Struggle to Scale", checkout: true, includes: BRAND_TIER_FEATURES.pro.includes },
+  { id: "brand-pro-yearly", name: "Pro", tier: "pro", period: "yearly", priceInr: 4788, perMonthInr: 399, priceUsd: 0, stage: "Struggle to Scale", checkout: true, includes: BRAND_TIER_FEATURES.pro.includes }
+];
+var RETIRED = {
+  "brand-start": { name: "Start", tier: "store" },
+  "brand-grow": { name: "Grow", tier: "pro" },
+  "brand-scale": { name: "Scale", tier: "pro" }
+};
+var getBrandPlan = (id5) => BRAND_PLANS.find((p) => p.id === id5);
+var tierOfPlanId = (id5) => getBrandPlan(id5)?.tier ?? RETIRED[String(id5)]?.tier ?? null;
+var planNameOf = (id5) => getBrandPlan(id5)?.name ?? RETIRED[id5]?.name ?? id5;
+var BRAND_EVENTS = ["brands.payment", "brands.subscription", "brands.checkout"];
+var LABEL = { stripe: "card", paypal: "PayPal", razorpay: "Razorpay" };
+async function recordBrandPayment(store2, orgId, p, by) {
+  const tier2 = tierOfPlanId(p.planId);
+  if (!tier2) throw new Error("Unknown plan");
+  const name = planNameOf(p.planId);
+  const yearly2 = getBrandPlan(p.planId)?.period === "yearly";
+  if (!p.ref) throw new Error("A payment needs its reference");
+  const done2 = await store2.listAuditByActions(orgId, ["brands.payment"]);
+  if (done2.some((e) => e.detail.provider === p.provider && e.detail.ref === p.ref)) return { recorded: false };
+  const at = nowIso();
+  await store2.audit({ id: newId(), orgId, at, actor: by, action: "brands.payment", taskId: null, detail: { ...p, summary: `${p.mode === "test" ? "Test payment" : "Payment"} received: Brands ${name}${yearly2 ? " (yearly)" : ""}, ${p.amount} ${p.currency} by ${LABEL[p.provider] ?? p.provider}` } });
+  if (p.mode === "live") {
+    await setPlan(store2, orgId, { name: `Brands ${name}`, monthlyFee: yearly2 ? Math.round(p.amount / 12) : p.amount, currency: p.currency }, by);
+    const inv = await draftInvoice(store2, orgId, at.slice(0, 7), by);
+    if (inv.status !== "paid") await setInvoiceStatus(store2, orgId, inv.id, "paid", by);
+  }
+  return { recorded: true };
+}
+async function recordBrandCancellation(store2, orgId, provider, subscriptionId, by) {
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.subscription", taskId: null, detail: { provider, subscriptionId, status: "cancelled", summary: `Brands plan cancelled (${provider})` } });
+}
+function computeBrandBilling(events, now = Date.now()) {
+  const payments = [];
+  const cancelled = /* @__PURE__ */ new Set();
+  let lastRzp = null;
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === "brands.payment") payments.push({ ...d, at: e.at });
+    if (e.action === "brands.subscription" && d.status === "cancelled") cancelled.add(`${d.provider}:${d.subscriptionId}`);
+    if (e.action === "brands.checkout" && d.provider === "razorpay") lastRzp = { ref: String(d.ref ?? ""), planId: String(d.planId ?? ""), at: e.at };
+  }
+  const last = payments.at(-1);
+  let subscription = null;
+  if (last) {
+    const first3 = payments.find((p) => p.subscriptionId === last.subscriptionId && p.provider === last.provider) ?? last;
+    subscription = {
+      planId: last.planId,
+      planName: planNameOf(last.planId),
+      tier: tierOfPlanId(last.planId),
+      period: getBrandPlan(last.planId)?.period ?? "monthly",
+      provider: last.provider,
+      subscriptionId: last.subscriptionId,
+      mode: last.mode,
+      status: cancelled.has(`${last.provider}:${last.subscriptionId}`) ? "cancelled" : "active",
+      startedAt: first3.at,
+      lastPaidAt: last.at,
+      amount: last.amount,
+      currency: last.currency
+    };
+  }
+  const active2 = subscription?.status === "active";
+  const pendingRazorpay2 = lastRzp && !active2 && now - Date.parse(lastRzp.at) <= 72 * 36e5 && !payments.some((p) => p.provider === "razorpay" && p.subscriptionId === lastRzp.ref) ? lastRzp : null;
+  return { subscription, payments: payments.slice().reverse(), pendingRazorpay: pendingRazorpay2 };
+}
+async function loadBrandBilling(store2, orgId) {
+  return computeBrandBilling(await store2.listAuditByActions(orgId, BRAND_EVENTS));
+}
+
+// core/brandhub.ts
+var TIER_LIMITS = {
+  free: { chatsPerDay: 15, products: 10, publish: false, badge: true, csv: false },
+  store: { chatsPerDay: 50, products: 50, publish: true, badge: true, csv: false },
+  pro: { chatsPerDay: 200, products: 200, publish: true, badge: false, csv: true }
+};
+async function brandTier(store2, orgId, admin3 = false) {
+  if (admin3) return "pro";
+  const { subscription } = await loadBrandBilling(store2, orgId);
+  return subscription?.status === "active" && subscription.tier ? subscription.tier : "free";
+}
+var C = (name, group2, madeIn, margin, firstOrder) => ({ name, group: group2, madeIn, margin, firstOrder });
+var BRAND_CATEGORIES = [
+  C("Farm honey", "Agri and rural", "Satara, Uttarakhand, Kashmir", "40 to 55%", "100 to 500 kg"),
+  C("Jaggery", "Agri and rural", "Kolhapur, Sangli, Muzaffarnagar", "30 to 45%", "500 to 1,000 kg"),
+  C("Millets", "Agri and rural", "Karnataka, Maharashtra, Rajasthan", "35 to 50%", "200 to 500 kg"),
+  C("Cold-pressed oils", "Agri and rural", "Tamil Nadu, Gujarat, Rajasthan", "40 to 55%", "200 to 500 litres"),
+  C("A2 ghee", "Agri and rural", "Gujarat, Rajasthan, Punjab", "30 to 45%", "50 to 200 kg"),
+  C("Pickles and papad", "Agri and rural", "Maharashtra, Gujarat, Andhra Pradesh", "40 to 55%", "100 to 500 kg"),
+  C("Snacks", "Food", "Indore, Rajkot, Pune", "35 to 50%", "300 to 500 kg"),
+  C("Coffee", "Food", "Chikmagalur, Coorg", "45 to 60%", "50 to 100 kg"),
+  C("Tea", "Food", "Assam, Darjeeling, Nilgiris", "50 to 65%", "50 to 100 kg"),
+  C("Spices", "Food", "Kerala, Guntur, Unjha", "40 to 55%", "100 to 500 kg"),
+  C("Ayurveda", "Food", "Kerala, Haridwar", "55 to 70%", "500 units"),
+  C("Perfume", "Beauty", "Kannauj, Mumbai", "60 to 75%", "100 to 500 bottles"),
+  C("Skincare", "Beauty", "Baddi, Mumbai, Ahmedabad", "60 to 75%", "500 to 2,000 units"),
+  C("Haircare", "Beauty", "Baddi, Delhi NCR", "55 to 70%", "500 to 2,000 units"),
+  C("Men\u2019s grooming", "Beauty", "Mumbai, Baddi", "55 to 70%", "500 units"),
+  C("Personal care", "Beauty", "Baddi, Ahmedabad, Mumbai", "50 to 65%", "500 to 2,000 units"),
+  C("Candles", "Home", "Delhi NCR, Pune", "55 to 70%", "100 to 300 pieces"),
+  C("Home fragrance", "Home", "Kannauj, Bengaluru", "55 to 70%", "200 to 500 units"),
+  C("Home care", "Home", "Ahmedabad, Delhi NCR, Hyderabad", "40 to 55%", "500 to 2,000 units"),
+  C("Footwear", "Fashion", "Agra, Chennai, Kanpur", "45 to 60%", "300 to 1,000 pairs"),
+  C("Apparel", "Fashion", "Tiruppur, Ludhiana, Jaipur", "50 to 65%", "100 to 500 pieces"),
+  C("Ethnic wear", "Fashion", "Surat, Jaipur, Varanasi", "50 to 65%", "50 to 300 pieces"),
+  C("Jewellery", "Fashion", "Jaipur, Mumbai, Surat", "55 to 75%", "50 to 200 pieces"),
+  C("Bags", "Fashion", "Kolkata, Kanpur, Dharavi", "50 to 65%", "100 to 300 pieces")
+];
+var clean2 = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/[ \t]+/g, " ").trim().slice(0, max);
+var line = (v, max) => clean2(v, max).replace(/\s*\n\s*/g, " ");
+var money = (v, max = 1e7) => {
+  const n = Math.round(Number(v) * 100) / 100;
+  return Number.isFinite(n) && n >= 0 && n <= max ? n : 0;
+};
+var httpsUrl = (v) => {
+  const s = line(v, 500);
+  if (!s) return "";
+  try {
+    const u = new URL(s);
+    return u.protocol === "https:" && !u.username && !u.password ? u.toString() : "";
+  } catch {
+    return "";
+  }
+};
+var SHOP_PREFIX = "Brand shop settings\n";
+var PRODUCTS_PREFIX = "Brand shop products ";
+var SHOP_LINK_PREFIX = "Brand shop link: ";
+var SUPPLIERS_PREFIX = "Brand suppliers\n";
+var BRAND_HUB_PREFIXES = [SHOP_PREFIX, PRODUCTS_PREFIX, SHOP_LINK_PREFIX, SUPPLIERS_PREFIX];
+var PAGE_CHARS = 2e4;
+var MAX_PRODUCTS = Math.max(...Object.values(TIER_LIMITS).map((l) => l.products));
+var RESERVED = /* @__PURE__ */ new Set(["app", "admin", "api", "start", "s", "shop", "shops", "store", "brands", "brand", "www", "sixxab", "login", "help", "support", "test"]);
+var SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
+function slugify(v) {
+  return String(v ?? "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
+}
+var isValidSlug = (s) => SLUG_RE.test(s) && !s.includes("--") && !RESERVED.has(s);
+var PAY_LINK_HOSTS = ["rzp.io", "razorpay.me", "pages.razorpay.com", "buy.stripe.com", "paypal.me", "www.paypal.me", "imjo.in", "www.instamojo.com", "payments.cashfree.com"];
+function payLinkOf(v) {
+  const raw = String(v ?? "").trim().slice(0, 300);
+  if (!raw) return "";
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" || u.username || u.password || u.port || !PAY_LINK_HOSTS.includes(u.hostname.toLowerCase())) return "";
+    return u.toString();
+  } catch {
+    return "";
+  }
+}
+var UPI_RE = /^[a-z0-9][a-z0-9._-]{1,255}@[a-z][a-z0-9]{1,63}$/i;
+function checkShop(input, productLimit) {
+  const name = line(input.name, 80);
+  if (!name) return { ok: false, error: "Give your store a name." };
+  const slug2 = slugify(input.slug || name);
+  if (!isValidSlug(slug2)) return { ok: false, error: 'Pick a store link of 3 to 40 letters, numbers or hyphens (and not a reserved word like "app").' };
+  const digits2 = String(input.whatsapp ?? "").replace(/[^\d]/g, "").replace(/^0+/, "");
+  const whatsapp = /^[6-9]\d{9}$/.test(digits2) ? `91${digits2}` : digits2;
+  if (whatsapp && (whatsapp.length < 10 || whatsapp.length > 15)) return { ok: false, error: "Enter the WhatsApp number with its country code, like 91 98765 43210." };
+  const upiId = line(input.upiId, 120).toLowerCase();
+  if (upiId && !UPI_RE.test(upiId)) return { ok: false, error: "That UPI ID doesn't look right. It looks like yourname@bank." };
+  const payLink = payLinkOf(input.payLink);
+  if (String(input.payLink ?? "").trim() && !payLink) return { ok: false, error: "Use a payment page link from Razorpay, Stripe, PayPal, Instamojo or Cashfree, starting with https://." };
+  const raw = Array.isArray(input.products) ? input.products : [];
+  if (raw.length > productLimit) return { ok: false, error: `Your plan takes up to ${productLimit} products. Remove some, or upgrade for more.` };
+  const products = [];
+  const ids = /* @__PURE__ */ new Set();
+  for (const [i, p] of raw.entries()) {
+    if (!p || typeof p !== "object") continue;
+    const pname = line(p.name, 80);
+    if (!pname) return { ok: false, error: `Product ${i + 1} needs a name.` };
+    const price2 = money(p.price);
+    if (!(price2 > 0)) return { ok: false, error: `Give ${pname} a price in rupees.` };
+    const mrp = money(p.mrp);
+    let id5 = /^[a-z0-9-]{4,40}$/.test(String(p.id ?? "")) ? String(p.id) : newId().slice(0, 8);
+    while (ids.has(id5)) id5 = newId().slice(0, 8);
+    ids.add(id5);
+    products.push({ id: id5, name: pname, price: price2, mrp: mrp > price2 ? mrp : 0, description: clean2(p.description, 400), imageUrl: httpsUrl(p.imageUrl), inStock: p.inStock !== false });
+  }
+  return { ok: true, shop: { name, slug: slug2, tagline: line(input.tagline, 120), about: clean2(input.about, 800), city: line(input.city, 60), whatsapp, upiId, upiName: line(input.upiName, 60) || name, payLink, products } };
+}
+function publishBlocker(shop, limits) {
+  if (!limits.publish) return "Publishing your store comes with the Store plan. You can keep building and previewing it on Free.";
+  if (!shop.products.length) return "Add at least one product before you publish.";
+  if (!shop.whatsapp) return "Add the WhatsApp number orders should go to before you publish.";
+  return null;
+}
+async function loadShop(store2, orgId) {
+  const m = await store2.latestMemoryWithPrefix(orgId, SHOP_PREFIX);
+  if (!m) return null;
+  try {
+    const { pages, version, ...meta } = JSON.parse(m.text.slice(SHOP_PREFIX.length));
+    const products = [];
+    for (let i = 0; i < pages; i++) {
+      const pm = await store2.latestMemoryWithPrefix(orgId, `${PRODUCTS_PREFIX}${version} ${i}
+`);
+      if (pm) products.push(...JSON.parse(pm.text.slice(pm.text.indexOf("\n") + 1)));
+    }
+    return { ...meta, payLink: payLinkOf(meta.payLink), products };
+  } catch {
+    return null;
+  }
+}
+async function saveShop(store2, orgId, shop) {
+  const version = newId().replace(/-/g, "").slice(0, 12);
+  const pages = [[]];
+  for (const p of shop.products) {
+    const cur = pages[pages.length - 1];
+    if (cur.length && JSON.stringify([...cur, p]).length > PAGE_CHARS) pages.push([p]);
+    else cur.push(p);
+  }
+  const at = nowIso();
+  for (const [i, page3] of pages.entries()) {
+    await store2.remember({ id: newId(), orgId, kind: "note", text: `${PRODUCTS_PREFIX}${version} ${i}
+${JSON.stringify(page3)}`, agentId: null, at });
+  }
+  const { products: _skip, ...meta } = shop;
+  await store2.remember({ id: newId(), orgId, kind: "note", text: `${SHOP_PREFIX}${JSON.stringify({ ...meta, version, pages: pages.length })}`, agentId: null, at });
+}
+async function findShopOrg(store2, slug2) {
+  if (!isValidSlug(slug2)) return null;
+  const orgId = await store2.orgWithMemoryText(`${SHOP_LINK_PREFIX}${slug2}`);
+  if (!orgId) return null;
+  const shop = await loadShop(store2, orgId);
+  return shop?.slug === slug2 ? orgId : null;
+}
+async function saveShopForm(store2, orgId, input, tier2, by) {
+  const checked = checkShop(input, TIER_LIMITS[tier2].products);
+  if (!checked.ok) throw new Error(checked.error);
+  const before = await loadShop(store2, orgId);
+  if (before?.slug !== checked.shop.slug) {
+    const owner = await findShopOrg(store2, checked.shop.slug);
+    if (owner && owner !== orgId) throw new Error("Another store already uses that link. Pick another one.");
+    await store2.remember({ id: newId(), orgId, kind: "note", text: `${SHOP_LINK_PREFIX}${checked.shop.slug}`, agentId: null, at: nowIso() });
+  }
+  const shop = { ...checked.shop, status: before?.status ?? "draft", publishedAt: before?.publishedAt ?? null, updatedAt: nowIso(), admin: before?.admin };
+  if (shop.status === "live" && publishBlocker(shop, TIER_LIMITS[tier2])) shop.status = "draft";
+  await saveShop(store2, orgId, shop);
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.store.saved", taskId: null, detail: { slug: shop.slug, products: shop.products.length, summary: `Store saved: ${shop.name}, ${shop.products.length} products` } });
+  return shop;
+}
+async function setShopStatus(store2, orgId, status, tier2, by, admin3 = false) {
+  const shop = await loadShop(store2, orgId);
+  if (!shop) throw new Error("Build your store first.");
+  if (status === "live") {
+    const why = publishBlocker(shop, TIER_LIMITS[tier2]);
+    if (why) throw new Error(why);
+  }
+  const next = { ...shop, status, updatedAt: nowIso(), publishedAt: status === "live" ? shop.publishedAt ?? nowIso() : shop.publishedAt, admin: status === "live" ? admin3 : shop.admin };
+  await saveShop(store2, orgId, next);
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: status === "live" ? "brands.store.published" : "brands.store.unpublished", taskId: null, detail: { slug: shop.slug, summary: status === "live" ? `Store published at /s/${shop.slug}` : "Store taken offline" } });
+  return next;
+}
+async function publicShop(store2, slug2) {
+  const orgId = await findShopOrg(store2, slug2);
+  if (!orgId) return null;
+  const shop = await loadShop(store2, orgId);
+  if (!shop || shop.status !== "live") return null;
+  const tier2 = await brandTier(store2, orgId, shop.admin === true);
+  const limits = TIER_LIMITS[tier2];
+  if (!limits.publish) return null;
+  const { name, tagline, about, city, whatsapp, upiId, upiName } = shop;
+  return { orgId, shop: { name, slug: shop.slug, tagline, about, city, whatsapp, upiId, upiName, payLink: payLinkOf(shop.payLink), badge: limits.badge, products: shop.products.slice(0, limits.products) } };
+}
+var ORDER_STATUSES = ["new", "confirmed", "paid", "shipped", "delivered", "cancelled"];
+function checkOrder(shop, body) {
+  const raw = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
+  const items = [];
+  for (const it of raw) {
+    const p = shop.products.find((x) => x.id === it?.id && x.inStock);
+    const qty = Math.floor(Number(it?.qty));
+    if (!p || !(qty >= 1 && qty <= 99)) continue;
+    const had = items.find((x) => x.id === p.id);
+    if (had) had.qty = Math.min(99, had.qty + qty);
+    else items.push({ id: p.id, name: p.name, qty, price: p.price });
+  }
+  if (!items.length) return { ok: false, error: "Add something to your order first." };
+  const customer = line(body.customer, 60);
+  if (!customer) return { ok: false, error: "Tell the store your name." };
+  const total = Math.round(items.reduce((s, x) => s + x.qty * x.price, 0) * 100) / 100;
+  return { ok: true, order: { items, total, customer, area: line(body.area, 60), note: clean2(body.note, 300) } };
+}
+async function recordOrder(store2, orgId, order2) {
+  const id5 = newId();
+  const at = nowIso();
+  const number = `${at.slice(2, 10).replace(/-/g, "")}-${id5.slice(0, 4).toUpperCase()}`;
+  await store2.audit({ id: newId(), orgId, at, actor: "store visitor", action: "brands.order", taskId: null, detail: { orderId: id5, number, ...order2, summary: `New store order ${number}: ${order2.items.length} item${order2.items.length === 1 ? "" : "s"}, \u20B9${order2.total}` } });
+  return { id: id5, number, at, status: "new", ...order2 };
+}
+async function setOrderStatus(store2, orgId, orderId, status, by) {
+  if (!ORDER_STATUSES.includes(status)) throw new Error("Unknown order status");
+  const orders = await loadOrders(store2, orgId);
+  const o = orders.find((x) => x.id === orderId);
+  if (!o) throw new Error("That order was not found");
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.order.status", taskId: null, detail: { orderId, status, summary: `Order ${o.number} marked ${status}` } });
+}
+async function loadOrders(store2, orgId, sinceIso) {
+  const events = await store2.listAuditByActions(orgId, ["brands.order", "brands.order.status"], sinceIso);
+  const byId2 = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === "brands.order") {
+      byId2.set(String(d.orderId), { id: String(d.orderId), number: String(d.number ?? ""), at: e.at, items: d.items ?? [], total: Number(d.total) || 0, customer: String(d.customer ?? ""), area: String(d.area ?? ""), note: String(d.note ?? ""), status: "new" });
+    } else {
+      const o = byId2.get(String(d.orderId));
+      if (o && ORDER_STATUSES.includes(d.status)) o.status = d.status;
+    }
+  }
+  return [...byId2.values()].reverse();
+}
+function ordersCsv(orders) {
+  const q2 = (v) => {
+    const s = String(v ?? "");
+    return /[",\n]|^[=+\-@]/.test(s) ? `"${s.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"` : s;
+  };
+  const rows = [["Order", "Date", "Customer", "Area", "Items", "Total (INR)", "Status", "Note"]];
+  for (const o of orders) rows.push([o.number, o.at.slice(0, 10), o.customer, o.area, o.items.map((x) => `${x.qty} x ${x.name}`).join("; "), String(o.total), o.status, o.note]);
+  return rows.map((r) => r.map(q2).join(",")).join("\n");
+}
+var OrderLimiter = class {
+  constructor(perVisitorHour = 10, perStoreDay = 300) {
+    this.perVisitorHour = perVisitorHour;
+    this.perStoreDay = perStoreDay;
+  }
+  perVisitorHour;
+  perStoreDay;
+  hits = /* @__PURE__ */ new Map();
+  take(key3, windowMs, max, now) {
+    const h = this.hits.get(key3);
+    const cur = !h || now - h.start >= windowMs ? { start: now, n: 0 } : h;
+    if (cur.n >= max) return false;
+    cur.n++;
+    this.hits.set(key3, cur);
+    if (this.hits.size > 5e3) {
+      for (const [k, v] of this.hits) if (now - v.start >= 864e5) this.hits.delete(k);
+    }
+    return true;
+  }
+  allow(visitor, slug2, now = Date.now()) {
+    return this.take(`v:${visitor}`, 36e5, this.perVisitorHour, now) && this.take(`s:${slug2}`, 864e5, this.perStoreDay, now);
+  }
+};
+function orderMessage(shop, o) {
+  return [`Hi ${shop.name}, I'd like to order (order ${o.number}):`, ...o.items.map((x) => `- ${x.qty} x ${x.name} (\u20B9${x.price})`), `Total: \u20B9${o.total}`, `Name: ${o.customer}`, ...o.area ? [`Area: ${o.area}`] : [], ...o.note ? [`Note: ${o.note}`] : []].join("\n");
+}
+function upiLink(shop, o) {
+  if (!shop.upiId) return null;
+  const q2 = new URLSearchParams({ pa: shop.upiId, pn: shop.upiName || shop.name, am: o.total.toFixed(2), cu: "INR", tn: `Order ${o.number}` });
+  return `upi://pay?${q2.toString().replace(/\+/g, "%20")}`;
+}
+var SUPPLIER_STATUSES = ["shortlisted", "contacted", "sampling", "approved", "dropped"];
+function checkSuppliers(raw) {
+  const list4 = Array.isArray(raw) ? raw.slice(0, 100) : [];
+  const out = [];
+  for (const s of list4) {
+    const name = line(s?.name, 80);
+    if (!name) continue;
+    out.push({
+      id: /^[a-z0-9-]{4,40}$/.test(String(s.id ?? "")) ? String(s.id) : newId().slice(0, 8),
+      name,
+      city: line(s.city, 60),
+      makes: line(s.makes, 120),
+      link: httpsUrl(s.link),
+      status: SUPPLIER_STATUSES.includes(s.status) ? s.status : "shortlisted",
+      notes: clean2(s.notes, 400)
+    });
+  }
+  return out;
+}
+async function loadSuppliers(store2, orgId) {
+  const m = await store2.latestMemoryWithPrefix(orgId, SUPPLIERS_PREFIX);
+  try {
+    return m ? JSON.parse(m.text.slice(SUPPLIERS_PREFIX.length)) : [];
+  } catch {
+    return [];
+  }
+}
+async function saveSuppliers(store2, orgId, raw, by) {
+  const list4 = checkSuppliers(raw);
+  const text30 = `${SUPPLIERS_PREFIX}${JSON.stringify(list4)}`;
+  if (text30.length > 24e3) throw new Error("That supplier list is too long. Shorten some notes.");
+  await store2.remember({ id: newId(), orgId, kind: "note", text: text30, agentId: null, at: nowIso() });
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.suppliers.saved", taskId: null, detail: { count: list4.length, summary: `Supplier list saved: ${list4.length} makers` } });
+  return list4;
+}
+function istDayStart(now = Date.now()) {
+  const IST = 5.5 * 36e5;
+  return Math.floor((now + IST) / 864e5) * 864e5 - IST;
+}
+async function chatUsage(store2, orgId, tier2, now = Date.now()) {
+  const events = await store2.listAuditByActions(orgId, ["brands.chat"]);
+  const dayStart = istDayStart(now);
+  const usedToday2 = events.filter((e) => Date.parse(e.at) >= dayStart).length;
+  const firsts = events.filter((e) => e.detail.first === true);
+  const limit4 = TIER_LIMITS[tier2].chatsPerDay;
+  return { usedToday: usedToday2, limit: limit4, left: Math.max(0, limit4 - usedToday2), resetsAt: new Date(dayStart + 864e5).toISOString(), started: firsts.length, startedLast7: firsts.filter((e) => Date.parse(e.at) >= now - 7 * 864e5).length };
+}
+async function recordChat(store2, orgId, conversationId, first3, by) {
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.chat", taskId: null, detail: { conversationId, first: first3, summary: first3 ? "Started a Brand Co-founder chat" : "Asked the Brand Co-founder" } });
+}
+async function brandHome(store2, orgId, admin3 = false, now = Date.now()) {
+  const tier2 = await brandTier(store2, orgId, admin3);
+  const [chat, shop, orders, suppliers] = await Promise.all([
+    chatUsage(store2, orgId, tier2, now),
+    loadShop(store2, orgId),
+    loadOrders(store2, orgId, new Date(now - 30 * 864e5).toISOString()),
+    loadSuppliers(store2, orgId)
+  ]);
+  return {
+    tier: tier2,
+    planName: BRAND_TIER_FEATURES[tier2].name,
+    features: BRAND_TIER_FEATURES[tier2].includes,
+    limits: TIER_LIMITS[tier2],
+    chat,
+    store: shop ? { status: shop.status, name: shop.name, slug: shop.slug, products: shop.products.length } : { status: "none", name: "", slug: "", products: 0 },
+    orders30: { count: orders.filter((o) => o.status !== "cancelled").length, total: Math.round(orders.filter((o) => o.status !== "cancelled").reduce((s, o) => s + o.total, 0) * 100) / 100 },
+    suppliers: suppliers.length
+  };
+}
+
+// core/brandfee-shared.ts
+var SUCCESS_FEE = { thresholdInr: 1e5, rate: 0.01 };
+var SALE_STATUSES = ["paid", "shipped", "delivered"];
+var IST_MS = 330 * 6e4;
+function istMonth(at) {
+  return new Date(new Date(at).getTime() + IST_MS).toISOString().slice(0, 7);
+}
+function istMonthStart(month) {
+  return new Date(Date.parse(`${month}-01T00:00:00Z`) - IST_MS).toISOString();
+}
+function previousMonth(month) {
+  const [y, m] = month.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+}
+var r2 = (n) => Math.round(n * 100) / 100;
+function monthFee(orders, month) {
+  const counted = orders.filter((o) => SALE_STATUSES.includes(o.status) && istMonth(o.at) === month);
+  const sales = r2(counted.reduce((s, o) => s + o.total, 0));
+  const reached = sales >= SUCCESS_FEE.thresholdInr;
+  return { month, sales, orders: counted.length, reached, fee: reached ? r2(sales * SUCCESS_FEE.rate) : 0, toGo: reached ? 0 : r2(SUCCESS_FEE.thresholdInr - sales) };
+}
+
+// core/brandfee.ts
+async function brandFee(store2, orgId, now = Date.now()) {
+  const month = istMonth(now);
+  const last = previousMonth(month);
+  const orders = await loadOrders(store2, orgId, istMonthStart(last));
+  return { thisMonth: monthFee(orders, month), lastMonth: monthFee(orders, last) };
+}
+async function successFees(store2, orgIds, now = Date.now()) {
+  const thisMonth3 = istMonth(now);
+  const lastMonth = previousMonth(thisMonth3);
+  const lists = await Promise.all(orgIds.map(async (id5) => ({ id: id5, orders: await loadOrders(store2, id5, istMonthStart(lastMonth)) })));
+  const rows = [];
+  for (const { id: id5, orders } of lists) {
+    for (const m of [thisMonth3, lastMonth]) {
+      const f = monthFee(orders, m);
+      if (f.orders) rows.push({ orgId: id5, month: m, sales: f.sales, orders: f.orders, fee: f.fee });
+    }
+  }
+  rows.sort((a5, b) => b.month.localeCompare(a5.month) || b.sales - a5.sales);
+  return { thisMonth: thisMonth3, lastMonth, rows };
+}
+
 // core/model.ts
 var DEFAULT_MODELS = {
   router: "claude-haiku-5-5",
@@ -663,14 +1216,14 @@ function cleanResearch(input) {
   const sources = list(input.sources, 15).map((s) => ({ title: text2(s.title, 120), url: pageUrl(s.url) })).filter((s) => s.url);
   return { summary, owner: text2(input.owner, 1e3), presence: text2(input.presence, 1e3), pains, found, opportunities, unknowns: text2(input.unknowns, 1e3), sources };
 }
-var CURRENCIES = ["USD", "INR", "EUR", "GBP", "CAD", "AUD"];
+var CURRENCIES2 = ["USD", "INR", "EUR", "GBP", "CAD", "AUD"];
 var SYMBOL = { USD: "$", INR: "\u20B9", EUR: "\u20AC", GBP: "\xA3", CAD: "C$", AUD: "A$" };
-var money = (v) => {
+var money2 = (v) => {
   const n = Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
   return Number.isFinite(n) ? Math.max(0, Math.min(1e9, Math.round(n * 100) / 100)) : 0;
 };
-var cleanBenefits = (v) => list(v, 8).map((b) => ({ label: text2(b.label, 120), monthly: money(b.monthly), basis: text2(b.basis, 300) })).filter((b) => b.label);
-var cleanCosts = (v) => list(v, 6).map((c) => ({ label: text2(c.label, 120), monthly: money(c.monthly), oneTime: money(c.oneTime), basis: text2(c.basis, 300) })).filter((c) => c.label);
+var cleanBenefits = (v) => list(v, 8).map((b) => ({ label: text2(b.label, 120), monthly: money2(b.monthly), basis: text2(b.basis, 300) })).filter((b) => b.label);
+var cleanCosts = (v) => list(v, 6).map((c) => ({ label: text2(c.label, 120), monthly: money2(c.monthly), oneTime: money2(c.oneTime), basis: text2(c.basis, 300) })).filter((c) => c.label);
 function computeRoi(benefits, costs) {
   const sum = (xs) => Math.round(xs.reduce((a5, b) => a5 + b, 0) * 100) / 100;
   const monthlyBenefit = sum(benefits.map((b) => b.monthly));
@@ -694,7 +1247,7 @@ function cleanProposal(input) {
   const costs = cleanCosts(input.costs);
   if (!benefits.length) throw new Error("The proposal needs at least one benefit line with its basis, for the ROI");
   const cur = text2(input.currency, 3).toUpperCase();
-  const currency = CURRENCIES.find((c) => c === cur) ?? "USD";
+  const currency = CURRENCIES2.find((c) => c === cur) ?? "USD";
   const title = text2(input.title, 160) || "Proposal";
   return {
     title,
@@ -1263,7 +1816,7 @@ var OPEN2 = ["lead", "contacted", "qualified", "proposal"];
 var text4 = (v, max) => String(v ?? "").trim().slice(0, max);
 var event = (orgId, by, action, detail) => ({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
 var record = (store2, orgId, by, action, detail) => store2.audit(event(orgId, by, action, detail));
-function clean2(i) {
+function clean3(i) {
   const name = text4(i.name, 120);
   if (!name) throw new Error("A contact needs a name");
   const email = text4(i.email, 200);
@@ -1302,7 +1855,7 @@ function cleanProfile(i) {
 var findIn = (store2, orgId, find) => find ?? (async (id5) => (await loadCrm(store2, orgId)).contacts.find((x) => x.id === id5));
 async function saveContact(store2, orgId, input, by, summary, find) {
   const prev = input.id ? await findIn(store2, orgId, find)(input.id) : void 0;
-  const c = clean2(prev ? { ...prev, ...input } : input);
+  const c = clean3(prev ? { ...prev, ...input } : input);
   await record(store2, orgId, by, "crm.contact", { contact: c, summary: summary ?? (prev ? `Contact updated: ${c.name}` : `Contact saved: ${c.name}`) });
 }
 async function upsertContact(store2, orgId, input, by, summary) {
@@ -1310,11 +1863,11 @@ async function upsertContact(store2, orgId, input, by, summary) {
   return loadCrm(store2, orgId);
 }
 async function updateContactFields(store2, orgId, prev, fields, by, summary) {
-  const c = clean2({ ...prev, ...fields, id: prev.id });
+  const c = clean3({ ...prev, ...fields, id: prev.id });
   await record(store2, orgId, by, "crm.contact", { contact: c, summary });
 }
 async function addNewContact(store2, orgId, input, by, summary) {
-  const c = clean2(input);
+  const c = clean3(input);
   await record(store2, orgId, by, "crm.contact", { contact: c, summary });
   return c.id;
 }
@@ -1363,7 +1916,7 @@ async function importApolloPeople(store2, orgId, people, by) {
     }
     try {
       const notes = [p.title && `Title: ${p.title}`, p.location && `Location: ${p.location}`, p.domain && `Website: ${p.domain}`, p.linkedin && `LinkedIn: ${p.linkedin}`].filter(Boolean).join("; ");
-      const c = clean2({ name: p.name, company: p.company, source: "apollo", notes, apolloId: p.apolloId });
+      const c = clean3({ name: p.name, company: p.company, source: "apollo", notes, apolloId: p.apolloId });
       await record(store2, orgId, by, "crm.contact", { contact: c, summary: `Lead from Apollo: ${c.name}` });
       have.add(p.apolloId);
       added++;
@@ -1491,7 +2044,7 @@ async function importContacts(store2, orgId, csv, by, protectedClient, findByKey
   if (map) rows.shift();
   const parsed = rows.slice(0, 500).map((cells) => {
     try {
-      return clean2(rowToInput(cells, map ?? POSITIONAL));
+      return clean3(rowToInput(cells, map ?? POSITIONAL));
     } catch {
       return null;
     }
@@ -1524,7 +2077,7 @@ async function importContacts(store2, orgId, csv, by, protectedClient, findByKey
           duplicates++;
           continue;
         }
-        const merged = clean2({ ...prev, ...fill3 });
+        const merged = clean3({ ...prev, ...fill3 });
         writes.push(event(orgId, by, "crm.contact", { contact: merged, summary: `Contact updated from a list: ${merged.name}` }));
         have.set(key3, { ...prev, ...merged });
         updated++;
@@ -3166,7 +3719,7 @@ var RESEARCH_TOOLS = {
           opportunities: { type: "array", maxItems: 6, items: { type: "object", properties: { title: str3, what: str3, benefit: str3 }, required: ["title"] } },
           benefits: { type: "array", minItems: 1, maxItems: 8, items: { type: "object", properties: { label: str3, monthly: num2, basis: str3 }, required: ["label", "monthly", "basis"] } },
           costs: { type: "array", maxItems: 6, items: { type: "object", properties: { label: str3, monthly: num2, oneTime: num2, basis: str3 }, required: ["label"] } },
-          currency: { type: "string", enum: [...CURRENCIES] },
+          currency: { type: "string", enum: [...CURRENCIES2] },
           plan: str3,
           nextStep: str3,
           text: { type: "string", description: "The full proposal in the owner's voice, without ROI totals" }
@@ -3178,69 +3731,6 @@ var RESEARCH_TOOLS = {
     execute: (i, ctx) => saveProposal(ctx.store, ctx.orgId, i.contactId, i, ctx.agent.name)
   }
 };
-
-// core/billing.ts
-var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-var CURRENCIES2 = ["USD", "INR"];
-async function setPlan(store2, orgId, plan, by) {
-  const name = String(plan.name ?? "").trim().slice(0, 60);
-  const fee2 = Number(plan.monthlyFee);
-  if (!name || !Number.isFinite(fee2) || fee2 < 0 || !CURRENCIES2.includes(plan.currency)) throw new Error("A plan needs a name, a monthly fee of zero or more, and USD or INR");
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "billing.plan", taskId: null, detail: { name, monthlyFee: fee2, currency: plan.currency, summary: `Plan set: ${name}, ${fee2} ${plan.currency} a month` } });
-}
-async function loadPlan(store2, orgId) {
-  const last = (await store2.listAuditByActions(orgId, ["billing.plan"])).at(-1);
-  return last ? { name: String(last.detail.name), monthlyFee: Number(last.detail.monthlyFee), currency: String(last.detail.currency) } : null;
-}
-async function listInvoices(store2, orgId) {
-  const events = await store2.listAuditByActions(orgId, ["invoice.drafted", "invoice.status"]);
-  const map = /* @__PURE__ */ new Map();
-  for (const e of events) {
-    const d = e.detail;
-    if (e.action === "invoice.drafted") {
-      map.set(String(d.invoiceId), {
-        id: String(d.invoiceId),
-        number: String(d.number),
-        orgId,
-        period: String(d.period),
-        currency: String(d.currency),
-        lines: d.lines,
-        total: Number(d.total),
-        status: "draft",
-        createdAt: e.at,
-        sentAt: null,
-        paidAt: null
-      });
-    } else {
-      const inv = map.get(String(d.invoiceId));
-      if (!inv) continue;
-      inv.status = d.status;
-      if (d.status === "sent") inv.sentAt = e.at;
-      if (d.status === "paid") inv.paidAt = e.at;
-    }
-  }
-  return [...map.values()].sort((a5, b) => a5.period < b.period ? 1 : -1);
-}
-async function draftInvoice(store2, orgId, period, by) {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) throw new Error("period must look like 2026-11");
-  const existing = (await listInvoices(store2, orgId)).find((i) => i.period === period && i.status !== "void");
-  if (existing) return existing;
-  const plan = await loadPlan(store2, orgId);
-  if (!plan) throw new Error("Set a plan for this business before invoicing");
-  const id5 = newId();
-  const number = `SIX-${period.replace("-", "")}-${orgId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
-  const lines3 = [{ description: `${plan.name} plan, ${MONTHS[Number(period.slice(5)) - 1]} ${period.slice(0, 4)}`, amount: plan.monthlyFee }];
-  const total = lines3.reduce((s, l) => s + l.amount, 0);
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "invoice.drafted", taskId: null, detail: { invoiceId: id5, number, period, currency: plan.currency, lines: lines3, total, summary: `Invoice ${number} drafted: ${total} ${plan.currency}` } });
-  return (await listInvoices(store2, orgId)).find((i) => i.id === id5);
-}
-async function setInvoiceStatus(store2, orgId, invoiceId, status, by) {
-  if (!["sent", "paid", "void"].includes(status)) throw new Error("status must be sent, paid or void");
-  const inv = (await listInvoices(store2, orgId)).find((i) => i.id === invoiceId);
-  if (!inv) throw new Error("Invoice not found");
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "invoice.status", taskId: null, detail: { invoiceId, status, summary: `Invoice ${inv.number} marked ${status}` } });
-  return (await listInvoices(store2, orgId)).find((i) => i.id === invoiceId);
-}
 
 // core/marketing.ts
 var MARKETING_PLANS = [
@@ -3641,15 +4131,15 @@ function computeMarketing(events, profile, inrPerUsd = 85) {
 async function loadMarketing(store2, orgId, profile, inrPerUsd = 85) {
   return computeMarketing(await store2.listAuditByActions(orgId, MARKETING_EVENTS), profile, inrPerUsd);
 }
-var line = (label5, v) => v ? `${label5}: ${v}` : `${label5}: not given`;
+var line2 = (label5, v) => v ? `${label5}: ${v}` : `${label5}: not given`;
 function assessorGoal(a5) {
   return [
     `Check this business's online presence before its marketing starts. Business: ${a5.name ?? "see the company profile"}${a5.location ? `, ${a5.location}` : ""}.`,
-    line("Website", a5.website),
-    line("Booking or buy link", a5.booking),
-    line("Google Business Profile", a5.googleProfile),
-    line("Social pages", a5.social?.replace(/\n+/g, ", ")),
-    line("Google reviews the owner reported", a5.reviews),
+    line2("Website", a5.website),
+    line2("Booking or buy link", a5.booking),
+    line2("Google Business Profile", a5.googleProfile),
+    line2("Social pages", a5.social?.replace(/\n+/g, ", ")),
+    line2("Google reviews the owner reported", a5.reviews),
     "For each of website, booking, google, social, reviews and pixel, say found, missing or unclear with a note and the public page that shows it.",
     "You cannot see page code, so a pixel is unclear unless a public page plainly states it. Never guess.",
     "Save the result with save_assessment_check, with a short summary of the top gaps."
@@ -3661,14 +4151,14 @@ function cmoPlanGoal(m, sales = "") {
   return [
     `Tailor a 30-day marketing plan for this business on the ${plan.name} plan (${plan.images} images and ${plan.videos} short videos a month).`,
     `Readiness ${m.readiness.score}/100. Top gaps: ${m.readiness.gaps.slice(0, 3).join("; ") || "none"}.`,
-    line("Offer", a5.services),
-    line("Average first sale", a5.averageSale),
-    line("Best customer", a5.bestCustomer),
-    line("Where customers come from", a5.sources),
-    line("Monthly ad budget", a5.adBudget),
-    line("Leads wanted a month", a5.leadsWanted),
-    line("Claims to avoid", a5.avoid),
-    line("Brand voice", a5.voice),
+    line2("Offer", a5.services),
+    line2("Average first sale", a5.averageSale),
+    line2("Best customer", a5.bestCustomer),
+    line2("Where customers come from", a5.sources),
+    line2("Monthly ad budget", a5.adBudget),
+    line2("Leads wanted a month", a5.leadsWanted),
+    line2("Claims to avoid", a5.avoid),
+    line2("Brand voice", a5.voice),
     `Cost-per-lead ceiling: ${m.cpl.ceiling ?? "unknown"} (${m.cpl.formula}).`,
     `Draft to improve on: ${m.plan30.weeks.map((w) => `week ${w.week} ${w.focus}: ${w.actions.join("; ")}`).join(" | ")}.`,
     ...sales ? [sales] : [],
@@ -5300,7 +5790,7 @@ var base64 = (s) => {
   for (const b of new TextEncoder().encode(s)) bin += String.fromCharCode(b);
   return btoa(bin);
 };
-var line2 = (v, max = 120) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+var line3 = (v, max = 120) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 function preCallText(p) {
   if (!p) return "";
   const out = [];
@@ -5311,11 +5801,11 @@ ${p.pricing.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim()}`);
 }
 function reminderMail(kind, a5, c, o) {
   if (!c.email || !EMAIL2.test(c.email)) return null;
-  const business2 = line2(o.business, 80) || "our team";
-  const first3 = line2(c.name, 60).split(" ")[0] || "there";
+  const business2 = line3(o.business, 80) || "our team";
+  const first3 = line3(c.name, 60).split(" ")[0] || "there";
   const when = whenText(a5.at, o.tz);
   const title = `Call with ${business2}`;
-  const where = line2(o.where, 200);
+  const where = line3(o.where, 200);
   const sign = `
 
 ${business2}`;
@@ -5537,7 +6027,7 @@ function computeMetrics(state, crm, month, now) {
   const churned = clients.filter((c) => inPeriod(c.churnedAt)).length;
   const startOf = month === "all" ? null : `${month}-01T00:00:00.000Z`;
   const atStart = startOf ? clients.filter((c) => c.since < startOf && (!c.churnedAt || c.churnedAt >= startOf)).length : 0;
-  const r22 = (n) => Math.round(n * 100) / 100;
+  const r23 = (n) => Math.round(n * 100) / 100;
   return {
     month,
     currency: state.funnel?.currency ?? "USD",
@@ -5559,13 +6049,13 @@ function computeMetrics(state, crm, month, now) {
     adsPerDay,
     followUps: state.nurture.filter((n) => n.sent && inPeriod(n.at)).length,
     optOuts: state.optedOut.length,
-    contracted: r22(termsIn.reduce((sum, x) => sum + x.total, 0)),
-    collected: r22(state.payments.filter((p) => inPeriod(p.at) && byId2.has(p.contactId)).reduce((sum, p) => sum + p.amount, 0)),
-    outstanding: r22(outstanding),
+    contracted: r23(termsIn.reduce((sum, x) => sum + x.total, 0)),
+    collected: r23(state.payments.filter((p) => inPeriod(p.at) && byId2.has(p.contactId)).reduce((sum, p) => sum + p.amount, 0)),
+    outstanding: r23(outstanding),
     paidInFull: termsIn.filter((x) => x.kind === "pif").length,
     onPlans: termsIn.filter((x) => x.kind === "plan").length,
     activeClients: live.length,
-    monthlyFees: r22(live.reduce((sum, c) => sum + c.monthly, 0)),
+    monthlyFees: r23(live.reduce((sum, c) => sum + c.monthly, 0)),
     byModel,
     churned,
     churnRate: startOf ? pct2(churned, atStart) : null
@@ -6345,9 +6835,9 @@ var GET = handle(async (request) => {
     const [profile, path] = await Promise.all([loadBusinessProfile(store2, orgId), automationPath(store2, orgId)]);
     return { orgId, name: profile?.name ?? null, path };
   }));
-  const [brandPageTest, brandProgress, backed] = await Promise.all([brandSignupCounts(store2, ids), brandProgressCounts(store2, ids), backedApplications(store2, ids)]);
+  const [brandPageTest, brandProgress, backed, fees] = await Promise.all([brandSignupCounts(store2, ids), brandProgressCounts(store2, ids), backedApplications(store2, ids), successFees(store2, ids)]);
   const names = new Map(orgs.map((o) => [o.orgId, o.name]));
-  return json({ orgs, brandPageTest, brandProgress, backed: backed.map((a5) => ({ ...a5, business: names.get(a5.orgId) ?? null })) });
+  return json({ orgs, brandPageTest, brandProgress, backed: backed.map((a5) => ({ ...a5, business: names.get(a5.orgId) ?? null })), successFees: { ...fees, rows: fees.rows.map((r) => ({ ...r, business: names.get(r.orgId) ?? null })) } });
 });
 var POST = handle(async (request) => {
   const { label: label5, store: store2 } = await requireUser(request);
@@ -8294,452 +8784,6 @@ function getAgent(id5) {
 }
 var BRAND_AGENTS = AGENTS7.filter((a5) => a5.product === "brands");
 
-// core/brandplans.ts
-var BRAND_TIER_FEATURES = {
-  free: { name: "Free", includes: [
-    "Brand Co-founder chat, 15 questions a day",
-    "Maker shortlist from the Supplier Scout and your own supplier list",
-    "Workspace with the six-stage tracker and 18 brand agents",
-    "Store builder: draft and preview up to 10 products"
-  ] },
-  store: { name: "Store", includes: [
-    "Everything in Free",
-    "Publish your store at brands.sixxab.ai/s/your-brand",
-    "Up to 50 products in your catalog",
-    "WhatsApp orders with a UPI pay link",
-    "Orders list with status tracking",
-    "Brand Co-founder chat, 50 questions a day"
-  ] },
-  pro: { name: "Pro", includes: [
-    "Everything in Store",
-    "Up to 200 products in your catalog",
-    "Brand Co-founder chat, 200 questions a day",
-    "Your store without the SIXXAB Brands badge",
-    "Download your orders as a spreadsheet (CSV)"
-  ] }
-};
-var BRAND_PLANS = [
-  { id: "brand-store", name: "Store", tier: "store", period: "monthly", priceInr: 100, perMonthInr: 100, priceUsd: 0, stage: "Startup", checkout: true, includes: BRAND_TIER_FEATURES.store.includes },
-  { id: "brand-store-yearly", name: "Store", tier: "store", period: "yearly", priceInr: 960, perMonthInr: 80, priceUsd: 0, stage: "Startup", checkout: true, includes: BRAND_TIER_FEATURES.store.includes },
-  { id: "brand-pro", name: "Pro", tier: "pro", period: "monthly", priceInr: 499, perMonthInr: 499, priceUsd: 0, stage: "Struggle to Scale", checkout: true, includes: BRAND_TIER_FEATURES.pro.includes },
-  { id: "brand-pro-yearly", name: "Pro", tier: "pro", period: "yearly", priceInr: 4788, perMonthInr: 399, priceUsd: 0, stage: "Struggle to Scale", checkout: true, includes: BRAND_TIER_FEATURES.pro.includes }
-];
-var RETIRED = {
-  "brand-start": { name: "Start", tier: "store" },
-  "brand-grow": { name: "Grow", tier: "pro" },
-  "brand-scale": { name: "Scale", tier: "pro" }
-};
-var getBrandPlan = (id5) => BRAND_PLANS.find((p) => p.id === id5);
-var tierOfPlanId = (id5) => getBrandPlan(id5)?.tier ?? RETIRED[String(id5)]?.tier ?? null;
-var planNameOf = (id5) => getBrandPlan(id5)?.name ?? RETIRED[id5]?.name ?? id5;
-var BRAND_EVENTS = ["brands.payment", "brands.subscription", "brands.checkout"];
-var LABEL = { stripe: "card", paypal: "PayPal", razorpay: "Razorpay" };
-async function recordBrandPayment(store2, orgId, p, by) {
-  const tier2 = tierOfPlanId(p.planId);
-  if (!tier2) throw new Error("Unknown plan");
-  const name = planNameOf(p.planId);
-  const yearly2 = getBrandPlan(p.planId)?.period === "yearly";
-  if (!p.ref) throw new Error("A payment needs its reference");
-  const done2 = await store2.listAuditByActions(orgId, ["brands.payment"]);
-  if (done2.some((e) => e.detail.provider === p.provider && e.detail.ref === p.ref)) return { recorded: false };
-  const at = nowIso();
-  await store2.audit({ id: newId(), orgId, at, actor: by, action: "brands.payment", taskId: null, detail: { ...p, summary: `${p.mode === "test" ? "Test payment" : "Payment"} received: Brands ${name}${yearly2 ? " (yearly)" : ""}, ${p.amount} ${p.currency} by ${LABEL[p.provider] ?? p.provider}` } });
-  if (p.mode === "live") {
-    await setPlan(store2, orgId, { name: `Brands ${name}`, monthlyFee: yearly2 ? Math.round(p.amount / 12) : p.amount, currency: p.currency }, by);
-    const inv = await draftInvoice(store2, orgId, at.slice(0, 7), by);
-    if (inv.status !== "paid") await setInvoiceStatus(store2, orgId, inv.id, "paid", by);
-  }
-  return { recorded: true };
-}
-async function recordBrandCancellation(store2, orgId, provider, subscriptionId, by) {
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.subscription", taskId: null, detail: { provider, subscriptionId, status: "cancelled", summary: `Brands plan cancelled (${provider})` } });
-}
-function computeBrandBilling(events, now = Date.now()) {
-  const payments = [];
-  const cancelled = /* @__PURE__ */ new Set();
-  let lastRzp = null;
-  for (const e of events) {
-    const d = e.detail;
-    if (e.action === "brands.payment") payments.push({ ...d, at: e.at });
-    if (e.action === "brands.subscription" && d.status === "cancelled") cancelled.add(`${d.provider}:${d.subscriptionId}`);
-    if (e.action === "brands.checkout" && d.provider === "razorpay") lastRzp = { ref: String(d.ref ?? ""), planId: String(d.planId ?? ""), at: e.at };
-  }
-  const last = payments.at(-1);
-  let subscription = null;
-  if (last) {
-    const first3 = payments.find((p) => p.subscriptionId === last.subscriptionId && p.provider === last.provider) ?? last;
-    subscription = {
-      planId: last.planId,
-      planName: planNameOf(last.planId),
-      tier: tierOfPlanId(last.planId),
-      period: getBrandPlan(last.planId)?.period ?? "monthly",
-      provider: last.provider,
-      subscriptionId: last.subscriptionId,
-      mode: last.mode,
-      status: cancelled.has(`${last.provider}:${last.subscriptionId}`) ? "cancelled" : "active",
-      startedAt: first3.at,
-      lastPaidAt: last.at,
-      amount: last.amount,
-      currency: last.currency
-    };
-  }
-  const active2 = subscription?.status === "active";
-  const pendingRazorpay2 = lastRzp && !active2 && now - Date.parse(lastRzp.at) <= 72 * 36e5 && !payments.some((p) => p.provider === "razorpay" && p.subscriptionId === lastRzp.ref) ? lastRzp : null;
-  return { subscription, payments: payments.slice().reverse(), pendingRazorpay: pendingRazorpay2 };
-}
-async function loadBrandBilling(store2, orgId) {
-  return computeBrandBilling(await store2.listAuditByActions(orgId, BRAND_EVENTS));
-}
-
-// core/brandhub.ts
-var TIER_LIMITS = {
-  free: { chatsPerDay: 15, products: 10, publish: false, badge: true, csv: false },
-  store: { chatsPerDay: 50, products: 50, publish: true, badge: true, csv: false },
-  pro: { chatsPerDay: 200, products: 200, publish: true, badge: false, csv: true }
-};
-async function brandTier(store2, orgId, admin3 = false) {
-  if (admin3) return "pro";
-  const { subscription } = await loadBrandBilling(store2, orgId);
-  return subscription?.status === "active" && subscription.tier ? subscription.tier : "free";
-}
-var C = (name, group2, madeIn, margin, firstOrder) => ({ name, group: group2, madeIn, margin, firstOrder });
-var BRAND_CATEGORIES = [
-  C("Farm honey", "Agri and rural", "Satara, Uttarakhand, Kashmir", "40 to 55%", "100 to 500 kg"),
-  C("Jaggery", "Agri and rural", "Kolhapur, Sangli, Muzaffarnagar", "30 to 45%", "500 to 1,000 kg"),
-  C("Millets", "Agri and rural", "Karnataka, Maharashtra, Rajasthan", "35 to 50%", "200 to 500 kg"),
-  C("Cold-pressed oils", "Agri and rural", "Tamil Nadu, Gujarat, Rajasthan", "40 to 55%", "200 to 500 litres"),
-  C("A2 ghee", "Agri and rural", "Gujarat, Rajasthan, Punjab", "30 to 45%", "50 to 200 kg"),
-  C("Pickles and papad", "Agri and rural", "Maharashtra, Gujarat, Andhra Pradesh", "40 to 55%", "100 to 500 kg"),
-  C("Snacks", "Food", "Indore, Rajkot, Pune", "35 to 50%", "300 to 500 kg"),
-  C("Coffee", "Food", "Chikmagalur, Coorg", "45 to 60%", "50 to 100 kg"),
-  C("Tea", "Food", "Assam, Darjeeling, Nilgiris", "50 to 65%", "50 to 100 kg"),
-  C("Spices", "Food", "Kerala, Guntur, Unjha", "40 to 55%", "100 to 500 kg"),
-  C("Ayurveda", "Food", "Kerala, Haridwar", "55 to 70%", "500 units"),
-  C("Perfume", "Beauty", "Kannauj, Mumbai", "60 to 75%", "100 to 500 bottles"),
-  C("Skincare", "Beauty", "Baddi, Mumbai, Ahmedabad", "60 to 75%", "500 to 2,000 units"),
-  C("Haircare", "Beauty", "Baddi, Delhi NCR", "55 to 70%", "500 to 2,000 units"),
-  C("Men\u2019s grooming", "Beauty", "Mumbai, Baddi", "55 to 70%", "500 units"),
-  C("Personal care", "Beauty", "Baddi, Ahmedabad, Mumbai", "50 to 65%", "500 to 2,000 units"),
-  C("Candles", "Home", "Delhi NCR, Pune", "55 to 70%", "100 to 300 pieces"),
-  C("Home fragrance", "Home", "Kannauj, Bengaluru", "55 to 70%", "200 to 500 units"),
-  C("Home care", "Home", "Ahmedabad, Delhi NCR, Hyderabad", "40 to 55%", "500 to 2,000 units"),
-  C("Footwear", "Fashion", "Agra, Chennai, Kanpur", "45 to 60%", "300 to 1,000 pairs"),
-  C("Apparel", "Fashion", "Tiruppur, Ludhiana, Jaipur", "50 to 65%", "100 to 500 pieces"),
-  C("Ethnic wear", "Fashion", "Surat, Jaipur, Varanasi", "50 to 65%", "50 to 300 pieces"),
-  C("Jewellery", "Fashion", "Jaipur, Mumbai, Surat", "55 to 75%", "50 to 200 pieces"),
-  C("Bags", "Fashion", "Kolkata, Kanpur, Dharavi", "50 to 65%", "100 to 300 pieces")
-];
-var clean3 = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/[ \t]+/g, " ").trim().slice(0, max);
-var line3 = (v, max) => clean3(v, max).replace(/\s*\n\s*/g, " ");
-var money2 = (v, max = 1e7) => {
-  const n = Math.round(Number(v) * 100) / 100;
-  return Number.isFinite(n) && n >= 0 && n <= max ? n : 0;
-};
-var httpsUrl = (v) => {
-  const s = line3(v, 500);
-  if (!s) return "";
-  try {
-    const u = new URL(s);
-    return u.protocol === "https:" && !u.username && !u.password ? u.toString() : "";
-  } catch {
-    return "";
-  }
-};
-var SHOP_PREFIX = "Brand shop settings\n";
-var PRODUCTS_PREFIX = "Brand shop products ";
-var SHOP_LINK_PREFIX = "Brand shop link: ";
-var SUPPLIERS_PREFIX = "Brand suppliers\n";
-var BRAND_HUB_PREFIXES = [SHOP_PREFIX, PRODUCTS_PREFIX, SHOP_LINK_PREFIX, SUPPLIERS_PREFIX];
-var PAGE_CHARS = 2e4;
-var MAX_PRODUCTS = Math.max(...Object.values(TIER_LIMITS).map((l) => l.products));
-var RESERVED = /* @__PURE__ */ new Set(["app", "admin", "api", "start", "s", "shop", "shops", "store", "brands", "brand", "www", "sixxab", "login", "help", "support", "test"]);
-var SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
-function slugify(v) {
-  return String(v ?? "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
-}
-var isValidSlug = (s) => SLUG_RE.test(s) && !s.includes("--") && !RESERVED.has(s);
-var PAY_LINK_HOSTS = ["rzp.io", "razorpay.me", "pages.razorpay.com", "buy.stripe.com", "paypal.me", "www.paypal.me", "imjo.in", "www.instamojo.com", "payments.cashfree.com"];
-function payLinkOf(v) {
-  const raw = String(v ?? "").trim().slice(0, 300);
-  if (!raw) return "";
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== "https:" || u.username || u.password || u.port || !PAY_LINK_HOSTS.includes(u.hostname.toLowerCase())) return "";
-    return u.toString();
-  } catch {
-    return "";
-  }
-}
-var UPI_RE = /^[a-z0-9][a-z0-9._-]{1,255}@[a-z][a-z0-9]{1,63}$/i;
-function checkShop(input, productLimit) {
-  const name = line3(input.name, 80);
-  if (!name) return { ok: false, error: "Give your store a name." };
-  const slug2 = slugify(input.slug || name);
-  if (!isValidSlug(slug2)) return { ok: false, error: 'Pick a store link of 3 to 40 letters, numbers or hyphens (and not a reserved word like "app").' };
-  const digits2 = String(input.whatsapp ?? "").replace(/[^\d]/g, "").replace(/^0+/, "");
-  const whatsapp = /^[6-9]\d{9}$/.test(digits2) ? `91${digits2}` : digits2;
-  if (whatsapp && (whatsapp.length < 10 || whatsapp.length > 15)) return { ok: false, error: "Enter the WhatsApp number with its country code, like 91 98765 43210." };
-  const upiId = line3(input.upiId, 120).toLowerCase();
-  if (upiId && !UPI_RE.test(upiId)) return { ok: false, error: "That UPI ID doesn't look right. It looks like yourname@bank." };
-  const payLink = payLinkOf(input.payLink);
-  if (String(input.payLink ?? "").trim() && !payLink) return { ok: false, error: "Use a payment page link from Razorpay, Stripe, PayPal, Instamojo or Cashfree, starting with https://." };
-  const raw = Array.isArray(input.products) ? input.products : [];
-  if (raw.length > productLimit) return { ok: false, error: `Your plan takes up to ${productLimit} products. Remove some, or upgrade for more.` };
-  const products = [];
-  const ids = /* @__PURE__ */ new Set();
-  for (const [i, p] of raw.entries()) {
-    if (!p || typeof p !== "object") continue;
-    const pname = line3(p.name, 80);
-    if (!pname) return { ok: false, error: `Product ${i + 1} needs a name.` };
-    const price2 = money2(p.price);
-    if (!(price2 > 0)) return { ok: false, error: `Give ${pname} a price in rupees.` };
-    const mrp = money2(p.mrp);
-    let id5 = /^[a-z0-9-]{4,40}$/.test(String(p.id ?? "")) ? String(p.id) : newId().slice(0, 8);
-    while (ids.has(id5)) id5 = newId().slice(0, 8);
-    ids.add(id5);
-    products.push({ id: id5, name: pname, price: price2, mrp: mrp > price2 ? mrp : 0, description: clean3(p.description, 400), imageUrl: httpsUrl(p.imageUrl), inStock: p.inStock !== false });
-  }
-  return { ok: true, shop: { name, slug: slug2, tagline: line3(input.tagline, 120), about: clean3(input.about, 800), city: line3(input.city, 60), whatsapp, upiId, upiName: line3(input.upiName, 60) || name, payLink, products } };
-}
-function publishBlocker(shop, limits) {
-  if (!limits.publish) return "Publishing your store comes with the Store plan. You can keep building and previewing it on Free.";
-  if (!shop.products.length) return "Add at least one product before you publish.";
-  if (!shop.whatsapp) return "Add the WhatsApp number orders should go to before you publish.";
-  return null;
-}
-async function loadShop(store2, orgId) {
-  const m = await store2.latestMemoryWithPrefix(orgId, SHOP_PREFIX);
-  if (!m) return null;
-  try {
-    const { pages, version, ...meta } = JSON.parse(m.text.slice(SHOP_PREFIX.length));
-    const products = [];
-    for (let i = 0; i < pages; i++) {
-      const pm = await store2.latestMemoryWithPrefix(orgId, `${PRODUCTS_PREFIX}${version} ${i}
-`);
-      if (pm) products.push(...JSON.parse(pm.text.slice(pm.text.indexOf("\n") + 1)));
-    }
-    return { ...meta, payLink: payLinkOf(meta.payLink), products };
-  } catch {
-    return null;
-  }
-}
-async function saveShop(store2, orgId, shop) {
-  const version = newId().replace(/-/g, "").slice(0, 12);
-  const pages = [[]];
-  for (const p of shop.products) {
-    const cur = pages[pages.length - 1];
-    if (cur.length && JSON.stringify([...cur, p]).length > PAGE_CHARS) pages.push([p]);
-    else cur.push(p);
-  }
-  const at = nowIso();
-  for (const [i, page3] of pages.entries()) {
-    await store2.remember({ id: newId(), orgId, kind: "note", text: `${PRODUCTS_PREFIX}${version} ${i}
-${JSON.stringify(page3)}`, agentId: null, at });
-  }
-  const { products: _skip, ...meta } = shop;
-  await store2.remember({ id: newId(), orgId, kind: "note", text: `${SHOP_PREFIX}${JSON.stringify({ ...meta, version, pages: pages.length })}`, agentId: null, at });
-}
-async function findShopOrg(store2, slug2) {
-  if (!isValidSlug(slug2)) return null;
-  const orgId = await store2.orgWithMemoryText(`${SHOP_LINK_PREFIX}${slug2}`);
-  if (!orgId) return null;
-  const shop = await loadShop(store2, orgId);
-  return shop?.slug === slug2 ? orgId : null;
-}
-async function saveShopForm(store2, orgId, input, tier2, by) {
-  const checked = checkShop(input, TIER_LIMITS[tier2].products);
-  if (!checked.ok) throw new Error(checked.error);
-  const before = await loadShop(store2, orgId);
-  if (before?.slug !== checked.shop.slug) {
-    const owner = await findShopOrg(store2, checked.shop.slug);
-    if (owner && owner !== orgId) throw new Error("Another store already uses that link. Pick another one.");
-    await store2.remember({ id: newId(), orgId, kind: "note", text: `${SHOP_LINK_PREFIX}${checked.shop.slug}`, agentId: null, at: nowIso() });
-  }
-  const shop = { ...checked.shop, status: before?.status ?? "draft", publishedAt: before?.publishedAt ?? null, updatedAt: nowIso(), admin: before?.admin };
-  if (shop.status === "live" && publishBlocker(shop, TIER_LIMITS[tier2])) shop.status = "draft";
-  await saveShop(store2, orgId, shop);
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.store.saved", taskId: null, detail: { slug: shop.slug, products: shop.products.length, summary: `Store saved: ${shop.name}, ${shop.products.length} products` } });
-  return shop;
-}
-async function setShopStatus(store2, orgId, status, tier2, by, admin3 = false) {
-  const shop = await loadShop(store2, orgId);
-  if (!shop) throw new Error("Build your store first.");
-  if (status === "live") {
-    const why = publishBlocker(shop, TIER_LIMITS[tier2]);
-    if (why) throw new Error(why);
-  }
-  const next = { ...shop, status, updatedAt: nowIso(), publishedAt: status === "live" ? shop.publishedAt ?? nowIso() : shop.publishedAt, admin: status === "live" ? admin3 : shop.admin };
-  await saveShop(store2, orgId, next);
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: status === "live" ? "brands.store.published" : "brands.store.unpublished", taskId: null, detail: { slug: shop.slug, summary: status === "live" ? `Store published at /s/${shop.slug}` : "Store taken offline" } });
-  return next;
-}
-async function publicShop(store2, slug2) {
-  const orgId = await findShopOrg(store2, slug2);
-  if (!orgId) return null;
-  const shop = await loadShop(store2, orgId);
-  if (!shop || shop.status !== "live") return null;
-  const tier2 = await brandTier(store2, orgId, shop.admin === true);
-  const limits = TIER_LIMITS[tier2];
-  if (!limits.publish) return null;
-  const { name, tagline, about, city, whatsapp, upiId, upiName } = shop;
-  return { orgId, shop: { name, slug: shop.slug, tagline, about, city, whatsapp, upiId, upiName, payLink: payLinkOf(shop.payLink), badge: limits.badge, products: shop.products.slice(0, limits.products) } };
-}
-var ORDER_STATUSES = ["new", "confirmed", "paid", "shipped", "delivered", "cancelled"];
-function checkOrder(shop, body) {
-  const raw = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
-  const items = [];
-  for (const it of raw) {
-    const p = shop.products.find((x) => x.id === it?.id && x.inStock);
-    const qty = Math.floor(Number(it?.qty));
-    if (!p || !(qty >= 1 && qty <= 99)) continue;
-    const had = items.find((x) => x.id === p.id);
-    if (had) had.qty = Math.min(99, had.qty + qty);
-    else items.push({ id: p.id, name: p.name, qty, price: p.price });
-  }
-  if (!items.length) return { ok: false, error: "Add something to your order first." };
-  const customer = line3(body.customer, 60);
-  if (!customer) return { ok: false, error: "Tell the store your name." };
-  const total = Math.round(items.reduce((s, x) => s + x.qty * x.price, 0) * 100) / 100;
-  return { ok: true, order: { items, total, customer, area: line3(body.area, 60), note: clean3(body.note, 300) } };
-}
-async function recordOrder(store2, orgId, order2) {
-  const id5 = newId();
-  const at = nowIso();
-  const number = `${at.slice(2, 10).replace(/-/g, "")}-${id5.slice(0, 4).toUpperCase()}`;
-  await store2.audit({ id: newId(), orgId, at, actor: "store visitor", action: "brands.order", taskId: null, detail: { orderId: id5, number, ...order2, summary: `New store order ${number}: ${order2.items.length} item${order2.items.length === 1 ? "" : "s"}, \u20B9${order2.total}` } });
-  return { id: id5, number, at, status: "new", ...order2 };
-}
-async function setOrderStatus(store2, orgId, orderId, status, by) {
-  if (!ORDER_STATUSES.includes(status)) throw new Error("Unknown order status");
-  const orders = await loadOrders(store2, orgId);
-  const o = orders.find((x) => x.id === orderId);
-  if (!o) throw new Error("That order was not found");
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.order.status", taskId: null, detail: { orderId, status, summary: `Order ${o.number} marked ${status}` } });
-}
-async function loadOrders(store2, orgId, sinceIso) {
-  const events = await store2.listAuditByActions(orgId, ["brands.order", "brands.order.status"], sinceIso);
-  const byId2 = /* @__PURE__ */ new Map();
-  for (const e of events) {
-    const d = e.detail;
-    if (e.action === "brands.order") {
-      byId2.set(String(d.orderId), { id: String(d.orderId), number: String(d.number ?? ""), at: e.at, items: d.items ?? [], total: Number(d.total) || 0, customer: String(d.customer ?? ""), area: String(d.area ?? ""), note: String(d.note ?? ""), status: "new" });
-    } else {
-      const o = byId2.get(String(d.orderId));
-      if (o && ORDER_STATUSES.includes(d.status)) o.status = d.status;
-    }
-  }
-  return [...byId2.values()].reverse();
-}
-function ordersCsv(orders) {
-  const q2 = (v) => {
-    const s = String(v ?? "");
-    return /[",\n]|^[=+\-@]/.test(s) ? `"${s.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"` : s;
-  };
-  const rows = [["Order", "Date", "Customer", "Area", "Items", "Total (INR)", "Status", "Note"]];
-  for (const o of orders) rows.push([o.number, o.at.slice(0, 10), o.customer, o.area, o.items.map((x) => `${x.qty} x ${x.name}`).join("; "), String(o.total), o.status, o.note]);
-  return rows.map((r) => r.map(q2).join(",")).join("\n");
-}
-var OrderLimiter = class {
-  constructor(perVisitorHour = 10, perStoreDay = 300) {
-    this.perVisitorHour = perVisitorHour;
-    this.perStoreDay = perStoreDay;
-  }
-  perVisitorHour;
-  perStoreDay;
-  hits = /* @__PURE__ */ new Map();
-  take(key3, windowMs, max, now) {
-    const h = this.hits.get(key3);
-    const cur = !h || now - h.start >= windowMs ? { start: now, n: 0 } : h;
-    if (cur.n >= max) return false;
-    cur.n++;
-    this.hits.set(key3, cur);
-    if (this.hits.size > 5e3) {
-      for (const [k, v] of this.hits) if (now - v.start >= 864e5) this.hits.delete(k);
-    }
-    return true;
-  }
-  allow(visitor, slug2, now = Date.now()) {
-    return this.take(`v:${visitor}`, 36e5, this.perVisitorHour, now) && this.take(`s:${slug2}`, 864e5, this.perStoreDay, now);
-  }
-};
-function orderMessage(shop, o) {
-  return [`Hi ${shop.name}, I'd like to order (order ${o.number}):`, ...o.items.map((x) => `- ${x.qty} x ${x.name} (\u20B9${x.price})`), `Total: \u20B9${o.total}`, `Name: ${o.customer}`, ...o.area ? [`Area: ${o.area}`] : [], ...o.note ? [`Note: ${o.note}`] : []].join("\n");
-}
-function upiLink(shop, o) {
-  if (!shop.upiId) return null;
-  const q2 = new URLSearchParams({ pa: shop.upiId, pn: shop.upiName || shop.name, am: o.total.toFixed(2), cu: "INR", tn: `Order ${o.number}` });
-  return `upi://pay?${q2.toString().replace(/\+/g, "%20")}`;
-}
-var SUPPLIER_STATUSES = ["shortlisted", "contacted", "sampling", "approved", "dropped"];
-function checkSuppliers(raw) {
-  const list4 = Array.isArray(raw) ? raw.slice(0, 100) : [];
-  const out = [];
-  for (const s of list4) {
-    const name = line3(s?.name, 80);
-    if (!name) continue;
-    out.push({
-      id: /^[a-z0-9-]{4,40}$/.test(String(s.id ?? "")) ? String(s.id) : newId().slice(0, 8),
-      name,
-      city: line3(s.city, 60),
-      makes: line3(s.makes, 120),
-      link: httpsUrl(s.link),
-      status: SUPPLIER_STATUSES.includes(s.status) ? s.status : "shortlisted",
-      notes: clean3(s.notes, 400)
-    });
-  }
-  return out;
-}
-async function loadSuppliers(store2, orgId) {
-  const m = await store2.latestMemoryWithPrefix(orgId, SUPPLIERS_PREFIX);
-  try {
-    return m ? JSON.parse(m.text.slice(SUPPLIERS_PREFIX.length)) : [];
-  } catch {
-    return [];
-  }
-}
-async function saveSuppliers(store2, orgId, raw, by) {
-  const list4 = checkSuppliers(raw);
-  const text30 = `${SUPPLIERS_PREFIX}${JSON.stringify(list4)}`;
-  if (text30.length > 24e3) throw new Error("That supplier list is too long. Shorten some notes.");
-  await store2.remember({ id: newId(), orgId, kind: "note", text: text30, agentId: null, at: nowIso() });
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.suppliers.saved", taskId: null, detail: { count: list4.length, summary: `Supplier list saved: ${list4.length} makers` } });
-  return list4;
-}
-function istDayStart(now = Date.now()) {
-  const IST = 5.5 * 36e5;
-  return Math.floor((now + IST) / 864e5) * 864e5 - IST;
-}
-async function chatUsage(store2, orgId, tier2, now = Date.now()) {
-  const events = await store2.listAuditByActions(orgId, ["brands.chat"]);
-  const dayStart = istDayStart(now);
-  const usedToday2 = events.filter((e) => Date.parse(e.at) >= dayStart).length;
-  const firsts = events.filter((e) => e.detail.first === true);
-  const limit4 = TIER_LIMITS[tier2].chatsPerDay;
-  return { usedToday: usedToday2, limit: limit4, left: Math.max(0, limit4 - usedToday2), resetsAt: new Date(dayStart + 864e5).toISOString(), started: firsts.length, startedLast7: firsts.filter((e) => Date.parse(e.at) >= now - 7 * 864e5).length };
-}
-async function recordChat(store2, orgId, conversationId, first3, by) {
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.chat", taskId: null, detail: { conversationId, first: first3, summary: first3 ? "Started a Brand Co-founder chat" : "Asked the Brand Co-founder" } });
-}
-async function brandHome(store2, orgId, admin3 = false, now = Date.now()) {
-  const tier2 = await brandTier(store2, orgId, admin3);
-  const [chat, shop, orders, suppliers] = await Promise.all([
-    chatUsage(store2, orgId, tier2, now),
-    loadShop(store2, orgId),
-    loadOrders(store2, orgId, new Date(now - 30 * 864e5).toISOString()),
-    loadSuppliers(store2, orgId)
-  ]);
-  return {
-    tier: tier2,
-    planName: BRAND_TIER_FEATURES[tier2].name,
-    features: BRAND_TIER_FEATURES[tier2].includes,
-    limits: TIER_LIMITS[tier2],
-    chat,
-    store: shop ? { status: shop.status, name: shop.name, slug: shop.slug, products: shop.products.length } : { status: "none", name: "", slug: "", products: 0 },
-    orders30: { count: orders.filter((o) => o.status !== "cancelled").length, total: Math.round(orders.filter((o) => o.status !== "cancelled").reduce((s, o) => s + o.total, 0) * 100) / 100 },
-    suppliers: suppliers.length
-  };
-}
-
 // core/journey-steps.ts
 var has = (k) => (c) => Boolean(c.profile?.[k]);
 var anyChannel = (c) => ["whatsapp", "googleProfile", "instagram", "facebook", "linkedin"].some((k) => c.profile?.[k]);
@@ -9702,10 +9746,10 @@ function computeAgentProof(events, counts, agents = AGENTS7) {
 var EXTERNAL = ["publish_post", "reply_comment", "send_message", "send_email_campaign", "spend_money"];
 var STAGE_KEYS = ["startup", "struggle", "scale", "success", "significance", "sixxab"];
 var DAY6 = 24 * 3600 * 1e3;
-var r2 = (n) => Math.round(n * 100) / 100;
+var r22 = (n) => Math.round(n * 100) / 100;
 function allocate(items, amount2) {
   const total = items.reduce((s, i) => s + i.usage, 0);
-  return Object.fromEntries(items.map((i) => [i.id, r2(total > 0 ? amount2 * i.usage / total : amount2 / Math.max(items.length, 1))]));
+  return Object.fromEntries(items.map((i) => [i.id, r22(total > 0 ? amount2 * i.usage / total : amount2 / Math.max(items.length, 1))]));
 }
 function statusChecks(c, failed24h) {
   const row = (key3, label5, state, detail) => ({ key: key3, label: label5, state, detail });
@@ -9747,16 +9791,16 @@ function computeGovernance(input) {
   const tasks7d = {};
   for (const t of input.orgs.flatMap((o) => o.tasks7d)) tasks7d[t.status] = (tasks7d[t.status] ?? 0) + 1;
   const usageUsd = (o) => input.orgs.length && o.events30d.filter((e) => e.action === "model.usage" && within2(e, 30)).reduce((s, e) => s + Number(e.detail.costUsd ?? 0), 0);
-  const fixedMonthlyUsd = r2(Object.values(input.fixedCosts).reduce((s, n) => s + (Number.isFinite(n) ? n : 0), 0));
+  const fixedMonthlyUsd = r22(Object.values(input.fixedCosts).reduce((s, n) => s + (Number.isFinite(n) ? n : 0), 0));
   const shares = allocate(input.orgs.map((o) => ({ id: o.orgId, usage: usageUsd(o) })), fixedMonthlyUsd);
   const byBusiness = input.orgs.map((o) => {
-    const modelUsd = r2(usageUsd(o));
+    const modelUsd = r22(usageUsd(o));
     const fixedUsd = shares[o.orgId] ?? 0;
-    const costUsd2 = r2(modelUsd + fixedUsd);
-    const revenueUsd = o.plan ? r2(toUsd3(o.plan.monthlyFee, o.plan.currency)) : 0;
-    return { orgId: o.orgId, name: o.name ?? "Unnamed business", plan: o.plan, modelUsd, fixedUsd, costUsd: costUsd2, revenueUsd, marginUsd: r2(revenueUsd - costUsd2) };
+    const costUsd2 = r22(modelUsd + fixedUsd);
+    const revenueUsd = o.plan ? r22(toUsd3(o.plan.monthlyFee, o.plan.currency)) : 0;
+    return { orgId: o.orgId, name: o.name ?? "Unnamed business", plan: o.plan, modelUsd, fixedUsd, costUsd: costUsd2, revenueUsd, marginUsd: r22(revenueUsd - costUsd2) };
   });
-  const modelUsd30d = r2(byBusiness.reduce((s, b) => s + b.modelUsd, 0));
+  const modelUsd30d = r22(byBusiness.reduce((s, b) => s + b.modelUsd, 0));
   const healthcare = input.orgs.filter((o) => (o.industry ?? "").startsWith("Healthcare")).length;
   const changes = all.filter((e) => ["settings.automation", "billing.plan", "autonomy.promoted", "autonomy.lowered"].includes(e.action)).sort((a5, b) => a5.at < b.at ? 1 : -1).slice(0, 10).map((e) => ({ at: e.at, actor: e.actor, action: e.action, summary: String(e.detail.summary ?? e.action) }));
   return {
@@ -9791,16 +9835,16 @@ function computeGovernance(input) {
     },
     code: input.build,
     pipeline: input.deploy,
-    cost: { modelUsd30d, fixedMonthlyUsd, totalMonthlyUsd: r2(modelUsd30d + fixedMonthlyUsd), fixedCosts: input.fixedCosts, inrPerUsd: rate2, byBusiness }
+    cost: { modelUsd30d, fixedMonthlyUsd, totalMonthlyUsd: r22(modelUsd30d + fixedMonthlyUsd), fixedCosts: input.fixedCosts, inrPerUsd: rate2, byBusiness }
   };
 }
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T12:33:19.924Z",
-  "files": 313,
-  "lines": 55179,
-  "tests": 774,
+  "builtAt": "2026-12-31T12:42:52.602Z",
+  "files": 315,
+  "lines": 55304,
+  "tests": 778,
   "e2e": 18,
   "rlsTables": 21,
   "cspHeader": true,
@@ -30771,7 +30815,7 @@ __export(brandhub_exports, {
   POST: () => POST19
 });
 async function view4(store2, orgId, admin3) {
-  const [home, shop, suppliers, orders, brandStart, profile, backed, milestones] = await Promise.all([
+  const [home, shop, suppliers, orders, brandStart, profile, backed, milestones, fee2] = await Promise.all([
     brandHome(store2, orgId, admin3),
     loadShop(store2, orgId),
     loadSuppliers(store2, orgId),
@@ -30779,9 +30823,10 @@ async function view4(store2, orgId, admin3) {
     loadBrandStart(store2, orgId),
     loadBusinessProfile(store2, orgId),
     loadBackedApplication(store2, orgId),
-    brandMilestones(store2, orgId)
+    brandMilestones(store2, orgId),
+    brandFee(store2, orgId)
   ]);
-  return { home, shop, suppliers, orders: orders.slice(0, 100), categories: BRAND_CATEGORIES, brandStart, businessName: profile?.name ?? "", admin: admin3, backed, milestones };
+  return { home, shop, suppliers, orders: orders.slice(0, 100), categories: BRAND_CATEGORIES, brandStart, businessName: profile?.name ?? "", admin: admin3, backed, milestones, fee: fee2 };
 }
 async function chatFacts(store2, orgId) {
   const [brandStart, profile, shop, suppliers] = await Promise.all([loadBrandStart(store2, orgId), loadBusinessProfile(store2, orgId), loadShop(store2, orgId), loadSuppliers(store2, orgId)]);
@@ -30895,6 +30940,7 @@ var BRAND_HOUSE_INTERESTS = [
   "Mentor or speak at an event",
   "Something else"
 ];
+var BRAND_HOUSE_LOCATIONS = ["Any location", "Wakad", "Pimple Saudagar"];
 var BRAND_HOUSE_STARTS = ["As soon as possible", "This month", "Next month", "In 2 to 3 months", "Just looking"];
 var BRAND_HOUSE_CONSENT_VERSION = "brand-house-2026-12-31";
 var BRAND_HOUSE_MIN_FILL_MS = 2500;
@@ -30927,7 +30973,8 @@ function checkBrandHouseEnquiry(raw) {
     team2 = n;
   }
   const start = BRAND_HOUSE_STARTS.find((s) => s === b.start) ?? "";
-  return { name, phone, email, brand: clean9(b.brand, 80), interest, team: team2, start, offer: clean9(b.offer, 300), message: clean9(b.message, 600) };
+  const location = BRAND_HOUSE_LOCATIONS.find((l) => l === b.location) ?? "";
+  return { name, phone, email, brand: clean9(b.brand, 80), interest, team: team2, location, start, offer: clean9(b.offer, 300), message: clean9(b.message, 600) };
 }
 function brandHouseNiche(e) {
   return `SIXXAB Brands: Brand House ${e.interest}`;
@@ -30937,6 +30984,7 @@ function brandHouseNote(e) {
     `Interested in: ${e.interest}`,
     e.brand && `Brand or company: ${e.brand}`,
     e.team && `Team size: ${e.team}`,
+    e.location && `Location: ${e.location}`,
     e.start && `Start: ${e.start}`,
     e.offer && `Can offer other members: ${e.offer}`,
     e.message && `Message: ${e.message}`,
@@ -30981,6 +31029,7 @@ function brandHouseAlert(e, to, crmUrl, repeat = false) {
     ["WhatsApp or phone", e.phone],
     ["Email", e.email],
     ["Team size", e.team ? String(e.team) : ""],
+    ["Location", e.location],
     ["Start", e.start],
     ["Can offer other members", one2(e.offer, 300)],
     ["Message", one2(e.message, 600)]
@@ -35480,7 +35529,7 @@ var PORTALS = [
   { id: "home", name: "SIXXAB AI", facts: `${SIXXAB} On this page you can see the AI agents and the plans, and book a free 30-minute strategy call with Sunil Kattikar. The pricing section shows three plans, each a 12-month contract: Founder from $5,000 a month (startups and small businesses), Growth from $20,000 a month (medium businesses) and Enterprise from $50,000 a month (large businesses). The strategy call is booked with Choose a time on the page. The See all SIXXAB businesses list on the page links to CxO Network, AI Automation, SIXXAB Revive, SIXXAB Modernize, SIXXAB Workforce AI, SIXXAB Brands, SIXXAB Brand House, SIXXAB Money, SIXXAB School, SIXXAB Maker Lab, SIXXAB Library, SIXXAB Publishing, SIXXAB Estates, Tech, Health, Agri, Finserv, Bazaar, Campus and SIXXAB Local.` },
   { id: "app", name: "SIXXAB AI workspace", facts: `${SIXXAB} The signed-in workspace has tabs such as Home, Agents, CRM, Marketing, Support and Billing. Sign-in is by email or mobile link on sixxab.ai/login. You cannot see the visitor's account or data.` },
   { id: "cxo", name: "SIXXAB CxO Network", facts: `${SIXXAB} The SIXXAB CxO Network (cxo.sixxab.com) is free to join in the pilot: experienced leaders and emerging talent deliver AI projects for growing businesses, with SIXXAB bringing the clients and the AI agents. People apply at cxo.sixxab.com/apply; partners read cxo.sixxab.com/partners; cxo.sixxab.com/doors has eight free doors (graduates, laid-off professionals, people returning after a break, seniors, freelancers, small-town talent, business owners) and a free AI Skill Check. Applications are reviewed by a person.` },
-  { id: "brands", name: "SIXXAB Brands", facts: `${SIXXAB} SIXXAB Brands (brands.sixxab.ai) helps people start, scale and run a D2C consumer brand from India: an AI Brand Co-founder chat, a supplier directory of Indian makers, a website and store builder with WhatsApp and UPI orders, operations and customer CRM. Plans: Free, Store at \u20B9100 a month (\u20B980 a month billed yearly) and Pro at \u20B9499 a month (\u20B9399 a month billed yearly). Paid plan checkout is not switched on yet. Questions about making a product, costs or suppliers go to the Brand Co-founder chat on the page. SIXXAB Brand House (brands.sixxab.ai/brands/house) is a furnished space for startups and small brands in Wakad, Pune, with desks, cabins, meeting rooms, a brand shelf and a caf\xE9; founding prices before 18% GST are a flexi membership \u20B93,500 a month, a dedicated desk \u20B96,000 a month, a private cabin \u20B935,000 a month and a day pass \u20B9350; tours are booked with the form on that page.` },
+  { id: "brands", name: "SIXXAB Brands", facts: `${SIXXAB} SIXXAB Brands (brands.sixxab.ai) helps people start, scale and run a D2C consumer brand from India: an AI Brand Co-founder chat, a supplier directory of Indian makers, a website and store builder with WhatsApp and UPI orders, operations and customer CRM. Plans: Free, Store at \u20B9100 a month (\u20B980 a month billed yearly) and Pro at \u20B9499 a month (\u20B9399 a month billed yearly). Paid plan checkout is not switched on yet. Questions about making a product, costs or suppliers go to the Brand Co-founder chat on the page. SIXXAB Brand House (brands.sixxab.ai/brands/house) offers furnished spaces for startups and small brands in Wakad and Pimple Saudagar, Pune, with desks, cabins, meeting rooms, a library, a brand shelf and a caf\xE9; founding prices before 18% GST are a flexi membership \u20B93,500 a month, a dedicated desk \u20B96,000 a month, a private cabin \u20B935,000 a month and a day pass \u20B9350; tours are booked with the form on that page.` },
   { id: "school", name: "SIXXAB School", minors: true, facts: `${SIXXAB} SIXXAB School teaches real-life skills, starting with Real Life Foundations, taught live from February 1, 2027. Real Life Foundations, cohort 1: six weeks to a one-year plan for your whole life, taught live by Sunil Kattikar from February 1, 2027. The course costs $49 (or \u20B91,499) once; weeks 1 and 2 are free, and the payment is due by February 15 to keep the seat. Signing up to hold a seat is free, with 24 seats and a waiting list. Whenever you mention the free weeks or free sign-up, also say the course costs $49 (\u20B91,499) after that. Real Life Foundations is for adults 18 or older. Payment is not switched on yet. Some SIXXAB School programmes are for children (such as the Maker Lab STEM programme); for anyone under 18, a parent or guardian handles sign-up, payment and contact with the team.` },
   { id: "estates", name: "SIXXAB Estates", facts: `${SIXXAB} SIXXAB Estates lets people search active housing projects across Maharashtra and Karnataka in plain words, from the state RERA registers, and see the builder, registration number, completion date and record before they call. SIXXAB is not a broker and does not guarantee any project; visitors should check the RERA register and documents themselves.` },
   { id: "campus", name: "SIXXAB Campus", minors: true, facts: `${SIXXAB} SIXXAB Campus helps people search universities in 200 countries and territories and colleges across India, plan the full cost of study, and build an honest campaign for an education business. Forms are closed until launch checks are done.` },

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { MemoryStore } from '../core/store.js';
 import { loadCrm } from '../core/crm.js';
 import { businessLineOf } from '../core/business-line.js';
-import { BRAND_HOUSE_INTERESTS, BrandHouseLimiter, brandHouseNiche, brandHouseNote, checkBrandHouseEnquiry, looksLikeBot } from '../core/brandhouse.js';
+import { BRAND_HOUSE_INTERESTS, BRAND_HOUSE_LOCATIONS, BrandHouseLimiter, brandHouseNiche, brandHouseNote, checkBrandHouseEnquiry, looksLikeBot } from '../core/brandhouse.js';
 import { receiveBrandHouse } from '../server/routes/brandhouse.js';
 import { HttpError } from '../server/context.js';
 
@@ -73,8 +73,9 @@ test('brand house: the page offers every interest, keeps noindex and never shows
   const html = fs.readFileSync(new URL('../content/brands/house/index.html', import.meta.url), 'utf8');
   for (const i of BRAND_HOUSE_INTERESTS) assert.ok(html.includes(`>${i}<`), i);
   assert.match(html, /<meta name="robots" content="noindex">/);
-  assert.match(html, /Wakad, Pune/);
-  assert.doesNotMatch(html, /White ?Square|Hinjewadi Road|411057|\b304\b/i);
+  for (const l of BRAND_HOUSE_LOCATIONS) assert.ok(html.includes(`>${l}<`), l);
+  for (const area of ['Wakad', 'Pimple Saudagar', 'Partner spaces']) assert.ok(html.includes(`<h3>${area}</h3>`), area);
+  assert.doesNotMatch(html, /White ?Square|Hinjewadi Road|411057|\b304\b|Prime ?Square|Kunal Icon|\b404\b/i);
   assert.doesNotMatch(html, /<script(?![^>]*src=)/, 'no inline scripts (the site CSP allows only same-origin scripts)');
 });
 
@@ -98,4 +99,13 @@ test('brand house: each real enquiry emails the admins once, never the visitor, 
   const ok = await receiveBrandHouse(post(form({ email: 'y@example.com', phone: '' }), '5.5.5.5'), s, home, new BrandHouseLimiter(), NOW, failing, env);
   assert.equal(ok.status, 200);
   assert.ok((await loadCrm(s, 'org_home')).contacts.some((c) => c.email === 'y@example.com'));
+});
+
+test('brand house: the location they pick is kept on the lead and in the alert, and an unknown one is dropped', async () => {
+  assert.equal(checkBrandHouseEnquiry({ ...good, location: 'Pimple Saudagar' }).location, 'Pimple Saudagar');
+  assert.equal(checkBrandHouseEnquiry({ ...good, location: 'Mars' }).location, '');
+  assert.match(brandHouseNote(checkBrandHouseEnquiry({ ...good, location: 'Wakad' })), /Location: Wakad/);
+  const sent: { text: string }[] = [];
+  await receiveBrandHouse(post(form({ location: 'Pimple Saudagar' }), '4.4.4.4'), new MemoryStore(), async () => 'org_home', new BrandHouseLimiter(), NOW, async (m) => { sent.push(m); return { sent: true, detail: 'ok' }; }, { ADMIN_EMAILS: 'owner@example.com' });
+  assert.match(sent[0].text, /Location: Pimple Saudagar/);
 });
