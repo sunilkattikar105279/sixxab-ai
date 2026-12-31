@@ -8,6 +8,9 @@
 // "SIXXAB Automation:" is the AI automation projects service (sixxab.ai/automation), delivered by CxO Network pods; "AI automation:" means the same.
 // "SIXXAB Modernize:" (working name) is the AI modernization service for US small and mid-size businesses (sixxab.ai/modernize):
 // apps, databases, infrastructure, migrations, security, governance and agent teams; "Modernize:", "Modernization:" and "AI modernization:" mean the same.
+// "SIXXAB Workforce:" is SIXXAB Workforce AI (sixxab.ai/workforce): supervised AI teams for back-office functions at US companies
+// with 20 to 500 staff; "Workforce AI:", "SIXXAB Workforce AI:" and the earlier working name "Autonomous Org:" mean the same (a bare "Workforce:" is too common to mean the service).
+// "SIXXAB Local:" is the west Pune desk for housing societies and homes (sixxab.ai/local); "Local:" means the same.
 // The sector platforms built on the SIXXAB Estates model each have their own line (core/sectors.ts lists them): "SIXXAB Estates:",
 // "SIXXAB Tech:", "SIXXAB Health:", "SIXXAB Agri:", "SIXXAB Finserv:", "SIXXAB Bazaar:" and "SIXXAB Campus:"; the bare words
 // "Estates:", "Agri:", "Finserv:", "Bazaar:" and "Campus:" mean the same. Six more sector projects are masters before their
@@ -15,7 +18,7 @@
 // and "SIXXAB Junction:" (the joint portal across sectors), with the owner's own spellings ("Estate:", "Kitchen:",
 // "Junctions:", "Frieght:", "Bazzar:") meaning the same lines. A lead with no line prefix (older leads, enquiries, contacts added by hand) is "Other".
 
-export const BUSINESS_LINES = ['SIXXAB AI', 'SIXXAB Money', 'SIXXAB Brands', 'SIXXAB School', 'SIXXAB CxO', 'SIXXAB Library', 'Sunil Kattikar', 'SIXXAB Automation', 'SIXXAB Relaunch', 'SIXXAB Modernize',
+export const BUSINESS_LINES = ['SIXXAB AI', 'SIXXAB Money', 'SIXXAB Brands', 'SIXXAB School', 'SIXXAB CxO', 'SIXXAB Library', 'Sunil Kattikar', 'SIXXAB Automation', 'SIXXAB Relaunch', 'SIXXAB Modernize', 'SIXXAB Workforce',
   'SIXXAB Estates', 'SIXXAB Tech', 'SIXXAB Health', 'SIXXAB Agri', 'SIXXAB Finserv', 'SIXXAB Bazaar', 'SIXXAB Campus', 'SIXXAB Local',
   'SIXXAB Energy', 'SIXXAB Labs', 'SIXXAB Freight', 'SIXXAB Skills', 'SIXXAB Kitchens', 'SIXXAB Junction'] as const;
 
@@ -35,6 +38,10 @@ const ALIASES: Record<string, BusinessLine> = {
   modernize: 'SIXXAB Modernize',
   modernization: 'SIXXAB Modernize',
   'ai modernization': 'SIXXAB Modernize',
+  'workforce ai': 'SIXXAB Workforce',
+  'sixxab workforce ai': 'SIXXAB Workforce',
+  'autonomous org': 'SIXXAB Workforce',
+  'sixxab autonomous org': 'SIXXAB Workforce',
   relaunch: 'SIXXAB Relaunch',
   seo: 'SIXXAB Relaunch',
   'ai search': 'SIXXAB Relaunch',

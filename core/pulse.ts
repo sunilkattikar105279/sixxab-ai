@@ -3,7 +3,7 @@
 // workflow). Pure: it takes what the server already read and returns numbers and signs. Nothing here guesses a figure.
 // Where a property has no data source yet, its sign says "No data source" and says what would give it one.
 import type { AuditEvent } from './types.js';
-import { businessLineOf, PLANNED_SECTOR_LINES, type BusinessLine } from './business-line.js';
+import { BUSINESS_LINES, businessLineOf, PLANNED_SECTOR_LINES, type BusinessLine } from './business-line.js';
 import type { NetworkState } from './network.js';
 import type { LeagueState } from './league.js';
 import type { ApptState } from './appointments.js';
@@ -22,12 +22,12 @@ export type SignState = 'good' | 'warn' | 'bad' | 'quiet' | 'none';
 export interface Sign { state: SignState; value: string; detail: string }
 
 export const PROPERTIES = [
-  { id: 'platform', name: 'SIXXAB AI platform', site: 'sixxab.ai', lines: ['SIXXAB AI', 'SIXXAB CxO', 'SIXXAB Automation', 'SIXXAB Relaunch', 'SIXXAB Modernize', 'Other'] as BusinessLine[] },
+  { id: 'platform', name: 'SIXXAB AI platform', site: 'sixxab.ai', lines: ['SIXXAB AI', 'SIXXAB CxO', 'SIXXAB Automation', 'SIXXAB Relaunch', 'SIXXAB Modernize', 'SIXXAB Workforce', 'Other'] as BusinessLine[] },
   { id: 'brands', name: 'SIXXAB Brands', site: 'brands.sixxab.ai', lines: ['SIXXAB Brands'] as BusinessLine[] },
   { id: 'money', name: 'SIXXAB Money', site: 'money.sixxab.com', lines: ['SIXXAB Money'] as BusinessLine[] },
   { id: 'school', name: 'SIXXAB School', site: 'school.sixxab.com', lines: ['SIXXAB School'] as BusinessLine[] },
   { id: 'library', name: 'SIXXAB Library and sunilkattikar.com', site: 'library.sixxab.com', lines: ['SIXXAB Library', 'Sunil Kattikar'] as BusinessLine[] },
-  { id: 'sectors', name: 'SIXXAB sector platforms', site: 'sixxab.ai/estates and more', lines: [...SECTORS.map((x) => x.line), ...PLANNED_SECTOR_LINES] as BusinessLine[] },
+  { id: 'sectors', name: 'SIXXAB sector platforms', site: 'sixxab.ai/estates and more', lines: [...SECTORS.map((x) => x.line), 'SIXXAB Local', ...PLANNED_SECTOR_LINES] as BusinessLine[] },
 ] as const;
 export type PropertyId = (typeof PROPERTIES)[number]['id'];
 
@@ -111,6 +111,8 @@ export interface PulseView {
   feed: FeedItem[];
   /** Leads per sector platform, in core/sectors.ts order: total in the CRM, open deals, and requests recorded on the platform this week. */
   sectors: { id: string; line: string; name: string; stage: string; prospects: number; open: number; activity7: number }[];
+  /** Leads in every CRM business line (core/business-line.ts), for the Home cards of lines with no card of their own here. */
+  lineLeads: Record<string, { prospects: number; open: number }>;
   sources: { name: string; state: 'live' | 'partial' | 'none'; note: string }[];
 }
 
@@ -507,6 +509,7 @@ export function computePulse(input: PulseInput): PulseView {
     activity,
     feed,
     sectors: sectorRows,
+    lineLeads: Object.fromEntries(BUSINESS_LINES.map((l) => { const c = crm.lines[l] ?? {}; return [l, { prospects: totalOf(c), open: openOf(c) }]; })),
     sources,
   };
 }

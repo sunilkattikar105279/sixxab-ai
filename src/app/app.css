@@ -771,6 +771,8 @@ fieldset.field legend { padding: 0; margin-bottom: 4px; }
 .ph-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
 .ph-sixs { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: #FAF7F0; }
 .ph-sixs p { margin: 0 0 6px; }
+.ph-more { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.ph-more a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .ph-sixs ol { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .ph-sixs b { color: var(--ink); margin-right: 4px; }
 .ph-act { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--line); background: #FAF7F0; color: var(--ink); font: 600 13px/1 Inter, system-ui, sans-serif; cursor: pointer; text-decoration: none; }

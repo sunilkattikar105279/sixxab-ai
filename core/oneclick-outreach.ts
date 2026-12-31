@@ -107,6 +107,14 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     pain: 'old apps and servers cost more every year to keep running and only one or two people understand them',
     ask: 'a 20-minute call be worth it to see which of {company}\'s systems are worth modernizing first',
     inboundNext: 'a free 20-minute call to go through your scan, then the $2,500 Modernization Assessment if it fits',
+  },
+  {
+    line: 'SIXXAB Workforce', short: 'Workforce AI', landing: 'https://sixxab.ai/workforce',
+    who: 'SIXXAB Workforce AI, where supervised AI teams take the repeat work in one back-office function at a time while your people keep every approval',
+    value: 'You can start with a free 10-minute Workforce AI Check that scores each function, and the paid assessment counts toward a pilot.',
+    pain: 'back-office work grows with every new customer and hiring more people to keep up is slow and costly',
+    ask: 'a 20-minute call be worth it to see which function at {company} an AI team could take on first',
+    inboundNext: 'a free 20-minute call to go through your check, then the Workforce AI Assessment if it fits',
   },  // The sector platforms (core/sectors.ts): outreach goes to the businesses on the paying side of each one.
   {
     line: 'SIXXAB Estates', short: 'Estates', landing: 'https://sixxab.ai/estates',
@@ -410,6 +418,7 @@ export function sampleLead(line: string): Lead {
     'Sunil Kattikar': { company: 'Summit Advisory', niche: 'Sunil Kattikar: Executive coach', city: 'Mumbai', painPoints: 'Twenty years of expertise, no book yet' },
     'SIXXAB Relaunch': { company: 'Cedar Creek Plumbing', niche: 'SIXXAB Relaunch: Plumbing contractor', city: 'Arlington', painPoints: 'Website gets few calls from Google; competitors show in AI answers' },
     'SIXXAB Modernize': { company: 'Prairie Distribution', niche: 'SIXXAB Modernize: Regional distributor', city: 'Oklahoma City', painPoints: 'Order system on a 14-year-old custom app; database on a server in the back office' },
+    'SIXXAB Workforce': { company: 'Bluebonnet Home Health', niche: 'SIXXAB Workforce: Home health agency', city: 'San Antonio', painPoints: 'Billing and scheduling staff keep growing; intake questions answered by hand' },
     'SIXXAB Automation': { company: 'Ridgeline Roofing', niche: 'SIXXAB Automation: Roofing contractor', city: 'Fort Worth', painPoints: 'Quotes chased by hand; storm-season calls go to voicemail' },
     'SIXXAB Energy': { company: 'Sunridge Solar', niche: 'SIXXAB Energy: Solar installer / developer', city: 'Phoenix', painPoints: 'Leads cost too much; commercial quotes chased by hand' },
     'SIXXAB Labs': { company: 'ClearPath Diagnostics', niche: 'SIXXAB Labs: Clinical / diagnostic laboratory', city: 'Houston', painPoints: 'Partner clinics wait for quotes; analyser upgrade unclear on payback' },

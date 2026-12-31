@@ -11,6 +11,9 @@ test('every portal is found from its host or path', () => {
   assert.equal(portalFor('school.sixxab.com', '/pathways').id, 'school');
   assert.equal(portalFor('sixxab.ai', '/estates/pune.html').id, 'estates');
   assert.equal(portalFor('sixxab.ai', '/relaunch').id, 'relaunch');
+  assert.equal(portalFor('sixxab.ai', '/modernize').id, 'modernize');
+  assert.equal(portalFor('sixxab.ai', '/workforce/check').id, 'workforce');
+  assert.equal(portalFor('sixxab.ai', '/local/hi').id, 'local');
   assert.equal(portalFor('sixxab.ai', '/login').id, 'app');
   assert.equal(portalFor('www.sixxab.ai', '/').id, 'home');
   assert.equal(portalById('nope').id, 'home', 'an unknown id falls back to the home portal');

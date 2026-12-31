@@ -5,19 +5,25 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../lib/auth';
 import type { PulseView } from '../../core/pulse';
 import { SECTORS, SIX_S, sectorOf } from '../../core/sectors';
+import { PLANNED_SECTOR_LINES } from '../../core/business-line';
 import { Spinner } from './ui';
 
 export const ONECLICK_LINE_KEY = 'sixxab.oneclick.line';
 
 type Go = 'crm' | 'approvals' | 'marketing';
 interface Line {
-  line: string; name: string; site: string; href: string;
+  line: string; name: string; site: string;
+  /** The line's own site; a CRM master with no page yet has none. */
+  href?: string;
   stat: (p: PulseView) => string;
   extra?: { label: string; href: string };
+  /** More pages of this line, shown as small links under the buttons. */
+  more?: { label: string; href: string }[];
 }
 
 const kpi = (p: PulseView, id: string, label: string) => p.properties.find((x) => x.id === id)?.kpis.find((k) => k.label === label)?.value;
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+const leads = (p: PulseView, line: string) => plural(p.lineLeads?.[line]?.prospects ?? 0, 'prospect');
 
 const LINES: Line[] = [
   { line: 'SIXXAB AI', name: 'sixxab.ai', site: 'sixxab.ai', href: 'https://sixxab.ai/', stat: (p) => `${kpi(p, 'platform', 'Prospects in CRM') ?? '0'} prospects · ${p.sales.openDeals.toLocaleString('en-US')} in the CRM across all lines` },
@@ -38,6 +44,7 @@ const LINES: Line[] = [
     line: 'SIXXAB Brands', name: 'SIXXAB Brands', site: 'brands.sixxab.ai', href: 'https://brands.sixxab.ai/brands',
     stat: (p) => { const f = kpi(p, 'brands', 'Founders signed up') ?? '0'; const o = kpi(p, 'brands', 'Store orders') ?? '0'; return `${f} founder${f === '1' ? '' : 's'} · ${o} store order${o === '1' ? '' : 's'}`; },
     extra: { label: 'Brands app', href: '/brands/app' },
+    more: [{ label: 'Brand House', href: 'https://brands.sixxab.ai/brands/house' }, { label: 'Backed by SIXXAB', href: 'https://brands.sixxab.ai/brands/backed' }],
   },
   { line: 'SIXXAB Library', name: 'SIXXAB Library', site: 'library.sixxab.com', href: 'https://library.sixxab.com/', stat: (p) => `${kpi(p, 'library', 'Prospects in CRM') ?? '0'} prospects · sales on Payhip` },
   {
@@ -45,7 +52,18 @@ const LINES: Line[] = [
     stat: (p) => `${p.workflows.cxo ? plural(p.workflows.cxo.active, 'pod member') : 'No pod members yet'} · audits from $500`,
     extra: { label: 'Pods', href: '/cxo' },
   },
-  { line: 'SIXXAB Relaunch', name: 'Audit and Relaunch', site: 'sixxab.ai/relaunch', href: 'https://sixxab.ai/relaunch', stat: () => 'Business audits from $299 · relaunch in 30 days' },
+  { line: 'SIXXAB Relaunch', name: 'SIXXAB Revive', site: 'sixxab.ai/relaunch', href: 'https://sixxab.ai/relaunch', stat: (p) => `${leads(p, 'SIXXAB Relaunch')} · audits from $299` },
+  { line: 'SIXXAB Modernize', name: 'SIXXAB Modernize', site: 'sixxab.ai/modernize', href: 'https://sixxab.ai/modernize', stat: (p) => `${leads(p, 'SIXXAB Modernize')} · free scan, assessment $2,500` },
+  {
+    line: 'SIXXAB Workforce', name: 'SIXXAB Workforce AI', site: 'sixxab.ai/workforce', href: 'https://sixxab.ai/workforce',
+    stat: (p) => `${leads(p, 'SIXXAB Workforce')} · free check, pilot from $9,000`,
+    extra: { label: 'Portal', href: '/workforce/portal' },
+  },
+  {
+    line: 'SIXXAB Local', name: 'SIXXAB Local', site: 'sixxab.ai/local', href: 'https://sixxab.ai/local',
+    stat: (p) => `${leads(p, 'SIXXAB Local')} · west Pune, not open yet`,
+    extra: { label: 'Desk', href: '/local/desk' },
+  },
   { line: 'Sunil Kattikar', name: 'Sunil Kattikar', site: 'sunilkattikar.com', href: 'https://sunilkattikar.com/', stat: () => 'Survival Kits and the book writing service' },
   // The sector platforms built on the Estates model (core/sectors.ts): prospects in their CRM line, and whether the platform is open yet.
   ...SECTORS.map((x): Line => ({
@@ -57,6 +75,8 @@ const LINES: Line[] = [
     },
     ...(x.id === 'tech' ? { extra: { label: 'Desk', href: '/tech/desk' } } : x.id === 'health' ? { extra: { label: 'Desk', href: '/health/desk' } } : {}),
   })),
+  // Sector masters: a CRM line, prospects and one-click presets, before their platform pages are built.
+  ...PLANNED_SECTOR_LINES.map((line): Line => ({ line, name: line, site: 'CRM master · page not built yet', stat: (p) => leads(p, line) })),
 ];
 
 function greeting(d = new Date()) {
@@ -100,9 +120,10 @@ export function Home({ pending, onPending, go }: { pending: number; onPending: (
               <button type="button" className="ph-act main" onClick={() => ads(l.line)}>Ads</button>
               <button type="button" className="ph-act" onClick={() => go('crm')}>Leads</button>
               {l.extra ? <a className="ph-act" href={l.extra.href}>{l.extra.label}</a> : <button type="button" className="ph-act" onClick={() => go('approvals')}>Inbox</button>}
-              <a className="ph-act" href={l.href} target="_blank" rel="noopener noreferrer">Site</a>
+              {l.href && <a className="ph-act" href={l.href} target="_blank" rel="noopener noreferrer">Site</a>}
               {sectorOf(l.line) && <button type="button" className="ph-act" aria-expanded={ladder === l.line} onClick={() => setLadder(ladder === l.line ? null : l.line)}>6S</button>}
             </div>
+            {l.more && <p className="ph-more small">{l.more.map((m) => <a key={m.href} href={m.href} target="_blank" rel="noopener noreferrer">{m.label}</a>)}</p>}
             {ladder === l.line && sectorOf(l.line) && (
               <div className="ph-sixs">
                 <p className="small muted">{sectorOf(l.line)!.climbers} on the 6S stages, by monthly revenue:</p>

@@ -31,7 +31,7 @@ function shell({ lang, title, colours, body, go, id, all, attrs = '' }) {
 <body style="--g:${colours.bg};--k:${colours.ink};--a:${colours.accent};--head:'${head}';--body:'${text}'"${attrs}>
 <header class="top"><div class="w"><a class="logo" href="${go(dir('', lang))}" translate="no">SIXXAB Local</a><a href="${go('desk')}">${esc(all[lang].ui.portal ?? all.en.ui.portal)}</a><details><summary>${esc(u.draft)}</summary><nav class="langs" aria-label="Language">${LANGS.map((l) => `<a href="${go(dir(id, l))}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="true"' : ''}>${esc(all[l].ui.draft)}</a>`).join('')}</nav></details></div></header>
 ${body}
-<footer><div class="w band"><nav><a href="${go(dir('', lang))}">${esc(u.all)}</a><a href="${go('desk')}">${esc(u.portal ?? all.en.ui.portal)}</a></nav><p>${esc(u.foot ?? all.en.ui.foot)}</p></div></footer><script type="module" src="${go('local.js')}"></script></body></html>`;
+<footer><div class="w band"><nav><a href="${go(dir('', lang))}">${esc(u.all)}</a><a href="${go('desk')}">${esc(u.portal ?? all.en.ui.portal)}</a><a href="https://sixxab.ai/">SIXXAB AI</a></nav><p>${esc(u.foot ?? all.en.ui.foot)}</p></div></footer><script type="module" src="${go('local.js')}"></script></body></html>`;
 }
 const steps = (u) => `<section class="how"><div class="w band"><h2>${esc(u.how)}</h2><ol>${[u.s1, u.s2, u.s3].map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div></section>`;
 

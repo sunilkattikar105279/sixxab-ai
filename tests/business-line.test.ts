@@ -34,6 +34,15 @@ test('each sector platform has its own line, and the short names mean the same',
   assert.equal(businessLineOf('Health: clinic'), OTHER_LINE, 'a bare "Health" is too common to mean the platform');
 });
 
+test('SIXXAB Workforce AI and SIXXAB Local have their own lines', () => {
+  assert.equal(businessLineOf('SIXXAB Workforce: Home health agency'), 'SIXXAB Workforce');
+  assert.equal(businessLineOf('Workforce AI: staffing firm'), 'SIXXAB Workforce');
+  assert.equal(businessLineOf('Autonomous Org: distributor'), 'SIXXAB Workforce');
+  assert.equal(businessLineOf('Workforce: staffing agency'), OTHER_LINE, 'a bare "Workforce" is too common to mean the service');
+  assert.equal(businessLineOf('SIXXAB Local: housing society'), 'SIXXAB Local');
+  assert.equal(businessLineOf('Local: housing society'), 'SIXXAB Local');
+});
+
 test('a lead with no line prefix is Other', () => {
   for (const n of ['Roofing', 'Med spa', '', null, undefined, ': no prefix', 'Dental: implants', 'SIXXAB Moneyish: x']) {
     assert.equal(businessLineOf(n), OTHER_LINE, String(n));

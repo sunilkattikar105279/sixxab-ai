@@ -16,10 +16,11 @@ const FEATURED = [
   { href: '/estates', name: 'SIXXAB Estates', line: 'Buy, rent, invest and build', img: 'photo-1775733924031-521cd86c69cc', alt: 'A modern apartment building with balconies and greenery' }
 ];
 const ALL = [
-  ['https://cxo.sixxab.com/', 'CxO Network'], ['/automation', 'AI Automation'], ['/relaunch', 'SIXXAB Revive'], ['https://brands.sixxab.ai/brands', 'SIXXAB Brands'],
+  ['https://cxo.sixxab.com/', 'CxO Network'], ['/automation', 'AI Automation'], ['/relaunch', 'SIXXAB Revive'], ['/modernize', 'SIXXAB Modernize'], ['/workforce', 'SIXXAB Workforce AI'],
+  ['https://brands.sixxab.ai/brands', 'SIXXAB Brands'], ['https://brands.sixxab.ai/brands/house', 'SIXXAB Brand House'],
   ['https://money.sixxab.com/', 'SIXXAB Money'], ['https://school.sixxab.com/', 'SIXXAB School'], ['https://school.sixxab.com/makerlab', 'SIXXAB Maker Lab'],
   ['https://library.sixxab.com/', 'SIXXAB Library'], ['https://sunilkattikar.com/publish.html', 'SIXXAB Publishing'], ['/estates', 'SIXXAB Estates'],
-  ['/tech', 'SIXXAB Tech'], ['/health', 'SIXXAB Health'], ['/agri', 'SIXXAB Agri'], ['/finserv', 'SIXXAB Finserv'], ['/bazaar', 'SIXXAB Bazaar'], ['/campus', 'SIXXAB Campus']
+  ['/tech', 'SIXXAB Tech'], ['/health', 'SIXXAB Health'], ['/agri', 'SIXXAB Agri'], ['/finserv', 'SIXXAB Finserv'], ['/bazaar', 'SIXXAB Bazaar'], ['/campus', 'SIXXAB Campus'], ['/local', 'SIXXAB Local']
 ];
 
 export default function Landing(props) {

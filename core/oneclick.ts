@@ -147,6 +147,18 @@ export const LINE_PRESETS: LinePreset[] = [
     avoid: 'No guaranteed savings, no made-up client results, never say the AI rewrites systems on its own, no red arrows',
     presenter: 'An IT manager in their 40s in a small server room, holding a laptop',
     split: { linkedin: 50, google: 30, meta: 20 }, maxCostPerLeadUsd: 80, dailyUsd: 25, landing: 'https://sixxab.ai/modernize',
+  },
+  {
+    line: 'SIXXAB Workforce', short: 'Workforce AI',
+    offer: 'SIXXAB Workforce AI: supervised AI teams that take the repeat work in customer support, finance, sales operations, marketing, HR administration, operations and IT. A free 10-minute check scores each function; then an assessment, one eight-week pilot under a named supervisor, and a go or stop on the results',
+    price: 'Free check; Assessment $2,500 to $6,000, credited to a pilot; Function pilot $9,000 plus 15% of first-year value saved, $25,000 at most',
+    audience: 'Owners, COOs and finance and operations heads of US companies with 20 to 500 staff whose back office grows headcount faster than revenue',
+    area: 'United States', goal: 'calls',
+    painPoints: 'Back-office work grows with every new customer, hiring is slow and costly, AI pilots stalled on unclear value or weak controls',
+    voice: 'Calm and exact, operator to operator. Show people staying in charge of every approval. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band',
+    avoid: 'No promised savings or headcount cuts, no made-up client results, never say AI replaces the team, no red arrows',
+    presenter: 'An operations head in their 40s reviewing an approvals screen with a colleague',
+    split: { linkedin: 50, google: 30, meta: 20 }, maxCostPerLeadUsd: 80, dailyUsd: 25, landing: 'https://sixxab.ai/workforce',
   },  // The sector platforms (core/sectors.ts). A closed platform's page says "not open yet", so its ads wait in the studio until it opens.
   {
     line: 'SIXXAB Estates', short: 'Estates',
