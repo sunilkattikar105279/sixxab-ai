@@ -1,0 +1,201 @@
+{
+ "ui": {
+  "hubh": "One desk for the jobs your society and home keep putting off",
+  "hubs": "Eleven services that start in Pimple Saudagar, Wakad and Hinjewadi. Pick one problem and see the price first.",
+  "how": "How it works",
+  "s1": "Tell us your area and what you need",
+  "s2": "We call or visit, then give a written price",
+  "s3": "Work starts only after you say yes",
+  "form": "Ask for this service",
+  "name": "Your name",
+  "phone": "Phone",
+  "area": "Your area",
+  "send": "Send request",
+  "soon": "Requests open soon. We are finishing the legal and privacy checks.",
+  "thanks": "Thank you. A person will contact you.",
+  "all": "All services",
+  "draft": "English",
+  "pick": "Pick a service",
+  "try": "Try your numbers",
+  "get": "What you get",
+  "price": "Proposed price",
+  "portal": "Customer and partner sign-in",
+  "partner": "Offer to work with us",
+  "perpiece": "a piece",
+  "perflat": "a flat, each month",
+  "permonth": "a month",
+  "percheck": "a check",
+  "perseat": "a seat",
+  "perproject": "a project",
+  "yes": "Likely yes: the rules probably apply to you",
+  "no": "Probably not, on these numbers",
+  "perweek": "a week",
+  "hours": "hours a month",
+  "weeks": "weeks",
+  "back": "Back to all services",
+  "foot": "Prices are proposals and may change before we open. SIXXAB Local is part of SIXXAB AI.",
+  "email": "Email",
+  "consentneed": "Please tick the box so we may contact you",
+  "noform": "This service takes no requests here yet.",
+  "see": "See the service"
+ },
+ "biz": {
+  "press": {
+   "h": "Pressed clothes, back within 36 hours",
+   "s": "Pickup and delivery at your society. From ₹15 a piece on a monthly plan.",
+   "o": [
+    "Counted at your door and again at the hub",
+    "Fixed pickup days for each society",
+    "Sarees and blazers finished by hand"
+   ],
+   "c": [
+    "Your ironing each month",
+    "Pieces a month",
+    "Below 40 pieces the price is ₹18 each. Shirts, trousers and everyday wear only."
+   ]
+  },
+  "water": {
+   "h": "Know where every tanker goes",
+   "s": "We log tankers and tank levels, then show your committee where water and money are lost. ₹25 a flat each month.",
+   "o": [
+    "A photo and time for every tanker",
+    "Leak alerts from the main tank",
+    "A one-page report for the committee each month"
+   ],
+   "c": [
+    "What tankers cost you each month",
+    "Tankers a day",
+    "Price of one tanker, ₹",
+    "This is your present spend, not a promised saving."
+   ]
+  },
+  "waste": {
+   "h": "Find out if the 2026 waste rules cover your society",
+   "s": "A ₹2,500 check of your papers, bins and wet waste, with a clear list of what to fix.",
+   "o": [
+    "A yes or no on whether the rules apply",
+    "Registration and yearly return papers prepared",
+    "Resident training in three languages"
+   ],
+   "c": [
+    "Do the bulk waste rules apply?",
+    "Floor area, sq m",
+    "Water used a day, litres",
+    "Waste a day, kg",
+    "A guide only. PCMC decides. Limits: 20,000 sq m, 40,000 litres or 100 kg a day."
+   ]
+  },
+  "homewatch": {
+   "h": "See your Pune flat from anywhere",
+   "s": "A monthly visit, a video and a repair list, for owners who live away. ₹1,500 a month.",
+   "o": [
+    "Video and photos after every visit",
+    "Repairs only after you approve the price",
+    "Rent and agreement dates tracked"
+   ],
+   "c": [
+    "Yearly gap against a manager who takes 10% of rent",
+    "Monthly rent, ₹",
+    "Those managers may also find tenants. Our price does not include that."
+   ]
+  },
+  "career": {
+   "h": "Learn AI by doing a real project",
+   "s": "A ₹499 Saturday workshop in Wakad, then an evening course for working and job-seeking IT people.",
+   "o": [
+    "A skill check before you pay for the course",
+    "A real client project for your portfolio",
+    "Interview practice"
+   ],
+   "c": [
+    "How long the 48-hour course would take",
+    "Hours you can give each week",
+    "We do not promise a job or an interview."
+   ]
+  },
+  "frontdesk": {
+   "h": "Every call answered, in Marathi, Hindi and English",
+   "s": "For clinics, salons, classes and gyms: calls, WhatsApp, bookings and reminders. ₹8,000 a month.",
+   "o": [
+    "Bookings written straight into your calendar",
+    "Reminders that cut missed visits",
+    "A person takes over whenever a caller asks"
+   ],
+   "c": [
+    "Billing at risk from missed calls, each month",
+    "Missed calls a day",
+    "Callers who would have booked, %",
+    "Average bill, ₹",
+    "An estimate from your own numbers, for 26 working days."
+   ]
+  },
+  "office": {
+   "h": "Give your committee its evenings back",
+   "s": "Notices, minutes, complaints and vendor quotes drafted for you to approve. ₹10,000 a month.",
+   "o": [
+    "Drafts ready before each meeting",
+    "Three vendor quotes compared the same way",
+    "Works beside the app you already use"
+   ],
+   "c": [
+    "Cost for each flat, each month",
+    "Number of flats",
+    "Nothing is sent to residents until the committee approves it."
+   ]
+  },
+  "factory": {
+   "h": "Send the quote while the customer still wants it",
+   "s": "For small factories: we read the enquiry, draft the quote and follow up. ₹15,000 a month after set-up.",
+   "o": [
+    "Drawings and emails turned into a draft quote",
+    "Follow-up on every open quote",
+    "A weekly list of late payments"
+   ],
+   "c": [
+    "Time spent on quotes now",
+    "Quotes a month",
+    "Minutes for each quote",
+    "You approve every price before it goes out."
+   ]
+  },
+  "energy": {
+   "h": "Solar and EV charging without the sales pitch",
+   "s": "We check your bills, roof and load, then compare installers side by side. ₹40,000 a project.",
+   "o": [
+    "Paid by the society, not by installers",
+    "Subsidy papers prepared",
+    "Savings checked against real bills"
+   ],
+   "c": [
+    "Possible central subsidy for common-area solar",
+    "Solar size, kW",
+    "Number of homes",
+    "At ₹18,000 a kW, up to 3 kW a home and 500 kW. The scheme is due to end on 31 March 2027 and may change."
+   ]
+  },
+  "maker": {
+   "h": "Children build things that solve real problems",
+   "s": "Weekend projects with sensors, apps and small businesses. ₹2,500 a month.",
+   "o": [
+    "Small groups with trained, vetted staff",
+    "A parent page showing each project",
+    "No kits to buy"
+   ],
+   "c": [
+    "Price for the weeks you want",
+    "Weeks",
+    "Camera use only with a parent's consent."
+   ]
+  },
+  "care": {
+   "h": "A daily call and a weekly visit for your parents",
+   "s": "In Marathi or Hindi, with updates for the family. Proposed at ₹4,999 a month. Not open yet.",
+   "o": [
+    "A real person, not only a machine",
+    "The family sees a short note after each call",
+    "A licensed care partner before we open"
+   ],
+   "c": null
+  }
+ }
+}

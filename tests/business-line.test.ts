@@ -59,6 +59,7 @@ test('filters and counts a large board', () => {
     ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Finserv: cooperative bank' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Bazaar: wholesaler' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Campus: coaching centre' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Local: housing society' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Energy: solar installer' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Labs: diagnostic laboratory' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Frieght: freight broker' })),

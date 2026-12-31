@@ -1,0 +1,84 @@
+// Builds SIXXAB Local (sixxab.ai/local): a home page and eleven service pages, each in twelve languages, plus the portal at
+// /local/desk. The pages are plain HTML, kept out of search, and their forms stay shut until the server says a service is open.
+// `flat` writes links with file names so the pages also open from a folder or a private preview: node scripts/build-local.mjs --flat <dir>
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { scene } from './local-art.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), src = path.join(root, 'content', 'local');
+export const LANGS = ['en', 'hi', 'mr', 'gu', 'bn', 'ta', 'te', 'kn', 'ml', 'pa', 'or', 'ur'];
+export const FULL = ['en', 'hi', 'mr'];
+const FONTS = { en: ['Plus Jakarta Sans', 'Manrope'], hi: ['Baloo 2', 'Mukta'], mr: ['Baloo 2', 'Mukta'], gu: ['Baloo Bhai 2', 'Mukta Vaani'], bn: ['Baloo Da 2', 'Noto Sans Bengali'], ta: ['Baloo Thambi 2', 'Mukta Malar'], te: ['Baloo Tammudu 2', 'Noto Sans Telugu'], kn: ['Baloo Tamma 2', 'Noto Sans Kannada'], ml: ['Baloo Chettan 2', 'Noto Sans Malayalam'], pa: ['Baloo Paaji 2', 'Mukta Mahee'], or: ['Baloo Bhaina 2', 'Noto Sans Oriya'], ur: ['Baloo Bhaijaan 2', 'Noto Naskh Arabic'] };
+const LAYOUT = { press: 'lc', water: 'la', waste: 'lc', homewatch: 'lb', career: 'la', frontdesk: 'la', office: 'lb', factory: 'lc', energy: 'la', maker: 'lb', care: 'lc' };
+const HUB = { bg: '#faf9f7', ink: '#0b2545', accent: '#0f766e' };
+const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+export const words = (lang) => JSON.parse(fs.readFileSync(path.join(src, 'lang', `${lang}.json`), 'utf8'));
+const inr = (n) => `₹${n.toLocaleString('en-IN')}`;
+
+/** Folder of a page, relative to /local. English lives at the top so its address stays short. */
+const dir = (id, lang) => [id, lang === 'en' ? '' : lang].filter(Boolean).join('/');
+const linker = (flat, from) => (to) => {
+  if (!flat) return `/local${to ? `/${to}` : ''}`;
+  const up = from ? '../'.repeat(from.split('/').length) : './', file = /\.\w+$/.test(to) ? to : to === 'desk' ? 'desk.html' : `${to ? `${to}/` : ''}index.html`;
+  return up + file;
+};
+
+function shell({ lang, title, colours, body, go, id, all, attrs = '' }) {
+  const [head, text] = FONTS[lang], q = (f, w) => `family=${f.replace(/ /g, '+')}:wght@${w}`, u = all[lang].ui;
+  return `<!doctype html>
+<html lang="${lang}"${lang === 'ur' ? ' dir="rtl"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><meta name="robots" content="noindex"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${q(head, '700;800')}&${q(text, '400;600;700')}&display=swap"><link rel="stylesheet" href="${go('style.css')}"></head>
+<body style="--g:${colours.bg};--k:${colours.ink};--a:${colours.accent};--head:'${head}';--body:'${text}'"${attrs}>
+<header class="top"><div class="w"><a class="logo" href="${go(dir('', lang))}" translate="no">SIXXAB Local</a><a href="${go('desk')}">${esc(all[lang].ui.portal ?? all.en.ui.portal)}</a><details><summary>${esc(u.draft)}</summary><nav class="langs" aria-label="Language">${LANGS.map((l) => `<a href="${go(dir(id, l))}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="true"' : ''}>${esc(all[l].ui.draft)}</a>`).join('')}</nav></details></div></header>
+${body}
+<footer><div class="w band"><nav><a href="${go(dir('', lang))}">${esc(u.all)}</a><a href="${go('desk')}">${esc(u.portal ?? all.en.ui.portal)}</a></nav><p>${esc(u.foot ?? all.en.ui.foot)}</p></div></footer><script type="module" src="${go('local.js')}"></script></body></html>`;
+}
+const steps = (u) => `<section class="how"><div class="w band"><h2>${esc(u.how)}</h2><ol>${[u.s1, u.s2, u.s3].map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div></section>`;
+
+function sums(b, t, u) {
+  if (!b.calculator || !t.c) return '';
+  const [title, ...rest] = t.c, note = rest.pop();
+  return `<section class="sum" data-sum><div class="w band"><div><h2>${esc(u.try)}</h2><div class="fields">${b.calculator.fields.map((f, i) => `<label>${esc(rest[i])}<input id="n-${f.id}" type="number" inputmode="numeric" data-f="${f.id}" value="${f.value}" min="${f.min}" max="${f.max}" step="${f.step}"></label>`).join('')}</div></div><div><p>${esc(title)}</p><output id="out" aria-live="polite"></output><p class="note">${esc(note)}</p></div></div></section>`;
+}
+const PARENT = { en: 'I am the child’s parent or guardian and I am over 18.', hi: 'मैं बच्चे का माता-पिता या अभिभावक हूँ और मेरी उम्र 18 से अधिक है।', mr: 'मी मुलाचा पालक आहे आणि माझे वय 18 पेक्षा जास्त आहे.' };
+function form(b, u, areas, lang) {
+  if (b.closed) return `<p class="soon">${esc(FULL.includes(lang) ? u.noform : u.soon)}</p>`;
+  return `<form data-ask novalidate><h2>${esc(u.form)}</h2><p class="soon" data-soon>${esc(u.soon)}</p><div data-open hidden><div class="two"><label>${esc(u.name)}<input id="a-name" autocomplete="name" maxlength="80"></label><label>${esc(u.phone)}<input id="a-phone" type="tel" autocomplete="tel" maxlength="20"></label></div><label style="margin-top:14px">${esc(u.area)}<select id="a-area">${areas.map((a) => `<option>${esc(a)}</option>`).join('')}</select></label><label class="ck" style="margin-block:14px"><input id="a-ok" type="checkbox"><span data-consent></span></label>${b.buyer === 'parent' ? `<label class="ck" style="margin-bottom:14px"><input id="a-parent" type="checkbox"><span${PARENT[lang] ? '' : ' lang="en" dir="ltr"'}>${esc(PARENT[lang] ?? PARENT.en)}</span></label>` : ''}<label class="hp" aria-hidden="true">Website<input id="a-website" tabindex="-1" autocomplete="off"></label><button class="btn" type="submit">${esc(u.send)}</button></div><p class="msg" role="status"></p></form>`;
+}
+function servicePage(b, lang, all, go, areas) {
+  const t = all[lang].biz[b.id], u = { ...all.en.ui, ...all[lang].ui }, full = FULL.includes(lang), per = u[`per${b.per}`];
+  const body = `<main><section class="hero ${LAYOUT[b.id]}"><div class="w"><div class="t"><h1>${esc(t.h)}</h1><p>${esc(t.s)}</p>${b.closed ? '' : `<a class="btn" href="#ask">${esc(u.form)}</a>`}</div>${scene(b.id, { a: b.accent, k: b.ink })}</div></section>
+${full ? sums(b, t, u) : ''}${full ? `<section><div class="w band get"><h2>${esc(u.get)}</h2>${t.o.map((o) => `<p>${esc(o)}</p>`).join('')}</div></section>` : ''}
+${steps(u)}<section id="ask"><div class="w band${full ? ' ask' : ''}">${full ? `<div class="price"><h2>${esc(u.price)}</h2><b>${inr(b.price)}</b><p>${esc(per)}</p></div>` : ''}${form(b, u, areas, lang)}</div></section></main>`;
+  return shell({ lang, title: `${b.name}: ${t.h}`, colours: b, body, go, id: b.id, all, attrs: ` data-biz="${b.id}" data-thanks="${esc(u.thanks)}" data-need="${esc(all[lang].ui.consentneed ?? all.en.ui.consentneed)}" data-yes="${esc(u.yes)}" data-no="${esc(u.no)}" data-hours="${esc(u.hours)}" data-weeks="${esc(u.weeks)}"` });
+}
+function hubPage(businesses, lang, all, go) {
+  const u = { ...all.en.ui, ...all[lang].ui };
+  const body = `<main><section class="hero lc"><div class="w band" style="padding-bottom:clamp(34px,5vw,72px)"><div class="t"><h1>${esc(u.hubh)}</h1><p>${esc(u.hubs)}</p></div></div></section><section class="strip" aria-label="${esc(u.pick)}">${businesses.map((b) => `<a href="${go(dir(b.id, lang))}" style="--g:${b.bg};--k:${b.ink};--a:${b.accent}"><div class="w"><div class="t"><h2>${esc(all[lang].biz[b.id].h)}</h2><p>${esc(all[lang].biz[b.id].s)}</p><u>${esc(all[lang].ui.see ?? all[lang].ui.how)}</u></div>${scene(b.id, { a: b.accent, k: b.ink })}</div></a>`).join('')}</section></main>`;
+  return shell({ lang, title: `SIXXAB Local: ${u.hubh}`, colours: HUB, body, go, id: '', all });
+}
+
+export async function buildLocal(dist = path.join(root, 'dist'), { flat = false, preview = false } = {}) {
+  const out = flat ? dist : path.join(dist, 'local'), { build } = await import('esbuild');
+  const bundle = (entry, file, extra = {}) => build({ entryPoints: [entry], outfile: file, bundle: true, minify: true, format: 'esm', target: ['es2022'], legalComments: 'none', logLevel: 'warning', absWorkingDir: root, define: { LOCAL_PREVIEW: String(preview) }, ...extra });
+  fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+  // The page text and the browser share one set of numbers, so the rules file is bundled for the build too.
+  const { outputFiles } = await build({ entryPoints: ['core/local.ts'], bundle: true, format: 'esm', write: false, absWorkingDir: root });
+  const { BUSINESSES, AREAS } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+  const all = Object.fromEntries(LANGS.map((l) => [l, words(l)]));
+  const write = (id, lang, page) => { const d = dir(id, lang), folder = path.join(out, d); fs.mkdirSync(folder, { recursive: true }); fs.writeFileSync(path.join(folder, 'index.html'), page(linker(flat, d))); };
+  for (const lang of LANGS) {
+    write('', lang, (go) => hubPage(BUSINESSES, lang, all, go));
+    for (const b of BUSINESSES) write(b.id, lang, (go) => servicePage(b, lang, all, go, AREAS));
+  }
+  fs.copyFileSync(path.join(src, 'style.css'), path.join(out, 'style.css'));
+  const desk = fs.readFileSync(path.join(src, 'desk.html'), 'utf8');
+  fs.writeFileSync(path.join(out, 'desk.html'), flat ? desk.replaceAll('/local/desk.js', './desk.js').replaceAll('href="/local"', 'href="./index.html"') : desk);
+  await bundle('src/entries/local.js', path.join(out, 'local.js')); await bundle('src/entries/local-desk.js', path.join(out, 'desk.js'));
+  return LANGS.length * (BUSINESSES.length + 1);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const i = process.argv.indexOf('--flat');
+  console.log(`Built ${await (i > 0 ? buildLocal(path.resolve(process.argv[i + 1]), { flat: true, preview: true }) : buildLocal())} SIXXAB Local pages`);
+}

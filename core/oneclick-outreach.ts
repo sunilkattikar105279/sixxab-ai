@@ -165,6 +165,14 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     inboundNext: 'a short call to see how the directory and campaign studio could bring you the right students',
   },
   {
+    line: 'SIXXAB Local', short: 'Local', landing: 'https://sixxab.ai/local',
+    who: 'SIXXAB Local, one desk for housing societies in west Pune covering tanker water, waste rules, ironing, solar and committee paperwork',
+    value: 'We start with one problem, show the numbers in a month, and the committee decides whether to go on.',
+    pain: 'tanker bills, waste rules and vendor follow-up land on a volunteer committee',
+    ask: 'a 20-minute visit be useful to look at the last three tanker bills for {company}',
+    inboundNext: 'a 20-minute visit to look at your society and pick one problem to start with',
+  },
+  {
     line: 'SIXXAB Energy', short: 'Energy', landing: 'https://sixxab.ai/',
     who: 'SIXXAB Energy, a platform that matches solar, EV charging and battery projects with buyers, sites and suppliers, with AI agents for quotes and follow-up',
     value: 'Installers use it to find better-fit projects and to get quotes and follow-up out faster, with the owner approving each step.',
