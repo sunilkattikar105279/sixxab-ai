@@ -89,7 +89,7 @@ const views = {
   },
   teams() {
     return `<p class="small">Each function gets one autonomous team: a lead agent, specialist agents and a named supervisor. Tasks run at the level their class allows and move up only after approved runs, confirmed by a person.</p>
-    <div class="grid" style="margin-top:16px">${st.teams.map((t, i) => {
+    <div class="grid" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">${st.teams.map((t, i) => {
       const f = st.assessment.functions.find((x) => x.key === t.key), tpl = tplOf(t.key);
       const counts = {}; for (const c of CLASSES) counts[c] = f.roles.reduce((a, r) => a + r.tasks.filter((x) => x.cls === c).length, 0);
       return `<div class="card${t.status === 'pilot' ? ' hi' : ''}">
@@ -97,7 +97,7 @@ const views = {
         <p class="small" style="margin-top:10px"><b>Lead agent:</b> ${esc(tpl?.agents[0] ?? '')}<br><b>Specialists:</b> ${esc(tpl?.agents.slice(1).join(', ') || 'none yet')}</p>
         <label style="margin-top:8px">Supervisor (role, not a name)<input data-team="${i}" data-k="supervisor" value="${esc(t.supervisor)}" maxlength="60"></label>
         <div class="row" style="margin-top:10px;gap:12px"><label style="flex:1">Sample rate %<input type="number" min="0" max="100" data-team="${i}" data-k="sampleRate" value="${t.sampleRate}"></label><label style="flex:1">Quality target %<input type="number" min="50" max="100" data-team="${i}" data-k="qualityTarget" value="${t.qualityTarget}"></label><label style="flex:1">Quality this month %<input type="number" min="0" max="100" data-team="${i}" data-k="quality" value="${t.quality ?? ''}"></label></div>
-        <table style="margin-top:12px"><tbody>${CLASSES.map((c) => `<tr><td><span class="pill cls-${c}">${CLASS_LABEL[c]}</span></td><td class="small">${counts[c]} tasks</td><td class="small">${LEVEL[c] === '-' ? 'people only' : `runs at ${LEVEL[c]}`}</td></tr>`).join('')}</tbody></table>
+        <table style="margin-top:12px"><tbody>${CLASSES.map((c) => `<tr><td><span class="pill cls-${c}">${CLASS_LABEL[c]}</span></td><td class="small">${counts[c]} ${counts[c] === 1 ? 'task' : 'tasks'}</td><td class="small">${LEVEL[c] === '-' ? 'people only' : `runs at ${LEVEL[c]}`}</td></tr>`).join('')}</tbody></table>
         ${t.quality != null && t.quality !== '' ? `<p class="tiny" style="margin-top:8px;color:${Number(t.quality) >= Number(t.qualityTarget) ? 'var(--acc)' : 'var(--bad)'}">${Number(t.quality) >= Number(t.qualityTarget) ? 'On target this month.' : 'Below target: autonomy stays where it is and the supervisor reviews more output.'}</p>` : ''}
       </div>`; }).join('')}</div>`;
   },

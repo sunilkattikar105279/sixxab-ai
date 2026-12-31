@@ -38,7 +38,7 @@ function taskRow(fi, ri, ti, t) {
 function renderFns() {
   $('#fns').innerHTML = st.functions.map((f, fi) => `
     <div class="card" style="margin-top:18px">
-      <div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(f.name)}</h3><span class="tiny muted">Autonomous team: ${esc(f.agents.join(', '))} · supervised by the ${esc(f.supervisor.toLowerCase())}</span></div>
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(f.name)}</h3><span class="tiny muted">Autonomous team: ${esc(f.agents.join(', '))} · supervised by: ${esc(f.supervisor)}</span></div>
       ${f.roles.map((r, ri) => `
         <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
           <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px">

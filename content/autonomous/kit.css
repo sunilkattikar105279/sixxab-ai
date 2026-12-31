@@ -35,7 +35,7 @@ th{font-weight:600;color:var(--mut);font-size:13px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}
 input,select,textarea{font:15px "Instrument Sans",sans-serif;min-height:40px;width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
-input[type=checkbox],input[type=radio]{width:auto;min-height:0;accent-color:var(--acc)}
+input[type=checkbox],input[type=radio]{flex:none;width:18px;height:18px;min-height:0;margin:2px 0 0;accent-color:var(--acc)}
 input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 label{display:block;font-size:14px;font-weight:600}
 label>input,label>select{margin-top:4px;font-weight:400}
