@@ -8,7 +8,7 @@ import { Brand, Spinner } from './ui';
 import { useLoad } from './useLoad';
 import { money, usePost } from './AgentRun';
 import { CxoAdmin } from './CxoAdmin';
-import CxoLanding from './CxoLanding';
+import { CXO_CLEAN_HTML } from './cxoClean';
 import CxoApplyPage from './CxoApply';
 import CxoDoors from './CxoDoors';
 import CxoProposal from './CxoProposal';
@@ -57,8 +57,9 @@ function Top({ who }: { who?: string }) {
   );
 }
 
+// Dec 31: the signed-out landing follows S's clean standard (banalo.business layout, teal). Static text from the clean kit.
 function Welcome() {
-  return <CxoLanding />;
+  return <div dangerouslySetInnerHTML={{ __html: CXO_CLEAN_HTML }} />;
 }
 
 type Tab = 'offers' | 'leads' | 'practice' | 'academy' | 'work' | 'scores' | 'school' | 'money' | 'profile' | 'business' | 'admin';
