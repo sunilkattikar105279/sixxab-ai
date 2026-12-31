@@ -9792,10 +9792,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T11:48:30.501Z",
+  "builtAt": "2026-12-31T12:29:26.670Z",
   "files": 312,
-  "lines": 55081,
-  "tests": 773,
+  "lines": 55086,
+  "tests": 774,
   "e2e": 18,
   "rlsTables": 21,
   "cspHeader": true,
@@ -30863,6 +30863,7 @@ var BRAND_HOUSE_INTERESTS = [
   "Mentor or speak at an event",
   "Something else"
 ];
+var BRAND_HOUSE_LOCATIONS = ["Any location", "Wakad", "Pimple Saudagar"];
 var BRAND_HOUSE_STARTS = ["As soon as possible", "This month", "Next month", "In 2 to 3 months", "Just looking"];
 var BRAND_HOUSE_CONSENT_VERSION = "brand-house-2026-12-31";
 var BRAND_HOUSE_MIN_FILL_MS = 2500;
@@ -30895,7 +30896,8 @@ function checkBrandHouseEnquiry(raw) {
     team2 = n;
   }
   const start = BRAND_HOUSE_STARTS.find((s) => s === b.start) ?? "";
-  return { name, phone, email, brand: clean9(b.brand, 80), interest, team: team2, start, offer: clean9(b.offer, 300), message: clean9(b.message, 600) };
+  const location = BRAND_HOUSE_LOCATIONS.find((l) => l === b.location) ?? "";
+  return { name, phone, email, brand: clean9(b.brand, 80), interest, team: team2, location, start, offer: clean9(b.offer, 300), message: clean9(b.message, 600) };
 }
 function brandHouseNiche(e) {
   return `SIXXAB Brands: Brand House ${e.interest}`;
@@ -30905,6 +30907,7 @@ function brandHouseNote(e) {
     `Interested in: ${e.interest}`,
     e.brand && `Brand or company: ${e.brand}`,
     e.team && `Team size: ${e.team}`,
+    e.location && `Location: ${e.location}`,
     e.start && `Start: ${e.start}`,
     e.offer && `Can offer other members: ${e.offer}`,
     e.message && `Message: ${e.message}`,
@@ -30949,6 +30952,7 @@ function brandHouseAlert(e, to, crmUrl, repeat = false) {
     ["WhatsApp or phone", e.phone],
     ["Email", e.email],
     ["Team size", e.team ? String(e.team) : ""],
+    ["Location", e.location],
     ["Start", e.start],
     ["Can offer other members", one2(e.offer, 300)],
     ["Message", one2(e.message, 600)]
