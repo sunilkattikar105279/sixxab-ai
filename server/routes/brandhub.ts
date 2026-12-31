@@ -1,5 +1,6 @@
 // The SIXXAB Brands founder dashboard (sixxab.ai/brands/app), for the signed-in business.
 // GET  /api/brandhub → the home summary (plan, questions left today, conversations, store, orders, suppliers), the store
+//                      success fee for this month and last (worked out only; nothing is billed),
 //                      and its catalog, the supplier list, recent orders, the 24 categories and the brand start answers.
 // POST /api/brandhub { action: 'chat', conversationId, messages }   → one Brand Co-founder answer; counts against the plan
 //                    { action: 'saveStore', store }                  → save the store and its catalog (draft or live)
@@ -16,6 +17,7 @@ import {
   setShopStatus, TIER_LIMITS,
 } from '../../core/brandhub.js';
 import { brandMilestones, loadBrandStart } from '../../core/brandstart.js';
+import { brandFee } from '../../core/brandfee.js';
 import { loadBackedApplication, saveBackedApplication } from '../../core/brandbacked.js';
 import { loadBusinessProfile } from '../../core/profile.js';
 import { isAdmin } from '../../core/automation.js';
@@ -23,11 +25,11 @@ import type { SupabaseStore } from '../../core/supabase-store.js';
 import { handle, HttpError, json, readJson, requireUser } from '../context.js';
 
 async function view(store: SupabaseStore, orgId: string, admin: boolean) {
-  const [home, shop, suppliers, orders, brandStart, profile, backed, milestones] = await Promise.all([
+  const [home, shop, suppliers, orders, brandStart, profile, backed, milestones, fee] = await Promise.all([
     brandHome(store, orgId, admin), loadShop(store, orgId), loadSuppliers(store, orgId), loadOrders(store, orgId), loadBrandStart(store, orgId), loadBusinessProfile(store, orgId),
-    loadBackedApplication(store, orgId), brandMilestones(store, orgId),
+    loadBackedApplication(store, orgId), brandMilestones(store, orgId), brandFee(store, orgId),
   ]);
-  return { home, shop, suppliers, orders: orders.slice(0, 100), categories: BRAND_CATEGORIES, brandStart, businessName: profile?.name ?? '', admin, backed, milestones };
+  return { home, shop, suppliers, orders: orders.slice(0, 100), categories: BRAND_CATEGORIES, brandStart, businessName: profile?.name ?? '', admin, backed, milestones, fee };
 }
 
 /** What the co-founder knows of this brand: the founder's own answers and setup, kept short. */

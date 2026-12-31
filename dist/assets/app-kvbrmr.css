@@ -868,3 +868,5 @@ fieldset.field legend { padding: 0; margin-bottom: 4px; }
 .backed-review { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
 .backed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 @media (max-width: 760px) { .backed-cols { grid-template-columns: 1fr; } .backed-wait { margin-left: 0; } }
+.ba-fee { margin: 8px 0 14px; padding: 10px 14px; border: 1px solid var(--border, rgba(127,127,127,.25)); border-radius: 10px; }
+.ba-fee p { margin: 2px 0; }

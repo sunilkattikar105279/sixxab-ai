@@ -11,6 +11,7 @@ import type { PaySetup } from '../../core/payments';
 import { Spinner } from './ui';
 import { useLoad } from './useLoad';
 import { money } from './AgentRun';
+import { SUCCESS_FEE_TEXT } from '../../core/brandfee-shared';
 
 interface View extends BrandBilling { plans: BrandPlan[]; free?: { name: string; includes: string[] }; currency: 'INR' | 'USD'; providers: PaySetup; show: boolean; milestones?: BrandMilestone[] }
 type Provider = 'stripe' | 'paypal' | 'razorpay';
@@ -127,6 +128,7 @@ export function BrandPlans({ always = false, back, onChange }: { always?: boolea
         ))}
       </div>
       <p className="muted small">Prices in rupees, paid on Razorpay by UPI AutoPay, card or netbanking. Cancel any time. Prices in US dollars are coming soon.</p>
+      <p className="muted small" data-fee="plans">{SUCCESS_FEE_TEXT}</p>
       {!rzp.connected && <p className="muted small">Paid plans open here soon. {rzp.note}</p>}
       {msg && <p className="error" role="alert">{msg}</p>}
       <div className="mk-progress" aria-label="Brand progress">
