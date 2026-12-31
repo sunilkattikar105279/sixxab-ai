@@ -858,16 +858,19 @@ await check('CxO Network: welcome page signed out, apply, accept an offer, and t
   const out = await ctx.newPage();
   await out.goto(BASE + '/cxo', { waitUntil: 'networkidle' });
   await out.getByRole('heading', { name: /Real leaders\. Real projects\./ }).waitFor();
-  assert.equal(await out.getByRole('link', { name: 'Apply to join' }).first().getAttribute('href'), '/login?next=cxo');
-  // The pay example follows the platform's split: SIXXAB-sold $10,000 leaves $7,500 for the team; member-sourced leaves $8,500.
-  await out.getByText('Team pool: $7,500 of $10,000').waitFor();
-  await out.getByRole('button', { name: /^You/ }).click();
-  await out.getByText('Team pool: $8,500 of $10,000').waitFor();
+  assert.equal(await out.getByRole('link', { name: 'Apply to join free' }).first().getAttribute('href'), 'https://cxo.sixxab.com/apply');
+  // What the page promises must match what the platform pays (TAKE_RATES in core/network.ts).
+  const rates = /TAKE_RATES[^{]*\{([^}]*)\}/.exec(fs.readFileSync(new URL('../core/network.ts', import.meta.url), 'utf8'))[1];
+  const pct = (source) => `${Math.round(Number(new RegExp(`${source}: ([\\d.]+)`).exec(rates)[1]) * 100)}%`, body = (await out.locator('body').textContent()).replace(/\s+/g, ' ');
+  assert.ok(body.includes(`${pct('sixxab')} on work SIXXAB sells, ${pct('partner')} when a partner brings the team and ${pct('member')} when a member brings the client.`), 'the page states the real split');
   assert.ok(!/layoff|laid off/i.test(await out.locator('body').innerText()), 'no mention of layoffs');
   assert.equal(await out.locator('meta[name="robots"]').getAttribute('content'), 'noindex', 'kept out of search until launch');
   const overflow = await out.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(overflow <= 1, `horizontal overflow ${overflow}px`);
   await out.screenshot({ path: `${SHOTS}/cxo-welcome.png`, fullPage: true });
+  // cxo.sixxab.com/apply is served from /cxo/apply (vercel.json), and its button leads to a sign-in that comes back here.
+  await out.goto(BASE + '/cxo/apply', { waitUntil: 'networkidle' });
+  assert.equal(await out.getByRole('link', { name: 'Apply to join free' }).first().getAttribute('href'), '/login?next=cxo');
   await out.close();
 
   // Signed in as someone new: the application form, then their offer.
