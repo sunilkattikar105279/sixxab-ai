@@ -16,6 +16,10 @@ const download = (name: string, body: string, type: string) => {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
 
+// Palette preview: ?palette=b or ?palette=c shows the alternate colour options next to the default (A).
+const palette = new URLSearchParams(location.search).get('palette');
+if (palette === 'b' || palette === 'c') document.querySelector('.rl')?.classList.add(`pal-${palette}`);
+
 // Hero figure.
 const fig = document.getElementById('modernize-figure');
 if (fig) {
