@@ -1,19 +1,29 @@
 # SIXXAB AI
 
-> SIXXAB AI gives founders and small business owners a team of AI agents that plan and run marketing, sales, operations and finance every day. Nothing reaches a customer or spends money without the owner's approval. Tagline: "Grow your revenue with AI agents. You approve every move."
+> SIXXAB AI gives founders and small business owners a team of AI agents that plan and run marketing, sales, operations and finance every day. Nothing reaches a customer or spends money without the owner's approval. Tagline: "More customers. More revenue. One AI executive team. You approve every move."
 
 SIXXAB AI is run by SIXXAB LLC and founded by Sunil Kattikar. It serves businesses in the United States and India.
 
 ## Main pages
 
 - [SIXXAB AI home](https://sixxab.ai/): what the AI agent team does, how approvals work, and how to book a free strategy call
+- [AI agents for small business](https://sixxab.ai/ai-agents-for-small-business): what the agents do every day, how approvals work, and what it costs
+- [AI marketing agent](https://sixxab.ai/ai-marketing-agent): the AI marketing agency built into every plan
 - [Investors](https://sixxab.ai/investors): the business and the platform
 - [Privacy Policy](https://sixxab.ai/privacy)
 - [Terms of Service](https://sixxab.ai/terms)
 
+## Prices
+
+- Founder: from $5,000 a month
+- Growth: from $20,000 a month
+- Enterprise: from $50,000 a month
+- Every plan is a 12-month contract. The AI marketing agency is built into every plan.
+
 ## The SIXXAB family
 
 - [SIXXAB Brands](https://brands.sixxab.ai/brands): start, scale and run a D2C consumer brand from India, with an AI brand co-founder, Indian makers, your own store and the six SIXXAB stages
+- [Start a honey brand](https://brands.sixxab.ai/brands/honey), [spice brand](https://brands.sixxab.ai/brands/spices), [skincare brand](https://brands.sixxab.ai/brands/skincare) or [home care brand](https://brands.sixxab.ai/brands/home-care) in India: maker hubs, first order size, licences and where to sell first
 - [SIXXAB Money](https://money.sixxab.com/): a free personal money coach for the US and India; education, not investment advice
 - [SIXXAB School](https://school.sixxab.com/): the School of Real Life, with a free life assessment, pathways and the free SIXXAB Circle
 - [SIXXAB Library](https://library.sixxab.com/): practical books from real life

@@ -220,18 +220,19 @@ export default function Landing(props) {
 <p style={{"margin": "0", "fontSize": "12px", "color": "#8A6A0F", "fontVariationSettings": "'wght' 560"}}>Strategy call</p>
 <h2 className="h2" style={{"margin": "0", "fontSize": "28px", "lineHeight": "1.25", "fontWeight": "400", "fontVariationSettings": "'wght' 480"}}>Your next 90 days, planned in one call.</h2>
 <p style={{"margin": "0", "maxWidth": "60ch", "fontSize": "15px", "lineHeight": "1.6", "color": "#4B5563"}}>Book 30 minutes with Sunil Kattikar, founder of SIXXAB AI. Leave with where your business stands, the plan that fits, and your first 90 days with AI agents.</p>
-<div style={{"display": "flex", "flexWrap": "wrap", "gap": "12px"}}>
+<ol style={{"margin": "0", "padding": "0", "listStyle": "none", "display": "grid", "gap": "6px", "fontSize": "15px", "lineHeight": "1.5", "color": "#14213D"}}><li><b>1.</b> Pick a 30-minute time that suits you.</li><li><b>2.</b> You get a confirmation by email.</li><li><b>3.</b> On the call, Sunil maps your stage and your first 90 days with AI agents.</li></ol>
+<div style={{"display": "flex", "flexWrap": "wrap", "alignItems": "center", "gap": "16px"}}>
 <a href={v.bookHref} target="_blank" rel="noopener" style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "minHeight": "44px", "padding": "10px 22px", "boxSizing": "border-box", "borderRadius": "999px", "fontSize": "15px", "fontVariationSettings": "'wght' 540", "border": "1.6px solid #C9A227", "background": "linear-gradient(180deg, #E7C766, #C9A227)", "color": "#1a1405"}}>Book a free strategy call</a>
-<a href="mailto:support@sunilkattikar.com?subject=SIXXAB%20AI%20strategy%20call&body=Business%3A%0AStage%3A%0AWhat%20I%20want%20to%20fix%3A%0A" style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "minHeight": "44px", "padding": "10px 22px", "boxSizing": "border-box", "borderRadius": "999px", "fontSize": "15px", "fontVariationSettings": "'wght' 540", "border": "1.6px solid rgba(20,33,61,.3)", "background": "transparent", "color": "#14213D"}}>Email Sunil</a>
-<a href="/login?next=start" style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "minHeight": "44px", "padding": "10px 22px", "boxSizing": "border-box", "borderRadius": "999px", "fontSize": "15px", "fontVariationSettings": "'wght' 540", "border": "1.6px solid rgba(20,33,61,.3)", "background": "transparent", "color": "#14213D"}}>Start your business</a>
+<a href="mailto:support@sunilkattikar.com?subject=SIXXAB%20AI%20strategy%20call&body=Business%3A%0AStage%3A%0AWhat%20I%20want%20to%20fix%3A%0A" style={{"fontSize": "15px", "color": "#14213D", "textDecoration": "underline", "textUnderlineOffset": "3px"}}>Or email Sunil</a>
 </div>
+<p style={{"margin": "0", "fontSize": "13px", "color": "#4B5563"}}>Pilots live with an orthopaedic hospital and a pathology lab. Free, no obligation.</p>
 </div>
 </div>
 </div>
 </section>
 <footer style={{"padding": "36px clamp(22px, 8vw, 120px)", "borderTop": "1px solid rgba(201,162,39,.12)", "display": "flex", "flexWrap": "wrap", "alignItems": "center", "justifyContent": "space-between", "gap": "16px", "fontSize": "14px", "color": "#4B5563"}}>
 <span>© 2026 SIXXAB AI · sixxab.ai</span>
-<span style={{"display": "flex", "flexWrap": "wrap", "gap": "24px"}}><a href="/investors">Investors</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@sunilkattikar.com">Contact</a></span>
+<span style={{"display": "flex", "flexWrap": "wrap", "gap": "24px"}}><a href="https://money.sixxab.com/">SIXXAB Money</a><a href="https://school.sixxab.com/">SIXXAB School</a><a href="https://library.sixxab.com/">SIXXAB Library</a><a href="https://brands.sixxab.ai/brands">SIXXAB Brands</a><a href="https://sunilkattikar.com/">Founder</a><a href="/investors">Investors</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@sunilkattikar.com">Contact</a></span>
 </footer>
 </div>
 </>);
