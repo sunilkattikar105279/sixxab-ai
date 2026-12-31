@@ -16,13 +16,16 @@ const PAGES = [
   { file: 'portal', out: 'portal.html', path: '/workforce/portal', nav: 'portal', title: 'Client portal | SIXXAB Workforce AI', desc: 'Your autonomous teams, approvals, realized value, people plan and roadmap in one place.', script: 'portal.js' },
 ];
 
-const nav = (cur) => `<header class="w"><nav class="top" aria-label="Main"><a class="brand" href="/workforce" aria-label="SIXXAB Workforce AI home">${MARK}<span><b>SIXXAB</b><small>Workforce AI</small></span></a><div class="links"><a href="/workforce"${cur === 'service' ? ' aria-current="page"' : ''}>Service</a><a href="/workforce/check"${cur === 'check' ? ' aria-current="page"' : ''}>Free check</a><a href="/workforce/portal"${cur === 'portal' ? ' aria-current="page"' : ''}>Client portal</a><a class="btn sm pri" href="${BOOK}" target="_blank" rel="noopener">Book a strategy call</a></div></nav></header>`;
+const nav = (cur) => `<header class="top"><div class="w"><nav class="top" aria-label="Main"><a class="brand" href="/workforce" aria-label="SIXXAB Workforce AI home">${MARK}<span><b>SIXXAB</b><small>Workforce AI</small></span></a><div class="links"><a class="opt" href="/workforce"${cur === 'service' ? ' aria-current="page"' : ''}>Service</a><a href="/workforce/check"${cur === 'check' ? ' aria-current="page"' : ''}>Free check</a><a class="opt" href="/workforce/portal"${cur === 'portal' ? ' aria-current="page"' : ''}>Client portal</a><a class="opt also" href="/modernize">SIXXAB Modernize</a><a class="btn sm pri" href="${BOOK}" target="_blank" rel="noopener">Book a call</a></div></nav></div></header>`;
 const foot = `<footer><div class="w row" style="justify-content:space-between"><span>SIXXAB Workforce AI is a service of <a href="/">SIXXAB AI</a>. Savings shown on these pages are estimates, not results.</span><span><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span></div></footer>`;
 
 export function buildWorkforce(dist = path.join(root, 'dist')) {
   const out = path.join(dist, 'workforce');
   fs.mkdirSync(out, { recursive: true });
   for (const f of ['kit.css', 'model.js', 'check.js', 'portal.js']) fs.copyFileSync(path.join(src, f), path.join(out, f));
+  // Pictures: made for SIXXAB in its navy-and-gold style (Viewmax, Dec 31, 2026); no stock photos, no third-party marks.
+  fs.mkdirSync(path.join(out, 'img'), { recursive: true });
+  for (const f of fs.readdirSync(path.join(src, 'img'))) if (f.endsWith('.webp')) fs.copyFileSync(path.join(src, 'img', f), path.join(out, 'img', f));
   for (const p of PAGES) {
     const body = fs.readFileSync(path.join(src, `${p.file}.src.html`), 'utf8').replaceAll('{{BOOK}}', BOOK);
     const html = `<!doctype html>
@@ -32,8 +35,10 @@ export function buildWorkforce(dist = path.join(root, 'dist')) {
 <meta name="description" content="${p.desc}">
 <link rel="canonical" href="https://sixxab.ai${p.path}">
 <link rel="icon" href="/icons/favicon-32.png">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600..800&family=Manrope:wght@400..800&display=swap">
 <link rel="stylesheet" href="/workforce/kit.css">
+${p.file === 'index' ? '<link rel="preload" as="image" href="/workforce/img/hero-teams.webp" imagesrcset="/workforce/img/hero-teams-800.webp 800w, /workforce/img/hero-teams.webp 1440w" imagesizes="(min-width:980px) 52vw, 100vw">\n' : ''}<meta name="theme-color" content="#0B1530">
+<meta property="og:image" content="https://sixxab.ai/workforce/img/hero-teams.webp">
 ${p.script ? `<script type="module" src="/workforce/${p.script}"></script>\n` : ''}</head>
 <body>${nav(p.nav)}
 <main>${body}</main>
@@ -45,4 +50,16 @@ ${foot}
   return PAGES.length;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) console.log(`Built dist/workforce (${buildWorkforce()} pages)`);
+// Run on its own (without the full site build): also add the Zabby support chat that build.mjs step 5a adds to every page,
+// using the helpdesk asset already in dist, so a standalone rebuild never drops it.
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const n = buildWorkforce();
+  const dist = path.join(root, 'dist');
+  const chat = fs.readdirSync(path.join(dist, 'assets')).find((f) => /^helpdesk-.*\.js$/.test(f));
+  if (chat) for (const p of PAGES) {
+    const f = path.join(dist, 'workforce', p.out);
+    const html = fs.readFileSync(f, 'utf8');
+    if (!html.includes('/assets/helpdesk-')) fs.writeFileSync(f, html.replace('</body>', `<script src="/assets/${chat}" defer></script>\n</body>`));
+  }
+  console.log(`Built dist/workforce (${n} pages${chat ? ', support chat added' : ''})`);
+}
