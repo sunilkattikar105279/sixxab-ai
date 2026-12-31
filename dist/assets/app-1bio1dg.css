@@ -612,6 +612,12 @@ th { color: var(--sub); font-weight: 500; font-size: 12px; text-transform: upper
 .ba-row input, .ba-row select, .ba-product input, .ba-product textarea { min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0,0,0,0.25); color: inherit; font: inherit; font-size: 14px; }
 .ba-product textarea { grid-column: 1 / -1; resize: vertical; }
 .ba-check { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.ba-label { font-weight: 600; font-size: 14px; }
+.ba-ticks { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ba-ticks li { border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+.ba-ticks li[data-done="yes"] { border-color: #047857; color: #047857; }
+fieldset.field { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+fieldset.field legend { padding: 0; margin-bottom: 4px; }
 .ba-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .ba-form .ba-wide { grid-column: 1 / -1; }
 .ba-prefix { display: flex; align-items: center; gap: 4px; }
