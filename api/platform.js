@@ -9662,10 +9662,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T02:52:06.688Z",
+  "builtAt": "2026-12-31T02:58:31.656Z",
   "files": 300,
-  "lines": 54044,
-  "tests": 725,
+  "lines": 54076,
+  "tests": 726,
   "e2e": 18,
   "rlsTables": 21,
   "cspHeader": true,
@@ -35297,8 +35297,7 @@ function checkCases(b) {
 var RULES4 = `You are the Rewrite Studio of SIXXAB Modernize, helping engineers modernize a small or mid-size business's old system.
 You see only what was pasted. Never claim to have seen, run or tested anything else. Mark anything you guess as a guess.
 Keep the same business functions and rules; do not add features. Prefer simple, well-known libraries. Never include real credentials.
-Answer with ONE JSON object and nothing else, in this shape:
-{"functions":[{"name":"","rule":""}],"design":"","files":[{"path":"","language":"","code":""}],"migration":[""],"tests":[{"id":"T1","fn":"","given":"","when":"","then":""}],"unknowns":[""]}
+Give your answer by calling the submit_draft tool exactly once, with these fields:
 - functions: every business function and rule you can find in the paste, in plain words.
 - design: the target design in under 120 words.
 - files: at most 4 short starter files that show the core of the rewrite (models, one service, one endpoint, one migration). Keep each under 80 lines.
@@ -35307,11 +35306,7 @@ Answer with ONE JSON object and nothing else, in this shape:
 - unknowns: what you could not see and an engineer must check.`;
 var str7 = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
 var arr = (v) => Array.isArray(v) ? v : [];
-function parseDraft(raw) {
-  const start = raw.indexOf("{");
-  const end = raw.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("no JSON in answer");
-  const o = JSON.parse(raw.slice(start, end + 1));
+function normalizeDraft(o) {
   const rec = (x) => x && typeof x === "object" ? x : {};
   return {
     functions: arr(o.functions).slice(0, 30).map((f) => ({ name: str7(rec(f).name, 120), rule: str7(rec(f).rule, 400) })).filter((f) => f.name),
@@ -35321,6 +35316,39 @@ function parseDraft(raw) {
     tests: arr(o.tests).slice(0, 20).map((t, i) => ({ id: str7(rec(t).id, 12) || `T${i + 1}`, fn: str7(rec(t).fn, 120), given: str7(rec(t).given, 300), when: str7(rec(t).when, 300), then: str7(rec(t).then, 300) })),
     unknowns: arr(o.unknowns).slice(0, 15).map((s) => str7(s, 300)).filter(Boolean)
   };
+}
+function parseDraft(raw) {
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("no JSON in answer");
+  return normalizeDraft(JSON.parse(raw.slice(start, end + 1)));
+}
+var STR = { type: "string" };
+var TEST_ITEM = { type: "object", properties: { id: STR, fn: STR, given: STR, when: STR, then: STR }, required: ["fn", "given", "when", "then"] };
+var DRAFT_TOOL = {
+  name: "submit_draft",
+  description: "Submit the rewrite draft for engineer review.",
+  input_schema: {
+    type: "object",
+    properties: {
+      functions: { type: "array", items: { type: "object", properties: { name: STR, rule: STR }, required: ["name", "rule"] } },
+      design: STR,
+      files: { type: "array", items: { type: "object", properties: { path: STR, language: STR, code: STR }, required: ["path", "language", "code"] } },
+      migration: { type: "array", items: STR },
+      tests: { type: "array", items: TEST_ITEM },
+      unknowns: { type: "array", items: STR }
+    },
+    required: ["functions", "design", "files", "migration", "tests", "unknowns"]
+  }
+};
+var CASES_TOOL = {
+  name: "submit_cases",
+  description: "Submit the side-by-side test cases.",
+  input_schema: { type: "object", properties: { tests: { type: "array", items: TEST_ITEM } }, required: ["tests"] }
+};
+function readDraft(res, tool) {
+  const call2 = res.content.find((b) => b.type === "tool_use" && b.name === tool);
+  return call2 ? normalizeDraft(call2.input) : parseDraft(textOf2(res.content));
 }
 var textOf2 = (content) => content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
 async function draftRewrite(model2, ask3) {
@@ -35333,14 +35361,14 @@ Pasted material (code, schema or description):
 <<<
 ${ask3.source}
 >>>`;
-  const res = await model2.complete({ tier: "worker", system: RULES4, messages: [{ role: "user", content: user }], maxTokens: 6e3 });
-  return parseDraft(textOf2(res.content));
+  const res = await model2.complete({ tier: "worker", system: RULES4, messages: [{ role: "user", content: user }], tools: [DRAFT_TOOL], maxTokens: 8e3 });
+  return readDraft(res, DRAFT_TOOL.name);
 }
 async function draftCasesAi(model2, functions) {
-  const system = 'You design side-by-side test cases that prove a rebuilt business system does what the old one did. Answer with ONE JSON object {"tests":[{"id":"","fn":"","given":"","when":"","then":""}]} and nothing else. For each function give a normal case, an edge case and a refusal case. Use plain business language.';
+  const system = "You design side-by-side test cases that prove a rebuilt business system does what the old one did. Give your answer by calling the submit_cases tool exactly once. For each function give a normal case, an edge case and a refusal case. Use plain business language.";
   const res = await model2.complete({ tier: "worker", system, messages: [{ role: "user", content: `Business functions:
-${functions.map((f) => `- ${f}`).join("\n")}` }], maxTokens: 3e3 });
-  return parseDraft(textOf2(res.content)).tests;
+${functions.map((f) => `- ${f}`).join("\n")}` }], tools: [CASES_TOOL], maxTokens: 3e3 });
+  return readDraft(res, CASES_TOOL.name).tests;
 }
 
 // server/routes/modernize.ts

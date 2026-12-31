@@ -5,7 +5,7 @@ import test from 'node:test';
 import { SAMPLE_CSV, agingTech, parseInventory, reportText, scanPortfolio, scoreAsset, toAsset } from '../core/modernize.js';
 import { DEFAULT_EXPERIMENTS, SAMPLE_NEW, SAMPLE_OLD, diffPaths, draftCases, parseRuns, runLab } from '../core/modernize-lab.js';
 import { GATES, canPass, health, newProject, passGate, weeklyStatus, type Project } from '../core/modernize-pm.js';
-import { checkCases, checkRewrite, parseDraft } from '../core/modernize-ai.js';
+import { checkCases, checkRewrite, draftRewrite, parseDraft, readDraft } from '../core/modernize-ai.js';
 import { BUSINESS_LINES, businessLineOf } from '../core/business-line.js';
 
 test('the sample inventory parses and scores every row', () => {
@@ -130,4 +130,17 @@ test('the CRM line and the page are wired in', () => {
   assert.match(vercel, /\|modernize\)/);
   const html = fs.readFileSync('content/modernize.html', 'utf8');
   for (const id of ['scan-run', 'rw-run', 'lab-run', 'pd-add']) assert.ok(html.includes(`id="${id}"`), id);
+});
+
+test('Rewrite Studio: reads the tool call, even when the code would break plain JSON', async () => {
+  const input = { functions: [{ name: 'Assign crews', rule: 'At most 8 hours "per crew"' }], design: 'd', files: [{ path: 'a.ts', language: 'ts', code: 'const s = "x";\n' }], migration: ['m'], tests: [{ fn: 'f', given: 'g', when: 'w', then: 't' }], unknowns: [] };
+  const res = { content: [{ type: 'text' as const, text: 'Here it is' }, { type: 'tool_use' as const, id: 't1', name: 'submit_draft', input }] };
+  assert.equal(readDraft(res, 'submit_draft').files[0].code, 'const s = "x";\n');
+  let sent: { tools?: { name: string }[] } = {};
+  const model = { complete: async (req: { tools?: { name: string }[] }) => { sent = req; return { ...res, stopReason: 'tool_use' }; } };
+  const ok = checkRewrite({ source: 'CREATE TABLE Jobs (JobId INT PRIMARY KEY, CustomerId INT, Status VARCHAR(12));' });
+  assert.ok(ok.ok);
+  const d = await draftRewrite(model as never, ok.ask);
+  assert.equal(d.functions[0].name, 'Assign crews');
+  assert.equal(sent.tools?.[0].name, 'submit_draft');
 });

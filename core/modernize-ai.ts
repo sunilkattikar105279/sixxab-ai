@@ -2,7 +2,7 @@
 // (code, a database schema or a plain description). The answer is a draft for an engineer to review: the business
 // functions it found, a target design, starter code, migration steps, test cases and what it could not see.
 // Nothing is stored, sent or deployed from here.
-import type { ModelClient, TextBlock } from './types.js';
+import type { ModelClient, ModelResponse, TextBlock, ToolSpec, ToolUseBlock } from './types.js';
 
 export const TARGETS = {
   ts: 'TypeScript on Node.js with PostgreSQL',
@@ -38,8 +38,7 @@ export function checkCases(b: Record<string, unknown>): Checked<{ functions: str
 const RULES = `You are the Rewrite Studio of SIXXAB Modernize, helping engineers modernize a small or mid-size business's old system.
 You see only what was pasted. Never claim to have seen, run or tested anything else. Mark anything you guess as a guess.
 Keep the same business functions and rules; do not add features. Prefer simple, well-known libraries. Never include real credentials.
-Answer with ONE JSON object and nothing else, in this shape:
-{"functions":[{"name":"","rule":""}],"design":"","files":[{"path":"","language":"","code":""}],"migration":[""],"tests":[{"id":"T1","fn":"","given":"","when":"","then":""}],"unknowns":[""]}
+Give your answer by calling the submit_draft tool exactly once, with these fields:
 - functions: every business function and rule you can find in the paste, in plain words.
 - design: the target design in under 120 words.
 - files: at most 4 short starter files that show the core of the rewrite (models, one service, one endpoint, one migration). Keep each under 80 lines.
@@ -59,11 +58,8 @@ export interface RewriteDraft {
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
-/** Pulls the JSON object out of the model's answer and keeps only the expected fields, cut to size. */
-export function parseDraft(raw: string): RewriteDraft {
-  const start = raw.indexOf('{'); const end = raw.lastIndexOf('}');
-  if (start < 0 || end <= start) throw new Error('no JSON in answer');
-  const o = JSON.parse(raw.slice(start, end + 1)) as Record<string, unknown>;
+/** Keeps only the expected fields of a draft, cut to size. */
+export function normalizeDraft(o: Record<string, unknown>): RewriteDraft {
   const rec = (x: unknown) => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
   return {
     functions: arr(o.functions).slice(0, 30).map((f) => ({ name: str(rec(f).name, 120), rule: str(rec(f).rule, 400) })).filter((f) => f.name),
@@ -75,16 +71,52 @@ export function parseDraft(raw: string): RewriteDraft {
   };
 }
 
+/** Pulls the JSON object out of a text answer (the fallback when the model does not call the tool). */
+export function parseDraft(raw: string): RewriteDraft {
+  const start = raw.indexOf('{'); const end = raw.lastIndexOf('}');
+  if (start < 0 || end <= start) throw new Error('no JSON in answer');
+  return normalizeDraft(JSON.parse(raw.slice(start, end + 1)) as Record<string, unknown>);
+}
+
+const STR = { type: 'string' };
+const TEST_ITEM = { type: 'object', properties: { id: STR, fn: STR, given: STR, when: STR, then: STR }, required: ['fn', 'given', 'when', 'then'] };
+export const DRAFT_TOOL: ToolSpec = {
+  name: 'submit_draft',
+  description: 'Submit the rewrite draft for engineer review.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      functions: { type: 'array', items: { type: 'object', properties: { name: STR, rule: STR }, required: ['name', 'rule'] } },
+      design: STR,
+      files: { type: 'array', items: { type: 'object', properties: { path: STR, language: STR, code: STR }, required: ['path', 'language', 'code'] } },
+      migration: { type: 'array', items: STR },
+      tests: { type: 'array', items: TEST_ITEM },
+      unknowns: { type: 'array', items: STR },
+    },
+    required: ['functions', 'design', 'files', 'migration', 'tests', 'unknowns'],
+  },
+};
+export const CASES_TOOL: ToolSpec = {
+  name: 'submit_cases', description: 'Submit the side-by-side test cases.',
+  input_schema: { type: 'object', properties: { tests: { type: 'array', items: TEST_ITEM } }, required: ['tests'] },
+};
+
+/** The tool call's input when the model used the tool, else the JSON in its text. */
+export function readDraft(res: Pick<ModelResponse, 'content'>, tool: string): RewriteDraft {
+  const call = res.content.find((b): b is ToolUseBlock => b.type === 'tool_use' && (b as ToolUseBlock).name === tool);
+  return call ? normalizeDraft(call.input) : parseDraft(textOf(res.content));
+}
+
 const textOf = (content: { type: string }[]) => content.filter((b): b is TextBlock => b.type === 'text').map((b) => b.text).join('\n');
 
 export async function draftRewrite(model: ModelClient, ask: RewriteAsk): Promise<RewriteDraft> {
   const user = `System: ${ask.name}\nWhat it does for the business: ${ask.purpose || '(not given)'}\nRuns on today: ${ask.from || '(not given)'}\nTarget: ${TARGETS[ask.target]}\n\nPasted material (code, schema or description):\n<<<\n${ask.source}\n>>>`;
-  const res = await model.complete({ tier: 'worker', system: RULES, messages: [{ role: 'user', content: user }], maxTokens: 6000 });
-  return parseDraft(textOf(res.content));
+  const res = await model.complete({ tier: 'worker', system: RULES, messages: [{ role: 'user', content: user }], tools: [DRAFT_TOOL], maxTokens: 8000 });
+  return readDraft(res, DRAFT_TOOL.name);
 }
 
 export async function draftCasesAi(model: ModelClient, functions: string[]): Promise<RewriteDraft['tests']> {
-  const system = 'You design side-by-side test cases that prove a rebuilt business system does what the old one did. Answer with ONE JSON object {"tests":[{"id":"","fn":"","given":"","when":"","then":""}]} and nothing else. For each function give a normal case, an edge case and a refusal case. Use plain business language.';
-  const res = await model.complete({ tier: 'worker', system, messages: [{ role: 'user', content: `Business functions:\n${functions.map((f) => `- ${f}`).join('\n')}` }], maxTokens: 3000 });
-  return parseDraft(textOf(res.content)).tests;
+  const system = 'You design side-by-side test cases that prove a rebuilt business system does what the old one did. Give your answer by calling the submit_cases tool exactly once. For each function give a normal case, an edge case and a refusal case. Use plain business language.';
+  const res = await model.complete({ tier: 'worker', system, messages: [{ role: 'user', content: `Business functions:\n${functions.map((f) => `- ${f}`).join('\n')}` }], tools: [CASES_TOOL], maxTokens: 3000 });
+  return readDraft(res, CASES_TOOL.name).tests;
 }
