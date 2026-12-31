@@ -1853,9 +1853,9 @@ async function saveLeadScore(store2, orgId, contactId4, score, reasons, icpId, b
 }
 async function saveSequence(store2, orgId, contactId4, steps, notes, by) {
   const { c } = await dealOf(store2, orgId, contactId4);
-  const clean11 = cleanSteps(steps);
-  await record2(store2, orgId, by, "crm.sequence", { contactId: c.id, sequence: { id: newId(), steps: clean11, notes: text(notes, 1e3) }, summary: `${label2(c)}: outreach sequence drafted (${clean11.length} steps, not sent)` });
-  return `Saved a ${clean11.length}-step outreach sequence on ${label2(c)} as drafts. Nothing was sent.`;
+  const clean12 = cleanSteps(steps);
+  await record2(store2, orgId, by, "crm.sequence", { contactId: c.id, sequence: { id: newId(), steps: clean12, notes: text(notes, 1e3) }, summary: `${label2(c)}: outreach sequence drafted (${clean12.length} steps, not sent)` });
+  return `Saved a ${clean12.length}-step outreach sequence on ${label2(c)} as drafts. Nothing was sent.`;
 }
 async function markStepSent(store2, orgId, contactId4, index, by) {
   const { c } = await dealOf(store2, orgId, contactId4);
@@ -9790,10 +9790,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T05:48:26.521Z",
-  "files": 304,
-  "lines": 54416,
-  "tests": 744,
+  "builtAt": "2026-12-31T08:18:44.118Z",
+  "files": 306,
+  "lines": 54562,
+  "tests": 749,
   "e2e": 18,
   "rlsTables": 21,
   "cspHeader": true,
@@ -14049,10 +14049,10 @@ function agentScores(net, now = Date.now(), days = WINDOW_DAYS) {
   const W = AGENT_WEIGHTS;
   return [...by.entries()].map(([agentId, fs]) => {
     const approved2 = fs.filter((f) => f.outcome !== "rejected");
-    const clean11 = fs.filter((f) => f.outcome === "approved").length;
+    const clean12 = fs.filter((f) => f.outcome === "approved").length;
     const approval = approved2.length / fs.length;
     const card3 = combine([
-      { key: "noRework", label: "Finished without edits", weight: W.noRework, value: approved2.length ? clean11 / approved2.length : null, detail: `${clean11} of ${approved2.length} approved as drafted` },
+      { key: "noRework", label: "Finished without edits", weight: W.noRework, value: approved2.length ? clean12 / approved2.length : null, detail: `${clean12} of ${approved2.length} approved as drafted` },
       { key: "approval", label: "Approval rate at its gate", weight: W.approval, value: approval, detail: `${approved2.length} of ${fs.length} approved` },
       { key: "volume", label: "Work handled", weight: W.volume, value: Math.min(1, fs.length / 20), detail: `${fs.length} decision${fs.length === 1 ? "" : "s"} in six months` },
       { key: "cost", label: "Cost per task", weight: W.cost, value: null, detail: "Not measured until run costs are recorded" },
@@ -30814,11 +30814,147 @@ var POST20 = handle(async (request) => {
   return json({ order: { number: order2.number, total: order2.total, items: order2.items }, whatsapp: found.shop.whatsapp, message: orderMessage(found.shop, order2), upi: upiLink(found.shop, order2), payLink: found.shop.payLink || null });
 });
 
+// server/routes/brandhouse.ts
+var brandhouse_exports = {};
+__export(brandhouse_exports, {
+  POST: () => POST21,
+  receiveBrandHouse: () => receiveBrandHouse
+});
+
+// core/brandhouse.ts
+var BRAND_HOUSE_INTERESTS = [
+  "Dedicated desk",
+  "Flexi membership",
+  "Day pass",
+  "Private cabin",
+  "Meeting or training room",
+  "Brand shelf slot",
+  "Sampling or pop-up day",
+  "Event or venue hire",
+  "Mentor or speak at an event",
+  "Something else"
+];
+var BRAND_HOUSE_STARTS = ["As soon as possible", "This month", "Next month", "In 2 to 3 months", "Just looking"];
+var BRAND_HOUSE_CONSENT_VERSION = "brand-house-2026-12-31";
+var BRAND_HOUSE_MIN_FILL_MS = 2500;
+var EMAIL_RE4 = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+var clean9 = (v, max) => typeof v === "string" ? v.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, " ").replace(/[ \t]+/g, " ").trim().slice(0, max) : "";
+function phoneOf(v) {
+  const s = clean9(v, 24);
+  if (!s) return "";
+  if (!/^\+?[\d\s()-]{8,24}$/.test(s)) throw new Error("That phone number does not look right.");
+  const d = s.replace(/\D/g, "");
+  if (d.length < 10 || d.length > 15) throw new Error("That phone number does not look right.");
+  return s;
+}
+function checkBrandHouseEnquiry(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Fill in the form first.");
+  const b = raw;
+  if (b.consent !== true) throw new Error("Tick the box so we may contact you.");
+  const name = clean9(b.name, 80);
+  if (!name) throw new Error("Your name is needed.");
+  const email = clean9(b.email, 160).toLowerCase();
+  if (email && !EMAIL_RE4.test(email)) throw new Error("That email address does not look right.");
+  const phone = phoneOf(b.phone);
+  if (!phone && !email) throw new Error("Add a WhatsApp number or an email so we can reach you.");
+  const interest = BRAND_HOUSE_INTERESTS.find((i) => i === b.interest);
+  if (!interest) throw new Error("Pick what you are interested in.");
+  let team2 = null;
+  if (b.team !== void 0 && b.team !== null && b.team !== "") {
+    const n = Number(b.team);
+    if (!Number.isInteger(n) || n < 1 || n > 60) throw new Error("Team size should be a number from 1 to 60.");
+    team2 = n;
+  }
+  const start = BRAND_HOUSE_STARTS.find((s) => s === b.start) ?? "";
+  return { name, phone, email, brand: clean9(b.brand, 80), interest, team: team2, start, offer: clean9(b.offer, 300), message: clean9(b.message, 600) };
+}
+function brandHouseNiche(e) {
+  return `SIXXAB Brands: Brand House ${e.interest}`;
+}
+function brandHouseNote(e) {
+  return [
+    `Interested in: ${e.interest}`,
+    e.brand && `Brand or company: ${e.brand}`,
+    e.team && `Team size: ${e.team}`,
+    e.start && `Start: ${e.start}`,
+    e.offer && `Can offer other members: ${e.offer}`,
+    e.message && `Message: ${e.message}`,
+    `Consent to be contacted given on the Brand House page (${BRAND_HOUSE_CONSENT_VERSION})`
+  ].filter(Boolean).join("\n");
+}
+function looksLikeBot(b, now = Date.now()) {
+  if (typeof b.website === "string" && b.website.trim()) return true;
+  const t = Number(b.t);
+  return !Number.isFinite(t) || now - t < BRAND_HOUSE_MIN_FILL_MS || now - t > 24 * 36e5;
+}
+var BrandHouseLimiter = class {
+  constructor(perVisitorHour = 5, perDay = 200) {
+    this.perVisitorHour = perVisitorHour;
+    this.perDay = perDay;
+  }
+  perVisitorHour;
+  perDay;
+  hits = /* @__PURE__ */ new Map();
+  take(key3, windowMs, max, now) {
+    const h = this.hits.get(key3);
+    const cur = !h || now - h.start >= windowMs ? { start: now, n: 0 } : h;
+    if (cur.n >= max) return false;
+    cur.n++;
+    this.hits.set(key3, cur);
+    if (this.hits.size > 5e3) {
+      for (const [k, v] of this.hits) if (now - v.start >= 864e5) this.hits.delete(k);
+    }
+    return true;
+  }
+  allow(visitor, now = Date.now()) {
+    return this.take(`v:${visitor}`, 36e5, this.perVisitorHour, now) && this.take("all", 864e5, this.perDay, now);
+  }
+};
+
+// server/routes/brandhouse.ts
+var limiter3 = new BrandHouseLimiter();
+async function receiveBrandHouse(request, s, home, lim, now = Date.now()) {
+  const b = await readJson(request, 8e3);
+  if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
+  if (looksLikeBot(b, now)) return json({ ok: true });
+  let e;
+  try {
+    e = checkBrandHouseEnquiry(b);
+  } catch (err) {
+    throw new HttpError(400, err.message);
+  }
+  const visitor = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  if (!lim.allow(visitor, now)) throw new HttpError(429, "We have had many enquiries just now. Please try again in an hour.");
+  const orgId = await home();
+  if (!orgId) throw new HttpError(503, "Enquiries are not open yet. Please try again soon.");
+  await recordEnquiry(s, orgId, {
+    name: e.name,
+    email: e.email,
+    phone: e.phone,
+    message: brandHouseNote(e),
+    contactSource: "website",
+    what: "Brand House page",
+    leadSource: "direct",
+    paid: false,
+    postId: "",
+    formId: "",
+    channel: "form",
+    ref: "",
+    by: "Brand House page",
+    niche: brandHouseNiche(e)
+  });
+  return json({ ok: true });
+}
+var POST21 = handle((request) => {
+  const s = store();
+  return receiveBrandHouse(request, s, () => findHome(s), limiter3);
+});
+
 // server/routes/signals.ts
 var signals_exports = {};
 __export(signals_exports, {
   GET: () => GET20,
-  POST: () => POST21
+  POST: () => POST22
 });
 
 // core/talent-signals.ts
@@ -31231,7 +31367,7 @@ var id = (v, what) => {
   if (typeof v !== "string" || !v.trim()) throw new NetworkError(`Pick a ${what}`);
   return v.trim();
 };
-var POST21 = handle(async (request) => {
+var POST22 = handle(async (request) => {
   try {
     const b = await readJson(request, 4e5);
     const { store: store2, label: label5, home } = await admin(request);
@@ -32019,7 +32155,7 @@ var GET21 = handle(async (request) => {
 var school_exports = {};
 __export(school_exports, {
   GET: () => GET22,
-  POST: () => POST22
+  POST: () => POST23
 });
 var cohort = RLF_COHORT_1;
 var today = () => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
@@ -32053,7 +32189,7 @@ var GET22 = handle(async (request) => {
   const home = admin3 ? await claimHome(store2, orgId, label5) : await findHome(store2);
   return json(await payload(store2, home, userId, admin3));
 });
-var POST22 = handle(async (request) => {
+var POST23 = handle(async (request) => {
   const { store: store2, userId, orgId, label: label5 } = await requireUser(request);
   const admin3 = isAdmin(label5, process.env.ADMIN_EMAILS);
   const b = await readJson(request, 8e3);
@@ -32110,7 +32246,7 @@ var POST22 = handle(async (request) => {
 var estates_exports = {};
 __export(estates_exports, {
   GET: () => GET24,
-  POST: () => POST24,
+  POST: () => POST25,
   act: () => act,
   resolveDesk: () => resolveDesk,
   setRegionLookup: () => setRegionLookup,
@@ -32750,8 +32886,8 @@ var SectorRestStore = class {
     return await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&select=*&order=created_at.desc&limit=${Math.min(500, limit4)}`);
   }
   async contactsById(ids) {
-    const clean11 = [...new Set(ids)].filter((i) => /^[0-9a-f-]{36}$/i.test(i)), out = [];
-    for (let i = 0; i < clean11.length; i += 100) out.push(...await this.req(`sixxab_sector_contacts?id=in.(${clean11.slice(i, i + 100).join(",")})&select=*`));
+    const clean12 = [...new Set(ids)].filter((i) => /^[0-9a-f-]{36}$/i.test(i)), out = [];
+    for (let i = 0; i < clean12.length; i += 100) out.push(...await this.req(`sixxab_sector_contacts?id=in.(${clean12.slice(i, i + 100).join(",")})&select=*`));
     return out;
   }
   async recentCount(sector, sinceIso) {
@@ -32813,7 +32949,7 @@ async function adminView(kit, sector) {
 var sector_exports = {};
 __export(sector_exports, {
   GET: () => GET23,
-  POST: () => POST23,
+  POST: () => POST24,
   sectorStore: () => sectorStore
 });
 function sectorStore(env2 = process.env) {
@@ -32842,7 +32978,7 @@ var GET23 = handle(async (request) => {
   }
   return json(await told(() => publicStatus(sectorStore(), sector)));
 });
-var POST23 = handle(async (request) => {
+var POST24 = handle(async (request) => {
   const b = await readJson(request, 8e3);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
   const kit = sectorStore();
@@ -32981,7 +33117,7 @@ var GET24 = handle(async (request) => {
   if (!home) return json({ open: { homes: false, projects: false }, agentNo: "", consentText: "", listings: [], admin: who?.admin ?? false, me: null, all: null });
   return json(await view5(store2, home, who, await resolveDesk(store2, home, who, new URL(request.url).searchParams)));
 });
-var POST24 = handle(async (request) => {
+var POST25 = handle(async (request) => {
   const b = await readJson(request, 16e3);
   const { store: store2, home, who } = await caller(request);
   if (!home) throw new HttpError(503, "SIXXAB Estates opens soon");
@@ -32994,7 +33130,7 @@ var POST24 = handle(async (request) => {
 var tech_exports = {};
 __export(tech_exports, {
   GET: () => GET25,
-  POST: () => POST25
+  POST: () => POST26
 });
 
 // core/tech-store.ts
@@ -33304,7 +33440,7 @@ var GET25 = handle(async (request) => {
   const { store: store2, home, who } = await caller2(request), today3 = todayIndia2();
   return json(viewTech(home ? await loadTech(store2, home) : computeTech([]), who, today3));
 });
-var POST25 = handle(async (request) => {
+var POST26 = handle(async (request) => {
   if (!signedIn2(request)) throw new HttpError(401, "Please sign in");
   const b = await readJson(request, 16e3), { store: store2, home, who } = await caller2(request), today3 = todayIndia2();
   if (!home || !who) throw new HttpError(503, "SIXXAB Tech opens soon");
@@ -33321,7 +33457,7 @@ var POST25 = handle(async (request) => {
 var campus_exports = {};
 __export(campus_exports, {
   GET: () => GET26,
-  POST: () => POST26
+  POST: () => POST27
 });
 
 // core/campus-store.ts
@@ -33577,7 +33713,7 @@ var GET26 = handle(async (request) => {
   const { store: store2, home, who } = await caller3(request);
   return json(await told2(async () => ({ ...viewCampus(await loadCampus(store2, home, sectorStore()), who), ...alertsOn(who) })));
 });
-var POST26 = handle(async (request) => {
+var POST27 = handle(async (request) => {
   if (!signedIn3(request)) throw new HttpError(401, "Please sign in");
   const b = await readJson(request, 8e3), { store: store2, home, who } = await caller3(request);
   if (!home || !who) throw new HttpError(503, "SIXXAB Campus opens soon");
@@ -33594,7 +33730,7 @@ var POST26 = handle(async (request) => {
 var care_exports = {};
 __export(care_exports, {
   GET: () => GET27,
-  POST: () => POST27,
+  POST: () => POST28,
   healthStore: () => healthStore,
   sharedDatabase: () => sharedDatabase
 });
@@ -33935,7 +34071,7 @@ var GET27 = handle(async (request) => {
   const who = await whoIs(request);
   return json(await told3(() => view6(healthStore(), who, new URL(request.url).searchParams.get("desk"))));
 });
-var POST27 = handle(async (request) => {
+var POST28 = handle(async (request) => {
   const b = await readJson(request, 16e3);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
   if (b.action === "withdraw") return json({ ok: true, ...await told3(() => withdraw2(healthStore(), b)) });
@@ -33951,7 +34087,7 @@ var POST27 = handle(async (request) => {
 var agri_exports = {};
 __export(agri_exports, {
   GET: () => GET28,
-  POST: () => POST28
+  POST: () => POST29
 });
 
 // core/agri-feed.ts
@@ -34165,7 +34301,7 @@ var GET28 = handle(async (request) => {
     throw e;
   }
 });
-var POST28 = handle(async (request) => {
+var POST29 = handle(async (request) => {
   if (!signedIn4(request)) throw new HttpError(401, "Please sign in");
   const b = await readJson(request, 8e3), { store: store2, home, who } = await caller4(request);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
@@ -34183,7 +34319,7 @@ var POST28 = handle(async (request) => {
 var bazaar_exports = {};
 __export(bazaar_exports, {
   GET: () => GET29,
-  POST: () => POST29,
+  POST: () => POST30,
   bazaarStore: () => bazaarStore,
   bazaarWriter: () => bazaarWriter
 });
@@ -34820,7 +34956,7 @@ var GET29 = handle(async (request) => {
   const who = await whoIs2(request);
   return json(await told4(() => view7(bazaarStore(), who, new URL(request.url).searchParams.get("desk"), bazaarWriter())));
 });
-var POST29 = handle(async (request) => {
+var POST30 = handle(async (request) => {
   const who = await whoIs2(request), b = await readJson(request, 16e3);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
   return json(await told4(async () => {
@@ -34834,7 +34970,7 @@ var POST29 = handle(async (request) => {
 var helpdesk_exports = {};
 __export(helpdesk_exports, {
   OPTIONS: () => OPTIONS,
-  POST: () => POST30
+  POST: () => POST31
 });
 
 // core/helpdesk.ts
@@ -34884,7 +35020,7 @@ function helpRules(portal) {
 Facts about ${portal.name}:
 ${portal.facts}`;
 }
-var clean9 = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\s+\n/g, "\n").trim().slice(0, max);
+var clean10 = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\s+\n/g, "\n").trim().slice(0, max);
 function checkHelpChat(body) {
   const raw = body.messages;
   if (!Array.isArray(raw) || !raw.length) return { ok: false, status: 400, error: "Ask a question first." };
@@ -34893,7 +35029,7 @@ function checkHelpChat(body) {
   for (const [i, m] of raw.entries()) {
     const role = i % 2 === 0 ? "user" : "assistant";
     if (!m || m.role !== role) return { ok: false, status: 400, error: "That conversation could not be read." };
-    const text30 = clean9(m.text, role === "user" ? HELP_MAX_CHARS : 900);
+    const text30 = clean10(m.text, role === "user" ? HELP_MAX_CHARS : 900);
     if (!text30) return { ok: false, status: 400, error: "Ask a question first." };
     messages.push({ role, content: text30 });
   }
@@ -34916,16 +35052,16 @@ var EMAIL9 = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,24}$/i;
 var PHONE3 = /^\+?[0-9][0-9 ()-]{6,18}[0-9]$/;
 function checkHandoff(body) {
   const portal = portalById(body.portal);
-  const name = clean9(body.name, 80);
-  const contact2 = clean9(body.contact, 120);
-  const message = clean9(body.message, 1e3);
+  const name = clean10(body.name, 80);
+  const contact2 = clean10(body.contact, 120);
+  const message = clean10(body.message, 1e3);
   if (!name) return { ok: false, status: 400, error: "Add your name." };
   const isEmail = EMAIL9.test(contact2);
   if (!isEmail && (portal.minors || !PHONE3.test(contact2))) return { ok: false, status: 400, error: portal.minors ? "Add an email so we can reply." : "Add an email or a WhatsApp number so we can reply." };
   if (!message) return { ok: false, status: 400, error: "Tell us in a line what you need." };
   if (body.contactOk !== true) return { ok: false, status: 400, error: "Tick the box so the team can reply to you." };
-  const page3 = clean9(body.page, 200).replace(/[?#].*$/, "");
-  const transcript = portal.health || !Array.isArray(body.transcript) ? [] : body.transcript.slice(-8).map((l) => clean9(l, 400)).filter(Boolean);
+  const page3 = clean10(body.page, 200).replace(/[?#].*$/, "");
+  const transcript = portal.health || !Array.isArray(body.transcript) ? [] : body.transcript.slice(-8).map((l) => clean10(l, 400)).filter(Boolean);
   return { ok: true, handoff: { portal, name, contact: contact2, message, page: page3, transcript } };
 }
 function handoffTicket(h) {
@@ -35007,13 +35143,13 @@ Open the Support tab in sixxab.ai/app to reply.` }, process.env, fetch, process.
     return json(fallbackAnswer(checked.portal));
   }
 });
-var POST30 = async (request) => withCors(request, await ask2(request));
+var POST31 = async (request) => withCors(request, await ask2(request));
 
 // server/routes/finserv.ts
 var finserv_exports = {};
 __export(finserv_exports, {
   GET: () => GET30,
-  POST: () => POST31,
+  POST: () => POST32,
   finservStore: () => finservStore,
   sharedDatabase: () => sharedDatabase2
 });
@@ -35387,7 +35523,7 @@ var GET30 = handle(async (request) => {
   const who = await whoIs3(request);
   return json(await told5(() => view8(finservStore(), who, new URL(request.url).searchParams.get("desk"))));
 });
-var POST31 = handle(async (request) => {
+var POST32 = handle(async (request) => {
   const b = await readJson(request, MAX_BYTES);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
   if (b.action === "withdraw") return json({ ok: true, ...await told5(() => withdraw3(finservStore(), b)) });
@@ -35402,7 +35538,7 @@ var POST31 = handle(async (request) => {
 // server/routes/modernize.ts
 var modernize_exports = {};
 __export(modernize_exports, {
-  POST: () => POST32
+  POST: () => POST33
 });
 
 // core/modernize-ai.ts
@@ -35413,18 +35549,18 @@ var TARGETS = {
   saas: "Replace with ready-made software (shortlist, data move and setup steps instead of code)"
 };
 var SECRET2 = /(-----BEGIN [A-Z ]*PRIVATE KEY-----|\bpassword\s*[:=]\s*\S{4,}|\b(api[_-]?key|secret|token)\s*[:=]\s*['"]?[A-Za-z0-9_\-]{16,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,})/i;
-var clean10 = (v, max) => String(v ?? "").replace(/\u0000/g, "").slice(0, max);
+var clean11 = (v, max) => String(v ?? "").replace(/\u0000/g, "").slice(0, max);
 function checkRewrite(b) {
-  const source = clean10(b.source, 14e3).trim();
-  const name = clean10(b.name, 80).trim() || "The system";
+  const source = clean11(b.source, 14e3).trim();
+  const name = clean11(b.name, 80).trim() || "The system";
   const target = Object.keys(TARGETS).includes(b.target) ? b.target : "ts";
   if (source.length < 40) return { ok: false, status: 400, error: "Paste some code, a database schema or a description of what the system does (at least a few lines)." };
   if (SECRET2.test(source)) return { ok: false, status: 400, error: "This looks like it holds a password or key. Please remove passwords, keys and tokens, then try again." };
-  return { ok: true, ask: { name, purpose: clean10(b.purpose, 300).trim(), from: clean10(b.from, 120).trim(), target, source } };
+  return { ok: true, ask: { name, purpose: clean11(b.purpose, 300).trim(), from: clean11(b.from, 120).trim(), target, source } };
 }
 function checkCases(b) {
   const list4 = Array.isArray(b.functions) ? b.functions : String(b.functions ?? "").split("\n");
-  const functions = list4.map((f) => clean10(f, 160).trim()).filter(Boolean).slice(0, 15);
+  const functions = list4.map((f) => clean11(f, 160).trim()).filter(Boolean).slice(0, 15);
   if (!functions.length) return { ok: false, status: 400, error: "List at least one business function, one per line." };
   return { ok: true, functions };
 }
@@ -35509,7 +35645,7 @@ ${functions.map((f) => `- ${f}`).join("\n")}` }], tools: [CASES_TOOL], maxTokens
 var rewriteLimiter = new GuestLimiter(4, 120);
 var casesLimiter = new GuestLimiter(8, 240);
 var OFF = "The Rewrite Studio is not switched on yet. The scan, Test Lab and Project Desk still work.";
-var POST32 = handle(async (request) => {
+var POST33 = handle(async (request) => {
   const b = await readJson(request, 2e4);
   const visitor = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
   const key3 = process.env.ANTHROPIC_API_KEY?.trim();
@@ -35539,7 +35675,7 @@ var POST32 = handle(async (request) => {
 });
 
 // server/api/platform.ts
-var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, practice: practice_exports, signals: signals_exports, pulse: pulse_exports, school: school_exports, estates: estates_exports, agri: agri_exports, tech: tech_exports, campus: campus_exports, care: care_exports, sector: sector_exports, bazaar: bazaar_exports, helpdesk: helpdesk_exports, finserv: finserv_exports, modernize: modernize_exports };
+var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, brandhouse: brandhouse_exports, practice: practice_exports, signals: signals_exports, pulse: pulse_exports, school: school_exports, estates: estates_exports, agri: agri_exports, tech: tech_exports, campus: campus_exports, care: care_exports, sector: sector_exports, bazaar: bazaar_exports, helpdesk: helpdesk_exports, finserv: finserv_exports, modernize: modernize_exports };
 function dispatch(method) {
   return async (request) => {
     const url2 = new URL(request.url);
@@ -35552,10 +35688,10 @@ function dispatch(method) {
   };
 }
 var GET31 = dispatch("GET");
-var POST33 = dispatch("POST");
+var POST34 = dispatch("POST");
 var OPTIONS2 = dispatch("OPTIONS");
 export {
   GET31 as GET,
   OPTIONS2 as OPTIONS,
-  POST33 as POST
+  POST34 as POST
 };
