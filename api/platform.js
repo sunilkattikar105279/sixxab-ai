@@ -1673,6 +1673,7 @@ var BUSINESS_LINES = [
   "SIXXAB Automation",
   "SIXXAB Relaunch",
   "SIXXAB Modernize",
+  "SIXXAB Workforce",
   "SIXXAB Estates",
   "SIXXAB Tech",
   "SIXXAB Health",
@@ -1701,6 +1702,10 @@ var ALIASES = {
   modernize: "SIXXAB Modernize",
   modernization: "SIXXAB Modernize",
   "ai modernization": "SIXXAB Modernize",
+  "workforce ai": "SIXXAB Workforce",
+  "sixxab workforce ai": "SIXXAB Workforce",
+  "autonomous org": "SIXXAB Workforce",
+  "sixxab autonomous org": "SIXXAB Workforce",
   relaunch: "SIXXAB Relaunch",
   seo: "SIXXAB Relaunch",
   "ai search": "SIXXAB Relaunch",
@@ -9792,10 +9797,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T11:48:30.501Z",
+  "builtAt": "2026-12-31T12:16:33.795Z",
   "files": 312,
-  "lines": 55081,
-  "tests": 773,
+  "lines": 55137,
+  "tests": 774,
   "e2e": 18,
   "rlsTables": 21,
   "cspHeader": true,
@@ -10805,6 +10810,16 @@ var OUTREACH_PRESETS = [
     pain: "old apps and servers cost more every year to keep running and only one or two people understand them",
     ask: "a 20-minute call be worth it to see which of {company}'s systems are worth modernizing first",
     inboundNext: "a free 20-minute call to go through your scan, then the $2,500 Modernization Assessment if it fits"
+  },
+  {
+    line: "SIXXAB Workforce",
+    short: "Workforce AI",
+    landing: "https://sixxab.ai/workforce",
+    who: "SIXXAB Workforce AI, where supervised AI teams take the repeat work in one back-office function at a time while your people keep every approval",
+    value: "You can start with a free 10-minute Workforce AI Check that scores each function, and the paid assessment counts toward a pilot.",
+    pain: "back-office work grows with every new customer and hiring more people to keep up is slow and costly",
+    ask: "a 20-minute call be worth it to see which function at {company} an AI team could take on first",
+    inboundNext: "a free 20-minute call to go through your check, then the Workforce AI Assessment if it fits"
   },
   // The sector platforms (core/sectors.ts): outreach goes to the businesses on the paying side of each one.
   {
@@ -17658,6 +17673,23 @@ var LINE_PRESETS = [
     maxCostPerLeadUsd: 80,
     dailyUsd: 25,
     landing: "https://sixxab.ai/modernize"
+  },
+  {
+    line: "SIXXAB Workforce",
+    short: "Workforce AI",
+    offer: "SIXXAB Workforce AI: supervised AI teams that take the repeat work in customer support, finance, sales operations, marketing, HR administration, operations and IT. A free 10-minute check scores each function; then an assessment, one eight-week pilot under a named supervisor, and a go or stop on the results",
+    price: "Free check; Assessment $2,500 to $6,000, credited to a pilot; Function pilot $9,000 plus 15% of first-year value saved, $25,000 at most",
+    audience: "Owners, COOs and finance and operations heads of US companies with 20 to 500 staff whose back office grows headcount faster than revenue",
+    area: "United States",
+    goal: "calls",
+    painPoints: "Back-office work grows with every new customer, hiring is slow and costly, AI pilots stalled on unclear value or weak controls",
+    voice: "Calm and exact, operator to operator. Show people staying in charge of every approval. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
+    avoid: "No promised savings or headcount cuts, no made-up client results, never say AI replaces the team, no red arrows",
+    presenter: "An operations head in their 40s reviewing an approvals screen with a colleague",
+    split: { linkedin: 50, google: 30, meta: 20 },
+    maxCostPerLeadUsd: 80,
+    dailyUsd: 25,
+    landing: "https://sixxab.ai/workforce"
   },
   // The sector platforms (core/sectors.ts). A closed platform's page says "not open yet", so its ads wait in the studio until it opens.
   {
@@ -31697,12 +31729,12 @@ function sectorOfAction(action) {
 var DAY9 = 864e5;
 var PULSE_DAYS = 14;
 var PROPERTIES = [
-  { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "SIXXAB Automation", "SIXXAB Relaunch", "SIXXAB Modernize", "Other"] },
+  { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "SIXXAB Automation", "SIXXAB Relaunch", "SIXXAB Modernize", "SIXXAB Workforce", "Other"] },
   { id: "brands", name: "SIXXAB Brands", site: "brands.sixxab.ai", lines: ["SIXXAB Brands"] },
   { id: "money", name: "SIXXAB Money", site: "money.sixxab.com", lines: ["SIXXAB Money"] },
   { id: "school", name: "SIXXAB School", site: "school.sixxab.com", lines: ["SIXXAB School"] },
   { id: "library", name: "SIXXAB Library and sunilkattikar.com", site: "library.sixxab.com", lines: ["SIXXAB Library", "Sunil Kattikar"] },
-  { id: "sectors", name: "SIXXAB sector platforms", site: "sixxab.ai/estates and more", lines: [...SECTORS.map((x) => x.line), ...PLANNED_SECTOR_LINES] }
+  { id: "sectors", name: "SIXXAB sector platforms", site: "sixxab.ai/estates and more", lines: [...SECTORS.map((x) => x.line), "SIXXAB Local", ...PLANNED_SECTOR_LINES] }
 ];
 var REACH = { lead: 0, contacted: 1, qualified: 2, proposal: 3, won: 4 };
 var num8 = (v) => {
@@ -32109,6 +32141,10 @@ function computePulse(input) {
     activity,
     feed,
     sectors: sectorRows,
+    lineLeads: Object.fromEntries(BUSINESS_LINES.map((l) => {
+      const c = crm.lines[l] ?? {};
+      return [l, { prospects: totalOf(c), open: openOf(c) }];
+    })),
     sources
   };
 }
@@ -35441,10 +35477,10 @@ var HELP_MAX_CHARS = 500;
 var PERSON_TOKEN = "[[PERSON]]";
 var SIXXAB = "SIXXAB AI (sixxab.ai) is a platform where AI agents run marketing, sales, operations and finance for founders and small businesses, and a person approves every move that reaches customers or spends money. Founder: Sunil Kattikar. Support email: support@sunilkattikar.com.";
 var PORTALS = [
-  { id: "home", name: "SIXXAB AI", facts: `${SIXXAB} On this page you can see the AI agents and the plans, and book a free 30-minute strategy call with Sunil Kattikar. The pricing section shows three plans, each a 12-month contract: Founder from $5,000 a month (startups and small businesses), Growth from $20,000 a month (medium businesses) and Enterprise from $50,000 a month (large businesses). The strategy call is booked with Choose a time on the page.` },
+  { id: "home", name: "SIXXAB AI", facts: `${SIXXAB} On this page you can see the AI agents and the plans, and book a free 30-minute strategy call with Sunil Kattikar. The pricing section shows three plans, each a 12-month contract: Founder from $5,000 a month (startups and small businesses), Growth from $20,000 a month (medium businesses) and Enterprise from $50,000 a month (large businesses). The strategy call is booked with Choose a time on the page. The See all SIXXAB businesses list on the page links to CxO Network, AI Automation, SIXXAB Revive, SIXXAB Modernize, SIXXAB Workforce AI, SIXXAB Brands, SIXXAB Brand House, SIXXAB Money, SIXXAB School, SIXXAB Maker Lab, SIXXAB Library, SIXXAB Publishing, SIXXAB Estates, Tech, Health, Agri, Finserv, Bazaar, Campus and SIXXAB Local.` },
   { id: "app", name: "SIXXAB AI workspace", facts: `${SIXXAB} The signed-in workspace has tabs such as Home, Agents, CRM, Marketing, Support and Billing. Sign-in is by email or mobile link on sixxab.ai/login. You cannot see the visitor's account or data.` },
   { id: "cxo", name: "SIXXAB CxO Network", facts: `${SIXXAB} The SIXXAB CxO Network (cxo.sixxab.com) is free to join in the pilot: experienced leaders and emerging talent deliver AI projects for growing businesses, with SIXXAB bringing the clients and the AI agents. People apply at cxo.sixxab.com/apply; partners read cxo.sixxab.com/partners; cxo.sixxab.com/doors has eight free doors (graduates, laid-off professionals, people returning after a break, seniors, freelancers, small-town talent, business owners) and a free AI Skill Check. Applications are reviewed by a person.` },
-  { id: "brands", name: "SIXXAB Brands", facts: `${SIXXAB} SIXXAB Brands (brands.sixxab.ai) helps people start, scale and run a D2C consumer brand from India: an AI Brand Co-founder chat, a supplier directory of Indian makers, a website and store builder with WhatsApp and UPI orders, operations and customer CRM. Plans: Free, Store at \u20B9100 a month (\u20B980 a month billed yearly) and Pro at \u20B9499 a month (\u20B9399 a month billed yearly). Paid plan checkout is not switched on yet. Questions about making a product, costs or suppliers go to the Brand Co-founder chat on the page.` },
+  { id: "brands", name: "SIXXAB Brands", facts: `${SIXXAB} SIXXAB Brands (brands.sixxab.ai) helps people start, scale and run a D2C consumer brand from India: an AI Brand Co-founder chat, a supplier directory of Indian makers, a website and store builder with WhatsApp and UPI orders, operations and customer CRM. Plans: Free, Store at \u20B9100 a month (\u20B980 a month billed yearly) and Pro at \u20B9499 a month (\u20B9399 a month billed yearly). Paid plan checkout is not switched on yet. Questions about making a product, costs or suppliers go to the Brand Co-founder chat on the page. SIXXAB Brand House (brands.sixxab.ai/brands/house) is a furnished space for startups and small brands in Wakad, Pune, with desks, cabins, meeting rooms, a brand shelf and a caf\xE9; founding prices before 18% GST are a flexi membership \u20B93,500 a month, a dedicated desk \u20B96,000 a month, a private cabin \u20B935,000 a month and a day pass \u20B9350; tours are booked with the form on that page.` },
   { id: "school", name: "SIXXAB School", minors: true, facts: `${SIXXAB} SIXXAB School teaches real-life skills, starting with Real Life Foundations, taught live from February 1, 2027. Real Life Foundations, cohort 1: six weeks to a one-year plan for your whole life, taught live by Sunil Kattikar from February 1, 2027. The course costs $49 (or \u20B91,499) once; weeks 1 and 2 are free, and the payment is due by February 15 to keep the seat. Signing up to hold a seat is free, with 24 seats and a waiting list. Whenever you mention the free weeks or free sign-up, also say the course costs $49 (\u20B91,499) after that. Real Life Foundations is for adults 18 or older. Payment is not switched on yet. Some SIXXAB School programmes are for children (such as the Maker Lab STEM programme); for anyone under 18, a parent or guardian handles sign-up, payment and contact with the team.` },
   { id: "estates", name: "SIXXAB Estates", facts: `${SIXXAB} SIXXAB Estates lets people search active housing projects across Maharashtra and Karnataka in plain words, from the state RERA registers, and see the builder, registration number, completion date and record before they call. SIXXAB is not a broker and does not guarantee any project; visitors should check the RERA register and documents themselves.` },
   { id: "campus", name: "SIXXAB Campus", minors: true, facts: `${SIXXAB} SIXXAB Campus helps people search universities in 200 countries and territories and colleges across India, plan the full cost of study, and build an honest campaign for an education business. Forms are closed until launch checks are done.` },
@@ -35454,6 +35490,9 @@ var PORTALS = [
   { id: "tech", name: "SIXXAB Tech", facts: `${SIXXAB} At sixxab.ai/tech people can write a brief for an IT problem, see a likely price and search a public list of IT companies. Sending a brief and company sign-up are not open yet. A listed company has not joined unless the page says so. IT companies that want to be among the first ten can write to support@sunilkattikar.com.` },
   { id: "bazaar", name: "SIXXAB Bazaar", facts: `${SIXXAB} SIXXAB Bazaar is not open yet; the team is finishing legal and tax checks for shops, wholesalers and brands.` },
   { id: "relaunch", name: "SIXXAB Revive", facts: `${SIXXAB} SIXXAB Revive (relaunch your business): AI agents audit how customers find a business on Google, in AI answers and on its website, then SIXXAB relaunches it in about 30 days, and the owner approves every change. Prices are on the page; do not quote numbers.` },
+  { id: "modernize", name: "SIXXAB Modernize", facts: `${SIXXAB} SIXXAB Modernize (sixxab.ai/modernize) rebuilds aging apps, databases and servers with AI for small and mid-size businesses, and proves the new systems work before the switch: assess, plan the waves, rebuild and move, then test old and new side by side in the Test Lab. AI drafts and engineers review every line. Free tools on the page: the Modernization Scan, Rewrite Studio, Test Lab and Project Desk; the scan, Test Lab and Project Desk keep entries on the visitor's device, and the Rewrite Studio sends only what is pasted (remove passwords and keys first). Prices on the page: free scan; Assessment $2,500, credited to the next step; Business case and roadmap $7,500; Pilot from $15,000; Wave from $35,000. Estimates use the visitor's own figures and are not promises. A free call is booked with Book a free call.` },
+  { id: "workforce", name: "SIXXAB Workforce AI", facts: `${SIXXAB} SIXXAB Workforce AI (sixxab.ai/workforce) puts supervised AI teams on the repeat work in customer support, finance operations, sales operations, marketing, HR administration, operations and IT, for US companies with 20 to 500 staff. Every AI team has a named supervisor and people keep every approval; agents never move money, sign anything or make employment decisions on their own. Steps: a free 10-minute Workforce AI Check in the browser, an assessment ($2,500 to $6,000, 2 to 3 weeks, credited to a pilot booked within 30 days), a function pilot ($9,000 plus 15% of first-year value saved, $25,000 at most, 6 to 8 weeks, go or stop on the results), rollout ($27,000 to $72,000 plus 15% of first-year value saved) and managed teams from $2,500 per function a month. Savings shown are estimates, not results. If systems are not ready for agents, SIXXAB Modernize can come first. A call is booked with Book a call.` },
+  { id: "local", name: "SIXXAB Local", facts: `${SIXXAB} SIXXAB Local (sixxab.ai/local) is one desk for the jobs housing societies and homes keep putting off, starting in Pimple Saudagar, Wakad and Hinjewadi in west Pune. It is not open yet, and its prices are proposals that may change before it opens. Services on the page: ironing with pickup and delivery (from \u20B915 a piece on a monthly plan), tanker water logs for societies (\u20B925 a flat a month), a waste rules check (\u20B92,500), a monthly flat visit for owners who live away (\u20B91,500 a month), AI workshops and courses, a call and WhatsApp desk for clinics, salons, classes and gyms (\u20B98,000 a month), committee paperwork (\u20B910,000 a month), quotes for small factories (\u20B915,000 a month after set-up), solar and EV checks (\u20B940,000 a project), weekend projects for children (\u20B92,500 a month) and a daily call for parents (proposed at \u20B94,999 a month, not open yet). The page is in many Indian languages.` },
   { id: "automation", name: "SIXXAB AI Automation", facts: `${SIXXAB} AI Automation projects: a business's busiest process automated in weeks by a certified pod of fractional leaders and AI agents, with the owner approving every step. Prices are on the page; do not quote numbers.` },
   { id: "appointments", name: "SIXXAB Qualified Appointments", facts: `${SIXXAB} Qualified sales appointments: AI-powered Meta advertising, pre-qualified video funnels and sales optimization that deliver qualified bookings. Do not promise results or quote numbers.` },
   { id: "fundraising", name: "SIXXAB Fundraising", facts: `${SIXXAB} The fundraising page shows an end-to-end raise process for founders and SIXXAB partners and a list of early-stage venture funds to filter by stage, sector and region; some funds are marked "check first". SIXXAB takes no fee tied to the amount raised. Never give investment or legal advice.` },
