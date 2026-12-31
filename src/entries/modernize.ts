@@ -183,19 +183,19 @@ function drawDesk() {
       <div class="gates">${GATES.map((x, i) => `<span class="${i <= passedIdx ? 'done' : ''}" title="${esc(x.name)}">${x.id} ${esc(x.name)}</span>`).join('')}</div>
       <p class="note" style="margin:0">${esc(h.reasons.join('; '))}</p>
       <div class="grid4">
-        <div><label>Start</label><input type="date" data-f="start" value="${esc(p.start)}"></div>
-        <div><label>Due</label><input type="date" data-f="due" value="${esc(p.due)}"></div>
-        <div><label>Budget (USD)</label><input type="number" min="0" data-f="budget" value="${p.budget}"></div>
-        <div><label>Spent (USD)</label><input type="number" min="0" data-f="spent" value="${p.spent}"></div>
-        <div><label>Work done (%)</label><input type="number" min="0" max="100" data-f="done" value="${p.done}"></div>
-        <div><label>Lead</label><input data-f="lead" maxlength="60" value="${esc(p.lead)}"></div>
-        <div><label>Test Lab decision</label><select data-f="lab"><option value="">None yet</option>${['go', 'no-go', 'not enough data'].map((v) => `<option ${p.lab === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div><label>Start</label><input type="date" data-f="start" aria-label="Start" value="${esc(p.start)}"></div>
+        <div><label>Due</label><input type="date" data-f="due" aria-label="Due" value="${esc(p.due)}"></div>
+        <div><label>Budget (USD)</label><input type="number" min="0" data-f="budget" aria-label="Budget (USD)" value="${p.budget}"></div>
+        <div><label>Spent (USD)</label><input type="number" min="0" data-f="spent" aria-label="Spent (USD)" value="${p.spent}"></div>
+        <div><label>Work done (%)</label><input type="number" min="0" max="100" data-f="done" aria-label="Work done (%)" value="${p.done}"></div>
+        <div><label>Lead</label><input data-f="lead" aria-label="Lead" maxlength="60" value="${esc(p.lead)}"></div>
+        <div><label>Test Lab decision</label><select data-f="lab" aria-label="Test Lab decision"><option value="">None yet</option>${['go', 'no-go', 'not enough data'].map((v) => `<option ${p.lab === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
       </div>
       ${g ? `<div class="checks"><label style="font-weight:600">Next gate: ${g.id} ${esc(g.name)}</label>${g.needs.map((n, i) => `<label><input type="checkbox" data-tick="${i}" ${p.ticks[n] ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div>
       <div class="row"><button class="btn primary" type="button" data-act="pass" ${block.length ? 'disabled' : ''}>Pass ${g.id}</button><span class="note" style="margin:0">${esc(block.join('; '))}</span></div>` : '<p class="msg ok">Closed.</p>'}
       <label>RAID log (risks, assumptions, issues, dependencies)</label>
       <table><tbody>${p.raid.map((r, i) => `<tr><td>${esc(r.type)}</td><td>${esc(r.text)}</td><td>${esc(r.severity)}</td><td>${esc(r.owner || 'no owner')}</td><td><label class="checks" style="margin:0"><input type="checkbox" data-raid="${i}" ${r.open ? 'checked' : ''}> open</label></td></tr>`).join('') || '<tr><td>None yet</td></tr>'}</tbody></table>
-      <div class="grid4"><div><select data-new="type"><option>risk</option><option>assumption</option><option>issue</option><option>dependency</option></select></div><div><input data-new="text" maxlength="200" placeholder="What it is"></div><div><select data-new="severity"><option>low</option><option selected>medium</option><option>high</option></select></div><div><input data-new="owner" maxlength="60" placeholder="Owner"></div></div>
+      <div class="grid4"><div><select data-new="type" aria-label="Type"><option>risk</option><option>assumption</option><option>issue</option><option>dependency</option></select></div><div><input data-new="text" maxlength="200" placeholder="What it is" aria-label="What it is"></div><div><select data-new="severity" aria-label="Severity"><option>low</option><option selected>medium</option><option>high</option></select></div><div><input data-new="owner" maxlength="60" placeholder="Owner" aria-label="Owner"></div></div>
       <div class="row"><button class="btn quiet" type="button" data-act="raid">Add to RAID log</button><button class="btn quiet" type="button" data-act="status">Weekly status note</button><button class="btn quiet" type="button" data-act="delete">Delete project</button></div>
       <pre class="code" data-status hidden></pre>
     </div>`;

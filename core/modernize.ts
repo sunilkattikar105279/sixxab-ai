@@ -66,7 +66,7 @@ const AGING: [RegExp, string][] = [
   [/\.net framework|\.net [1-4]\b/i, '.NET Framework'], [/windows server 20(0\d|1[0-6])\b/i, 'Windows Server 2016 or older'],
   [/sql server 20(0\d|1[0-6])\b/i, 'SQL Server 2016 or older'], [/oracle ?(8|9|10|11)g?\b/i, 'Oracle 11g or older'],
   [/mysql ?5\.[0-7]/i, 'MySQL 5.7 or older'], [/centos/i, 'CentOS'], [/windows (xp|7|8)\b/i, 'old Windows desktop'],
-  [/sharepoint 20(0\d|1[0-6])/i, 'SharePoint 2016 or older'], [/excel|spreadsheet/i, 'spreadsheets used as a system'],
+  [/sharepoint 20(0\d|1[0-6])/i, 'SharePoint 2016 or older'], [/excel|spreadsheet|google sheets/i, 'Spreadsheets'],
 ];
 
 export function agingTech(tech: string): string | null {
@@ -156,7 +156,8 @@ export function scoreAsset(a: Asset, as: Assumptions = DEFAULT_ASSUMPTIONS): Sco
   const aging = agingTech(a.tech);
   const reasons: string[] = [];
   let debt = Math.min(35, a.ageYears * 2.5);
-  if (aging) { debt += 30; reasons.push(`${aging} is old or commonly past its maker's support (check the exact version).`); }
+  if (aging === 'Spreadsheets') { debt += 30; reasons.push('Spreadsheets used as a system break easily, are hard to secure and depend on one person.'); }
+  else if (aging) { debt += 30; reasons.push(`${aging} is old or commonly past its maker's support (check the exact version).`); }
   if (a.customCode) debt += 10;
   debt += Math.min(15, a.incidentsPerMonth * 3);
   if (a.kind === 'process') { debt += 15; reasons.push('Run by hand, so it is a candidate for automation.'); }
@@ -186,8 +187,9 @@ export function scoreAsset(a: Asset, as: Assumptions = DEFAULT_ASSUMPTIONS): Sco
   if (['rehost', 'replatform', 'rebuild', 'replace'].includes(move)) tracks.add('migrations');
   if (a.sensitiveData || aging || risk >= 60) tracks.add('security');
 
-  const size = 1 + Math.min(3, Math.log10(Math.max(1, a.users)) / 2) + Math.min(1.5, a.dependents * 0.25);
-  const base: Record<Move, number> = { retain: 0, retire: 1, rehost: 2, replatform: 4, refactor: 5, rebuild: 8, replace: 3 };
+  // Pod-weeks of work: a base per move, scaled a little by users and by the systems that depend on it.
+  const size = 1 + Math.min(1, Math.log10(Math.max(1, a.users)) / 4) + Math.min(0.5, a.dependents * 0.1);
+  const base: Record<Move, number> = { retain: 0, retire: 0.5, rehost: 1, replatform: 2, refactor: 3, rebuild: a.kind === 'process' ? 3 : 6, replace: 2 };
   const effortWeeks = Math.round(base[move] * size * 2) / 2;
   const savingMonthly = Math.round(a.monthlyCost * as.saving[move]);
   return { ...a, debt, risk, move, tracks: [...tracks], effortWeeks, savingMonthly, oneOff: Math.round(effortWeeks * as.podWeekly), aging, reasons };
