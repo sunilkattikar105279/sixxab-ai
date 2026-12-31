@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 // The "not open yet" page every closed SIXXAB sector platform publishes, in English, Hindi and Marathi (step 2 and step 9
 // of the SIXXAB platform standard in core/sectors.ts). Each sector keeps its own colours. Plain HTML: no script, no form,
 // nothing stored, and kept out of search. The Hindi and Marathi were written by Claude: have a native speaker read them.
@@ -43,6 +44,10 @@ const TITLE = { en: (n) => `${n} is not open yet`, hi: (n) => `${n} अभी �
 export function closedPage(id) {
   const t = CLOSED_TEXT[id];
   if (!t) throw new Error(`No closed page text for ${id}`);
+  // Dec 31: every SIXXAB landing follows one clean standard (S's banalo.business reference, teal). The clean closed
+  // page, with the same English, Hindi and Marathi text, is made by the clean landing kit into content/clean/<id>.html.
+  const clean = new URL(`../content/clean/${id}.html`, import.meta.url);
+  if (fs.existsSync(clean)) return fs.readFileSync(clean, 'utf8');
   const part = (lang) => `<section lang="${lang}"><h${lang === 'en' ? 1 : 2}>${TITLE[lang](t.name)}</h${lang === 'en' ? 1 : 2}>${t[lang].map((p) => `<p>${p}</p>`).join('')}<p><a href="/">${GO[lang]}</a></p></section>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${t.name}</title><meta name="robots" content="noindex"><link rel="icon" href="/icons/favicon-32.png">
