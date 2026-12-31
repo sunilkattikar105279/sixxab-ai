@@ -13,7 +13,7 @@ Eleven neighbourhood services that start in Pimple Saudagar, Wakad and Hinjewadi
 | Region | `supabase/migrations/0009_sixxab_local_region.sql` |
 | Tests | `tests/local.test.ts`, `tests/local-route.test.ts` |
 
-Pages: `/local`, `/local/<service>`, `/local/<service>/<language>`. Portal: `/local/desk`.
+Pages: `/local`, `/local/problems` (en, hi, mr; words and sources in `content/local/problems.json`, no form), `/local/<service>`, `/local/<service>/<language>`. Portal: `/local/desk`.
 
 ## How a request reaches SIXXAB
 1. A person fills in a page or the portal. `/api/local` refuses it unless the service is open **and** all six India launch checks are ticked.

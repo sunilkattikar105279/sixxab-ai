@@ -14,6 +14,8 @@ const LAYOUT = { press: 'lc', water: 'la', waste: 'lc', homewatch: 'lb', career:
 const HUB = { bg: '#faf9f7', ink: '#0b2545', accent: '#0f766e' };
 const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const words = (lang) => JSON.parse(fs.readFileSync(path.join(src, 'lang', `${lang}.json`), 'utf8'));
+/** Reported Pune problems with their sources, in the three full languages. */
+export const problems = JSON.parse(fs.readFileSync(path.join(src, 'problems.json'), 'utf8'));
 const inr = (n) => `₹${n.toLocaleString('en-IN')}`;
 
 /** Folder of a page, relative to /local. English lives at the top so its address stays short. */
@@ -24,12 +26,12 @@ const linker = (flat, from) => (to) => {
   return up + file;
 };
 
-function shell({ lang, title, colours, body, go, id, all, attrs = '' }) {
+function shell({ lang, title, colours, body, go, id, all, attrs = '', langs = LANGS }) {
   const [head, text] = FONTS[lang], q = (f, w) => `family=${f.replace(/ /g, '+')}:wght@${w}`, u = all[lang].ui;
   return `<!doctype html>
 <html lang="${lang}"${lang === 'ur' ? ' dir="rtl"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><meta name="robots" content="noindex"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${q(head, '700;800')}&${q(text, '400;600;700')}&display=swap"><link rel="stylesheet" href="${go('style.css')}"></head>
 <body style="--g:${colours.bg};--k:${colours.ink};--a:${colours.accent};--head:'${head}';--body:'${text}'"${attrs}>
-<header class="top"><div class="w"><a class="logo" href="${go(dir('', lang))}" translate="no">SIXXAB Local</a><a href="${go('desk')}">${esc(all[lang].ui.portal ?? all.en.ui.portal)}</a><details><summary>${esc(u.draft)}</summary><nav class="langs" aria-label="Language">${LANGS.map((l) => `<a href="${go(dir(id, l))}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="true"' : ''}>${esc(all[l].ui.draft)}</a>`).join('')}</nav></details></div></header>
+<header class="top"><div class="w"><a class="logo" href="${go(dir('', lang))}" translate="no">SIXXAB Local</a><a href="${go('desk')}">${esc(all[lang].ui.portal ?? all.en.ui.portal)}</a><details><summary>${esc(u.draft)}</summary><nav class="langs" aria-label="Language">${langs.map((l) => `<a href="${go(dir(id, l))}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="true"' : ''}>${esc(all[l].ui.draft)}</a>`).join('')}</nav></details></div></header>
 ${body}
 <footer><div class="w band"><nav><a href="${go(dir('', lang))}">${esc(u.all)}</a><a href="${go('desk')}">${esc(u.portal ?? all.en.ui.portal)}</a><a href="https://sixxab.ai/">SIXXAB AI</a></nav><p>${esc(u.foot ?? all.en.ui.foot)}</p></div></footer><script type="module" src="${go('local.js')}"></script></body></html>`;
 }
@@ -54,9 +56,18 @@ ${steps(u)}<section id="ask"><div class="w band${full ? ' ask' : ''}">${full ? `
 }
 // Hero photos on the hub page (free Unsplash photos, Unsplash License; Dec 31 2026, Sunil asked for hero pictures on every landing page).
 const HUB_PHOTOS = "<div class=\"hx-pics\"><div class=\"hx-ring\"></div><figure class=\"hx-pic a\"><img src=\"https://images.unsplash.com/photo-1742344334557-f37e92d9ca87?auto=format&fit=crop&w=800&h=1000&q=80\" alt=\"A man pressing clothes with a steam iron\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" width=\"800\" height=\"1000\"></figure><figure class=\"hx-pic b\"><img src=\"https://images.unsplash.com/photo-1705955463252-e3f670e4041b?auto=format&fit=crop&w=720&h=720&q=80\" alt=\"Apartment towers in an Indian city from above\" loading=\"eager\" decoding=\"async\" width=\"720\" height=\"720\"></figure><figure class=\"hx-pic c\"><img src=\"https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=720&h=720&q=80\" alt=\"An electrician fixing wiring in a home\" loading=\"eager\" decoding=\"async\" width=\"720\" height=\"720\"></figure></div>";
+function problemsPage(businesses, lang, all, go) {
+  const t = problems.text[lang], name = (id) => businesses.find((b) => b.id === id).name;
+  const card = ([id, [head, fact, can, cannot]]) => {
+    const service = problems.services[id], [paper, url] = problems.sources[id];
+    return `<article id="${id}"><h2>${esc(head)}</h2><p>${esc(fact)} <a class="src" href="${esc(url)}" rel="noopener nofollow" target="_blank">${esc(t.src)}: <span lang="en">${esc(paper)}</span></a></p><h3>${esc(t.do)}</h3><p>${esc(can)}</p><h3>${esc(t.not)}</h3><p>${esc(cannot)}</p>${service ? `<a class="go" href="${go(dir(service, lang))}">${esc(name(service))}</a>` : `<p class="tag">${esc(t.idea)}</p>`}</article>`;
+  };
+  const body = `<main><section class="hero phero"><div class="w band"><div class="t"><h1>${esc(t.h)}</h1><p>${esc(t.s)}</p><p class="soon">${esc(t.note)}</p></div></div></section><section class="plist"><div class="w band">${Object.entries(t.items).map(card).join('')}</div></section></main>`;
+  return shell({ lang, title: `SIXXAB Local: ${t.h}`, colours: HUB, body, go, id: 'problems', all, langs: FULL });
+}
 function hubPage(businesses, lang, all, go) {
   const u = { ...all.en.ui, ...all[lang].ui };
-  const body = `<main><section class="hero hub"><div class="w band" style="padding-bottom:clamp(34px,5vw,72px)"><div class="t"><h1>${esc(u.hubh)}</h1><p>${esc(u.hubs)}</p></div>${HUB_PHOTOS}</div></section><section class="strip" aria-label="${esc(u.pick)}">${businesses.map((b) => `<a href="${go(dir(b.id, lang))}" style="--g:${b.bg};--k:${b.ink};--a:${b.accent}"><div class="w"><div class="t"><h2>${esc(all[lang].biz[b.id].h)}</h2><p>${esc(all[lang].biz[b.id].s)}</p><u>${esc(all[lang].ui.see ?? all[lang].ui.how)}</u></div>${scene(b.id, { a: b.accent, k: b.ink })}</div></a>`).join('')}</section></main>`;
+  const body = `<main><section class="hero hub"><div class="w band" style="padding-bottom:clamp(34px,5vw,72px)"><div class="t"><h1>${esc(u.hubh)}</h1><p>${esc(u.hubs)}</p></div>${HUB_PHOTOS}</div></section>${problems.text[lang] ? `<section class="plink"><div class="w band"><a href="${go(dir('problems', lang))}">${esc(problems.text[lang].link)}</a></div></section>` : ''}<section class="strip" aria-label="${esc(u.pick)}">${businesses.map((b) => `<a href="${go(dir(b.id, lang))}" style="--g:${b.bg};--k:${b.ink};--a:${b.accent}"><div class="w"><div class="t"><h2>${esc(all[lang].biz[b.id].h)}</h2><p>${esc(all[lang].biz[b.id].s)}</p><u>${esc(all[lang].ui.see ?? all[lang].ui.how)}</u></div>${scene(b.id, { a: b.accent, k: b.ink })}</div></a>`).join('')}</section></main>`;
   return shell({ lang, title: `SIXXAB Local: ${u.hubh}`, colours: HUB, body, go, id: '', all });
 }
 
@@ -73,11 +84,12 @@ export async function buildLocal(dist = path.join(root, 'dist'), { flat = false,
     write('', lang, (go) => hubPage(BUSINESSES, lang, all, go));
     for (const b of BUSINESSES) write(b.id, lang, (go) => servicePage(b, lang, all, go, AREAS));
   }
+  for (const lang of FULL) write('problems', lang, (go) => problemsPage(BUSINESSES, lang, all, go));
   fs.copyFileSync(path.join(src, 'style.css'), path.join(out, 'style.css'));
   const desk = fs.readFileSync(path.join(src, 'desk.html'), 'utf8');
   fs.writeFileSync(path.join(out, 'desk.html'), flat ? desk.replaceAll('/local/desk.js', './desk.js').replaceAll('href="/local"', 'href="./index.html"') : desk);
   await bundle('src/entries/local.js', path.join(out, 'local.js')); await bundle('src/entries/local-desk.js', path.join(out, 'desk.js'));
-  return LANGS.length * (BUSINESSES.length + 1);
+  return LANGS.length * (BUSINESSES.length + 1) + FULL.length;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
