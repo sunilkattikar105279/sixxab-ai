@@ -1552,6 +1552,7 @@ var BUSINESS_LINES = [
   "Sunil Kattikar",
   "SIXXAB Automation",
   "SIXXAB Relaunch",
+  "SIXXAB Modernize",
   "SIXXAB Estates",
   "SIXXAB Tech",
   "SIXXAB Health",
@@ -1576,6 +1577,9 @@ var ALIASES = {
   "sunilkattikar.com": "Sunil Kattikar",
   "ai automation": "SIXXAB Automation",
   automation: "SIXXAB Automation",
+  modernize: "SIXXAB Modernize",
+  modernization: "SIXXAB Modernize",
+  "ai modernization": "SIXXAB Modernize",
   relaunch: "SIXXAB Relaunch",
   seo: "SIXXAB Relaunch",
   "ai search": "SIXXAB Relaunch",
@@ -1729,9 +1733,9 @@ async function saveLeadScore(store2, orgId, contactId4, score, reasons, icpId, b
 }
 async function saveSequence(store2, orgId, contactId4, steps, notes, by) {
   const { c } = await dealOf(store2, orgId, contactId4);
-  const clean9 = cleanSteps(steps);
-  await record2(store2, orgId, by, "crm.sequence", { contactId: c.id, sequence: { id: newId(), steps: clean9, notes: text(notes, 1e3) }, summary: `${label2(c)}: outreach sequence drafted (${clean9.length} steps, not sent)` });
-  return `Saved a ${clean9.length}-step outreach sequence on ${label2(c)} as drafts. Nothing was sent.`;
+  const clean10 = cleanSteps(steps);
+  await record2(store2, orgId, by, "crm.sequence", { contactId: c.id, sequence: { id: newId(), steps: clean10, notes: text(notes, 1e3) }, summary: `${label2(c)}: outreach sequence drafted (${clean10.length} steps, not sent)` });
+  return `Saved a ${clean10.length}-step outreach sequence on ${label2(c)} as drafts. Nothing was sent.`;
 }
 async function markStepSent(store2, orgId, contactId4, index, by) {
   const { c } = await dealOf(store2, orgId, contactId4);
@@ -9658,10 +9662,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T01:46:00.043Z",
-  "files": 294,
-  "lines": 53064,
-  "tests": 708,
+  "builtAt": "2026-12-31T02:47:48.958Z",
+  "files": 300,
+  "lines": 54042,
+  "tests": 725,
   "e2e": 18,
   "rlsTables": 21,
   "cspHeader": true,
@@ -10661,6 +10665,16 @@ var OUTREACH_PRESETS = [
     pain: "sales have flattened and the website brings few calls from Google or AI answers",
     ask: "a 20-minute call be worth it to see what is holding {company} back online",
     inboundNext: "a free 20-minute call to check how customers find you today, then the $299 Business Audit if it fits"
+  },
+  {
+    line: "SIXXAB Modernize",
+    short: "AI Modernization",
+    landing: "https://sixxab.ai/modernize",
+    who: "SIXXAB Modernize, where we rebuild aging apps, databases and servers with AI and test the old and new systems side by side before anyone switches",
+    value: "You can start with a free Modernization Scan that scores each system for debt, risk and running cost, and the paid assessment counts toward any rebuild.",
+    pain: "old apps and servers cost more every year to keep running and only one or two people understand them",
+    ask: "a 20-minute call be worth it to see which of {company}'s systems are worth modernizing first",
+    inboundNext: "a free 20-minute call to go through your scan, then the $2,500 Modernization Assessment if it fits"
   },
   // The sector platforms (core/sectors.ts): outreach goes to the businesses on the paying side of each one.
   {
@@ -13907,10 +13921,10 @@ function agentScores(net, now = Date.now(), days = WINDOW_DAYS) {
   const W = AGENT_WEIGHTS;
   return [...by.entries()].map(([agentId, fs]) => {
     const approved2 = fs.filter((f) => f.outcome !== "rejected");
-    const clean9 = fs.filter((f) => f.outcome === "approved").length;
+    const clean10 = fs.filter((f) => f.outcome === "approved").length;
     const approval = approved2.length / fs.length;
     const card3 = combine([
-      { key: "noRework", label: "Finished without edits", weight: W.noRework, value: approved2.length ? clean9 / approved2.length : null, detail: `${clean9} of ${approved2.length} approved as drafted` },
+      { key: "noRework", label: "Finished without edits", weight: W.noRework, value: approved2.length ? clean10 / approved2.length : null, detail: `${clean10} of ${approved2.length} approved as drafted` },
       { key: "approval", label: "Approval rate at its gate", weight: W.approval, value: approval, detail: `${approved2.length} of ${fs.length} approved` },
       { key: "volume", label: "Work handled", weight: W.volume, value: Math.min(1, fs.length / 20), detail: `${fs.length} decision${fs.length === 1 ? "" : "s"} in six months` },
       { key: "cost", label: "Cost per task", weight: W.cost, value: null, detail: "Not measured until run costs are recorded" },
@@ -17487,6 +17501,23 @@ var LINE_PRESETS = [
     maxCostPerLeadUsd: 40,
     dailyUsd: 20,
     landing: "https://sixxab.ai/relaunch"
+  },
+  {
+    line: "SIXXAB Modernize",
+    short: "AI Modernization",
+    offer: "SIXXAB Modernize: AI modernization for small and mid-size businesses. A free Modernization Scan scores old apps, databases and servers for debt, risk and running cost; then a business case, roadmap, AI-drafted rebuilds reviewed by engineers, and old and new tested side by side before any switch",
+    price: "Free scan; Modernization Assessment $2,500, credited; Pilot Rebuild from $15,000",
+    audience: "Owners, COOs and IT managers of US businesses with 20 to 500 staff that run aging custom apps, on-premise databases, server rooms or spreadsheets used as systems",
+    area: "United States",
+    goal: "calls",
+    painPoints: "Paying more every year to keep old systems alive, one person who understands the old app, outages, security worries, no clear path to AI",
+    voice: "Calm and expert, engineer to owner. Show the old system and the new one side by side. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
+    avoid: "No guaranteed savings, no made-up client results, never say the AI rewrites systems on its own, no red arrows",
+    presenter: "An IT manager in their 40s in a small server room, holding a laptop",
+    split: { linkedin: 50, google: 30, meta: 20 },
+    maxCostPerLeadUsd: 80,
+    dailyUsd: 25,
+    landing: "https://sixxab.ai/modernize"
   },
   // The sector platforms (core/sectors.ts). A closed platform's page says "not open yet", so its ads wait in the studio until it opens.
   {
@@ -31307,7 +31338,7 @@ function sectorOfAction(action) {
 var DAY9 = 864e5;
 var PULSE_DAYS = 14;
 var PROPERTIES = [
-  { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "SIXXAB Automation", "SIXXAB Relaunch", "Other"] },
+  { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "SIXXAB Automation", "SIXXAB Relaunch", "SIXXAB Modernize", "Other"] },
   { id: "brands", name: "SIXXAB Brands", site: "brands.sixxab.ai", lines: ["SIXXAB Brands"] },
   { id: "money", name: "SIXXAB Money", site: "money.sixxab.com", lines: ["SIXXAB Money"] },
   { id: "school", name: "SIXXAB School", site: "school.sixxab.com", lines: ["SIXXAB School"] },
@@ -32585,8 +32616,8 @@ var SectorRestStore = class {
     return await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&select=*&order=created_at.desc&limit=${Math.min(500, limit4)}`);
   }
   async contactsById(ids) {
-    const clean9 = [...new Set(ids)].filter((i) => /^[0-9a-f-]{36}$/i.test(i)), out = [];
-    for (let i = 0; i < clean9.length; i += 100) out.push(...await this.req(`sixxab_sector_contacts?id=in.(${clean9.slice(i, i + 100).join(",")})&select=*`));
+    const clean10 = [...new Set(ids)].filter((i) => /^[0-9a-f-]{36}$/i.test(i)), out = [];
+    for (let i = 0; i < clean10.length; i += 100) out.push(...await this.req(`sixxab_sector_contacts?id=in.(${clean10.slice(i, i + 100).join(",")})&select=*`));
     return out;
   }
   async recentCount(sector, sinceIso) {
@@ -35234,8 +35265,119 @@ var POST31 = handle(async (request) => {
   }));
 });
 
+// server/routes/modernize.ts
+var modernize_exports = {};
+__export(modernize_exports, {
+  POST: () => POST32
+});
+
+// core/modernize-ai.ts
+var TARGETS = {
+  ts: "TypeScript on Node.js with PostgreSQL",
+  py: "Python with FastAPI and PostgreSQL",
+  net: "C# on .NET 8 with SQL Server or PostgreSQL",
+  saas: "Replace with ready-made software (shortlist, data move and setup steps instead of code)"
+};
+var SECRET2 = /(-----BEGIN [A-Z ]*PRIVATE KEY-----|\bpassword\s*[:=]\s*\S{4,}|\b(api[_-]?key|secret|token)\s*[:=]\s*['"]?[A-Za-z0-9_\-]{16,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,})/i;
+var clean9 = (v, max) => String(v ?? "").replace(/\u0000/g, "").slice(0, max);
+function checkRewrite(b) {
+  const source = clean9(b.source, 14e3).trim();
+  const name = clean9(b.name, 80).trim() || "The system";
+  const target = Object.keys(TARGETS).includes(b.target) ? b.target : "ts";
+  if (source.length < 40) return { ok: false, status: 400, error: "Paste some code, a database schema or a description of what the system does (at least a few lines)." };
+  if (SECRET2.test(source)) return { ok: false, status: 400, error: "This looks like it holds a password or key. Please remove passwords, keys and tokens, then try again." };
+  return { ok: true, ask: { name, purpose: clean9(b.purpose, 300).trim(), from: clean9(b.from, 120).trim(), target, source } };
+}
+function checkCases(b) {
+  const list4 = Array.isArray(b.functions) ? b.functions : String(b.functions ?? "").split("\n");
+  const functions = list4.map((f) => clean9(f, 160).trim()).filter(Boolean).slice(0, 15);
+  if (!functions.length) return { ok: false, status: 400, error: "List at least one business function, one per line." };
+  return { ok: true, functions };
+}
+var RULES4 = `You are the Rewrite Studio of SIXXAB Modernize, helping engineers modernize a small or mid-size business's old system.
+You see only what was pasted. Never claim to have seen, run or tested anything else. Mark anything you guess as a guess.
+Keep the same business functions and rules; do not add features. Prefer simple, well-known libraries. Never include real credentials.
+Answer with ONE JSON object and nothing else, in this shape:
+{"functions":[{"name":"","rule":""}],"design":"","files":[{"path":"","language":"","code":""}],"migration":[""],"tests":[{"id":"T1","fn":"","given":"","when":"","then":""}],"unknowns":[""]}
+- functions: every business function and rule you can find in the paste, in plain words.
+- design: the target design in under 120 words.
+- files: at most 4 short starter files that show the core of the rewrite (models, one service, one endpoint, one migration). Keep each under 80 lines.
+- migration: ordered steps to move data and switch over safely, with a rollback step.
+- tests: 6 to 12 side-by-side cases that prove the new system does what the old one did.
+- unknowns: what you could not see and an engineer must check.`;
+var str7 = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
+var arr = (v) => Array.isArray(v) ? v : [];
+function parseDraft(raw) {
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("no JSON in answer");
+  const o = JSON.parse(raw.slice(start, end + 1));
+  const rec = (x) => x && typeof x === "object" ? x : {};
+  return {
+    functions: arr(o.functions).slice(0, 30).map((f) => ({ name: str7(rec(f).name, 120), rule: str7(rec(f).rule, 400) })).filter((f) => f.name),
+    design: str7(o.design, 1500),
+    files: arr(o.files).slice(0, 4).map((f) => ({ path: str7(rec(f).path, 120), language: str7(rec(f).language, 30), code: str7(rec(f).code, 6e3) })).filter((f) => f.code),
+    migration: arr(o.migration).slice(0, 15).map((s) => str7(s, 300)).filter(Boolean),
+    tests: arr(o.tests).slice(0, 20).map((t, i) => ({ id: str7(rec(t).id, 12) || `T${i + 1}`, fn: str7(rec(t).fn, 120), given: str7(rec(t).given, 300), when: str7(rec(t).when, 300), then: str7(rec(t).then, 300) })),
+    unknowns: arr(o.unknowns).slice(0, 15).map((s) => str7(s, 300)).filter(Boolean)
+  };
+}
+var textOf2 = (content) => content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
+async function draftRewrite(model2, ask3) {
+  const user = `System: ${ask3.name}
+What it does for the business: ${ask3.purpose || "(not given)"}
+Runs on today: ${ask3.from || "(not given)"}
+Target: ${TARGETS[ask3.target]}
+
+Pasted material (code, schema or description):
+<<<
+${ask3.source}
+>>>`;
+  const res = await model2.complete({ tier: "worker", system: RULES4, messages: [{ role: "user", content: user }], maxTokens: 6e3 });
+  return parseDraft(textOf2(res.content));
+}
+async function draftCasesAi(model2, functions) {
+  const system = 'You design side-by-side test cases that prove a rebuilt business system does what the old one did. Answer with ONE JSON object {"tests":[{"id":"","fn":"","given":"","when":"","then":""}]} and nothing else. For each function give a normal case, an edge case and a refusal case. Use plain business language.';
+  const res = await model2.complete({ tier: "worker", system, messages: [{ role: "user", content: `Business functions:
+${functions.map((f) => `- ${f}`).join("\n")}` }], maxTokens: 3e3 });
+  return parseDraft(textOf2(res.content)).tests;
+}
+
+// server/routes/modernize.ts
+var rewriteLimiter = new GuestLimiter(4, 120);
+var casesLimiter = new GuestLimiter(8, 240);
+var OFF = "The Rewrite Studio is not switched on yet. The scan, Test Lab and Project Desk still work.";
+var POST32 = handle(async (request) => {
+  const b = await readJson(request, 2e4);
+  const visitor = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  const key3 = process.env.ANTHROPIC_API_KEY?.trim();
+  if (b.action === "cases") {
+    const c2 = checkCases(b);
+    if (!c2.ok) throw new HttpError(c2.status, c2.error);
+    if (!casesLimiter.allow(visitor)) throw new HttpError(429, "That is a lot of drafts for one hour. Please try again later.");
+    if (!key3) throw new HttpError(503, OFF);
+    try {
+      return json({ tests: await draftCasesAi(new AnthropicClient({ apiKey: key3, models: modelsFromEnv(process.env) }), c2.functions) });
+    } catch (e) {
+      console.error("modernize cases failed", e instanceof Error ? e.message : e);
+      throw new HttpError(503, "The draft did not come back. Please try again in a minute.");
+    }
+  }
+  if (b.action !== "rewrite") throw new HttpError(400, "Unknown action");
+  const c = checkRewrite(b);
+  if (!c.ok) throw new HttpError(c.status, c.error);
+  if (!rewriteLimiter.allow(visitor)) throw new HttpError(429, "You have drafted several rewrites this hour. Please try again later, or book a call and we will do it with you.");
+  if (!key3) throw new HttpError(503, OFF);
+  try {
+    return json({ draft: await draftRewrite(new AnthropicClient({ apiKey: key3, models: modelsFromEnv(process.env) }), c.ask) });
+  } catch (e) {
+    console.error("modernize rewrite failed", e instanceof Error ? e.message : e);
+    throw new HttpError(503, "The draft did not come back. Please try again in a minute.");
+  }
+});
+
 // server/api/platform.ts
-var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, practice: practice_exports, signals: signals_exports, pulse: pulse_exports, school: school_exports, estates: estates_exports, agri: agri_exports, tech: tech_exports, campus: campus_exports, care: care_exports, sector: sector_exports, bazaar: bazaar_exports, helpdesk: helpdesk_exports, finserv: finserv_exports };
+var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, practice: practice_exports, signals: signals_exports, pulse: pulse_exports, school: school_exports, estates: estates_exports, agri: agri_exports, tech: tech_exports, campus: campus_exports, care: care_exports, sector: sector_exports, bazaar: bazaar_exports, helpdesk: helpdesk_exports, finserv: finserv_exports, modernize: modernize_exports };
 function dispatch(method) {
   return async (request) => {
     const url2 = new URL(request.url);
@@ -35248,10 +35390,10 @@ function dispatch(method) {
   };
 }
 var GET31 = dispatch("GET");
-var POST32 = dispatch("POST");
+var POST33 = dispatch("POST");
 var OPTIONS2 = dispatch("OPTIONS");
 export {
   GET31 as GET,
   OPTIONS2 as OPTIONS,
-  POST32 as POST
+  POST33 as POST
 };
