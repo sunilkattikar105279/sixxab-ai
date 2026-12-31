@@ -37,7 +37,7 @@ export function buildWorkforce(dist = path.join(root, 'dist')) {
 <link rel="icon" href="/icons/favicon-32.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600..800&family=Manrope:wght@400..800&display=swap">
 <link rel="stylesheet" href="/workforce/kit.css">
-${p.file === 'index' ? '<link rel="preload" as="image" href="/workforce/img/hero-teams.webp" imagesrcset="/workforce/img/hero-teams-800.webp 800w, /workforce/img/hero-teams.webp 1440w" imagesizes="(min-width:980px) 52vw, 100vw">\n' : ''}<meta name="theme-color" content="#0B1530">
+${p.file === 'index' ? '<link rel="preload" as="image" href="/workforce/img/hero-teams.webp" imagesrcset="/workforce/img/hero-teams-800.webp 800w, /workforce/img/hero-teams.webp 1440w" imagesizes="(min-width:980px) 52vw, 100vw">\n' : ''}<meta name="theme-color" content="#0B2545">
 <meta property="og:image" content="https://sixxab.ai/workforce/img/hero-teams.webp">
 ${p.script ? `<script type="module" src="/workforce/${p.script}"></script>\n` : ''}</head>
 <body>${nav(p.nav)}
