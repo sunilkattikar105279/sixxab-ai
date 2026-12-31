@@ -1,0 +1,31 @@
+<!-- Workforce AI Check: runs entirely in the browser; answers are saved only in this browser. -->
+<div class="w" style="padding:48px clamp(18px,5vw,56px) 24px">
+  <span class="kick">Free Workforce AI Check</span>
+  <h1 style="font-size:clamp(34px,4.4vw,54px)">Which work could <em>autonomous AI teams</em> take on?</h1>
+  <p>Pick your functions, adjust the roles and tasks to match your company, and see a first business case. Everything stays in this browser; we score tasks, never people, so leave names out.</p>
+</div>
+<div class="w" id="check">
+  <section style="border-top:0;padding-top:12px">
+    <h2 style="font-size:28px">1. Your company</h2>
+    <div class="grid" style="margin-top:14px">
+      <label>Company name (optional)<input id="co" maxlength="80" autocomplete="organization"></label>
+      <label>Total staff<input id="staff" type="number" min="1" max="100000" value="60"></label>
+      <label>Can agents reach your systems?<select id="sys"><option value="apis">Yes, through APIs or integrations</option><option value="exports">Partly, through exports and shared inboxes</option><option value="paper">Mostly no: old on-site software or paper</option></select></label>
+      <label>Share of freed hours you expect to use in year 1: <output id="realOut">60%</output><input id="real" type="range" min="20" max="100" step="5" value="60"></label>
+    </div>
+  </section>
+  <section>
+    <h2 style="font-size:28px">2. Functions to look at</h2>
+    <div id="fnPick" class="grid" style="margin-top:14px"></div>
+  </section>
+  <section>
+    <h2 style="font-size:28px">3. Roles and tasks</h2>
+    <p class="small">Starting values are typical for small and mid-size US companies. Change headcount, yearly loaded cost (pay plus benefits and taxes), the share of each role's week, or a task's class. Open "Scores" to see why a task got its class.</p>
+    <div class="legend" style="margin:10px 0 4px"><span style="--c:var(--c-autonomous)">Autonomous: an agent does it, a person samples</span><span style="--c:var(--c-assisted)">Assisted: an agent drafts, a person approves</span><span style="--c:var(--c-human-led)">Human-led: a person does it with agent help</span><span style="--c:var(--c-human-only)">Human-only</span></div>
+    <div id="fns"></div>
+  </section>
+  <section id="results">
+    <h2 style="font-size:28px">4. Your first business case</h2>
+    <div id="out"></div>
+  </section>
+</div>
