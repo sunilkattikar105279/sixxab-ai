@@ -7,6 +7,7 @@
 //                    { action: 'saveSuppliers', suppliers }          → save the founder's own maker list
 //                    { action: 'orderStatus', orderId, status }      → mark an order confirmed, paid, shipped, delivered or cancelled
 //                    { action: 'ordersCsv' }                         → the orders as a spreadsheet (Pro)
+//                    { action: 'applyBacked', application }          → apply to Backed by SIXXAB (saved to this business only)
 // Nothing here spends money or messages anyone.
 import { AnthropicClient, modelsFromEnv } from '../../core/model.js';
 import { checkMemberChat, memberAnswer } from '../../core/brandchat.js';
@@ -14,17 +15,19 @@ import {
   BRAND_CATEGORIES, brandHome, brandTier, chatUsage, loadOrders, loadShop, loadSuppliers, ordersCsv, recordChat, saveShopForm, saveSuppliers, setOrderStatus,
   setShopStatus, TIER_LIMITS,
 } from '../../core/brandhub.js';
-import { loadBrandStart } from '../../core/brandstart.js';
+import { brandMilestones, loadBrandStart } from '../../core/brandstart.js';
+import { loadBackedApplication, saveBackedApplication } from '../../core/brandbacked.js';
 import { loadBusinessProfile } from '../../core/profile.js';
 import { isAdmin } from '../../core/automation.js';
 import type { SupabaseStore } from '../../core/supabase-store.js';
 import { handle, HttpError, json, readJson, requireUser } from '../context.js';
 
 async function view(store: SupabaseStore, orgId: string, admin: boolean) {
-  const [home, shop, suppliers, orders, brandStart, profile] = await Promise.all([
+  const [home, shop, suppliers, orders, brandStart, profile, backed, milestones] = await Promise.all([
     brandHome(store, orgId, admin), loadShop(store, orgId), loadSuppliers(store, orgId), loadOrders(store, orgId), loadBrandStart(store, orgId), loadBusinessProfile(store, orgId),
+    loadBackedApplication(store, orgId), brandMilestones(store, orgId),
   ]);
-  return { home, shop, suppliers, orders: orders.slice(0, 100), categories: BRAND_CATEGORIES, brandStart, businessName: profile?.name ?? '', admin };
+  return { home, shop, suppliers, orders: orders.slice(0, 100), categories: BRAND_CATEGORIES, brandStart, businessName: profile?.name ?? '', admin, backed, milestones };
 }
 
 /** What the co-founder knows of this brand: the founder's own answers and setup, kept short. */
@@ -77,6 +80,10 @@ export const POST = handle(async (request) => {
     }
     if (b.action === 'orderStatus') {
       await setOrderStatus(store, orgId, String(b.orderId ?? ''), b.status, label);
+      return json(await view(store, orgId, admin));
+    }
+    if (b.action === 'applyBacked') {
+      await saveBackedApplication(store, orgId, b.application, label);
       return json(await view(store, orgId, admin));
     }
     if (b.action === 'ordersCsv') {
