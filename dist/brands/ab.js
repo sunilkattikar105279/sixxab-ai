@@ -1,29 +1,21 @@
-/* SIXXAB Brands page test: half of new visitors see the light startup page (/brands/start), half the full page (/brands).
-   The choice is kept in this browser so a visitor always sees the same page, and sign-up links carry it (v=start|full)
-   so sign-ups can be counted per page. ?v=start or ?v=full picks a page (for ads and checks) and keeps it.
-   Loaded without defer in <head>, so a redirect happens before the page draws. Search engines are never redirected. */
+/* SIXXAB Brands page picker. Until Dec 31 2026 this ran a 50/50 test between /brands/start and the full page at /brands.
+   The clean landing now owns /brands, the full guide lives at /brands/all, and every "Start free" button leads to
+   /brands/start, so the coin flip only bounced visitors away from the guide (Pricing, All categories) and kept them out.
+   Now nothing is picked by chance and nothing is remembered: ?v=start or ?v=full (for ads and checks) opens that page,
+   and otherwise every visitor sees the page they asked for. Sign-up links still carry the page that brought the visitor
+   (brands.js, v=start|full). Loaded without defer in <head>, so a redirect happens before the page draws.
+   Search engines are never redirected. */
 (function () {
   try {
-    var K = 'sxb.page';
-    var q = new URLSearchParams(location.search);
-    var forced = q.get('v');
-    var onStart = /^\/brands\/start\/?$/.test(location.pathname);
+    try { localStorage.removeItem('sxb.page'); } catch (e) { /* storage blocked */ }
+    var forced = new URLSearchParams(location.search).get('v');
+    if (forced !== 'start' && forced !== 'full') return;
     var bot = navigator.webdriver || /bot|crawl|spider|slurp|preview|lighthouse|facebookexternalhit|whatsapp/i.test(navigator.userAgent);
-    var stored = null;
-    try { stored = localStorage.getItem(K); } catch (e) { /* storage blocked */ }
-    var v = forced === 'start' || forced === 'full' ? forced : stored === 'start' || stored === 'full' ? stored : null;
-    if (!v) {
-      if (bot) return;
-      v = onStart ? 'start' : (Math.random() < 0.5 ? 'start' : 'full');
-    }
-    try { localStorage.setItem(K, v); } catch (e) { /* not kept: still shown this time */ }
-    if (bot || !forced) {
-      if (!onStart && v === 'start' && !bot) go('/brands/start');
-      return;
-    }
-    if (!onStart && v === 'start') go('/brands/start');
-    else if (onStart && v === 'full') go('/brands');
-  } catch (e) { /* the page still works without the test */ }
+    if (bot) return;
+    var onStart = /^\/brands\/start\/?$/.test(location.pathname);
+    if (!onStart && forced === 'start') go('/brands/start');
+    else if (onStart && forced === 'full') go('/brands/all');
+  } catch (e) { /* the page still works without the picker */ }
   function go(path) {
     var q2 = new URLSearchParams(location.search);
     q2.delete('v');
