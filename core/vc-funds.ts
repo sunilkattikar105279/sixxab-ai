@@ -318,7 +318,51 @@ export const VC_FUNDS: Fund[] = [
     source: 'own-site',
     listed: { stage: 'Pre-Seed', focus: 'Generalist', verdict: 'matches', note: 'Also invests at seed.' },
   },
+  // Indian consumer and food funds, added 2026-12-31 so brands on SIXXAB Brands (and SIXXAB Investing's backed brands)
+  // have a starting list for their next round. Checked that day against each fund's own site where one could be read.
+  {
+    id: 'sauce-vc', name: 'Sauce.vc', website: 'https://www.sauce.vc/', hq: 'New Delhi, India', regions: ['india'],
+    stages: ['seed', 'series-a', 'growth'], sectors: ['consumer', 'food'], check: null,
+    focus: 'Consumer-focused venture capital in India, with separate seed and growth funds. Brands it has backed include food, innerwear, travel gear, beauty and pet care. An India-registered fund.',
+    source: 'own-site',
+    listed: { stage: 'Seed to growth', focus: 'Consumer brands, India', verdict: 'matches', note: 'Added 2026-12-31 for Indian consumer and food brands; the site gives no cheque size.' },
+  },
+  {
+    id: 'dsg-consumer-partners', name: 'DSG Consumer Partners', website: 'https://dsgcp.com/', hq: null, regions: ['india', 'asia-pacific'],
+    stages: ['seed', 'series-a'], sectors: ['consumer', 'food'], check: null,
+    focus: 'Backs consumer brands in India and Southeast Asia since 2012, across snacking, coffee, condiments, home cooking, skincare, period care and pet care.',
+    source: 'own-site',
+    listed: { stage: 'Early stage', focus: 'Consumer brands, India and Southeast Asia', verdict: 'unverified', note: 'Added 2026-12-31. The site says early-stage without naming rounds or a cheque size.' },
+  },
+  {
+    id: 'rukam-capital', name: 'Rukam Capital', website: 'https://www.rukamcapital.com/', hq: 'New Delhi, India', regions: ['india'],
+    stages: ['seed', 'series-a'], sectors: ['consumer', 'food'], check: null,
+    focus: 'Invests in early-stage consumer brands; its portfolio includes beauty, dairy, kitchenware and home products.',
+    source: 'own-site',
+    listed: { stage: 'Early stage', focus: 'Consumer brands', verdict: 'unverified', note: 'Added 2026-12-31. The site says early-stage without naming rounds, regions or a cheque size; the portfolio is Indian.' },
+  },
+  {
+    id: 'omnivore', name: 'Omnivore', website: 'https://www.omnivore.vc/', hq: null, regions: ['india'],
+    stages: ['seed', 'series-a'], sectors: ['food', 'climate'], check: null,
+    focus: 'Invests in founders building resilient agrifood systems: farm, food and rural businesses. Its own site gives no stage or region; directories and press describe an India agrifood fund.',
+    source: 'directories',
+    listed: { stage: 'Early stage', focus: 'Agrifood, India', verdict: 'unverified', note: 'Added 2026-12-31. Focus from its own site; stage and India from directories and press.' },
+  },
+  {
+    id: 'fireside-ventures', name: 'Fireside Ventures', website: null, hq: null, regions: ['india'],
+    stages: ['seed', 'series-a'], sectors: ['consumer', 'food'], check: null,
+    focus: 'Early-stage fund for Indian consumer brands, described in press as backing new consumer brands across food, personal care and home.',
+    source: 'directories',
+    caution: 'Its own site could not be read on 2026-12-31: confirm the fund and how it takes introductions before spending time on it.',
+    listed: { stage: 'Early stage', focus: 'Consumer brands, India', verdict: 'unverified', note: 'Added 2026-12-31. Its own site could not be read; facts from press and directories.' },
+  },
 ];
+
+/** A ready filter for Indian consumer and food brands, such as those on SIXXAB Brands. */
+export const INDIA_CONSUMER_SECTORS: FundSector[] = ['consumer', 'food'];
+export function indiaConsumerFunds(list: Fund[] = VC_FUNDS): Fund[] {
+  return sortedFunds(list).filter((f) => f.regions.includes('india') && f.sectors.some((s) => INDIA_CONSUMER_SECTORS.includes(s) || s === 'generalist'));
+}
 
 export interface FundFilter { stage?: FundStage | 'all'; sector?: FundSector | 'all'; region?: FundRegion | 'all'; hideCaution?: boolean }
 

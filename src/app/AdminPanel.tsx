@@ -4,10 +4,11 @@ import { api } from '../lib/auth';
 import { useLoad } from './useLoad';
 import {
   BACKED_ANSWER_DAYS, BACKED_REVIEW_STATUSES, BACKED_STAGES, backedScore, type BackedRecord, type BackedReview, type BackedReviewStatus,
+  BACKED_OFFER_INSTRUMENTS, type BackedOffer, type BackedOfferInstrument,
 } from '../../core/brandbacked-shared';
 import { BRAND_MILESTONES } from '../../core/brandmilestones';
 
-type BackedRow = BackedRecord & { orgId: string; business: string | null; review: BackedReview | null };
+type BackedRow = BackedRecord & { orgId: string; business: string | null; review: BackedReview | null; offer?: BackedOffer | null };
 
 interface Org { orgId: string; name: string | null; path: string | null }
 
@@ -159,6 +160,7 @@ function ReviewCard({ row: a, onSaved }: { row: BackedRow; onSaved: () => void }
           </div>
           <p className="muted small">Saving records your review only. Telling the founder is a separate step, yours to take.</p>
         </div>
+        {(st === 'offer' || st === 'backed' || a.offer) && <OfferPanel row={a} onSaved={onSaved} />}
       </div>
     </details>
   );
@@ -183,6 +185,54 @@ function FeeTable({ fees }: { fees: { thisMonth: string; lastMonth: string; rows
           </table>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Offer terms on an application. Drafts stay with the reviewer; "Show to the founder" puts them in the founder's Get
+ *  investment tab (no email). When the founder accepts, the terms become the round in their own Fundraising tab. */
+function OfferPanel({ row: a, onSaved }: { row: BackedRow; onSaved: () => void }) {
+  const o = a.offer ?? null;
+  const [f, setF] = useState({ instrument: (o?.instrument ?? 'ccps') as BackedOfferInstrument, amount: o ? String(o.amount) : '', valuation: o?.valuation ? String(o.valuation) : '', note: o?.note ?? '' });
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const inst = BACKED_OFFER_INSTRUMENTS.find((i) => i.id === f.instrument)!;
+  const dirty = !o || f.instrument !== o.instrument || f.amount !== String(o.amount) || f.valuation !== (o.valuation ? String(o.valuation) : '') || f.note !== o.note;
+  const num = (v: string) => v.replace(/[^\d]/g, '');
+  async function call(body: Record<string, unknown>, done: string) {
+    setBusy(true); setMsg(null);
+    try { await api('/api/admin', { method: 'POST', body: JSON.stringify({ orgId: a.orgId, ...body }) }); setMsg(done); setConfirm(false); onSaved(); }
+    catch (e) { setMsg(e instanceof Error ? e.message : 'Could not save'); } finally { setBusy(false); }
+  }
+  const state = o?.acceptedAt ? `Accepted by the founder on ${o.acceptedAt.slice(0, 10)}: the terms are in their Fundraising tab.`
+    : o?.sharedAt ? `Shown to the founder on ${o.sharedAt.slice(0, 10)}. Waiting for them.` : o ? 'Draft: only you can see it.' : 'No offer drafted yet.';
+  return (
+    <div className="backed-review" aria-label="Offer">
+      <p className="eyebrow">Offer, in rupees</p>
+      <p className="muted small" role="status">{state}</p>
+      <div className="grid3">
+        <label className="field">How you invest
+          <select value={f.instrument} disabled={!!o?.acceptedAt} onChange={(e) => setF({ ...f, instrument: e.target.value as BackedOfferInstrument })}>
+            {BACKED_OFFER_INSTRUMENTS.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}
+          </select>
+        </label>
+        <label className="field">Amount (₹)<input inputMode="numeric" disabled={!!o?.acceptedAt} value={f.amount} onChange={(e) => setF({ ...f, amount: num(e.target.value) })} placeholder="500000" /></label>
+        <label className="field">{inst.valuation} (₹, optional)<input inputMode="numeric" disabled={!!o?.acceptedAt} value={f.valuation} onChange={(e) => setF({ ...f, valuation: num(e.target.value) })} /></label>
+      </div>
+      <label className="field">Note for the founder (optional)<textarea rows={2} maxLength={600} disabled={!!o?.acceptedAt} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="What the money is for, what you will help with, the next step" /></label>
+      <div className="backed-actions">
+        {!o?.acceptedAt && <button type="button" className="btn-mini" disabled={busy || !dirty || !f.amount} onClick={() => call({ action: 'saveOffer', offer: f }, o?.sharedAt ? 'Saved. The changed offer is hidden from the founder until you show it again.' : 'Saved as a draft')}>Save offer</button>}
+        {o && !o.sharedAt && !dirty && !confirm && <button type="button" className="btn-mini" disabled={busy} onClick={() => setConfirm(true)}>Show to the founder</button>}
+        {confirm && (
+          <span className="small">The founder will see these terms in their Get investment tab and can accept them into their Fundraising tab. No email is sent.{' '}
+            <button type="button" className="btn-mini" disabled={busy} onClick={() => call({ action: 'shareOffer' }, 'Shown to the founder')}>Yes, show it</button>{' '}
+            <button type="button" className="btn-mini" disabled={busy} onClick={() => setConfirm(false)}>Not yet</button>
+          </span>
+        )}
+        {msg && <span className="muted small" role="status"> {msg}</span>}
+      </div>
+      <p className="muted small">An offer is proposed terms, not a contract. Before the first shared deal, your CA should confirm the India private placement limit (200 people a financial year) and FEMA if the money goes from a US account.</p>
     </div>
   );
 }

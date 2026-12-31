@@ -260,10 +260,467 @@ var BACKED_REVIEW_STATUSES = [
 ];
 var isBackedReviewStatus = (v) => BACKED_REVIEW_STATUSES.some((s) => s.id === v);
 var BACKED_REAPPLY_DAYS = 90;
+var BACKED_OFFER_INSTRUMENTS = [
+  { id: "ccps", label: "Priced round in preference shares (CCPS)", valuation: "Pre-money valuation" },
+  { id: "priced", label: "Priced round in equity shares", valuation: "Pre-money valuation" },
+  { id: "ccd", label: "Convertible debentures (CCD)", valuation: "Valuation cap" },
+  { id: "isafe", label: "iSAFE note", valuation: "Valuation cap" }
+];
+
+// core/raise-steps.ts
+var RAISE_STEPS = [
+  {
+    id: "model",
+    track: "Prepare",
+    title: "Financial model and runway",
+    agentId: "cfo",
+    owner: "Founder confirms the numbers",
+    summary: "18-month plan from recorded revenue and costs: burn, runway and what the money buys.",
+    hard: [],
+    goal: 'Build an 18-month financial model for the raise from the revenue and costs I have recorded: monthly burn, runway with and without the raise, and a use-of-funds split. Mark every assumption. Save it as a note titled "Raise: financial model".'
+  },
+  {
+    id: "entity",
+    track: "Prepare",
+    title: "Company, cap table and IP ready",
+    agentId: "clo",
+    owner: "Founder and lawyer confirm",
+    summary: "Checklist: the right entity for US investors, founder shares, IP assignment and a clean cap table.",
+    hard: [],
+    goal: 'Write the readiness checklist a US seed investor expects before buying shares: entity (usually a Delaware C-corp; note what changes if the business is an Indian company), authorised shares, founder stock and 83(b) elections, IP assignment to the company, an option pool decision, board consent, and a cap table in a tool such as Carta. Mark each item for a lawyer to confirm. Save it as a note titled "Raise: company readiness".'
+  },
+  {
+    id: "terms",
+    track: "Prepare",
+    title: "Round terms",
+    agentId: "cfo",
+    owner: "Founder sets the round",
+    summary: "CFO proposes size, valuation and instrument from the model; the founder sets them in Round terms.",
+    hard: ["model"],
+    goal: 'From the financial model and the round terms recorded below, check the round: amount, pre-money and post-money valuation, the percentage investors get, price per share given the fully diluted share count (ask for it if unknown), option pool, and minimum cheque. Show the arithmetic, compare it with a post-money SAFE at the same valuation, and list what a lawyer should confirm. Save it as a note titled "Raise: proposed terms".'
+  },
+  {
+    id: "deck",
+    track: "Prepare",
+    title: "Pitch deck and one-pager",
+    agentId: "investor-relations",
+    owner: "Founder approves the story",
+    summary: "Problem, solution, traction, market, model, team, the ask and use of funds.",
+    hard: ["terms"],
+    goal: 'Draft the outline of a 10-slide pitch deck and a one-page investor brief: problem, solution, product, traction (only what is recorded), market, business model, go-to-market, team, the ask and use of funds. Save it as a note titled "Raise: deck outline".'
+  },
+  {
+    id: "dataroom",
+    track: "Prepare",
+    title: "Data room",
+    agentId: "cfo",
+    owner: "Founder uploads the files",
+    summary: "The documents investors ask for, in one shared folder.",
+    hard: ["model", "entity"],
+    goal: 'List the data room an early-stage investor expects, grouped by corporate, financial, product, customers and team, with which documents exist already and which are missing. Save it as a note titled "Raise: data room".'
+  },
+  {
+    id: "list",
+    track: "Raise",
+    title: "Target investor list",
+    agentId: "fundraising",
+    owner: "Founder picks who to approach",
+    summary: "Angels, syndicates, funds and accelerators that back this stage and sector.",
+    hard: ["terms"],
+    goal: 'Describe the investor profile for this round (cheque size, stage, sector, geography) and the kinds of investors to approach first. Start from people the founder already knows. Save it as a note titled "Raise: target investors".'
+  },
+  {
+    id: "outreach",
+    track: "Raise",
+    title: "Outreach",
+    agentId: "fundraising",
+    owner: "Founder approves every email",
+    summary: "Personal emails drafted per investor; each waits in Approvals.",
+    hard: ["deck", "list"],
+    goal: ""
+  },
+  {
+    id: "meetings",
+    track: "Raise",
+    title: "Meetings and diligence",
+    agentId: "fundraising",
+    owner: "Founder takes the meetings",
+    summary: "Prep notes per meeting, follow-ups, answers to diligence questions.",
+    hard: ["outreach", "dataroom"],
+    goal: 'Prepare a meeting brief for the investors now in meetings or diligence: what each cares about, likely questions with answers from recorded facts, and the follow-up to send. Save it as a note titled "Raise: meeting briefs".'
+  },
+  {
+    id: "close",
+    track: "Raise",
+    title: "Sign and close",
+    agentId: "clo",
+    owner: "Founder signs; lawyer reviews",
+    summary: "Round documents signed, money received, shares issued, cap table updated.",
+    hard: ["meetings"],
+    goal: 'Write the closing checklist for the committed investors, matching the instrument recorded below. For a priced round: term sheet, stock purchase agreement and charter amendment (NVCA-style seed documents), board and stockholder consents, e-signature, wire instructions confirmed by phone, funds received, shares issued, cap table updated. Add the filings a lawyer should confirm, such as Form D within 15 days of the first sale and state notices. Save it as a note titled "Raise: closing checklist".'
+  },
+  {
+    id: "updates",
+    track: "Raise",
+    title: "Monthly investor updates",
+    agentId: "investor-relations",
+    owner: "Founder approves each update",
+    summary: "Highlights, numbers, asks; the same every month.",
+    hard: ["close"],
+    goal: 'Draft this month\u2019s investor update from recorded numbers: highlights, revenue, burn and runway, lowlights, and 3 specific asks. Save it as a note titled "Raise: investor update".'
+  },
+  {
+    id: "po-offer",
+    track: "Pre-orders",
+    title: "Founding-member offer",
+    agentId: "cro",
+    owner: "Founder sets the tiers",
+    summary: "What founding members pay now, what they get and when; up to 6 tiers.",
+    hard: [],
+    goal: 'Design a founding-member pre-order offer for this business: 2 to 4 tiers (name, price, limited quantity, exactly what the backer gets and when), priced against the regular plans, plus a realistic delivery date and refund promise. These are product sales, not shares; never call backers investors. Save it as a note titled "Pre-orders: offer".'
+  },
+  {
+    id: "po-page",
+    track: "Pre-orders",
+    title: "Payment page and terms",
+    agentId: "clo",
+    owner: "Founder creates the payment link",
+    summary: "A Stripe or Razorpay link (or Kickstarter/Indiegogo page), with clear delivery and refund terms.",
+    hard: ["po-offer"],
+    goal: 'Write the pre-order terms to show on the payment page: what is sold, delivery date, what happens if delivery slips (customers can cancel for a full refund), refund policy, taxes, and that this is not an investment. Then list the steps to create a Stripe Payment Link (USD) and a Razorpay Payment Page (INR). Save it as a note titled "Pre-orders: page and terms".'
+  },
+  {
+    id: "po-launch",
+    track: "Pre-orders",
+    title: "Campaign launch",
+    agentId: "cmo",
+    owner: "Founder approves every post",
+    summary: "A 30-day plan of posts and emails to customers and followers; each post waits for approval.",
+    hard: ["po-page"],
+    goal: 'Plan a 30-day founding-member campaign: launch post, weekly progress posts, emails to the people who already know us, and a last-chance post. Every message links to the payment page and repeats the delivery date. Never mention the equity round or call backers investors. Save it as a note titled "Pre-orders: launch plan".'
+  },
+  {
+    id: "po-fulfil",
+    track: "Pre-orders",
+    title: "Deliver and convert",
+    agentId: "coo",
+    owner: "Founder confirms delivery",
+    summary: "Onboard every founding member on time, then turn them into subscribers and testimonials.",
+    hard: ["po-launch"],
+    goal: 'Write the delivery plan for founding members: onboarding order, a status email to send if any date slips (with the option to cancel for a refund), how to collect feedback, and how to convert them into 12-month subscribers. Save it as a note titled "Pre-orders: delivery".'
+  }
+];
+
+// core/raise.ts
+var US_INSTRUMENTS = ["priced", "safe-post", "safe-pre", "note"];
+var INDIA_INSTRUMENTS = ["priced", "ccps", "ccd", "isafe"];
+var INDIA_PRIVATE_LIMIT = 200;
+var INVESTOR_TYPES = ["angel", "syndicate", "vc", "accelerator", "strategic", "family"];
+var STAGES = ["target", "contacted", "meeting", "diligence", "committed", "signed", "funded", "passed"];
+var ACCREDITATION = ["unknown", "self-certified", "verified"];
+var CHANNELS = ["Own page (Stripe link)", "Own page (Razorpay link)", "Kickstarter", "Indiegogo"];
+var CAMPAIGN_STAGES = ["planning", "prelaunch", "live", "fulfilling", "closed", "cancelled"];
+var MAX_TIERS = 6;
+var isPricedLike = (i) => i === "priced" || i === "ccps";
+var RAISE_EVENTS = ["raise.round", "raise.investor", "raise.investor_stage", "raise.investor_removed", "raise.campaign", "raise.step"];
+var COMMITTED = ["committed", "signed", "funded"];
+var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+var MAX_MONEY = 1e10;
+var text = (v, max) => String(v ?? "").trim().slice(0, max);
+var money = (v, label5, required = false) => {
+  if (v === void 0 || v === null || v === "") {
+    if (required) throw new Error(`${label5} must be more than zero`);
+    return void 0;
+  }
+  const n = typeof v === "string" ? Number(v.replace(/[,$₹\s]/g, "")) : Number(v);
+  if (!Number.isFinite(n) || n < 0 || n > MAX_MONEY || required && n === 0) throw new Error(`${label5} must be ${required ? "more than zero" : "zero or more"}`);
+  return n;
+};
+var oneOf = (list4, v, label5) => {
+  if (!list4.includes(v)) throw new Error(`${label5} must be one of: ${list4.join(", ")}`);
+  return v;
+};
+var fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+var fmtMoney = (n, c) => c === "INR" ? `\u20B9${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}` : `$${fmt(n)}`;
+var INSTRUMENT_NAME = {
+  priced: "priced equity round",
+  "safe-post": "post-money SAFE",
+  "safe-pre": "pre-money SAFE",
+  note: "convertible note",
+  ccps: "priced round in compulsorily convertible preference shares (CCPS)",
+  ccd: "compulsorily convertible debentures (CCD)",
+  isafe: "iSAFE note"
+};
+var record = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+async function setRound(store2, orgId, r, by) {
+  const currency = r.currency === "INR" ? "INR" : "USD";
+  const instrument = oneOf(currency === "INR" ? INDIA_INSTRUMENTS : US_INSTRUMENTS, r.instrument, currency === "INR" ? "For a rupee round, the instrument" : "For a US dollar round, the instrument");
+  const exemption = currency === "INR" ? "in-private" : oneOf(["506b", "506c"], r.exemption, "exemption");
+  const priced = isPricedLike(instrument);
+  const round3 = {
+    name: text(r.name, 60) || "Pre-seed",
+    instrument,
+    exemption,
+    target: money(r.target, "The target", true),
+    cap: priced ? void 0 : money(r.cap, "The valuation cap"),
+    preMoney: priced ? money(r.preMoney, "The pre-money valuation") : void 0,
+    discount: r.discount === void 0 || r.discount === null ? void 0 : Number(r.discount),
+    minCheck: money(r.minCheck, "The minimum cheque"),
+    currency
+  };
+  if (round3.discount !== void 0 && !(round3.discount >= 0 && round3.discount <= 50)) throw new Error("The discount must be between 0 and 50 percent");
+  await record(store2, orgId, by, "raise.round", { ...round3, summary: `Round set: ${round3.name}, ${fmtMoney(round3.target, currency)} (${round3.instrument}, ${round3.exemption})${round3.preMoney ? ` at ${fmtMoney(round3.preMoney, currency)} pre-money` : ""}` });
+  return loadRaise(store2, orgId);
+}
+function cleanInvestor(i) {
+  const name = text(i.name, 120);
+  if (!name) throw new Error("An investor needs a name");
+  const email = text(i.email, 200);
+  if (email && !EMAIL_RE.test(email)) throw new Error("That email address does not look right");
+  return {
+    id: i.id && /^[\w-]{6,64}$/.test(i.id) ? i.id : newId(),
+    name,
+    email,
+    firm: text(i.firm, 120),
+    type: oneOf(INVESTOR_TYPES, i.type, "type"),
+    relationship: text(i.relationship, 200),
+    accredited: i.accredited ? oneOf(ACCREDITATION, i.accredited, "accredited") : "unknown",
+    nextStep: text(i.nextStep, 200),
+    notes: text(i.notes, 2e3),
+    deal: text(i.deal, 60),
+    foreign: i.foreign === true
+  };
+}
+async function upsertInvestor(store2, orgId, input, by) {
+  const inv = cleanInvestor(input);
+  await record(store2, orgId, by, "raise.investor", { investor: inv, summary: `Investor saved: ${inv.name}` });
+  const found = (await loadRaise(store2, orgId)).investors.find((x) => x.id === inv.id);
+  return found;
+}
+async function removeInvestor(store2, orgId, id5, by) {
+  await record(store2, orgId, by, "raise.investor_removed", { investorId: id5, summary: "Investor removed from the pipeline" });
+}
+async function setInvestorStage(store2, orgId, id5, stage2, by, amount2) {
+  const st = oneOf(STAGES, stage2, "stage");
+  const state = await loadRaise(store2, orgId);
+  const inv = state.investors.find((x) => x.id === id5);
+  if (!inv) throw new Error("Investor not found");
+  const amt = money(amount2, "The amount") ?? inv.amount;
+  if (st === "funded" && state.round?.exemption === "506c" && inv.accredited !== "verified") {
+    throw new Error("Under 506(c), verify this investor is accredited before accepting their money");
+  }
+  await record(store2, orgId, by, "raise.investor_stage", { investorId: id5, stage: st, amount: amt, summary: `${inv.name}: ${st}${amt ? ` (${fmtMoney(amt, state.round?.currency)})` : ""}` });
+  return loadRaise(store2, orgId);
+}
+var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+function cleanTiers(tiers) {
+  if (!Array.isArray(tiers)) return [];
+  if (tiers.length > MAX_TIERS) throw new Error(`A campaign can have at most ${MAX_TIERS} tiers`);
+  return tiers.map((t, i) => {
+    const name = text(t?.name, 60);
+    const reward = text(t?.reward, 300);
+    if (!name || !reward) throw new Error(`Tier ${i + 1} needs a name and what the backer gets`);
+    return { name, reward, price: money(t?.price, `Tier ${i + 1} price`, true), limit: money(t?.limit, `Tier ${i + 1} limit`) };
+  });
+}
+async function setCampaign(store2, orgId, c, by) {
+  const channel = oneOf(CHANNELS, c.channel, "The channel");
+  const url2 = text(c.url, 300);
+  if (url2 && !/^https:\/\/[\w.-]+(\/[\w\-./?=&%#]*)?$/i.test(url2)) throw new Error("The campaign url must start with https://");
+  const campaign = {
+    channel,
+    url: url2,
+    stage: oneOf(CAMPAIGN_STAGES, c.stage, "The campaign stage"),
+    goal: money(c.goal, "The goal"),
+    pledged: money(c.pledged, "The amount pledged"),
+    backers: money(c.backers, "The number of backers"),
+    deadline: DATE_RE.test(String(c.deadline ?? "")) ? String(c.deadline) : void 0,
+    deliverBy: DATE_RE.test(String(c.deliverBy ?? "")) ? String(c.deliverBy) : void 0,
+    tiers: cleanTiers(c.tiers)
+  };
+  if (campaign.stage === "live" && (!campaign.tiers.length || !campaign.deliverBy)) {
+    throw new Error("Before going live, add at least one tier and the date you promise to deliver by");
+  }
+  await record(store2, orgId, by, "raise.campaign", { ...campaign, summary: `Founding-member pre-orders (${channel}): ${campaign.stage}` });
+  return loadRaise(store2, orgId);
+}
+async function completeRaiseStep(store2, orgId, stepId, by) {
+  const state = await loadRaise(store2, orgId);
+  const step = state.steps.find((s) => s.id === stepId);
+  if (!step) throw new Error("Unknown step");
+  if (step.status === "blocked") throw new Error(`Finish first: ${step.blockedBy.join(", ")}`);
+  if (stepId === "terms" && !state.round) throw new Error("Set the round terms before marking this done");
+  await record(store2, orgId, by, "raise.step", { step: stepId, done: true, summary: `Raise step done: ${step.title}` });
+  return loadRaise(store2, orgId);
+}
+async function reopenRaiseStep(store2, orgId, stepId, by) {
+  if (!RAISE_STEPS.some((s) => s.id === stepId)) throw new Error("Unknown step");
+  await record(store2, orgId, by, "raise.step", { step: stepId, done: false, summary: `Raise step reopened: ${stepId}` });
+  return loadRaise(store2, orgId);
+}
+async function importInvestors(store2, orgId, csv, by) {
+  const rows = String(csv ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 201);
+  if (rows[0] && /^name\s*,/i.test(rows[0])) rows.shift();
+  let added = 0;
+  let skipped = 0;
+  for (const row of rows.slice(0, 200)) {
+    const [name, firm, email, type, relationship, deal] = row.split(",").map((x) => x.trim());
+    try {
+      const inv = cleanInvestor({ name, firm, email, type: INVESTOR_TYPES.includes(type) ? type : "angel", relationship, deal });
+      await record(store2, orgId, by, "raise.investor", { investor: inv, summary: `Investor imported: ${inv.name}` });
+      added++;
+    } catch {
+      skipped++;
+    }
+  }
+  return { added, skipped };
+}
+async function loadRaise(store2, orgId) {
+  return computeRaise(await store2.listAuditByActions(orgId, RAISE_EVENTS));
+}
+function investorWarnings(inv, exemption) {
+  const warnings = [];
+  let canEmail = Boolean(inv.email) && inv.stage !== "passed";
+  if (exemption === "in-private") {
+    if (!inv.relationship) {
+      canEmail = false;
+      warnings.push("India private placement: offer only to people you know or were introduced to, never to the public. Add how you know them before reaching out.");
+    }
+    if (inv.foreign) warnings.push("Money from outside India counts as foreign investment under FEMA: ask your CA about the price, the bank route and the filing after the money arrives.");
+    return { canEmail, warnings };
+  }
+  if ((exemption ?? "506b") === "506b" && !inv.relationship) {
+    canEmail = false;
+    warnings.push("Under 506(b), approach only people you already know or were introduced to. Add how you know them before reaching out.");
+  }
+  if (exemption === "506c" && COMMITTED.includes(inv.stage) && inv.accredited !== "verified") {
+    warnings.push("Under 506(c), verify accreditation (for example through a verification service or a CPA or lawyer letter) before accepting money.");
+  }
+  return { canEmail, warnings };
+}
+function computeRaise(events) {
+  let round3 = null;
+  let campaign = null;
+  const investors = /* @__PURE__ */ new Map();
+  const done2 = /* @__PURE__ */ new Set();
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === "raise.round") round3 = { ...d, setAt: e.at };
+    else if (e.action === "raise.campaign") campaign = { ...d, setAt: e.at };
+    else if (e.action === "raise.investor") {
+      const inv = d.investor;
+      const prev = investors.get(inv.id);
+      investors.set(inv.id, { ...inv, deal: inv.deal ?? "", foreign: inv.foreign === true, stage: prev?.stage ?? "target", amount: prev?.amount ?? 0, updatedAt: e.at });
+    } else if (e.action === "raise.investor_stage") {
+      const prev = investors.get(String(d.investorId));
+      if (prev) investors.set(prev.id, { ...prev, stage: d.stage, amount: Number(d.amount) || 0, updatedAt: e.at });
+    } else if (e.action === "raise.investor_removed") investors.delete(String(d.investorId));
+    else if (e.action === "raise.step") d.done ? done2.add(String(d.step)) : done2.delete(String(d.step));
+  }
+  const list4 = [...investors.values()].map((i) => ({ ...i, ...investorWarnings(i, round3?.exemption) })).sort((a5, b) => STAGES.indexOf(b.stage) - STAGES.indexOf(a5.stage) || a5.name.localeCompare(b.name));
+  const pipeline = Object.fromEntries(STAGES.map((s) => [s, list4.filter((i) => i.stage === s).length]));
+  const preorders = campaign && campaign.stage !== "cancelled" ? Number(campaign.pledged ?? 0) : 0;
+  const committed = list4.filter((i) => COMMITTED.includes(i.stage)).reduce((s, i) => s + i.amount, 0);
+  const funded = list4.filter((i) => i.stage === "funded").reduce((s, i) => s + i.amount, 0);
+  const target = round3?.target ?? 0;
+  const cap = round3?.cap ?? 0;
+  const pre = round3?.preMoney ?? 0;
+  const priced = isPricedLike(round3?.instrument);
+  const dilution = priced ? pre ? committed / (pre + committed) : null : !cap ? null : round3?.instrument === "safe-post" ? committed / cap : committed / (cap + committed);
+  const totals2 = {
+    target,
+    committed,
+    funded,
+    preorders,
+    pctCommitted: target ? Math.round(committed / target * 1e3) / 10 : 0,
+    dilutionPct: dilution === null ? null : Math.round(dilution * 1e4) / 100,
+    postMoney: priced && pre ? pre + target : null
+  };
+  const warnings = [];
+  if (round3?.exemption === "in-private") {
+    const offered = list4.filter((i) => i.stage !== "target").length;
+    if (offered > INDIA_PRIVATE_LIMIT) warnings.push(`${offered} people have been offered this round. An Indian company's private placement may be offered to at most ${INDIA_PRIVATE_LIMIT} people in a financial year: stop new offers and ask your CA.`);
+  }
+  const state = { round: round3, investors: list4, campaign, steps: [], pipeline, warnings, totals: totals2 };
+  const context = raiseForPrompt(state);
+  const preorderContext = raiseForPrompt({ ...state, round: null }).replace(/^Raise: No round[^\n]*\n?/, "") || "No pre-order campaign is recorded yet.";
+  state.steps = RAISE_STEPS.map((s) => {
+    const blockedBy = s.hard.filter((h) => !done2.has(h)).map((h) => RAISE_STEPS.find((x) => x.id === h).title);
+    const base2 = s.id === "outreach" ? outreachGoal(list4) : s.goal;
+    if (s.track === "Pre-orders") {
+      return {
+        id: s.id,
+        track: s.track,
+        title: s.title,
+        summary: s.summary,
+        agentId: s.agentId,
+        owner: s.owner,
+        blockedBy,
+        status: done2.has(s.id) ? "done" : blockedBy.length ? "blocked" : "ready",
+        goal: `${base2}
+
+${preorderContext}`
+      };
+    }
+    return {
+      id: s.id,
+      track: s.track,
+      title: s.title,
+      summary: s.summary,
+      agentId: s.agentId,
+      owner: s.owner,
+      blockedBy,
+      status: done2.has(s.id) ? "done" : blockedBy.length ? "blocked" : "ready",
+      goal: base2 ? `${base2}
+
+${context}` : ""
+    };
+  });
+  return state;
+}
+function outreachGoal(list4) {
+  const ready = list4.filter((i) => i.canEmail && (i.stage === "target" || i.stage === "contacted")).slice(0, 10);
+  if (!ready.length) return 'No investors can be emailed yet. Explain what to add to the pipeline (name, email and how the founder knows them) and save it as a note titled "Raise: outreach".';
+  return `Draft a short, personal first email to each investor below and queue each with send_message (channel "email"). Each email: who we are in one line, why this investor, the traction we have recorded, and a request for a 20-minute call. Share terms only with these known investors, never in public posts. Each email waits for the founder's approval.
+${ready.map((i) => `- ${i.name}${i.firm ? ` (${i.firm})` : ""} <${i.email}>, ${i.type}; how we know them: ${i.relationship || "n/a"}`).join("\n")}`;
+}
+function raiseForPrompt(s) {
+  const preorders = s.campaign ? `Founding-member pre-orders (product sales, not investment; never call backers investors or promise them shares): ${s.campaign.channel}, ${s.campaign.stage}${s.campaign.pledged ? `, $${fmt(s.campaign.pledged)} pre-sold to ${s.campaign.backers ?? 0} backers` : ""}${s.campaign.deliverBy ? `, delivery promised by ${s.campaign.deliverBy}` : ""}${s.campaign.tiers?.length ? `. Tiers: ${s.campaign.tiers.map((t) => `${t.name} $${fmt(t.price)} (${t.reward})`).join("; ")}` : ""}.` : "";
+  if (!s.round) return ["Raise: No round is set yet. Do not state a round size, valuation or instrument; mark them as to be decided by the founder.", preorders].filter(Boolean).join("\n");
+  const r = s.round;
+  const c = r.currency ?? "USD";
+  const m = (n) => fmtMoney(n, c);
+  const exemption = r.exemption === "in-private" ? `Indian private placement: offer only to people the founder knows, never in public, to at most ${INDIA_PRIVATE_LIMIT} people in a financial year; money from outside India falls under FEMA. A CA or lawyer confirms the documents (offer letter, valuation report, shareholders' agreement, return of allotment)` : r.exemption === "506b" ? "Rule 506(b): private, no public mention of the raise" : "Rule 506(c): may be public, accredited investors only and verified";
+  const priced = isPricedLike(r.instrument);
+  const lines3 = [
+    `Raise: ${r.name}, target ${m(r.target)} ${c} as a ${INSTRUMENT_NAME[r.instrument] ?? r.instrument}${priced && r.preMoney ? ` at a ${m(r.preMoney)} pre-money valuation (${m(r.preMoney + r.target)} post-money, ${Math.round(r.target / (r.preMoney + r.target) * 1e3) / 10}% for investors)` : ""}${!priced && r.cap ? `, valuation cap ${m(r.cap)}` : ""}${r.discount ? `, ${r.discount}% discount` : ""}${r.minCheck ? `, minimum cheque ${m(r.minCheck)}` : ""}.`,
+    `Exemption: ${exemption}.`,
+    `Progress: ${m(s.totals.committed)} committed (${s.totals.pctCommitted}%), ${m(s.totals.funded)} received. Pipeline: ${STAGES.filter((k) => s.pipeline[k]).map((k) => `${s.pipeline[k]} ${k}`).join(", ") || "empty"}.`
+  ];
+  if (preorders) lines3.push(preorders);
+  return lines3.join("\n");
+}
+var RAISE_SOURCES = [
+  { id: "gmail", name: "Gmail (via n8n)", kind: "Outreach", status: "live", url: "", use: "Investor emails go out from your Gmail after you approve each one." },
+  { id: "csv", name: "CSV import", kind: "Investor lists", status: "live", url: "", use: "Paste lists exported from Crunchbase, Signal, AngelList or your contacts." },
+  { id: "signal", name: "Signal by NFX", kind: "Investor discovery", status: "link", url: "https://signal.nfx.com", use: "Find seed investors by stage and sector, then import." },
+  { id: "crunchbase", name: "Crunchbase", kind: "Investor discovery", status: "link", url: "https://www.crunchbase.com", use: "Funds and angels active at seed, then import." },
+  { id: "angellist", name: "AngelList", kind: "Angels and syndicates", status: "link", url: "https://www.angellist.com", use: "Roll many small cheques into one line on the cap table." },
+  { id: "carta", name: "Carta", kind: "Cap table", status: "link", url: "https://carta.com", use: "Cap table, share issuance and 409A." },
+  { id: "documenso", name: "Documenso", kind: "E-signature", status: "link", url: "https://documenso.com", use: "Sign the round documents; open source." },
+  { id: "stripe", name: "Stripe Payment Links", kind: "Pre-orders (US)", status: "link", url: "https://stripe.com/payments/payment-links", use: "Take founding-member pre-orders in USD from your own page." },
+  { id: "razorpay", name: "Razorpay Payment Pages", kind: "Pre-orders (India)", status: "link", url: "https://razorpay.com/payment-pages/", use: "Take founding-member pre-orders in INR." },
+  { id: "kickstarter", name: "Kickstarter", kind: "Reward crowdfunding", status: "link", url: "https://www.kickstarter.com", use: "All-or-nothing reward campaign with a built-in audience." },
+  { id: "indiegogo", name: "Indiegogo", kind: "Reward crowdfunding", status: "link", url: "https://www.indiegogo.com", use: "Reward campaign; flexible funding allowed." }
+];
 
 // core/brandbacked.ts
 var BACKED_ACTION = "brands.backed.applied";
 var BACKED_REVIEW_ACTION = "brands.backed.review";
+var BACKED_OFFER_ACTION = "brands.backed.offer";
+var BACKED_OFFER_SHARED_ACTION = "brands.backed.offer_shared";
+var BACKED_OFFER_ACCEPTED_ACTION = "brands.backed.offer_accepted";
+var BACKED_INVESTOR_NAME = "SIXXAB Investing";
 var TEXT = {
   brandName: { max: 80, label: "Brand name", required: true },
   founderName: { max: 80, label: "Your name", required: true },
@@ -359,9 +816,89 @@ async function saveBackedReview(store2, orgId, raw, by, now = Date.now()) {
 async function backedApplications(store2, orgIds) {
   const all = await Promise.all(orgIds.map(async (orgId) => {
     const r = await loadBackedApplication(store2, orgId);
-    return r ? { ...r, orgId, review: await loadBackedReview(store2, orgId) } : null;
+    return r ? { ...r, orgId, review: await loadBackedReview(store2, orgId), offer: await loadBackedOffer(store2, orgId) } : null;
   }));
   return all.filter((r) => r !== null).sort((a5, b) => a5.at < b.at ? 1 : a5.at > b.at ? -1 : 0);
+}
+var MAX_OFFER = 1e8;
+function rupees(v, label5, required) {
+  if (v === null || v === void 0 || v === "") {
+    if (required) throw new Error(`${label5} is needed.`);
+    return null;
+  }
+  const n = typeof v === "number" ? v : Number(String(v).replace(/[,₹\s]/g, ""));
+  if (!Number.isFinite(n) || n <= 0 || n > MAX_OFFER * 100) throw new Error(`${label5} should be an amount in rupees.`);
+  if (label5 === "The amount" && n > MAX_OFFER) throw new Error("The amount looks too large. Check the zeros.");
+  return Math.round(n);
+}
+async function loadBackedOffer(store2, orgId) {
+  const events = await store2.listAuditByActions(orgId, [BACKED_OFFER_ACTION, BACKED_OFFER_SHARED_ACTION, BACKED_OFFER_ACCEPTED_ACTION]);
+  let offer2 = null;
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === BACKED_OFFER_ACTION) {
+      if (!BACKED_OFFER_INSTRUMENTS.some((i) => i.id === d.instrument) || typeof d.amount !== "number") continue;
+      offer2 = { instrument: d.instrument, amount: d.amount, valuation: typeof d.valuation === "number" ? d.valuation : null, note: String(d.note ?? ""), at: e.at, by: e.actor, sharedAt: null, acceptedAt: null };
+    } else if (offer2 && e.action === BACKED_OFFER_SHARED_ACTION) offer2.sharedAt = e.at;
+    else if (offer2 && offer2.sharedAt && e.action === BACKED_OFFER_ACCEPTED_ACTION) offer2.acceptedAt = e.at;
+  }
+  return offer2;
+}
+async function saveBackedOffer(store2, orgId, raw, by) {
+  if (!await loadBackedApplication(store2, orgId)) throw new Error("That business has not applied.");
+  const prev = await loadBackedOffer(store2, orgId);
+  if (prev?.acceptedAt) throw new Error("The founder has already accepted this offer. Change the terms with them in their Fundraising tab.");
+  const src = raw && typeof raw === "object" ? raw : {};
+  if (!BACKED_OFFER_INSTRUMENTS.some((i) => i.id === src.instrument)) throw new Error("Pick how you invest.");
+  const instrument = src.instrument;
+  const amount2 = rupees(src.amount, "The amount", true);
+  const valuation = rupees(src.valuation, isPricedLike(instrument) ? "The pre-money valuation" : "The valuation cap", false);
+  const note = clean(src.note, 600);
+  const at = nowIso();
+  await store2.audit({ id: newId(), orgId, at, actor: by, action: BACKED_OFFER_ACTION, taskId: null, detail: { instrument, amount: amount2, valuation, note, summary: `SIXXAB Investing offer drafted: \u20B9${amount2.toLocaleString("en-IN")} (${instrument})` } });
+  return { instrument, amount: amount2, valuation, note, at, by, sharedAt: null, acceptedAt: null };
+}
+async function shareBackedOffer(store2, orgId, by) {
+  const offer2 = await loadBackedOffer(store2, orgId);
+  if (!offer2) throw new Error("Draft the offer first.");
+  if (offer2.sharedAt) return offer2;
+  const at = nowIso();
+  await store2.audit({ id: newId(), orgId, at, actor: by, action: BACKED_OFFER_SHARED_ACTION, taskId: null, detail: { summary: "SIXXAB Investing offer shown to the founder" } });
+  return { ...offer2, sharedAt: at };
+}
+async function acceptBackedOffer(store2, orgId, by) {
+  const offer2 = await loadBackedOffer(store2, orgId);
+  if (!offer2 || !offer2.sharedAt) throw new Error("There is no offer to accept.");
+  if (offer2.acceptedAt) return offer2;
+  const app = await loadBackedApplication(store2, orgId);
+  let raise = await loadRaise(store2, orgId);
+  if (!raise.round) {
+    const priced = isPricedLike(offer2.instrument);
+    raise = await setRound(store2, orgId, {
+      name: "Seed",
+      currency: "INR",
+      instrument: offer2.instrument,
+      exemption: "in-private",
+      target: offer2.amount,
+      preMoney: priced ? offer2.valuation ?? void 0 : void 0,
+      cap: priced ? void 0 : offer2.valuation ?? void 0
+    }, by);
+  }
+  const existing = raise.investors.find((i) => i.name === BACKED_INVESTOR_NAME);
+  const inv = await upsertInvestor(store2, orgId, {
+    id: existing?.id,
+    name: BACKED_INVESTOR_NAME,
+    firm: "Sunil Kattikar",
+    type: "angel",
+    relationship: "Offer through SIXXAB Investing, accepted on SIXXAB Brands",
+    deal: app?.brandName ?? "",
+    nextStep: "Agree the documents with your lawyer or CA",
+    notes: offer2.note
+  }, by);
+  await setInvestorStage(store2, orgId, inv.id, "committed", by, offer2.amount);
+  const at = nowIso();
+  await store2.audit({ id: newId(), orgId, at, actor: by, action: BACKED_OFFER_ACCEPTED_ACTION, taskId: null, detail: { amount: offer2.amount, instrument: offer2.instrument, summary: "SIXXAB Investing offer accepted into the Fundraising tab" } });
+  return { ...offer2, acceptedAt: at };
 }
 
 // core/billing.ts
@@ -564,7 +1101,7 @@ var BRAND_CATEGORIES = [
 ];
 var clean2 = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/[ \t]+/g, " ").trim().slice(0, max);
 var line = (v, max) => clean2(v, max).replace(/\s*\n\s*/g, " ");
-var money = (v, max = 1e7) => {
+var money2 = (v, max = 1e7) => {
   const n = Math.round(Number(v) * 100) / 100;
   return Number.isFinite(n) && n >= 0 && n <= max ? n : 0;
 };
@@ -624,9 +1161,9 @@ function checkShop(input, productLimit) {
     if (!p || typeof p !== "object") continue;
     const pname = line(p.name, 80);
     if (!pname) return { ok: false, error: `Product ${i + 1} needs a name.` };
-    const price2 = money(p.price);
+    const price2 = money2(p.price);
     if (!(price2 > 0)) return { ok: false, error: `Give ${pname} a price in rupees.` };
-    const mrp = money(p.mrp);
+    const mrp = money2(p.mrp);
     let id5 = /^[a-z0-9-]{4,40}$/.test(String(p.id ?? "")) ? String(p.id) : newId().slice(0, 8);
     while (ids.has(id5)) id5 = newId().slice(0, 8);
     ids.add(id5);
@@ -1048,29 +1585,29 @@ var PROSPECT_FIELDS = ["company", "name", "title", "niche", "city", "website", "
 var ICP_NOTES_MAX = 2e4;
 var SEQUENCE_CHANNELS = ["email", "linkedin", "call", "text"];
 var EMPTY_DEAL_LEADGEN = { leadScore: null, sequence: null, objections: [], syncSuggestion: null };
-var text = (v, max) => String(v ?? "").trim().slice(0, max);
+var text2 = (v, max) => String(v ?? "").trim().slice(0, max);
 var OBJECTIONS_MAX = 10;
 var BATCHES_SHOWN = 5;
 function gradeFor(score) {
   return score >= 80 ? "A" : score >= 60 ? "B" : score >= 40 ? "C" : "D";
 }
 function cleanIcp(input) {
-  const name = text(input.name, 80);
+  const name = text2(input.name, 80);
   if (!name) throw new Error('An ICP needs a short name, e.g. "DFW personal injury firms"');
   const out = { name };
-  for (const k of ICP_FIELDS) out[k] = text(input[k], k === "voice" || k === "summary" ? 2e3 : 1e3);
+  for (const k of ICP_FIELDS) out[k] = text2(input[k], k === "voice" || k === "summary" ? 2e3 : 1e3);
   if (!out.summary) throw new Error("An ICP needs a one-paragraph summary of who it is");
   return out;
 }
 var domainOf = (w) => w.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
-var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+var EMAIL_RE2 = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function cleanProspect(input, key3) {
   const p = { key: key3, status: "pending" };
-  for (const f of PROSPECT_FIELDS) p[f] = text(input[f], f === "whyFit" ? 1e3 : f === "sourcePage" ? 300 : 200);
+  for (const f of PROSPECT_FIELDS) p[f] = text2(input[f], f === "whyFit" ? 1e3 : f === "sourcePage" ? 300 : 200);
   if (!p.company) throw new Error("Each prospect needs its business name");
   if (!p.sourcePage) throw new Error(`Cite the page you found ${p.company} on`);
   p.website = domainOf(p.website);
-  if (p.email && !EMAIL_RE.test(p.email)) p.email = "";
+  if (p.email && !EMAIL_RE2.test(p.email)) p.email = "";
   if (p.phone && !/^\+?[\d\s()-]{7,20}$/.test(p.phone)) p.phone = "";
   return p;
 }
@@ -1079,10 +1616,10 @@ function cleanSteps(input) {
   const steps = raw.slice(0, 7).map((s, i) => {
     const o = s && typeof s === "object" ? s : {};
     const day2 = Math.round(Number(o.day));
-    const channel = SEQUENCE_CHANNELS.find((c) => c === text(o.channel, 20).toLowerCase()) ?? "email";
-    const body = text(o.text, 3e3);
+    const channel = SEQUENCE_CHANNELS.find((c) => c === text2(o.channel, 20).toLowerCase()) ?? "email";
+    const body = text2(o.text, 3e3);
     if (!body) throw new Error(`Step ${i + 1} has no text`);
-    return { day: Number.isFinite(day2) && day2 >= 0 && day2 <= 90 ? day2 : i * 3, channel, subject: channel === "email" ? text(o.subject, 200) : "", text: body, sentAt: null };
+    return { day: Number.isFinite(day2) && day2 >= 0 && day2 <= 90 ? day2 : i * 3, channel, subject: channel === "email" ? text2(o.subject, 200) : "", text: body, sentAt: null };
   });
   if (steps.length < 2) throw new Error("A sequence needs at least 2 steps");
   return steps.sort((a5, b) => a5.day - b.day);
@@ -1143,8 +1680,8 @@ function applyDealEvent(lg, e, stage2) {
     }
     case "crm.sync": {
       if (d.dismiss) return { lg: { ...lg, syncSuggestion: null } };
-      const stageTo = text(d.suggestStage, 20);
-      const reason = text(d.reason, 500);
+      const stageTo = text2(d.suggestStage, 20);
+      const reason = text2(d.reason, 500);
       const suggestion = stageTo && stageTo !== stage2 ? { stage: stageTo, reason, at: e.at, by: e.actor } : lg.syncSuggestion;
       const did = [d.filled && Array.isArray(d.filled) && d.filled.length ? `filled ${d.filled.join(", ")}` : "", stageTo && stageTo !== stage2 ? `suggests moving to ${stageTo}` : ""].filter(Boolean).join("; ");
       return { lg: { ...lg, syncSuggestion: suggestion }, history: { kind: "sync", text: `CRM Sync${did ? ` ${did}` : ""}: ${reason}` } };
@@ -1180,10 +1717,10 @@ function crmIssues(deals, now = Date.now()) {
 
 // core/research-state.ts
 var RESEARCH_DEAL_EVENTS = ["crm.research", "crm.research_used", "crm.proposal", "crm.proposal_edit", "crm.proposal_sent"];
-var text2 = (v, max) => String(v ?? "").trim().slice(0, max);
+var text3 = (v, max) => String(v ?? "").trim().slice(0, max);
 var list = (v, max) => (Array.isArray(v) ? v : []).filter((x) => x && typeof x === "object").slice(0, max);
 function pageUrl(v) {
-  const s = text2(v, 500);
+  const s = text3(v, 500);
   try {
     const u = new URL(s);
     return (u.protocol === "https:" || u.protocol === "http:") && !u.username && !u.password ? u.toString() : "";
@@ -1203,27 +1740,27 @@ var APPLY_FIELD = {
 var FIELD_LABEL = { email: "Email", phone: "Phone", address: "Address", website: "Website", owner: "Owner", title: "Owner title", linkedin: "LinkedIn", other: "Other" };
 var EMAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 function cleanResearch(input) {
-  const summary = text2(input.summary, 2e3);
+  const summary = text3(input.summary, 2e3);
   if (summary.length < 30) throw new Error("The research needs a summary of the business (a few sentences)");
-  const pains = list(input.pains ?? input.painPoints, 8).map((p) => ({ point: text2(p.point ?? p.title, 200), evidence: text2(p.evidence, 500), source: pageUrl(p.source) })).filter((p) => p.point);
+  const pains = list(input.pains ?? input.painPoints, 8).map((p) => ({ point: text3(p.point ?? p.title, 200), evidence: text3(p.evidence, 500), source: pageUrl(p.source) })).filter((p) => p.point);
   const found = list(input.found ?? input.missing, 12).map((f) => {
-    const raw = text2(f.field, 20).toLowerCase();
+    const raw = text3(f.field, 20).toLowerCase();
     const field3 = FOUND_FIELDS.find((k) => k === raw) ?? (raw === "name" ? "owner" : "other");
-    return { field: field3, value: text2(f.value, 200), source: pageUrl(f.source), note: text2(f.note, 200), usedAt: null };
+    return { field: field3, value: text3(f.value, 200), source: pageUrl(f.source), note: text3(f.note, 200), usedAt: null };
   }).filter((f) => f.value && f.source && (f.field !== "email" || EMAIL.test(f.value)));
-  const opportunities = list(input.opportunities, 6).map((o) => ({ title: text2(o.title, 120), how: text2(o.how ?? o.what, 500), impact: text2(o.impact ?? o.benefit, 300) })).filter((o) => o.title);
+  const opportunities = list(input.opportunities, 6).map((o) => ({ title: text3(o.title, 120), how: text3(o.how ?? o.what, 500), impact: text3(o.impact ?? o.benefit, 300) })).filter((o) => o.title);
   if (!pains.length && !opportunities.length) throw new Error("The research needs at least one pain point or opportunity");
-  const sources = list(input.sources, 15).map((s) => ({ title: text2(s.title, 120), url: pageUrl(s.url) })).filter((s) => s.url);
-  return { summary, owner: text2(input.owner, 1e3), presence: text2(input.presence, 1e3), pains, found, opportunities, unknowns: text2(input.unknowns, 1e3), sources };
+  const sources = list(input.sources, 15).map((s) => ({ title: text3(s.title, 120), url: pageUrl(s.url) })).filter((s) => s.url);
+  return { summary, owner: text3(input.owner, 1e3), presence: text3(input.presence, 1e3), pains, found, opportunities, unknowns: text3(input.unknowns, 1e3), sources };
 }
 var CURRENCIES2 = ["USD", "INR", "EUR", "GBP", "CAD", "AUD"];
 var SYMBOL = { USD: "$", INR: "\u20B9", EUR: "\u20AC", GBP: "\xA3", CAD: "C$", AUD: "A$" };
-var money2 = (v) => {
+var money3 = (v) => {
   const n = Number(String(v ?? "").replace(/[^0-9.-]/g, ""));
   return Number.isFinite(n) ? Math.max(0, Math.min(1e9, Math.round(n * 100) / 100)) : 0;
 };
-var cleanBenefits = (v) => list(v, 8).map((b) => ({ label: text2(b.label, 120), monthly: money2(b.monthly), basis: text2(b.basis, 300) })).filter((b) => b.label);
-var cleanCosts = (v) => list(v, 6).map((c) => ({ label: text2(c.label, 120), monthly: money2(c.monthly), oneTime: money2(c.oneTime), basis: text2(c.basis, 300) })).filter((c) => c.label);
+var cleanBenefits = (v) => list(v, 8).map((b) => ({ label: text3(b.label, 120), monthly: money3(b.monthly), basis: text3(b.basis, 300) })).filter((b) => b.label);
+var cleanCosts = (v) => list(v, 6).map((c) => ({ label: text3(c.label, 120), monthly: money3(c.monthly), oneTime: money3(c.oneTime), basis: text3(c.basis, 300) })).filter((c) => c.label);
 function computeRoi(benefits, costs) {
   const sum = (xs) => Math.round(xs.reduce((a5, b) => a5 + b, 0) * 100) / 100;
   const monthlyBenefit = sum(benefits.map((b) => b.monthly));
@@ -1236,35 +1773,35 @@ function computeRoi(benefits, costs) {
   const paybackMonths = netMonthly > 0 ? Math.round(oneTime / netMonthly * 10) / 10 : null;
   return { monthlyBenefit, monthlyCost, oneTime, netMonthly, firstYearNet, roiPct, paybackMonths };
 }
-function fmtMoney(n, cur) {
+function fmtMoney2(n, cur) {
   const s = SYMBOL[cur] ?? "";
   return `${n < 0 ? "-" : ""}${s}${Math.abs(n).toLocaleString(cur === "INR" ? "en-IN" : "en-US", { maximumFractionDigits: 0 })}`;
 }
 function cleanProposal(input) {
-  const body = text2(input.text, 12e3);
+  const body = text3(input.text, 12e3);
   if (body.length < 80) throw new Error("The proposal needs its full text (a page or so)");
   const benefits = cleanBenefits(input.benefits);
   const costs = cleanCosts(input.costs);
   if (!benefits.length) throw new Error("The proposal needs at least one benefit line with its basis, for the ROI");
-  const cur = text2(input.currency, 3).toUpperCase();
+  const cur = text3(input.currency, 3).toUpperCase();
   const currency = CURRENCIES2.find((c) => c === cur) ?? "USD";
-  const title = text2(input.title, 160) || "Proposal";
+  const title = text3(input.title, 160) || "Proposal";
   return {
     title,
-    subject: text2(input.subject, 160) || title,
-    summary: text2(input.summary, 800),
-    opportunities: list(input.opportunities, 6).map((o) => ({ title: text2(o.title, 120), what: text2(o.what ?? o.how, 500), benefit: text2(o.benefit ?? o.impact, 300) })).filter((o) => o.title),
+    subject: text3(input.subject, 160) || title,
+    summary: text3(input.summary, 800),
+    opportunities: list(input.opportunities, 6).map((o) => ({ title: text3(o.title, 120), what: text3(o.what ?? o.how, 500), benefit: text3(o.benefit ?? o.impact, 300) })).filter((o) => o.title),
     benefits,
     costs,
     currency,
     roi: computeRoi(benefits, costs),
-    plan: text2(input.plan, 2e3),
-    nextStep: text2(input.nextStep, 300),
+    plan: text3(input.plan, 2e3),
+    nextStep: text3(input.nextStep, 300),
     text: body
   };
 }
 function roiSection(p) {
-  const m = (n) => fmtMoney(n, p.currency);
+  const m = (n) => fmtMoney2(n, p.currency);
   const lines3 = [
     "Return on investment (estimates; the basis for each number is shown)",
     ...p.benefits.map((b) => `- ${b.label}: ${m(b.monthly)} a month${b.basis ? ` (${b.basis})` : ""}`),
@@ -1331,20 +1868,20 @@ function researchLines(dr) {
     if (r.unknowns) out.push(`Research could not confirm: ${r.unknowns}`);
   }
   const p = dr.proposal;
-  if (p) out.push(`Proposal "${p.title}" (${p.at.slice(0, 10)}${p.sentAt ? `, sent ${p.sentAt.slice(0, 10)}` : ", not sent yet"}): net ${fmtMoney(p.roi.netMonthly, p.currency)} a month${p.roi.roiPct !== null ? `, first-year return ${p.roi.roiPct}%` : ""}.`);
+  if (p) out.push(`Proposal "${p.title}" (${p.at.slice(0, 10)}${p.sentAt ? `, sent ${p.sentAt.slice(0, 10)}` : ", not sent yet"}): net ${fmtMoney2(p.roi.netMonthly, p.currency)} a month${p.roi.roiPct !== null ? `, first-year return ${p.roi.roiPct}%` : ""}.`);
   return out;
 }
 
 // core/research-map.ts
-var text3 = (v, max) => String(v ?? "").trim().slice(0, max);
-var EMAIL_RE2 = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+var text4 = (v, max) => String(v ?? "").trim().slice(0, max);
+var EMAIL_RE3 = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 var PHONE_RE = /^\+?[\d\s()-]{7,20}$/;
 var SUFFIX = /\b(the|llc|l l c|inc|incorporated|pllc|pc|p c|plc|co|company|corp|corporation|ltd|limited|lp|llp)\b/g;
 function companyKey(v) {
-  return text3(v, 200).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9 ]+/g, " ").replace(SUFFIX, " ").replace(/\s+/g, "");
+  return text4(v, 200).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9 ]+/g, " ").replace(SUFFIX, " ").replace(/\s+/g, "");
 }
 function siteKey(v) {
-  const s = text3(v, 300).toLowerCase();
+  const s = text4(v, 300).toLowerCase();
   if (!s) return "";
   try {
     return new URL(/^[a-z]+:\/\//.test(s) ? s : `https://${s}`).hostname.replace(/^www\./, "");
@@ -1353,11 +1890,11 @@ function siteKey(v) {
   }
 }
 function phoneKey(v) {
-  const d = text3(v, 40).replace(/\D/g, "");
+  const d = text4(v, 40).replace(/\D/g, "");
   return d.length >= 10 ? d.slice(-10) : "";
 }
 function matchDeal(contacts, r) {
-  const company = text3(r.company, 200);
+  const company = text4(r.company, 200);
   const site = siteKey(r.website);
   const name = companyKey(company);
   const phone = phoneKey(r.phone);
@@ -1403,9 +1940,9 @@ function mapRows(research, c) {
   const rows = [];
   const add = (key3, target, value2, source, foundIndex, label5 = TARGET_LABEL[target]) => {
     if (!value2) return;
-    if (target === "email" && !EMAIL_RE2.test(text3(value2, 200))) return;
-    if (target === "phone" && !PHONE_RE.test(text3(value2, 20))) return;
-    let current = text3(c?.[target], 8e3);
+    if (target === "email" && !EMAIL_RE3.test(text4(value2, 200))) return;
+    if (target === "phone" && !PHONE_RE.test(text4(value2, 20))) return;
+    let current = text4(c?.[target], 8e3);
     if (target === "name" && current && companyKey(current) === companyKey(c?.company)) current = "";
     rows.push({ key: key3, target, label: label5, value: value2, source, current, status: !current ? "empty" : same(target, value2, current) ? "same" : "different", foundIndex });
   };
@@ -1556,8 +2093,8 @@ var num = (v, lo, hi, dflt) => {
 var draft = (v) => {
   if (!v || typeof v !== "object") return null;
   const d = v;
-  const t = text(d.text, 4e3);
-  return t ? { subject: text(d.subject, 200), text: t } : null;
+  const t = text2(d.text, 4e3);
+  return t ? { subject: text2(d.subject, 200), text: t } : null;
 };
 function bandFor(health) {
   return health >= 70 ? "healthy" : health >= 45 ? "watch" : "at_risk";
@@ -1567,25 +2104,25 @@ function cleanOnboarding(input) {
   const steps = raw.slice(0, 12).map((s) => {
     const o = s && typeof s === "object" ? s : {};
     const owner = STEP_OWNERS.find((x) => x === String(o.owner ?? "").toLowerCase()) ?? "you";
-    return { title: text(o.title, 300), owner, day: num(o.day, 0, 90, 0), doneAt: null };
+    return { title: text2(o.title, 300), owner, day: num(o.day, 0, 90, 0), doneAt: null };
   }).filter((s) => s.title).sort((a5, b) => a5.day - b.day);
   if (steps.length < 2) throw new Error("An onboarding plan needs at least two steps, each with a title");
-  return { steps, welcome: draft(input.welcome), kickoff: text(input.kickoff, 3e3), notes: text(input.notes, 1e3) };
+  return { steps, welcome: draft(input.welcome), kickoff: text2(input.kickoff, 3e3), notes: text2(input.notes, 1e3) };
 }
 function cleanReview(input) {
-  const reasons = text(input.reasons, 2e3);
+  const reasons = text2(input.reasons, 2e3);
   if (!reasons) throw new Error("Give the reasons behind the health score");
   const health = num(input.health, 0, 100, 50);
-  const date = text(input.renewalDate, 10);
-  const upsell = (Array.isArray(input.upsell) ? input.upsell : []).map((u) => text(u, 400)).filter(Boolean).slice(0, 3);
+  const date = text2(input.renewalDate, 10);
+  const upsell = (Array.isArray(input.upsell) ? input.upsell : []).map((u) => text2(u, 400)).filter(Boolean).slice(0, 3);
   return {
     health,
     band: bandFor(health),
     reasons,
-    risks: text(input.risks, 1500),
+    risks: text2(input.risks, 1500),
     checkIn: draft(input.checkIn),
     renewalDate: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
-    renewalPlan: text(input.renewalPlan, 1500),
+    renewalPlan: text2(input.renewalPlan, 1500),
     upsell,
     referral: health >= 70 ? draft(input.referral) : null
   };
@@ -1736,7 +2273,7 @@ function nextActions(q2, now = Date.now()) {
     }
     if (c.stage !== "won" && !c.researchReport && !(inbound && !c.company)) add({ ...base2, stage: "research", key: `${c.id}:research`, rule: "research", kind: "agent", agentId: "business-research", title: `Research ${label(c)}`, why: "A sourced report on the owner and the business: pain points, missing contact details and where AI agents would help. Uses a few web searches.", priority: inbound ? 42 : c.stage === "lead" ? 38 + Math.min(19, c.rank ?? 19) / 100 : 27 });
     const prop = c.proposal;
-    if (prop && !prop.sentAt && c.stage !== "won") add({ ...base2, key: `${c.id}:psend:${prop.id}`, rule: "proposal_send", kind: "send", draft: { channel: "email", subject: prop.subject, text: proposalMessage(prop), to: c.email }, title: `Send the proposal to ${label(c)}`, why: `Net ${fmtMoney(prop.roi.netMonthly, prop.currency)} a month for them${prop.roi.roiPct !== null ? `, first-year return ${prop.roi.roiPct}%` : ""}. Check the ROI assumptions on the customer page first.`, priority: 12 });
+    if (prop && !prop.sentAt && c.stage !== "won") add({ ...base2, key: `${c.id}:psend:${prop.id}`, rule: "proposal_send", kind: "send", draft: { channel: "email", subject: prop.subject, text: proposalMessage(prop), to: c.email }, title: `Send the proposal to ${label(c)}`, why: `Net ${fmtMoney2(prop.roi.netMonthly, prop.currency)} a month for them${prop.roi.roiPct !== null ? `, first-year return ${prop.roi.roiPct}%` : ""}. Check the ROI assumptions on the customer page first.`, priority: 12 });
     if (prop?.sentAt && ["lead", "contacted", "qualified"].includes(c.stage)) add({ ...base2, key: `${c.id}:pstage:${prop.id}`, rule: "proposal_stage", kind: "approve", suggestStage: "proposal", title: `Move ${label(c)} to Proposal?`, why: "You sent them the proposal.", priority: 14 });
     if (c.syncSuggestion) add({ ...base2, key: `${c.id}:sync`, rule: "sync", kind: "approve", suggestStage: c.syncSuggestion.stage, title: `Move ${label(c)} to ${c.syncSuggestion.stage}?`, why: c.syncSuggestion.reason, priority: 15 });
     if (c.stage === "lead" || c.stage === "contacted") {
@@ -1813,50 +2350,50 @@ var CRM_EVENTS = ["crm.contact", "crm.stage", "crm.touch", "crm.note", "crm.qual
 var STALE_DAYS2 = 7;
 var NEW_LEAD_HOURS = 48;
 var OPEN2 = ["lead", "contacted", "qualified", "proposal"];
-var text4 = (v, max) => String(v ?? "").trim().slice(0, max);
+var text5 = (v, max) => String(v ?? "").trim().slice(0, max);
 var event = (orgId, by, action, detail) => ({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
-var record = (store2, orgId, by, action, detail) => store2.audit(event(orgId, by, action, detail));
+var record2 = (store2, orgId, by, action, detail) => store2.audit(event(orgId, by, action, detail));
 function clean3(i) {
-  const name = text4(i.name, 120);
+  const name = text5(i.name, 120);
   if (!name) throw new Error("A contact needs a name");
-  const email = text4(i.email, 200);
-  if (email && !EMAIL_RE2.test(email)) throw new Error("That email address does not look right");
-  const phone = text4(i.phone, 20);
+  const email = text5(i.email, 200);
+  if (email && !EMAIL_RE3.test(email)) throw new Error("That email address does not look right");
+  const phone = text5(i.phone, 20);
   if (phone && !PHONE_RE.test(phone)) throw new Error("That phone number does not look right");
   const value2 = i.value === void 0 || i.value === "" ? 0 : Number(String(i.value).replace(/[,$₹\s]/g, ""));
   if (!Number.isFinite(value2) || value2 < 0) throw new Error("Deal value must be zero or more");
   const source = SOURCES.includes(String(i.source)) ? String(i.source) : "other";
   const apolloId = i.apolloId && /^[a-f0-9]{24}$/.test(i.apolloId) ? i.apolloId : void 0;
-  return { id: i.id && /^[\w-]{6,64}$/.test(i.id) ? i.id : newId(), name, company: text4(i.company, 120), email, phone, source, value: value2, nextStep: text4(i.nextStep, 200), notes: text4(i.notes, 2e3), ...apolloId ? { apolloId } : {}, ...cleanProfile(i) };
+  return { id: i.id && /^[\w-]{6,64}$/.test(i.id) ? i.id : newId(), name, company: text5(i.company, 120), email, phone, source, value: value2, nextStep: text5(i.nextStep, 200), notes: text5(i.notes, 2e3), ...apolloId ? { apolloId } : {}, ...cleanProfile(i) };
 }
-var tier = (v) => DEAL_TIERS.find((t) => t.toLowerCase() === text4(v, 10).toLowerCase()) ?? "";
+var tier = (v) => DEAL_TIERS.find((t) => t.toLowerCase() === text5(v, 10).toLowerCase()) ?? "";
 function cleanProfile(i) {
   const r = i.rank === void 0 || i.rank === null || i.rank === "" ? NaN : Number(i.rank);
   return {
     rank: Number.isInteger(r) && r > 0 && r < 1e6 ? r : null,
-    niche: text4(i.niche, 80),
-    city: text4(i.city, 120),
-    website: text4(i.website, 200).replace(/^https?:\/\//i, "").replace(/\/$/, ""),
-    size: text4(i.size, 80),
-    title: text4(i.title, 120),
+    niche: text5(i.niche, 80),
+    city: text5(i.city, 120),
+    website: text5(i.website, 200).replace(/^https?:\/\//i, "").replace(/\/$/, ""),
+    size: text5(i.size, 80),
+    title: text5(i.title, 120),
     dealTier: tier(i.dealTier),
     ease: tier(i.ease),
-    whyFit: text4(i.whyFit, 1e3),
-    pitch: text4(i.pitch, 300),
-    sourceDetail: text4(i.sourceDetail, 200),
-    checkFirst: text4(i.checkFirst, 300),
-    painPoints: text4(i.painPoints, 1e3),
-    offer: text4(i.offer, 500),
-    angle: text4(i.angle, 500),
-    research: text4(i.research, 8e3),
-    address: text4(i.address, 200)
+    whyFit: text5(i.whyFit, 1e3),
+    pitch: text5(i.pitch, 300),
+    sourceDetail: text5(i.sourceDetail, 200),
+    checkFirst: text5(i.checkFirst, 300),
+    painPoints: text5(i.painPoints, 1e3),
+    offer: text5(i.offer, 500),
+    angle: text5(i.angle, 500),
+    research: text5(i.research, 8e3),
+    address: text5(i.address, 200)
   };
 }
 var findIn = (store2, orgId, find) => find ?? (async (id5) => (await loadCrm(store2, orgId)).contacts.find((x) => x.id === id5));
 async function saveContact(store2, orgId, input, by, summary, find) {
   const prev = input.id ? await findIn(store2, orgId, find)(input.id) : void 0;
   const c = clean3(prev ? { ...prev, ...input } : input);
-  await record(store2, orgId, by, "crm.contact", { contact: c, summary: summary ?? (prev ? `Contact updated: ${c.name}` : `Contact saved: ${c.name}`) });
+  await record2(store2, orgId, by, "crm.contact", { contact: c, summary: summary ?? (prev ? `Contact updated: ${c.name}` : `Contact saved: ${c.name}`) });
 }
 async function upsertContact(store2, orgId, input, by, summary) {
   await saveContact(store2, orgId, input, by, summary);
@@ -1864,18 +2401,18 @@ async function upsertContact(store2, orgId, input, by, summary) {
 }
 async function updateContactFields(store2, orgId, prev, fields, by, summary) {
   const c = clean3({ ...prev, ...fields, id: prev.id });
-  await record(store2, orgId, by, "crm.contact", { contact: c, summary });
+  await record2(store2, orgId, by, "crm.contact", { contact: c, summary });
 }
 async function addNewContact(store2, orgId, input, by, summary) {
   const c = clean3(input);
-  await record(store2, orgId, by, "crm.contact", { contact: c, summary });
+  await record2(store2, orgId, by, "crm.contact", { contact: c, summary });
   return c.id;
 }
 async function recordStage(store2, orgId, id5, stage2, by, find) {
   if (!DEAL_STAGES.includes(stage2)) throw new Error(`stage must be one of: ${DEAL_STAGES.join(", ")}`);
   const c = await findIn(store2, orgId, find)(id5);
   if (!c) throw new Error("Contact not found");
-  await record(store2, orgId, by, "crm.stage", { contactId: id5, stage: stage2, summary: `${c.name}: ${stage2}` });
+  await record2(store2, orgId, by, "crm.stage", { contactId: id5, stage: stage2, summary: `${c.name}: ${stage2}` });
 }
 async function setDealStage(store2, orgId, id5, stage2, by) {
   await recordStage(store2, orgId, id5, stage2, by);
@@ -1885,26 +2422,26 @@ async function recordTouch(store2, orgId, id5, note, by, kind, find) {
   const c = await findIn(store2, orgId, find)(id5);
   if (!c) throw new Error("Contact not found");
   const k = TOUCH_KINDS.includes(String(kind)) ? String(kind) : void 0;
-  await record(store2, orgId, by, "crm.touch", { contactId: id5, note: text4(note, 500), ...k ? { kind: k } : {}, summary: `Touched base with ${c.name}` });
+  await record2(store2, orgId, by, "crm.touch", { contactId: id5, note: text5(note, 500), ...k ? { kind: k } : {}, summary: `Touched base with ${c.name}` });
 }
 async function recordNote(store2, orgId, id5, kind, note, by, find) {
   const c = await findIn(store2, orgId, find)(id5);
   if (!c) throw new Error("Contact not found");
   const k = NOTE_KINDS.includes(kind) ? kind : "note";
-  const body = text4(note, 8e3);
+  const body = text5(note, 8e3);
   if (!body) throw new Error("Write something to add to the history");
   const touch2 = TOUCH_KINDS.includes(k);
-  await record(store2, orgId, by, touch2 ? "crm.touch" : "crm.note", { contactId: id5, kind: k, note: body, summary: `${touch2 ? "Touched base with" : "Note on"} ${c.name}` });
+  await record2(store2, orgId, by, touch2 ? "crm.touch" : "crm.note", { contactId: id5, kind: k, note: body, summary: `${touch2 ? "Touched base with" : "Note on"} ${c.name}` });
 }
 async function recordQualify(store2, orgId, id5, meddic, callNotes, by, find) {
   const c = await findIn(store2, orgId, find)(id5);
   if (!c) throw new Error("Contact not found");
   const m = cleanMeddic(meddic);
   const { score, verdict } = scoreMeddic(m);
-  await record(store2, orgId, by, "crm.qualify", { contactId: id5, meddic: m, callNotes: text4(callNotes, 4e3), summary: `${c.name}: MEDDIC ${score}% (${verdict})` });
+  await record2(store2, orgId, by, "crm.qualify", { contactId: id5, meddic: m, callNotes: text5(callNotes, 4e3), summary: `${c.name}: MEDDIC ${score}% (${verdict})` });
 }
 async function recordRemoved(store2, orgId, id5, by) {
-  await record(store2, orgId, by, "crm.removed", { contactId: id5, summary: "Contact removed" });
+  await record2(store2, orgId, by, "crm.removed", { contactId: id5, summary: "Contact removed" });
 }
 async function importApolloPeople(store2, orgId, people, by) {
   const have = new Set((await loadCrm(store2, orgId)).contacts.map((c) => c.apolloId).filter(Boolean));
@@ -1917,7 +2454,7 @@ async function importApolloPeople(store2, orgId, people, by) {
     try {
       const notes = [p.title && `Title: ${p.title}`, p.location && `Location: ${p.location}`, p.domain && `Website: ${p.domain}`, p.linkedin && `LinkedIn: ${p.linkedin}`].filter(Boolean).join("; ");
       const c = clean3({ name: p.name, company: p.company, source: "apollo", notes, apolloId: p.apolloId });
-      await record(store2, orgId, by, "crm.contact", { contact: c, summary: `Lead from Apollo: ${c.name}` });
+      await record2(store2, orgId, by, "crm.contact", { contact: c, summary: `Lead from Apollo: ${c.name}` });
       have.add(p.apolloId);
       added++;
     } catch {
@@ -2311,7 +2848,7 @@ function businessLineCounts(contacts) {
 }
 
 // core/leadgen.ts
-var record2 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var record3 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
 async function dealOf(store2, orgId, contactId4) {
   const crm = await loadCrm(store2, orgId);
   const c = crm.contacts.find((x) => x.id === String(contactId4 ?? "").trim());
@@ -2322,20 +2859,20 @@ var label2 = (c) => c.company || c.name;
 var domainOf2 = (w) => w.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
 async function saveIcp(store2, orgId, input, by) {
   const crm = await loadCrm(store2, orgId);
-  const wanted = text(input.id, 64);
-  const prev = crm.icps.find((i) => i.id === wanted) ?? crm.icps.find((i) => i.name.toLowerCase() === text(input.name, 80).toLowerCase());
+  const wanted = text2(input.id, 64);
+  const prev = crm.icps.find((i) => i.id === wanted) ?? crm.icps.find((i) => i.name.toLowerCase() === text2(input.name, 80).toLowerCase());
   const icp = { id: prev?.id ?? newId(), ...cleanIcp(input) };
-  await record2(store2, orgId, by, "crm.icp", { icp, summary: `${prev ? "ICP updated" : "ICP saved"}: ${icp.name}` });
+  await record3(store2, orgId, by, "crm.icp", { icp, summary: `${prev ? "ICP updated" : "ICP saved"}: ${icp.name}` });
   return { ...icp, createdAt: prev?.createdAt ?? nowIso(), updatedAt: nowIso(), by };
 }
 async function removeIcp(store2, orgId, icpId, by) {
   const icp = (await loadCrm(store2, orgId)).icps.find((i) => i.id === icpId);
   if (!icp) throw new Error("ICP not found");
-  await record2(store2, orgId, by, "crm.icp_removed", { icpId, summary: `ICP removed: ${icp.name}` });
+  await record3(store2, orgId, by, "crm.icp_removed", { icpId, summary: `ICP removed: ${icp.name}` });
 }
 async function saveIcpNotes(store2, orgId, notes, by) {
   const t = String(notes ?? "").trim().slice(0, ICP_NOTES_MAX);
-  await record2(store2, orgId, by, "crm.icp_notes", { text: t, summary: t ? `ICP notes saved (${t.length} characters)` : "ICP notes cleared" });
+  await record3(store2, orgId, by, "crm.icp_notes", { text: t, summary: t ? `ICP notes saved (${t.length} characters)` : "ICP notes cleared" });
 }
 async function proposeProspects(store2, orgId, icpId, items, by) {
   const crm = await loadCrm(store2, orgId);
@@ -2367,7 +2904,7 @@ async function proposeProspects(store2, orgId, icpId, items, by) {
   }
   if (!kept.length) return { kept: 0, skipped };
   const batch = { id: newId(), icpId: icp?.id ?? null, icpName: icp?.name ?? "", items: kept };
-  await record2(store2, orgId, by, "crm.prospects", { batch, summary: `${kept.length} prospects found${icp ? ` for ${icp.name}` : ""}, waiting for your yes` });
+  await record3(store2, orgId, by, "crm.prospects", { batch, summary: `${kept.length} prospects found${icp ? ` for ${icp.name}` : ""}, waiting for your yes` });
   return { kept: kept.length, skipped };
 }
 function prospectToContact(p, icpName) {
@@ -2406,23 +2943,23 @@ async function decideProspects(store2, orgId, batchId, addKeys, dismissKeys, by)
       }
     } else if (dismiss.has(p.key)) dismissed.push(p.key);
   }
-  if (added.length || dismissed.length) await record2(store2, orgId, by, "crm.prospects_decided", { batchId, added, dismissed, summary: `Prospects: ${added.length} added to New lead, ${dismissed.length} dismissed` });
+  if (added.length || dismissed.length) await record3(store2, orgId, by, "crm.prospects_decided", { batchId, added, dismissed, summary: `Prospects: ${added.length} added to New lead, ${dismissed.length} dismissed` });
   return { added: added.length, dismissed: dismissed.length };
 }
 async function saveLeadScore(store2, orgId, contactId4, score, reasons, icpId, by) {
   const { crm, c } = await dealOf(store2, orgId, contactId4);
   const n = Math.round(Number(score));
   if (!Number.isFinite(n) || n < 0 || n > 100) throw new Error("score must be a whole number from 0 to 100");
-  const why = text(reasons, 1200);
+  const why = text2(reasons, 1200);
   if (!why) throw new Error("Give the reasons for the score");
-  const icp = crm.icps.find((i) => i.id === text(icpId, 64));
-  await record2(store2, orgId, by, "crm.leadscore", { contactId: c.id, score: { score: n, grade: gradeFor(n), reasons: why, icpId: icp?.id ?? null }, summary: `${label2(c)}: lead score ${n} (${gradeFor(n)})` });
+  const icp = crm.icps.find((i) => i.id === text2(icpId, 64));
+  await record3(store2, orgId, by, "crm.leadscore", { contactId: c.id, score: { score: n, grade: gradeFor(n), reasons: why, icpId: icp?.id ?? null }, summary: `${label2(c)}: lead score ${n} (${gradeFor(n)})` });
   return `Saved lead score ${n} (${gradeFor(n)}) on ${label2(c)}`;
 }
 async function saveSequence(store2, orgId, contactId4, steps, notes, by) {
   const { c } = await dealOf(store2, orgId, contactId4);
   const clean12 = cleanSteps(steps);
-  await record2(store2, orgId, by, "crm.sequence", { contactId: c.id, sequence: { id: newId(), steps: clean12, notes: text(notes, 1e3) }, summary: `${label2(c)}: outreach sequence drafted (${clean12.length} steps, not sent)` });
+  await record3(store2, orgId, by, "crm.sequence", { contactId: c.id, sequence: { id: newId(), steps: clean12, notes: text2(notes, 1e3) }, summary: `${label2(c)}: outreach sequence drafted (${clean12.length} steps, not sent)` });
   return `Saved a ${clean12.length}-step outreach sequence on ${label2(c)} as drafts. Nothing was sent.`;
 }
 async function markStepSent(store2, orgId, contactId4, index, by) {
@@ -2430,24 +2967,24 @@ async function markStepSent(store2, orgId, contactId4, index, by) {
   const step = c.sequence?.steps[index];
   if (!c.sequence || !step) throw new Error("That outreach step was not found");
   if (step.sentAt) throw new Error("That step is already marked as sent");
-  await record2(store2, orgId, by, "crm.sequence_step", { contactId: c.id, sequenceId: c.sequence.id, index, summary: `${label2(c)}: outreach step ${index + 1} sent` });
+  await record3(store2, orgId, by, "crm.sequence_step", { contactId: c.id, sequenceId: c.sequence.id, index, summary: `${label2(c)}: outreach step ${index + 1} sent` });
   const what = step.channel === "email" ? `Sent outreach email${step.subject ? `: ${step.subject}` : ""}` : step.channel === "linkedin" ? "Sent the LinkedIn message from the sequence" : step.channel === "call" ? "Made the outreach call from the sequence" : "Sent the text message from the sequence";
-  await record2(store2, orgId, by, "crm.touch", { contactId: c.id, kind: step.channel, note: `${what} (step ${index + 1} of ${c.sequence.steps.length})`, summary: `Touched base with ${c.name}` });
-  if (c.stage === "lead") await record2(store2, orgId, "crm-sync", "crm.stage", { contactId: c.id, stage: "contacted", summary: `${c.name}: contacted (first outreach step sent)` });
+  await record3(store2, orgId, by, "crm.touch", { contactId: c.id, kind: step.channel, note: `${what} (step ${index + 1} of ${c.sequence.steps.length})`, summary: `Touched base with ${c.name}` });
+  if (c.stage === "lead") await record3(store2, orgId, "crm-sync", "crm.stage", { contactId: c.id, stage: "contacted", summary: `${c.name}: contacted (first outreach step sent)` });
 }
 async function saveObjection(store2, orgId, contactId4, objection, responses, blocker, by) {
   const { c } = await dealOf(store2, orgId, contactId4);
-  const o = text(objection, 500);
+  const o = text2(objection, 500);
   if (!o) throw new Error("Say which objection this answers");
-  const list4 = (Array.isArray(responses) ? responses : [responses]).map((r) => text(r, 2e3)).filter(Boolean).slice(0, 3);
+  const list4 = (Array.isArray(responses) ? responses : [responses]).map((r) => text2(r, 2e3)).filter(Boolean).slice(0, 3);
   if (!list4.length) throw new Error("Give at least one answer to the objection");
-  await record2(store2, orgId, by, "crm.objection", { contactId: c.id, play: { objection: o, responses: list4, blocker: text(blocker, 500) }, summary: `${label2(c)}: objection answers saved` });
+  await record3(store2, orgId, by, "crm.objection", { contactId: c.id, play: { objection: o, responses: list4, blocker: text2(blocker, 500) }, summary: `${label2(c)}: objection answers saved` });
   return `Saved ${list4.length} answer${list4.length === 1 ? "" : "s"} to "${o.slice(0, 60)}" on ${label2(c)}`;
 }
 var FILLABLE = ["niche", "city", "website", "size", "title", "phone", "email", "nextStep", "painPoints", "offer", "angle"];
 async function syncDeal(store2, orgId, input, by) {
   const { c } = await dealOf(store2, orgId, input.contactId);
-  const reason = text(input.reason, 500);
+  const reason = text2(input.reason, 500);
   if (!reason) throw new Error("Say what was inconsistent and why");
   const fill3 = input.fill && typeof input.fill === "object" ? input.fill : {};
   if (input.nextStep) fill3.nextStep = input.nextStep;
@@ -2455,8 +2992,8 @@ async function syncDeal(store2, orgId, input, by) {
   const patch = {};
   const cur = c;
   for (const k of FILLABLE) {
-    const v = text(fill3[k], 500);
-    if (v && !text(cur[k], 10)) {
+    const v = text2(fill3[k], 500);
+    if (v && !text2(cur[k], 10)) {
       patch[k] = v;
       filled.push(k);
     }
@@ -2468,14 +3005,14 @@ async function syncDeal(store2, orgId, input, by) {
       throw new Error(`Could not fill ${filled.join(", ")}: ${e instanceof Error ? e.message : "invalid value"}`);
     }
   }
-  const stage2 = text(input.suggestStage, 20).toLowerCase();
+  const stage2 = text2(input.suggestStage, 20).toLowerCase();
   const suggestStage = DEAL_STAGES.includes(stage2) && stage2 !== c.stage ? stage2 : "";
-  await record2(store2, orgId, by, "crm.sync", { contactId: c.id, filled, suggestStage, reason, summary: `CRM Sync on ${label2(c)}` });
+  await record3(store2, orgId, by, "crm.sync", { contactId: c.id, filled, suggestStage, reason, summary: `CRM Sync on ${label2(c)}` });
   return `CRM Sync on ${label2(c)}: ${filled.length ? `filled ${filled.join(", ")}` : "no fields changed"}${suggestStage ? `; suggested moving to ${suggestStage} (the owner decides)` : ""}.`;
 }
 async function dismissSync(store2, orgId, contactId4, by) {
   const { c } = await dealOf(store2, orgId, contactId4);
-  await record2(store2, orgId, by, "crm.sync", { contactId: c.id, dismiss: true, summary: `CRM Sync suggestion dismissed for ${label2(c)}` });
+  await record3(store2, orgId, by, "crm.sync", { contactId: c.id, dismiss: true, summary: `CRM Sync suggestion dismissed for ${label2(c)}` });
 }
 var cut = (s, n) => s ? s.replace(/\s+/g, " ").trim().slice(0, n) : "";
 var READ_MAX = 24e3;
@@ -3536,7 +4073,7 @@ var LEADGEN_TOOLS = {
 };
 
 // core/salesflow.ts
-var record3 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var record4 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
 var label3 = (c) => c.company || c.name;
 async function customerOf(store2, orgId, contactId4) {
   const c = (await loadCrm(store2, orgId)).contacts.find((x) => x.id === String(contactId4 ?? "").trim());
@@ -3547,14 +4084,14 @@ async function saveOnboarding(store2, orgId, contactId4, input, by) {
   const c = await customerOf(store2, orgId, contactId4);
   if (c.stage !== "won") throw new Error(`${label3(c)} is not a won customer yet (stage ${c.stage}). Onboarding starts after the win.`);
   const plan = { id: newId(), ...cleanOnboarding(input) };
-  await record3(store2, orgId, by, "crm.onboarding", { contactId: c.id, onboarding: plan, summary: `${label3(c)}: onboarding plan saved` });
+  await record4(store2, orgId, by, "crm.onboarding", { contactId: c.id, onboarding: plan, summary: `${label3(c)}: onboarding plan saved` });
   return `Saved an onboarding plan with ${plan.steps.length} steps${plan.welcome ? " and a welcome email draft" : ""} on ${label3(c)}. Nothing was sent.`;
 }
 async function saveAccountReview(store2, orgId, contactId4, input, by) {
   const c = await customerOf(store2, orgId, contactId4);
   if (c.stage !== "won") throw new Error(`${label3(c)} is not a customer yet (stage ${c.stage}). Account reviews are for won deals.`);
   const review = { id: newId(), ...cleanReview(input) };
-  await record3(store2, orgId, by, "crm.account", { contactId: c.id, review, summary: `${label3(c)}: account review, health ${review.health}` });
+  await record4(store2, orgId, by, "crm.account", { contactId: c.id, review, summary: `${label3(c)}: account review, health ${review.health}` });
   return `Saved the account review on ${label3(c)}: health ${review.health} (${review.band.replace("_", " ")}). Nothing was sent.`;
 }
 async function markOnboardingStep(store2, orgId, contactId4, index, by) {
@@ -3562,7 +4099,7 @@ async function markOnboardingStep(store2, orgId, contactId4, index, by) {
   const o = c.customer.onboarding;
   if (!o || !o.steps[index]) throw new Error("That onboarding step was not found");
   if (o.steps[index].doneAt) throw new Error("That step is already done");
-  await record3(store2, orgId, by, "crm.onboarding_step", { contactId: c.id, onboardingId: o.id, index, summary: `${label3(c)}: onboarding step done` });
+  await record4(store2, orgId, by, "crm.onboarding_step", { contactId: c.id, onboardingId: o.id, index, summary: `${label3(c)}: onboarding step done` });
 }
 async function markCustomerSent(store2, orgId, contactId4, kind, by) {
   const c = await customerOf(store2, orgId, contactId4);
@@ -3571,18 +4108,18 @@ async function markCustomerSent(store2, orgId, contactId4, kind, by) {
   const ref = k === "welcome" ? c.customer.onboarding?.id : c.customer.review?.id;
   if (!ref) throw new Error("There is no draft of that message on this customer");
   if (wasSent(c.customer, k, ref)) throw new Error("That message is already marked as sent");
-  await record3(store2, orgId, by, "crm.customer_sent", { contactId: c.id, kind: k, ref, summary: `${label3(c)}: ${k} sent` });
+  await record4(store2, orgId, by, "crm.customer_sent", { contactId: c.id, kind: k, ref, summary: `${label3(c)}: ${k} sent` });
 }
 async function skipAction(store2, orgId, key3, by, days = SKIP_DAYS) {
   const k = String(key3 ?? "").trim().slice(0, 200);
   if (!k) throw new Error("Say which action to skip");
-  await record3(store2, orgId, by, "crm.action_skip", { key: k, until: new Date(Date.now() + days * 864e5).toISOString(), summary: `Next action skipped for ${days} days` });
+  await record4(store2, orgId, by, "crm.action_skip", { key: k, until: new Date(Date.now() + days * 864e5).toISOString(), summary: `Next action skipped for ${days} days` });
 }
 async function setAutopilot(store2, orgId, on, by) {
-  await record3(store2, orgId, by, "crm.autopilot", { on, summary: `Sales autopilot ${on ? "on" : "off"}` });
+  await record4(store2, orgId, by, "crm.autopilot", { on, summary: `Sales autopilot ${on ? "on" : "off"}` });
 }
 async function setAutofind(store2, orgId, on, by) {
-  await record3(store2, orgId, by, "crm.autofind", { on, summary: `Weekly prospect search ${on ? "on" : "off"}` });
+  await record4(store2, orgId, by, "crm.autofind", { on, summary: `Weekly prospect search ${on ? "on" : "off"}` });
 }
 
 // core/salesflow-tools.ts
@@ -3635,7 +4172,7 @@ var SALESFLOW_TOOLS = {
 };
 
 // core/research.ts
-var record4 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var record5 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
 var label4 = (c) => c.company || c.name;
 async function dealOf2(store2, orgId, contactId4) {
   const c = (await loadCrm(store2, orgId)).contacts.find((x) => x.id === String(contactId4 ?? "").trim());
@@ -3645,7 +4182,7 @@ async function dealOf2(store2, orgId, contactId4) {
 async function saveResearch(store2, orgId, contactId4, input, by) {
   const c = await dealOf2(store2, orgId, contactId4);
   const research = { id: newId(), ...cleanResearch(input) };
-  await record4(store2, orgId, by, "crm.research", { contactId: c.id, research, summary: `${label4(c)}: business research saved` });
+  await record5(store2, orgId, by, "crm.research", { contactId: c.id, research, summary: `${label4(c)}: business research saved` });
   const missing = research.found.filter((f) => APPLY_FIELD[f.field] && !c[APPLY_FIELD[f.field]]).length;
   return `Saved the research on ${label4(c)}: ${research.pains.length} pain points, ${research.opportunities.length} opportunities, ${research.found.length} details with sources${missing ? ` (${missing} the deal is missing; the owner adds them after checking the source)` : ""}. Nothing was sent.`;
 }
@@ -3658,15 +4195,15 @@ async function useResearchField(store2, orgId, contactId4, index, by) {
   const field3 = APPLY_FIELD[f.field];
   if (!field3) throw new Error(`${FIELD_LABEL[f.field]} has no field on the deal; copy it into the notes instead`);
   await upsertContact(store2, orgId, { id: c.id, name: c.name, [field3]: f.value }, by, `Contact updated from research: ${c.name}`);
-  await record4(store2, orgId, by, "crm.research_used", { contactId: c.id, researchId: r.id, index, summary: `${label4(c)}: ${FIELD_LABEL[f.field].toLowerCase()} added from ${hostOf(f.source)}` });
+  await record5(store2, orgId, by, "crm.research_used", { contactId: c.id, researchId: r.id, index, summary: `${label4(c)}: ${FIELD_LABEL[f.field].toLowerCase()} added from ${hostOf(f.source)}` });
 }
 async function saveProposal(store2, orgId, contactId4, input, by) {
   const c = await dealOf2(store2, orgId, contactId4);
   if (c.stage === "lost") throw new Error(`${label4(c)} is marked lost; reopen the deal before writing a proposal`);
   const proposal = { id: newId(), ...cleanProposal(input) };
-  await record4(store2, orgId, by, "crm.proposal", { contactId: c.id, proposal, summary: `${label4(c)}: proposal drafted` });
+  await record5(store2, orgId, by, "crm.proposal", { contactId: c.id, proposal, summary: `${label4(c)}: proposal drafted` });
   const r = proposal.roi;
-  return `Saved the proposal on ${label4(c)}. ROI worked out by the app from your lines: net ${fmtMoney(r.netMonthly, proposal.currency)} a month${r.roiPct !== null ? `, first-year return ${r.roiPct}%` : ""}${r.paybackMonths !== null && r.oneTime > 0 ? `, setup pays back in about ${r.paybackMonths} months` : ""}. Nothing was sent; the owner edits and sends it.`;
+  return `Saved the proposal on ${label4(c)}. ROI worked out by the app from your lines: net ${fmtMoney2(r.netMonthly, proposal.currency)} a month${r.roiPct !== null ? `, first-year return ${r.roiPct}%` : ""}${r.paybackMonths !== null && r.oneTime > 0 ? `, setup pays back in about ${r.paybackMonths} months` : ""}. Nothing was sent; the owner edits and sends it.`;
 }
 async function editProposal(store2, orgId, contactId4, input, by) {
   const c = await dealOf2(store2, orgId, contactId4);
@@ -3674,14 +4211,14 @@ async function editProposal(store2, orgId, contactId4, input, by) {
   if (!p) throw new Error("There is no proposal on this deal yet");
   if (p.sentAt) throw new Error("This proposal was already sent; ask the agent for a new one to change it");
   const edit = cleanProposal({ ...p, ...input });
-  await record4(store2, orgId, by, "crm.proposal_edit", { contactId: c.id, proposalId: p.id, edit, summary: `${label4(c)}: proposal edited` });
+  await record5(store2, orgId, by, "crm.proposal_edit", { contactId: c.id, proposalId: p.id, edit, summary: `${label4(c)}: proposal edited` });
 }
 async function markProposalSent(store2, orgId, contactId4, by) {
   const c = await dealOf2(store2, orgId, contactId4);
   const p = c.proposal;
   if (!p) throw new Error("There is no proposal on this deal yet");
   if (p.sentAt) throw new Error("That proposal is already marked as sent");
-  await record4(store2, orgId, by, "crm.proposal_sent", { contactId: c.id, proposalId: p.id, summary: `${label4(c)}: proposal sent` });
+  await record5(store2, orgId, by, "crm.proposal_sent", { contactId: c.id, proposalId: p.id, summary: `${label4(c)}: proposal sent` });
 }
 
 // core/research-tools.ts
@@ -4031,9 +4568,9 @@ async function saveAssessment(store2, orgId, body, by) {
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "marketing.assessment", taskId: null, detail: { answers, summary: `Marketing assessment saved: ${Object.keys(answers).length} answers` } });
   return answers;
 }
-var text5 = (v, max = 600) => typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" ? String(v) : "";
+var text6 = (v, max = 600) => typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" ? String(v) : "";
 var httpsOrEmpty = (v) => {
-  const s = text5(v, 500);
+  const s = text6(v, 500);
   return /^https:\/\/\S+$/i.test(s) ? s : "";
 };
 async function saveValidation(store2, orgId, input, by) {
@@ -4046,20 +4583,20 @@ async function saveValidation(store2, orgId, input, by) {
     const status = r.status;
     if (!CHECK_ITEMS.includes(item) || !["found", "missing", "unclear"].includes(status) || checks.some((x) => x.item === item)) continue;
     const source = httpsOrEmpty(r.source);
-    checks.push({ item, status: status === "found" && !source ? "unclear" : status, note: text5(r.note, 300), source });
+    checks.push({ item, status: status === "found" && !source ? "unclear" : status, note: text6(r.note, 300), source });
   }
   if (!checks.length) throw new Error("Give at least one check: item (website, booking, google, social, reviews or pixel), status (found, missing or unclear), note and source.");
-  const summary = text5(input.summary, 1200);
+  const summary = text6(input.summary, 1200);
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "marketing.validation", taskId: null, detail: { checks, summary, summaryLine: `${checks.filter((c) => c.status === "found").length} of ${checks.length} confirmed online` } });
   return `Saved the online check: ${checks.map((c) => `${c.item} ${c.status}`).join(", ")}. The owner sees it on the Marketing tab.`;
 }
 async function saveTailoredPlan(store2, orgId, input, by) {
-  const list4 = (v, n, max = 200) => Array.isArray(v) ? v.map((x) => text5(x, max)).filter(Boolean).slice(0, n) : [];
+  const list4 = (v, n, max = 200) => Array.isArray(v) ? v.map((x) => text6(x, max)).filter(Boolean).slice(0, n) : [];
   const weeks = (Array.isArray(input.weeks) ? input.weeks : []).slice(0, 5).map((w, i) => {
     const r = w && typeof w === "object" ? w : {};
-    return { week: Number(r.week) || i + 1, focus: text5(r.focus, 80), actions: list4(r.actions, 6, 240) };
+    return { week: Number(r.week) || i + 1, focus: text6(r.focus, 80), actions: list4(r.actions, 6, 240) };
   }).filter((w) => w.focus && w.actions.length);
-  const summary = text5(input.summary, 1500);
+  const summary = text6(input.summary, 1500);
   if (!summary || weeks.length < 4) throw new Error("A 30-day plan needs a summary and four weeks, each with a focus and actions.");
   const plan = { summary, channels: list4(input.channels, 6, 60), weeks, kpis: list4(input.kpis, 6) };
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "marketing.plan", taskId: null, detail: { plan, summary: "CMO agent saved a tailored 30-day marketing plan" } });
@@ -4215,7 +4752,7 @@ async function markAdminStudio(store2, orgId, state, by) {
   if (state.adminWorkspace) return;
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "creative.admin", taskId: null, detail: { summary: "Ad studio opened for the SIXXAB admin workspace" } });
 }
-var text6 = (v, max) => typeof v === "string" ? v.trim().replace(/\s+\n/g, "\n").slice(0, max) : "";
+var text7 = (v, max) => typeof v === "string" ? v.trim().replace(/\s+\n/g, "\n").slice(0, max) : "";
 function mediaUrlOk(raw) {
   const s = typeof raw === "string" ? raw.trim() : "";
   try {
@@ -4293,16 +4830,16 @@ async function requestCreative(store2, orgId, input, state, by) {
   const kind = input.kind === "video" || input.kind === "image" || input.kind === "ugc" ? input.kind : null;
   if (!kind) throw new Error("Pick an image, a video or a UGC video");
   const format = kind === "ugc" ? "9:16" : CREATIVE_FORMATS.includes(String(input.format)) ? input.format : kind === "video" ? "9:16" : "4:5";
-  const script = kind === "ugc" ? text6(input.script, 400) : "";
+  const script = kind === "ugc" ? text7(input.script, 400) : "";
   if (kind === "ugc") {
     const words2 = script.split(/\s+/).filter(Boolean).length;
     if (words2 < 8) throw new Error("Write the words the presenter says: two or three short sentences");
     if (words2 > UGC_MAX_WORDS) throw new Error(`Keep the script to ${UGC_MAX_WORDS} words or fewer, so the presenter finishes in about 15 seconds`);
   }
-  const brief = text6(input.brief, 1200);
+  const brief = text7(input.brief, 1200);
   if (brief.length < 10) throw new Error("Describe the ad in a sentence or two: who is in it, what happens and the mood");
-  const headline = text6(input.headline, 60);
-  const primaryText = text6(input.primaryText, 300);
+  const headline = text7(input.headline, 60);
+  const primaryText = text7(input.primaryText, 300);
   const cta = CREATIVE_CTAS.includes(String(input.cta)) ? String(input.cta) : "Learn more";
   const a5 = state.allowance;
   if (!a5.planName) throw new Error("Pick a marketing plan first; ads come out of its monthly images and videos");
@@ -4320,19 +4857,19 @@ async function saveCreativeResult(store2, orgId, input, by) {
   const mediaUrl = mediaUrlOk(input.mediaUrl);
   if (!mediaUrl) throw new Error(`The link must be https on ${MEDIA_HOSTS.join(" or ")}`);
   const credits = Math.max(0, Math.min(200, Math.round(Number(input.credits) || 0)));
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "creative.made", taskId: null, detail: { id: id5, mediaUrl, model: text6(input.model, 80), credits, generationId: text6(input.generationId, 80), summary: `Made the ${KIND_LABEL[c.kind]} ad "${c.headline || c.brief.slice(0, 40)}" (${credits} credits); waiting for the owner's yes` } });
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "creative.made", taskId: null, detail: { id: id5, mediaUrl, model: text7(input.model, 80), credits, generationId: text7(input.generationId, 80), summary: `Made the ${KIND_LABEL[c.kind]} ad "${c.headline || c.brief.slice(0, 40)}" (${credits} credits); waiting for the owner's yes` } });
 }
 async function failCreative(store2, orgId, id5, reason, by) {
   const c = (await loadCreatives(store2, orgId, null)).creatives.find((x) => x.id === id5);
   if (!c || c.status !== "queued") throw new Error("This creative is not waiting to be made");
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "creative.failed", taskId: null, detail: { id: id5, reason: text6(reason, 300), summary: `Could not make the ${KIND_LABEL[c.kind]} ad: ${text6(reason, 120)}` } });
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "creative.failed", taskId: null, detail: { id: id5, reason: text7(reason, 300), summary: `Could not make the ${KIND_LABEL[c.kind]} ad: ${text7(reason, 120)}` } });
 }
 async function decideCreative(store2, orgId, id5, decision3, note, by) {
   if (decision3 !== "approved" && decision3 !== "rejected") throw new Error("Approve or reject");
   const c = (await loadCreatives(store2, orgId, null)).creatives.find((x) => x.id === id5);
   if (!c) throw new Error("No such creative");
   if (c.status !== "made" && !(c.status === "approved" && decision3 === "rejected") && !(c.status === "rejected" && decision3 === "approved")) throw new Error("Only a finished creative can be approved or rejected");
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "creative.decided", taskId: null, detail: { id: id5, decision: decision3, note: text6(note, 300), summary: `${decision3 === "approved" ? "Approved" : "Rejected"} the ${KIND_LABEL[c.kind]} ad "${c.headline || c.brief.slice(0, 40)}"` } });
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "creative.decided", taskId: null, detail: { id: id5, decision: decision3, note: text7(note, 300), summary: `${decision3 === "approved" ? "Approved" : "Rejected"} the ${KIND_LABEL[c.kind]} ad "${c.headline || c.brief.slice(0, 40)}"` } });
 }
 async function studioQueue(store2, orgIds, about) {
   const jobs = [];
@@ -4949,21 +5486,21 @@ async function findOpenForm(store2, formId) {
 }
 var LeadLimitError = class extends Error {
 };
-var text7 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+var text8 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 var digits = (s) => s.replace(/\D/g, "");
 var CALL_TIMES = ["Morning", "Afternoon", "Evening", "Any time"];
 function checkLead(i, healthcare) {
-  const name = text7(i.name, 120);
-  const email = text7(i.email, 200).toLowerCase();
-  const phone = text7(i.phone, 20);
+  const name = text8(i.name, 120);
+  const email = text8(i.email, 200).toLowerCase();
+  const phone = text8(i.phone, 20);
   if (!name) return { ok: false, error: "Please add your name." };
   if (!email && !phone) return { ok: false, error: "Please add an email address or a phone number so they can reach you." };
-  if (email && !EMAIL_RE2.test(email)) return { ok: false, error: "That email address does not look right." };
+  if (email && !EMAIL_RE3.test(email)) return { ok: false, error: "That email address does not look right." };
   if (phone && !PHONE_RE.test(phone)) return { ok: false, error: "That phone number does not look right." };
   if (i.consent !== "yes" && i.consent !== true) return { ok: false, error: "Please tick the box so they may contact you." };
   const message = healthcare ? CALL_TIMES.includes(String(i.when)) ? `Best time to call: ${i.when}` : "" : String(i.message ?? "").trim().slice(0, 1e3);
-  const s = text7(i.s, 20).toLowerCase();
-  return { ok: true, lead: { name, email, phone, message, source: s in LEAD_SOURCES ? s : "direct", paid: i.m === "paid", postRef: /^[0-9a-f]{8}$/i.test(text7(i.p, 8)) ? text7(i.p, 8).toLowerCase() : "" } };
+  const s = text8(i.s, 20).toLowerCase();
+  return { ok: true, lead: { name, email, phone, message, source: s in LEAD_SOURCES ? s : "direct", paid: i.m === "paid", postRef: /^[0-9a-f]{8}$/i.test(text8(i.p, 8)) ? text8(i.p, 8).toLowerCase() : "" } };
 }
 var capped = (state, t) => state.leads.filter((l) => t - Date.parse(l.at) < 36e5).length >= LIMITS.perHour || state.leads.filter((l) => t - Date.parse(l.at) < 864e5).length >= LIMITS.perDay;
 async function recordEnquiry(store2, orgId, e) {
@@ -5031,18 +5568,18 @@ var INBOUND_ACTOR = "Inbound attendant";
 function checkInbound(i, healthcare) {
   const channel = INBOUND_CHANNELS.find((c) => c === String(i.channel ?? "").toLowerCase());
   if (!channel) return { ok: false, error: `channel must be one of: ${INBOUND_CHANNELS.join(", ")}` };
-  const email = text7(i.email, 200).toLowerCase();
-  const phone = text7(i.phone, 20);
-  if (email && !EMAIL_RE2.test(email)) return { ok: false, error: "That email address does not look right." };
+  const email = text8(i.email, 200).toLowerCase();
+  const phone = text8(i.phone, 20);
+  if (email && !EMAIL_RE3.test(email)) return { ok: false, error: "That email address does not look right." };
   if (phone && !PHONE_RE.test(phone)) return { ok: false, error: "That phone number does not look right." };
   if ((channel === "call" || channel === "whatsapp") && !phone) return { ok: false, error: "A call or WhatsApp enquiry needs the phone number." };
   if (channel === "email" && !email) return { ok: false, error: "An email enquiry needs the email address." };
   if (!email && !phone) return { ok: false, error: "Add an email address or a phone number so they can be reached." };
-  const name = text7(i.name, 120) || `${CHANNEL_LABEL[channel]} ${phone || email}`.slice(0, 120);
+  const name = text8(i.name, 120) || `${CHANNEL_LABEL[channel]} ${phone || email}`.slice(0, 120);
   const when = CALL_TIMES.includes(String(i.when)) ? `Best time to call: ${i.when}` : "";
   const said = String(i.message ?? "").trim().slice(0, 900);
   const message = healthcare ? when : [said, i.when !== "Any time" ? when : ""].filter(Boolean).join("\n");
-  const ref = text7(i.ref, 120).replace(/[^\w.:@+-]/g, "");
+  const ref = text8(i.ref, 120).replace(/[^\w.:@+-]/g, "");
   return { ok: true, lead: { channel, name, email, phone, message, ref } };
 }
 async function captureInbound(store2, orgId, state, lead, opts = {}) {
@@ -5201,7 +5738,7 @@ function withDefaults(f) {
     targets: { ...DEFAULT_TARGETS, ...f.targets ?? {} }
   };
 }
-var text8 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+var text9 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 var HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 var EMAIL2 = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[a-z]{2,}$/i;
 var MINUTES = [15, 20, 30, 45, 60, 90];
@@ -5235,7 +5772,7 @@ function videoFor(url2) {
 function cleanBooking(raw, prev) {
   const b = raw && typeof raw === "object" ? raw : {};
   const mode = b.mode === "link" ? "link" : b.mode === "slots" ? "slots" : prev.mode;
-  let link2 = b.link === void 0 ? prev.link : text8(b.link, 300);
+  let link2 = b.link === void 0 ? prev.link : text9(b.link, 300);
   if (link2) {
     let u;
     try {
@@ -5249,18 +5786,18 @@ function cleanBooking(raw, prev) {
   if (mode === "link" && !link2) throw new Error("Add the link to your booking page, or let people pick a time on the funnel page");
   const minutes = b.minutes === void 0 ? prev.minutes : Number(b.minutes);
   if (!MINUTES.includes(minutes)) throw new Error(`A call lasts one of: ${MINUTES.join(", ")} minutes`);
-  const tz = b.tz === void 0 ? prev.tz : text8(b.tz, 64);
+  const tz = b.tz === void 0 ? prev.tz : text9(b.tz, 64);
   if (!validTimeZone(tz)) throw new Error("That time zone is not one we know (for example America/Chicago or Asia/Kolkata)");
   const days = b.days === void 0 ? prev.days : [...new Set((Array.isArray(b.days) ? b.days : []).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
   if (!days.length) throw new Error("Pick at least one day with open hours");
-  const start = b.start === void 0 ? prev.start : text8(b.start, 5);
-  const end = b.end === void 0 ? prev.end : text8(b.end, 5);
+  const start = b.start === void 0 ? prev.start : text9(b.start, 5);
+  const end = b.end === void 0 ? prev.end : text9(b.end, 5);
   if (!HHMM.test(start) || !HHMM.test(end) || start >= end) throw new Error("Open hours need a start time before the end time, like 09:00 to 17:00");
   const noticeHours = b.noticeHours === void 0 ? prev.noticeHours : Number(b.noticeHours);
   if (!Number.isInteger(noticeHours) || noticeHours < 0 || noticeHours > 168) throw new Error("Notice must be 0 to 168 hours");
   const horizonDays = b.horizonDays === void 0 ? prev.horizonDays : Number(b.horizonDays);
   if (!Number.isInteger(horizonDays) || horizonDays < 1 || horizonDays > 60) throw new Error("People can book 1 to 60 days ahead");
-  const where = b.where === void 0 ? prev.where : text8(b.where, 200) || DEFAULT_BOOKING.where;
+  const where = b.where === void 0 ? prev.where : text9(b.where, 200) || DEFAULT_BOOKING.where;
   const perSlot = b.perSlot === void 0 ? prev.perSlot ?? 1 : Number(b.perSlot);
   if (perSlot !== 1 && perSlot !== 2) throw new Error("Book one or two prospects per time");
   return { mode, link: link2, minutes, tz, days, start, end, noticeHours, horizonDays, where, perSlot };
@@ -5270,13 +5807,13 @@ function cleanQuestions(raw, prev) {
   if (!Array.isArray(raw) || raw.length < 1 || raw.length > 6) throw new Error("The funnel needs 1 to 6 questions");
   return raw.map((q2, i) => {
     const r = q2 && typeof q2 === "object" ? q2 : {};
-    const label5 = text8(r.label, 160);
+    const label5 = text9(r.label, 160);
     if (!label5) throw new Error(`Question ${i + 1} needs its wording`);
     const opts = Array.isArray(r.options) ? r.options : [];
     if (opts.length < 2 || opts.length > 6) throw new Error(`Question ${i + 1} needs 2 to 6 answers`);
     const options = opts.map((o, j) => {
       const x = o && typeof o === "object" ? o : {};
-      const ol = text8(x.label, 80);
+      const ol = text9(x.label, 80);
       if (!ol) throw new Error(`Answer ${j + 1} of question ${i + 1} needs its wording`);
       const points = Number(x.points);
       if (!Number.isInteger(points) || points < 0 || points > 10) throw new Error(`Points for "${ol}" must be a whole number from 0 to 10`);
@@ -5299,7 +5836,7 @@ function cleanFollowUp(raw, prev) {
 function cleanPreCall(raw, prev) {
   if (raw === void 0) return prev;
   const r = raw && typeof raw === "object" ? raw : {};
-  const videoUrl = r.videoUrl === void 0 ? prev.videoUrl : text8(r.videoUrl, 400);
+  const videoUrl = r.videoUrl === void 0 ? prev.videoUrl : text9(r.videoUrl, 400);
   if (videoUrl && !videoFor(videoUrl)) throw new Error("The pre-call video link must be a secure https:// address");
   const pricing = r.pricing === void 0 ? prev.pricing : String(r.pricing ?? "").trim().slice(0, 600);
   return { videoUrl, pricing };
@@ -5317,17 +5854,17 @@ function cleanTargets(raw, prev) {
   return t;
 }
 function cleanFunnel(input, prev) {
-  const headline = input.headline === void 0 ? prev.headline : text8(input.headline, 120);
+  const headline = input.headline === void 0 ? prev.headline : text9(input.headline, 120);
   if (!headline) throw new Error("The funnel needs a headline");
   const intro = input.intro === void 0 ? prev.intro : String(input.intro ?? "").trim().slice(0, 400);
-  const vslUrl = input.vslUrl === void 0 ? prev.vslUrl : text8(input.vslUrl, 400);
+  const vslUrl = input.vslUrl === void 0 ? prev.vslUrl : text9(input.vslUrl, 400);
   if (vslUrl && !videoFor(vslUrl)) throw new Error("The video link must be a secure https:// address");
   const threshold = input.threshold === void 0 ? prev.threshold : Number(input.threshold);
   if (!Number.isInteger(threshold) || threshold < 0 || threshold > 100) throw new Error("The qualifying score must be 0 to 100");
   const dealValue = input.dealValue === void 0 ? prev.dealValue : Number(String(input.dealValue).replace(/[,$₹\s]/g, ""));
   if (!Number.isFinite(dealValue) || dealValue < 0 || dealValue > 1e7) throw new Error("The typical deal value must be zero or more");
   const currency = input.currency === "INR" ? "INR" : input.currency === "USD" ? "USD" : prev.currency;
-  const replyTo = input.replyTo === void 0 ? prev.replyTo ?? "" : text8(input.replyTo, 200).toLowerCase();
+  const replyTo = input.replyTo === void 0 ? prev.replyTo ?? "" : text9(input.replyTo, 200).toLowerCase();
   if (replyTo && !EMAIL2.test(replyTo)) throw new Error("The reply-to email address does not look right");
   const reminders = input.reminders === void 0 ? prev.reminders : input.reminders === true;
   if (reminders && !replyTo) throw new Error("Add the email address where prospects' replies should go before switching reminders on");
@@ -5538,7 +6075,7 @@ function computeAppt(events) {
 async function loadAppt(store2, orgId) {
   return computeAppt(await store2.listAuditByActions(orgId, APPT_EVENTS));
 }
-var record5 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+var record6 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
 function newKey() {
   const b = globalThis.crypto.getRandomValues(new Uint8Array(18));
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
@@ -5553,7 +6090,7 @@ async function ensureFunnel(store2, orgId, origin, by, currency = "USD", state) 
   const s = state ?? await loadAppt(store2, orgId);
   if (s.funnel) return s.funnel;
   const f = { ...defaultFunnel(newFormId(orgId), cleanOrigin(origin), nowIso(), currency), replyTo: EMAIL2.test(by) ? by.toLowerCase() : "" };
-  await record5(store2, orgId, by, "appt.funnel", { funnel: f, summary: "Qualification funnel made: only qualified leads can book a call" });
+  await record6(store2, orgId, by, "appt.funnel", { funnel: f, summary: "Qualification funnel made: only qualified leads can book a call" });
   return f;
 }
 async function saveFunnel(store2, orgId, input, origin, by) {
@@ -5576,7 +6113,7 @@ async function saveFunnel(store2, orgId, input, origin, by) {
     f = { ...f, followUp: { ...f.followUp, since: nowIso() } };
     summary = `Follow-up emails switched on for ${f.followUp.days} days`;
   } else if (!f.followUp.on && funnel.followUp?.on) summary = "Follow-up emails switched off";
-  await record5(store2, orgId, by, "appt.funnel", { funnel: f, summary });
+  await record6(store2, orgId, by, "appt.funnel", { funnel: f, summary });
   return f;
 }
 async function findOpenFunnel(store2, funnelId) {
@@ -5587,13 +6124,13 @@ async function findOpenFunnel(store2, funnelId) {
   return state.funnel && state.funnel.id === funnelId && state.funnel.on ? { orgId, state, funnel: state.funnel } : null;
 }
 async function setHome(store2, orgId, on, by) {
-  await record5(store2, orgId, by, "appt.home", { on, summary: on ? `This funnel now answers "Book a call" on sixxab.ai and uses SIXXAB's Meta pixel` : 'This funnel no longer answers "Book a call" on sixxab.ai' });
+  await record6(store2, orgId, by, "appt.home", { on, summary: on ? `This funnel now answers "Book a call" on sixxab.ai and uses SIXXAB's Meta pixel` : 'This funnel no longer answers "Book a call" on sixxab.ai' });
 }
 async function saveSpend(store2, orgId, month, amount2, by) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error("Pick the month, like 2026-12");
   const n = Number(String(amount2 ?? "").replace(/[,$₹\s]/g, ""));
   if (!Number.isFinite(n) || n < 0 || n > 1e8) throw new Error("Ad spend must be zero or more");
-  await record5(store2, orgId, by, "appt.spend", { month, amount: Math.round(n * 100) / 100, summary: `Ad spend for ${month} set to ${Math.round(n)}` });
+  await record6(store2, orgId, by, "appt.spend", { month, amount: Math.round(n * 100) / 100, summary: `Ad spend for ${month} set to ${Math.round(n)}` });
 }
 function capped2(state, t) {
   const recent = state.quals.filter((q2) => q2.by === FUNNEL_ACTOR);
@@ -5608,7 +6145,7 @@ function fbcFrom(fbclid, openedAt) {
 async function recordQualification(store2, orgId, contactId4, contactName, scored, attr, by) {
   const id5 = newId();
   const key3 = newKey();
-  await record5(store2, orgId, by, "appt.qualified", {
+  await record6(store2, orgId, by, "appt.qualified", {
     id: id5,
     contactId: contactId4,
     score: scored.score,
@@ -5626,14 +6163,14 @@ async function recordQualification(store2, orgId, contactId4, contactName, score
     summary: `${contactName}: ${scored.qualified ? "qualified" : "filtered out"} by the funnel (score ${scored.score}/100)`
   });
   const lines3 = scored.answers.map((a5) => `${a5.question} ${a5.answer} (${a5.points})`).join("; ");
-  await record5(store2, orgId, by, "crm.note", { contactId: contactId4, kind: "research", note: `Qualification funnel: score ${scored.score}/100, ${scored.qualified ? "qualified to book a call" : `filtered out${scored.knockedOut ? ` (answer to "${scored.knockedOut}")` : ""}`}. ${lines3}`.slice(0, 2e3), summary: `Note on ${contactName}` });
-  if (scored.qualified) await record5(store2, orgId, by, "crm.stage", { contactId: contactId4, stage: "qualified", summary: `${contactName}: qualified` });
+  await record6(store2, orgId, by, "crm.note", { contactId: contactId4, kind: "research", note: `Qualification funnel: score ${scored.score}/100, ${scored.qualified ? "qualified to book a call" : `filtered out${scored.knockedOut ? ` (answer to "${scored.knockedOut}")` : ""}`}. ${lines3}`.slice(0, 2e3), summary: `Note on ${contactName}` });
+  if (scored.qualified) await record6(store2, orgId, by, "crm.stage", { contactId: contactId4, stage: "qualified", summary: `${contactName}: qualified` });
   return { id: id5, key: key3 };
 }
 async function qualifyByOwner(store2, orgId, contact3, metaLeadId, by) {
   const id5 = String(metaLeadId ?? "").replace(/\D/g, "");
   if (id5 && !/^\d{15,17}$/.test(id5)) throw new Error("A Meta lead id is 15 to 17 digits");
-  await record5(store2, orgId, by, "appt.qualified", {
+  await record6(store2, orgId, by, "appt.qualified", {
     id: newId(),
     contactId: contact3.id,
     score: null,
@@ -5650,7 +6187,7 @@ async function qualifyByOwner(store2, orgId, contact3, metaLeadId, by) {
     ...id5 ? { metaLeadId: id5 } : {},
     summary: `${contact3.name}: marked qualified by the owner`
   });
-  if (contact3.stage === "lead" || contact3.stage === "contacted") await record5(store2, orgId, by, "crm.stage", { contactId: contact3.id, stage: "qualified", summary: `${contact3.name}: qualified` });
+  if (contact3.stage === "lead" || contact3.stage === "contacted") await record6(store2, orgId, by, "crm.stage", { contactId: contact3.id, stage: "qualified", summary: `${contact3.name}: qualified` });
 }
 var latestQual = (s, contactId4) => [...s.quals].reverse().find((q2) => q2.contactId === contactId4) ?? null;
 var isQualified = (s, contactId4) => s.quals.some((q2) => q2.contactId === contactId4 && q2.qualified);
@@ -5685,8 +6222,8 @@ async function book(store2, orgId, contactId4, at, minutes, via, by, tz) {
     outcome: null,
     outcomeAt: null
   };
-  await record5(store2, orgId, by, "appt.booked", { id: appt.id, contactId: contactId4, at, minutes, via, keyHash: appt.keyHash, summary: `Call booked for ${whenText(at, tz)}` });
-  await record5(store2, orgId, by, "crm.note", { contactId: contactId4, kind: "meeting", note: `Call booked for ${whenText(at, tz)} (${minutes} minutes)${via === "owner" ? ", logged by the owner" : ", booked on the funnel page"}.`, summary: "Call booked" });
+  await record6(store2, orgId, by, "appt.booked", { id: appt.id, contactId: contactId4, at, minutes, via, keyHash: appt.keyHash, summary: `Call booked for ${whenText(at, tz)}` });
+  await record6(store2, orgId, by, "crm.note", { contactId: contactId4, kind: "meeting", note: `Call booked for ${whenText(at, tz)} (${minutes} minutes)${via === "owner" ? ", logged by the owner" : ", booked on the funnel page"}.`, summary: "Call booked" });
   return { appt, key: key3 };
 }
 async function linkKey(secret, apptId) {
@@ -5717,14 +6254,14 @@ async function apptForLink(state, secret, apptId, key3) {
 }
 async function confirmAppt(store2, orgId, a5, by = FUNNEL_ACTOR) {
   if (a5.confirmedAt || a5.status !== "booked") return;
-  await record5(store2, orgId, by, "appt.confirmed", { apptId: a5.id, contactId: a5.contactId, summary: "Call confirmed by the prospect" });
+  await record6(store2, orgId, by, "appt.confirmed", { apptId: a5.id, contactId: a5.contactId, summary: "Call confirmed by the prospect" });
 }
 async function moveAppt(store2, orgId, state, a5, slot, now, by) {
   const f = state.funnel;
   if (!f) throw new BookingError("Booking is not open");
   if (a5.status !== "booked" || a5.outcome) throw new BookingError("This call can no longer be moved");
   if (!openSlots(f.booking, state.appts, now, 500, a5.id).includes(slot)) throw new BookingError("That time was just taken. Please pick another.");
-  await record5(store2, orgId, by, "appt.cancelled", { apptId: a5.id, contactId: a5.contactId, reason: "moved", summary: "Call moved to another time" });
+  await record6(store2, orgId, by, "appt.cancelled", { apptId: a5.id, contactId: a5.contactId, reason: "moved", summary: "Call moved to another time" });
   return (await book(store2, orgId, a5.contactId, slot, a5.minutes, a5.via, by, f.booking.tz)).appt;
 }
 async function rebookAppt(store2, orgId, state, missed, slot, now) {
@@ -5738,7 +6275,7 @@ async function rebookAppt(store2, orgId, state, missed, slot, now) {
 }
 async function cancelAppt(store2, orgId, a5, reason, by) {
   if (a5.status !== "booked") return;
-  await record5(store2, orgId, by, "appt.cancelled", { apptId: a5.id, contactId: a5.contactId, reason: text8(reason, 200), summary: "Call cancelled" });
+  await record6(store2, orgId, by, "appt.cancelled", { apptId: a5.id, contactId: a5.contactId, reason: text9(reason, 200), summary: "Call cancelled" });
 }
 async function logBooking(store2, orgId, state, contactId4, local2, minutes, by) {
   const tz = state.funnel?.booking.tz ?? DEFAULT_BOOKING.tz;
@@ -5753,11 +6290,11 @@ async function logBooking(store2, orgId, state, contactId4, local2, minutes, by)
 async function setOutcome(store2, orgId, a5, showed, by, now = Date.now()) {
   if (a5.status !== "booked") throw new Error("That call was cancelled");
   if (Date.parse(a5.at) > now) throw new Error("You can mark who showed up once the call time has come");
-  await record5(store2, orgId, by, "appt.outcome", { apptId: a5.id, contactId: a5.contactId, showed, summary: showed ? "Showed up for the call" : "Did not show up for the call" });
-  await record5(store2, orgId, by, showed ? "crm.touch" : "crm.note", { contactId: a5.contactId, kind: showed ? "meeting" : "note", note: showed ? "Showed up for the booked call" : "Did not show up for the booked call", summary: showed ? "Touched base" : "Note" });
+  await record6(store2, orgId, by, "appt.outcome", { apptId: a5.id, contactId: a5.contactId, showed, summary: showed ? "Showed up for the call" : "Did not show up for the call" });
+  await record6(store2, orgId, by, showed ? "crm.touch" : "crm.note", { contactId: a5.contactId, kind: showed ? "meeting" : "note", note: showed ? "Showed up for the booked call" : "Did not show up for the booked call", summary: showed ? "Touched base" : "Note" });
 }
 async function recordReminder(store2, orgId, a5, kind, sent, detail, by = REMINDER_ACTOR) {
-  await record5(store2, orgId, by, "appt.reminder", { apptId: a5.id, contactId: a5.contactId, kind, sent, detail: text8(detail, 200), summary: `${REMINDER_LABEL[kind]} ${sent ? "sent" : "not sent"}` });
+  await record6(store2, orgId, by, "appt.reminder", { apptId: a5.id, contactId: a5.contactId, kind, sent, detail: text9(detail, 200), summary: `${REMINDER_LABEL[kind]} ${sent ? "sent" : "not sent"}` });
 }
 var REMINDER_LABEL = { confirm: "Booking confirmation", "day-before": "Day-before reminder", final: "Final reminder", rebook: "Rebooking email" };
 function icsFor(a5, title, description, origin) {
@@ -5907,7 +6444,7 @@ function dueNurture(state, crm, now) {
   return out.sort((a5, b) => a5.start.localeCompare(b.start));
 }
 async function optOut(store2, orgId, contactId4, name, by = NURTURE_ACTOR) {
-  await record5(store2, orgId, by, "appt.optout", { contactId: contactId4, summary: `${name || "A contact"} asked for no more follow-up emails` });
+  await record6(store2, orgId, by, "appt.optout", { contactId: contactId4, summary: `${name || "A contact"} asked for no more follow-up emails` });
 }
 async function setTerms(store2, orgId, c, input, by) {
   if (c.stage !== "won") throw new Error("Record how a deal pays once it is won");
@@ -5917,7 +6454,7 @@ async function setTerms(store2, orgId, c, input, by) {
   const installments = kind === "pif" ? 1 : Number(input.installments);
   if (kind === "plan" && (!Number.isInteger(installments) || installments < 2 || installments > 24)) throw new Error("A payment plan has 2 to 24 payments");
   const t = { contactId: c.id, kind, total: Math.round(total * 100) / 100, installments, at: nowIso() };
-  await record5(store2, orgId, by, "appt.terms", { contactId: c.id, kind, total: t.total, installments, summary: `${c.name}: ${kind === "pif" ? "paid in full" : `payment plan of ${installments}`} for ${Math.round(t.total)}` });
+  await record6(store2, orgId, by, "appt.terms", { contactId: c.id, kind, total: t.total, installments, summary: `${c.name}: ${kind === "pif" ? "paid in full" : `payment plan of ${installments}`} for ${Math.round(t.total)}` });
   return t;
 }
 async function logPayment(store2, orgId, c, input, by, now = Date.now()) {
@@ -5930,7 +6467,7 @@ async function logPayment(store2, orgId, c, input, by, now = Date.now()) {
     if (Date.parse(`${day2}T00:00:00Z`) > now) throw new Error("A payment can't be in the future");
     paidAt = `${day2}T12:00:00.000Z`;
   }
-  await record5(store2, orgId, by, "appt.paid", { contactId: c.id, amount: Math.round(amount2 * 100) / 100, paidAt, note: text8(input.note, 160), summary: `${c.name}: payment of ${Math.round(amount2)} received` });
+  await record6(store2, orgId, by, "appt.paid", { contactId: c.id, amount: Math.round(amount2 * 100) / 100, paidAt, note: text9(input.note, 160), summary: `${c.name}: payment of ${Math.round(amount2)} received` });
 }
 function balanceFor(state, contactId4) {
   const terms = state.terms[contactId4] ?? null;
@@ -5944,17 +6481,17 @@ async function setClient(store2, orgId, c, input, by) {
   if (c.stage !== "won") throw new Error("Set up delivery once the deal is won");
   const model2 = ["coaching", "dwy", "dfy"].includes(String(input.model)) ? input.model : null;
   if (!model2) throw new Error("Pick coaching, done with you, or done for you");
-  const manager = text8(input.manager, 80);
+  const manager = text9(input.manager, 80);
   if (model2 === "dfy" && !manager) throw new Error("Done-for-you clients need an account manager");
   const monthly = Number(String(input.monthly ?? "0").replace(/[,$₹\s]/g, "") || 0);
   if (!Number.isFinite(monthly) || monthly < 0 || monthly > 1e7) throw new Error("The monthly fee must be zero or more");
-  await record5(store2, orgId, by, "appt.client", { contactId: c.id, model: model2, manager, monthly: Math.round(monthly * 100) / 100, summary: `${c.name}: ${MODEL_LABEL[model2]}${manager ? `, account manager ${manager}` : ""}` });
+  await record6(store2, orgId, by, "appt.client", { contactId: c.id, model: model2, manager, monthly: Math.round(monthly * 100) / 100, summary: `${c.name}: ${MODEL_LABEL[model2]}${manager ? `, account manager ${manager}` : ""}` });
 }
 async function churnClient(store2, orgId, state, c, reason, back, by) {
   const cl = state.clients[c.id];
   if (!cl) throw new Error("Set up this client's delivery first");
   if (back ? !cl.churnedAt : cl.churnedAt) return;
-  await record5(store2, orgId, by, "appt.churn", { contactId: c.id, back, reason: back ? "" : text8(reason, 200), summary: back ? `${c.name} is a client again` : `${c.name} stopped being a client` });
+  await record6(store2, orgId, by, "appt.churn", { contactId: c.id, back, reason: back ? "" : text9(reason, 200), summary: back ? `${c.name} is a client again` : `${c.name} stopped being a client` });
 }
 function board(state, crm, metaLeadIds = /* @__PURE__ */ new Set()) {
   const ids = /* @__PURE__ */ new Set([...state.quals.map((q2) => q2.contactId), ...state.appts.map((a5) => a5.contactId), ...metaLeadIds]);
@@ -6098,25 +6635,25 @@ var AD_GOALS = [["calls", "Booked sales calls"], ["leads", "Enquiries and leads"
 var AD_CHANNELS = ["instagram", "facebook"];
 var DEFAULT_DAILY = 25;
 var BRIEF_EVENTS = ["adbrief.saved", "adbrief.approved"];
-var text9 = (v, max) => typeof v === "string" ? v.trim().replace(/[ \t]+/g, " ").slice(0, max) : "";
+var text10 = (v, max) => typeof v === "string" ? v.trim().replace(/[ \t]+/g, " ").slice(0, max) : "";
 var count = (v, fallback, max) => {
   const n = Math.round(Number(v));
   return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : fallback;
 };
 function prefillBrief(a5, currency = "USD") {
   return {
-    offer: text9(a5.services, 300),
+    offer: text10(a5.services, 300),
     price: "",
-    audience: text9(a5.bestCustomer, 400),
-    area: text9(a5.location, 120),
+    audience: text10(a5.bestCustomer, 400),
+    area: text10(a5.location, 120),
     goal: "calls",
     dailyBudget: currency === "INR" ? DEFAULT_DAILY * 80 : DEFAULT_DAILY,
     currency,
     channels: ["instagram", "facebook"],
     painPoints: "",
     proof: "",
-    voice: text9(a5.voice, 300),
-    avoid: text9(a5.avoid, 300),
+    voice: text10(a5.voice, 300),
+    avoid: text10(a5.avoid, 300),
     assets: [],
     images: 3,
     ugc: 1,
@@ -6156,20 +6693,20 @@ function cleanBrief(input, base2) {
   if (images + ugc === 0) throw new Error("Ask for at least one image or UGC video");
   return {
     ...base2,
-    offer: input.offer !== void 0 ? text9(input.offer, 300) : base2.offer,
-    price: input.price !== void 0 ? text9(input.price, 120) : base2.price,
-    audience: input.audience !== void 0 ? text9(input.audience, 400) : base2.audience,
-    area: input.area !== void 0 ? text9(input.area, 120) : base2.area,
+    offer: input.offer !== void 0 ? text10(input.offer, 300) : base2.offer,
+    price: input.price !== void 0 ? text10(input.price, 120) : base2.price,
+    audience: input.audience !== void 0 ? text10(input.audience, 400) : base2.audience,
+    area: input.area !== void 0 ? text10(input.area, 120) : base2.area,
     goal,
     currency,
     channels: channels.length ? [...new Set(channels)] : ["instagram"],
     dailyBudget: input.dailyBudget !== void 0 ? Math.round(budget * 100) / 100 : base2.dailyBudget,
-    painPoints: input.painPoints !== void 0 ? text9(input.painPoints, 400) : base2.painPoints,
-    proof: input.proof !== void 0 ? text9(input.proof, 400) : base2.proof,
-    voice: input.voice !== void 0 ? text9(input.voice, 300) : base2.voice,
-    avoid: input.avoid !== void 0 ? text9(input.avoid, 300) : base2.avoid,
+    painPoints: input.painPoints !== void 0 ? text10(input.painPoints, 400) : base2.painPoints,
+    proof: input.proof !== void 0 ? text10(input.proof, 400) : base2.proof,
+    voice: input.voice !== void 0 ? text10(input.voice, 300) : base2.voice,
+    avoid: input.avoid !== void 0 ? text10(input.avoid, 300) : base2.avoid,
     assets: input.assets !== void 0 ? cleanAssets(input.assets) : base2.assets,
-    presenter: input.presenter !== void 0 ? text9(input.presenter, 200) : base2.presenter,
+    presenter: input.presenter !== void 0 ? text10(input.presenter, 200) : base2.presenter,
     images,
     ugc,
     status: "draft",
@@ -6280,7 +6817,7 @@ var AD_PLATFORMS = {
 };
 var AD_PLATFORM_IDS = Object.keys(AD_PLATFORMS);
 var AD_OBJECTIVES = ["leads", "calls", "messages", "traffic"];
-var text10 = (v, max) => String(v ?? "").trim().slice(0, max);
+var text11 = (v, max) => String(v ?? "").trim().slice(0, max);
 function cleanAdsPlan(raw, approved2, budget) {
   if (!(budget > 0)) throw new Error("Add a monthly ad budget to the marketing assessment before planning paid ads");
   const i = raw ?? {};
@@ -6288,7 +6825,7 @@ function cleanAdsPlan(raw, approved2, budget) {
   if (!list4.length) throw new Error("A plan needs at least one campaign");
   const ok = new Set(approved2.map((c) => c.id));
   const campaigns = list4.map((c) => {
-    const platform = text10(c.platform, 20).toLowerCase();
+    const platform = text11(c.platform, 20).toLowerCase();
     if (!AD_PLATFORMS[platform]) throw new Error(`platform must be one of: ${AD_PLATFORM_IDS.join(", ")}`);
     const objective = AD_OBJECTIVES.includes(String(c.objective)) ? String(c.objective) : "leads";
     const dailyBudget = Math.round(Number(c.dailyBudget) * 100) / 100;
@@ -6297,11 +6834,11 @@ function cleanAdsPlan(raw, approved2, budget) {
     if (!(days >= 3 && days <= 31)) throw new Error("Each campaign runs 3 to 31 days");
     const creativeIds = (Array.isArray(c.creativeIds) ? c.creativeIds : []).map(String).filter((id5) => ok.has(id5)).slice(0, 4);
     if (platform !== "google" && !creativeIds.length) throw new Error(`The ${AD_PLATFORMS[platform].label} campaign needs at least one approved ad`);
-    return { platform, objective, audience: text10(c.audience, 300), dailyBudget, days, creativeIds, why: text10(c.why, 300), total: Math.round(dailyBudget * days * 100) / 100 };
+    return { platform, objective, audience: text11(c.audience, 300), dailyBudget, days, creativeIds, why: text11(c.why, 300), total: Math.round(dailyBudget * days * 100) / 100 };
   });
   const total = Math.round(campaigns.reduce((s, c) => s + c.total, 0) * 100) / 100;
   if (total > budget) throw new Error(`The campaigns add up to ${total}; the monthly ad budget is ${budget}. Trim the daily budgets or the days.`);
-  return { summary: text10(i.summary, 600), campaigns, total, budget };
+  return { summary: text11(i.summary, 600), campaigns, total, budget };
 }
 async function saveAdsPlan(store2, orgId, raw, approved2, budget, by) {
   const plan = cleanAdsPlan(raw, approved2, budget);
@@ -6852,6 +7389,14 @@ var POST = handle(async (request) => {
   requireAdmin(label5);
   const b = await readJson(request);
   if (!b.orgId || !(await store2.listOrgIds()).includes(b.orgId)) throw new HttpError(404, "Business not found");
+  if (b.action === "saveOffer" || b.action === "shareOffer") {
+    try {
+      const offer2 = b.action === "saveOffer" ? await saveBackedOffer(store2, b.orgId, b.offer, label5) : await shareBackedOffer(store2, b.orgId, label5);
+      return json({ orgId: b.orgId, offer: offer2 });
+    } catch (e) {
+      throw new HttpError(400, e instanceof Error ? e.message : "Could not save the offer");
+    }
+  }
   if (b.action === "reviewBacked") {
     try {
       return json({ orgId: b.orgId, review: await saveBackedReview(store2, b.orgId, b, label5) });
@@ -9078,7 +9623,7 @@ var STEPS = [
 
 // core/journey.ts
 var DEFAULT_INR_PER_USD = 85;
-var STAGES = [
+var STAGES2 = [
   { key: "startup", name: "Startup", head: "Start", level: "$0", opensAt: "Day one", summary: "From idea or restart to your first $10K month", live: true },
   { key: "struggle", name: "Struggle", head: "Start", level: "$10K", opensAt: "a $10K month", summary: "$10K months, building to $50K", live: true },
   { key: "scale", name: "Scale", head: "Scale", level: "$50K", opensAt: "a $50K month", summary: "$50K months, building to $100K", live: true },
@@ -9122,13 +9667,13 @@ function revenueSnapshot(byMonth, toUsd3) {
 }
 function stageFor(bestRecentMonthUsd, last12Usd) {
   let i = 0;
-  for (let k = 1; k < STAGES.length; k++) {
-    const g = GATES5[STAGES[k].key];
+  for (let k = 1; k < STAGES2.length; k++) {
+    const g = GATES5[STAGES2[k].key];
     const ok = (g.monthUsd === void 0 || bestRecentMonthUsd >= g.monthUsd) && (g.yearUsd === void 0 || last12Usd >= g.yearUsd);
     if (!ok) break;
     i = k;
   }
-  return STAGES[i];
+  return STAGES2[i];
 }
 function stepsDone(events) {
   const done2 = /* @__PURE__ */ new Map();
@@ -9186,13 +9731,13 @@ function computeJourney(profile, events, opts = {}) {
     autonomy_earned: events.find((e) => e.action === "autonomy.promoted")?.at ?? null
   };
   const stage2 = stageFor(bestRecentMonthUsd, last12Usd);
-  const next = STAGES[STAGES.indexOf(stage2) + 1];
+  const next = STAGES2[STAGES2.indexOf(stage2) + 1];
   const where = next && GATES5[next.key].yearUsd ? `last 12 months ${usdText(last12Usd)}` : `best recent month ${usdText(bestRecentMonthUsd)}`;
   const nextGate = next ? `Next: ${next.name} opens at ${next.opensAt} (${where}${currency === "INR" ? `, at \u20B9${inrPerUsd} per $` : ""}).` : "You have reached SIXXAB: the business runs on agents while you lead.";
   return {
     stage: stage2,
     nextGate,
-    stages: STAGES,
+    stages: STAGES2,
     steps,
     revenue: { currency, months, bestRecentMonthUsd, last12Usd, inrPerUsd },
     milestones: MILESTONES.map((m) => ({ ...m, reachedAt: reached[m.key] ?? null }))
@@ -9849,10 +10394,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T14:03:29.158Z",
+  "builtAt": "2026-12-31T18:33:35.255Z",
   "files": 315,
-  "lines": 55392,
-  "tests": 781,
+  "lines": 55743,
+  "tests": 787,
   "e2e": 18,
   "rlsTables": 21,
   "cspHeader": true,
@@ -10049,421 +10594,6 @@ __export(raise_exports, {
   GET: () => GET5,
   POST: () => POST4
 });
-
-// core/raise-steps.ts
-var RAISE_STEPS = [
-  {
-    id: "model",
-    track: "Prepare",
-    title: "Financial model and runway",
-    agentId: "cfo",
-    owner: "Founder confirms the numbers",
-    summary: "18-month plan from recorded revenue and costs: burn, runway and what the money buys.",
-    hard: [],
-    goal: 'Build an 18-month financial model for the raise from the revenue and costs I have recorded: monthly burn, runway with and without the raise, and a use-of-funds split. Mark every assumption. Save it as a note titled "Raise: financial model".'
-  },
-  {
-    id: "entity",
-    track: "Prepare",
-    title: "Company, cap table and IP ready",
-    agentId: "clo",
-    owner: "Founder and lawyer confirm",
-    summary: "Checklist: the right entity for US investors, founder shares, IP assignment and a clean cap table.",
-    hard: [],
-    goal: 'Write the readiness checklist a US seed investor expects before buying shares: entity (usually a Delaware C-corp; note what changes if the business is an Indian company), authorised shares, founder stock and 83(b) elections, IP assignment to the company, an option pool decision, board consent, and a cap table in a tool such as Carta. Mark each item for a lawyer to confirm. Save it as a note titled "Raise: company readiness".'
-  },
-  {
-    id: "terms",
-    track: "Prepare",
-    title: "Round terms",
-    agentId: "cfo",
-    owner: "Founder sets the round",
-    summary: "CFO proposes size, valuation and instrument from the model; the founder sets them in Round terms.",
-    hard: ["model"],
-    goal: 'From the financial model and the round terms recorded below, check the round: amount, pre-money and post-money valuation, the percentage investors get, price per share given the fully diluted share count (ask for it if unknown), option pool, and minimum cheque. Show the arithmetic, compare it with a post-money SAFE at the same valuation, and list what a lawyer should confirm. Save it as a note titled "Raise: proposed terms".'
-  },
-  {
-    id: "deck",
-    track: "Prepare",
-    title: "Pitch deck and one-pager",
-    agentId: "investor-relations",
-    owner: "Founder approves the story",
-    summary: "Problem, solution, traction, market, model, team, the ask and use of funds.",
-    hard: ["terms"],
-    goal: 'Draft the outline of a 10-slide pitch deck and a one-page investor brief: problem, solution, product, traction (only what is recorded), market, business model, go-to-market, team, the ask and use of funds. Save it as a note titled "Raise: deck outline".'
-  },
-  {
-    id: "dataroom",
-    track: "Prepare",
-    title: "Data room",
-    agentId: "cfo",
-    owner: "Founder uploads the files",
-    summary: "The documents investors ask for, in one shared folder.",
-    hard: ["model", "entity"],
-    goal: 'List the data room an early-stage investor expects, grouped by corporate, financial, product, customers and team, with which documents exist already and which are missing. Save it as a note titled "Raise: data room".'
-  },
-  {
-    id: "list",
-    track: "Raise",
-    title: "Target investor list",
-    agentId: "fundraising",
-    owner: "Founder picks who to approach",
-    summary: "Angels, syndicates, funds and accelerators that back this stage and sector.",
-    hard: ["terms"],
-    goal: 'Describe the investor profile for this round (cheque size, stage, sector, geography) and the kinds of investors to approach first. Start from people the founder already knows. Save it as a note titled "Raise: target investors".'
-  },
-  {
-    id: "outreach",
-    track: "Raise",
-    title: "Outreach",
-    agentId: "fundraising",
-    owner: "Founder approves every email",
-    summary: "Personal emails drafted per investor; each waits in Approvals.",
-    hard: ["deck", "list"],
-    goal: ""
-  },
-  {
-    id: "meetings",
-    track: "Raise",
-    title: "Meetings and diligence",
-    agentId: "fundraising",
-    owner: "Founder takes the meetings",
-    summary: "Prep notes per meeting, follow-ups, answers to diligence questions.",
-    hard: ["outreach", "dataroom"],
-    goal: 'Prepare a meeting brief for the investors now in meetings or diligence: what each cares about, likely questions with answers from recorded facts, and the follow-up to send. Save it as a note titled "Raise: meeting briefs".'
-  },
-  {
-    id: "close",
-    track: "Raise",
-    title: "Sign and close",
-    agentId: "clo",
-    owner: "Founder signs; lawyer reviews",
-    summary: "Round documents signed, money received, shares issued, cap table updated.",
-    hard: ["meetings"],
-    goal: 'Write the closing checklist for the committed investors, matching the instrument recorded below. For a priced round: term sheet, stock purchase agreement and charter amendment (NVCA-style seed documents), board and stockholder consents, e-signature, wire instructions confirmed by phone, funds received, shares issued, cap table updated. Add the filings a lawyer should confirm, such as Form D within 15 days of the first sale and state notices. Save it as a note titled "Raise: closing checklist".'
-  },
-  {
-    id: "updates",
-    track: "Raise",
-    title: "Monthly investor updates",
-    agentId: "investor-relations",
-    owner: "Founder approves each update",
-    summary: "Highlights, numbers, asks; the same every month.",
-    hard: ["close"],
-    goal: 'Draft this month\u2019s investor update from recorded numbers: highlights, revenue, burn and runway, lowlights, and 3 specific asks. Save it as a note titled "Raise: investor update".'
-  },
-  {
-    id: "po-offer",
-    track: "Pre-orders",
-    title: "Founding-member offer",
-    agentId: "cro",
-    owner: "Founder sets the tiers",
-    summary: "What founding members pay now, what they get and when; up to 6 tiers.",
-    hard: [],
-    goal: 'Design a founding-member pre-order offer for this business: 2 to 4 tiers (name, price, limited quantity, exactly what the backer gets and when), priced against the regular plans, plus a realistic delivery date and refund promise. These are product sales, not shares; never call backers investors. Save it as a note titled "Pre-orders: offer".'
-  },
-  {
-    id: "po-page",
-    track: "Pre-orders",
-    title: "Payment page and terms",
-    agentId: "clo",
-    owner: "Founder creates the payment link",
-    summary: "A Stripe or Razorpay link (or Kickstarter/Indiegogo page), with clear delivery and refund terms.",
-    hard: ["po-offer"],
-    goal: 'Write the pre-order terms to show on the payment page: what is sold, delivery date, what happens if delivery slips (customers can cancel for a full refund), refund policy, taxes, and that this is not an investment. Then list the steps to create a Stripe Payment Link (USD) and a Razorpay Payment Page (INR). Save it as a note titled "Pre-orders: page and terms".'
-  },
-  {
-    id: "po-launch",
-    track: "Pre-orders",
-    title: "Campaign launch",
-    agentId: "cmo",
-    owner: "Founder approves every post",
-    summary: "A 30-day plan of posts and emails to customers and followers; each post waits for approval.",
-    hard: ["po-page"],
-    goal: 'Plan a 30-day founding-member campaign: launch post, weekly progress posts, emails to the people who already know us, and a last-chance post. Every message links to the payment page and repeats the delivery date. Never mention the equity round or call backers investors. Save it as a note titled "Pre-orders: launch plan".'
-  },
-  {
-    id: "po-fulfil",
-    track: "Pre-orders",
-    title: "Deliver and convert",
-    agentId: "coo",
-    owner: "Founder confirms delivery",
-    summary: "Onboard every founding member on time, then turn them into subscribers and testimonials.",
-    hard: ["po-launch"],
-    goal: 'Write the delivery plan for founding members: onboarding order, a status email to send if any date slips (with the option to cancel for a refund), how to collect feedback, and how to convert them into 12-month subscribers. Save it as a note titled "Pre-orders: delivery".'
-  }
-];
-
-// core/raise.ts
-var INSTRUMENTS = ["priced", "safe-post", "safe-pre", "note"];
-var EXEMPTIONS = ["506b", "506c"];
-var INVESTOR_TYPES = ["angel", "syndicate", "vc", "accelerator", "strategic", "family"];
-var STAGES2 = ["target", "contacted", "meeting", "diligence", "committed", "signed", "funded", "passed"];
-var ACCREDITATION = ["unknown", "self-certified", "verified"];
-var CHANNELS = ["Own page (Stripe link)", "Own page (Razorpay link)", "Kickstarter", "Indiegogo"];
-var CAMPAIGN_STAGES = ["planning", "prelaunch", "live", "fulfilling", "closed", "cancelled"];
-var MAX_TIERS = 6;
-var RAISE_EVENTS = ["raise.round", "raise.investor", "raise.investor_stage", "raise.investor_removed", "raise.campaign", "raise.step"];
-var COMMITTED = ["committed", "signed", "funded"];
-var EMAIL_RE3 = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-var MAX_MONEY = 1e10;
-var text11 = (v, max) => String(v ?? "").trim().slice(0, max);
-var money3 = (v, label5, required = false) => {
-  if (v === void 0 || v === null || v === "") {
-    if (required) throw new Error(`${label5} must be more than zero`);
-    return void 0;
-  }
-  const n = typeof v === "string" ? Number(v.replace(/[,$\s]/g, "")) : Number(v);
-  if (!Number.isFinite(n) || n < 0 || n > MAX_MONEY || required && n === 0) throw new Error(`${label5} must be ${required ? "more than zero" : "zero or more"}`);
-  return n;
-};
-var oneOf = (list4, v, label5) => {
-  if (!list4.includes(v)) throw new Error(`${label5} must be one of: ${list4.join(", ")}`);
-  return v;
-};
-var fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 0 });
-var record6 = (store2, orgId, by, action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
-async function setRound(store2, orgId, r, by) {
-  const round3 = {
-    name: text11(r.name, 60) || "Pre-seed",
-    instrument: oneOf(INSTRUMENTS, r.instrument, "instrument"),
-    exemption: oneOf(EXEMPTIONS, r.exemption, "exemption"),
-    target: money3(r.target, "The target", true),
-    cap: r.instrument === "priced" ? void 0 : money3(r.cap, "The valuation cap"),
-    preMoney: r.instrument === "priced" ? money3(r.preMoney, "The pre-money valuation") : void 0,
-    discount: r.discount === void 0 || r.discount === null ? void 0 : Number(r.discount),
-    minCheck: money3(r.minCheck, "The minimum cheque"),
-    currency: "USD"
-  };
-  if (round3.discount !== void 0 && !(round3.discount >= 0 && round3.discount <= 50)) throw new Error("The discount must be between 0 and 50 percent");
-  await record6(store2, orgId, by, "raise.round", { ...round3, summary: `Round set: ${round3.name}, $${fmt(round3.target)} (${round3.instrument}, ${round3.exemption})${round3.preMoney ? ` at $${fmt(round3.preMoney)} pre-money` : ""}` });
-  return loadRaise(store2, orgId);
-}
-function cleanInvestor(i) {
-  const name = text11(i.name, 120);
-  if (!name) throw new Error("An investor needs a name");
-  const email = text11(i.email, 200);
-  if (email && !EMAIL_RE3.test(email)) throw new Error("That email address does not look right");
-  return {
-    id: i.id && /^[\w-]{6,64}$/.test(i.id) ? i.id : newId(),
-    name,
-    email,
-    firm: text11(i.firm, 120),
-    type: oneOf(INVESTOR_TYPES, i.type, "type"),
-    relationship: text11(i.relationship, 200),
-    accredited: i.accredited ? oneOf(ACCREDITATION, i.accredited, "accredited") : "unknown",
-    nextStep: text11(i.nextStep, 200),
-    notes: text11(i.notes, 2e3)
-  };
-}
-async function upsertInvestor(store2, orgId, input, by) {
-  const inv = cleanInvestor(input);
-  await record6(store2, orgId, by, "raise.investor", { investor: inv, summary: `Investor saved: ${inv.name}` });
-  const found = (await loadRaise(store2, orgId)).investors.find((x) => x.id === inv.id);
-  return found;
-}
-async function removeInvestor(store2, orgId, id5, by) {
-  await record6(store2, orgId, by, "raise.investor_removed", { investorId: id5, summary: "Investor removed from the pipeline" });
-}
-async function setInvestorStage(store2, orgId, id5, stage2, by, amount2) {
-  const st = oneOf(STAGES2, stage2, "stage");
-  const state = await loadRaise(store2, orgId);
-  const inv = state.investors.find((x) => x.id === id5);
-  if (!inv) throw new Error("Investor not found");
-  const amt = money3(amount2, "The amount") ?? inv.amount;
-  if (st === "funded" && state.round?.exemption === "506c" && inv.accredited !== "verified") {
-    throw new Error("Under 506(c), verify this investor is accredited before accepting their money");
-  }
-  await record6(store2, orgId, by, "raise.investor_stage", { investorId: id5, stage: st, amount: amt, summary: `${inv.name}: ${st}${amt ? ` ($${fmt(amt)})` : ""}` });
-  return loadRaise(store2, orgId);
-}
-var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-function cleanTiers(tiers) {
-  if (!Array.isArray(tiers)) return [];
-  if (tiers.length > MAX_TIERS) throw new Error(`A campaign can have at most ${MAX_TIERS} tiers`);
-  return tiers.map((t, i) => {
-    const name = text11(t?.name, 60);
-    const reward = text11(t?.reward, 300);
-    if (!name || !reward) throw new Error(`Tier ${i + 1} needs a name and what the backer gets`);
-    return { name, reward, price: money3(t?.price, `Tier ${i + 1} price`, true), limit: money3(t?.limit, `Tier ${i + 1} limit`) };
-  });
-}
-async function setCampaign(store2, orgId, c, by) {
-  const channel = oneOf(CHANNELS, c.channel, "The channel");
-  const url2 = text11(c.url, 300);
-  if (url2 && !/^https:\/\/[\w.-]+(\/[\w\-./?=&%#]*)?$/i.test(url2)) throw new Error("The campaign url must start with https://");
-  const campaign = {
-    channel,
-    url: url2,
-    stage: oneOf(CAMPAIGN_STAGES, c.stage, "The campaign stage"),
-    goal: money3(c.goal, "The goal"),
-    pledged: money3(c.pledged, "The amount pledged"),
-    backers: money3(c.backers, "The number of backers"),
-    deadline: DATE_RE.test(String(c.deadline ?? "")) ? String(c.deadline) : void 0,
-    deliverBy: DATE_RE.test(String(c.deliverBy ?? "")) ? String(c.deliverBy) : void 0,
-    tiers: cleanTiers(c.tiers)
-  };
-  if (campaign.stage === "live" && (!campaign.tiers.length || !campaign.deliverBy)) {
-    throw new Error("Before going live, add at least one tier and the date you promise to deliver by");
-  }
-  await record6(store2, orgId, by, "raise.campaign", { ...campaign, summary: `Founding-member pre-orders (${channel}): ${campaign.stage}` });
-  return loadRaise(store2, orgId);
-}
-async function completeRaiseStep(store2, orgId, stepId, by) {
-  const state = await loadRaise(store2, orgId);
-  const step = state.steps.find((s) => s.id === stepId);
-  if (!step) throw new Error("Unknown step");
-  if (step.status === "blocked") throw new Error(`Finish first: ${step.blockedBy.join(", ")}`);
-  if (stepId === "terms" && !state.round) throw new Error("Set the round terms before marking this done");
-  await record6(store2, orgId, by, "raise.step", { step: stepId, done: true, summary: `Raise step done: ${step.title}` });
-  return loadRaise(store2, orgId);
-}
-async function reopenRaiseStep(store2, orgId, stepId, by) {
-  if (!RAISE_STEPS.some((s) => s.id === stepId)) throw new Error("Unknown step");
-  await record6(store2, orgId, by, "raise.step", { step: stepId, done: false, summary: `Raise step reopened: ${stepId}` });
-  return loadRaise(store2, orgId);
-}
-async function importInvestors(store2, orgId, csv, by) {
-  const rows = String(csv ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 201);
-  if (rows[0] && /^name\s*,/i.test(rows[0])) rows.shift();
-  let added = 0;
-  let skipped = 0;
-  for (const row of rows.slice(0, 200)) {
-    const [name, firm, email, type, relationship] = row.split(",").map((x) => x.trim());
-    try {
-      const inv = cleanInvestor({ name, firm, email, type: INVESTOR_TYPES.includes(type) ? type : "angel", relationship });
-      await record6(store2, orgId, by, "raise.investor", { investor: inv, summary: `Investor imported: ${inv.name}` });
-      added++;
-    } catch {
-      skipped++;
-    }
-  }
-  return { added, skipped };
-}
-async function loadRaise(store2, orgId) {
-  return computeRaise(await store2.listAuditByActions(orgId, RAISE_EVENTS));
-}
-function investorWarnings(inv, exemption) {
-  const warnings = [];
-  let canEmail = Boolean(inv.email) && inv.stage !== "passed";
-  if ((exemption ?? "506b") === "506b" && !inv.relationship) {
-    canEmail = false;
-    warnings.push("Under 506(b), approach only people you already know or were introduced to. Add how you know them before reaching out.");
-  }
-  if (exemption === "506c" && COMMITTED.includes(inv.stage) && inv.accredited !== "verified") {
-    warnings.push("Under 506(c), verify accreditation (for example through a verification service or a CPA or lawyer letter) before accepting money.");
-  }
-  return { canEmail, warnings };
-}
-function computeRaise(events) {
-  let round3 = null;
-  let campaign = null;
-  const investors = /* @__PURE__ */ new Map();
-  const done2 = /* @__PURE__ */ new Set();
-  for (const e of events) {
-    const d = e.detail;
-    if (e.action === "raise.round") round3 = { ...d, setAt: e.at };
-    else if (e.action === "raise.campaign") campaign = { ...d, setAt: e.at };
-    else if (e.action === "raise.investor") {
-      const inv = d.investor;
-      const prev = investors.get(inv.id);
-      investors.set(inv.id, { ...inv, stage: prev?.stage ?? "target", amount: prev?.amount ?? 0, updatedAt: e.at });
-    } else if (e.action === "raise.investor_stage") {
-      const prev = investors.get(String(d.investorId));
-      if (prev) investors.set(prev.id, { ...prev, stage: d.stage, amount: Number(d.amount) || 0, updatedAt: e.at });
-    } else if (e.action === "raise.investor_removed") investors.delete(String(d.investorId));
-    else if (e.action === "raise.step") d.done ? done2.add(String(d.step)) : done2.delete(String(d.step));
-  }
-  const list4 = [...investors.values()].map((i) => ({ ...i, ...investorWarnings(i, round3?.exemption) })).sort((a5, b) => STAGES2.indexOf(b.stage) - STAGES2.indexOf(a5.stage) || a5.name.localeCompare(b.name));
-  const pipeline = Object.fromEntries(STAGES2.map((s) => [s, list4.filter((i) => i.stage === s).length]));
-  const preorders = campaign && campaign.stage !== "cancelled" ? Number(campaign.pledged ?? 0) : 0;
-  const committed = list4.filter((i) => COMMITTED.includes(i.stage)).reduce((s, i) => s + i.amount, 0);
-  const funded = list4.filter((i) => i.stage === "funded").reduce((s, i) => s + i.amount, 0);
-  const target = round3?.target ?? 0;
-  const cap = round3?.cap ?? 0;
-  const pre = round3?.preMoney ?? 0;
-  const dilution = round3?.instrument === "priced" ? pre ? committed / (pre + committed) : null : !cap ? null : round3?.instrument === "safe-post" ? committed / cap : committed / (cap + committed);
-  const totals2 = {
-    target,
-    committed,
-    funded,
-    preorders,
-    pctCommitted: target ? Math.round(committed / target * 1e3) / 10 : 0,
-    dilutionPct: dilution === null ? null : Math.round(dilution * 1e4) / 100,
-    postMoney: round3?.instrument === "priced" && pre ? pre + target : null
-  };
-  const state = { round: round3, investors: list4, campaign, steps: [], pipeline, totals: totals2 };
-  const context = raiseForPrompt(state);
-  const preorderContext = raiseForPrompt({ ...state, round: null }).replace(/^Raise: No round[^\n]*\n?/, "") || "No pre-order campaign is recorded yet.";
-  state.steps = RAISE_STEPS.map((s) => {
-    const blockedBy = s.hard.filter((h) => !done2.has(h)).map((h) => RAISE_STEPS.find((x) => x.id === h).title);
-    const base2 = s.id === "outreach" ? outreachGoal(list4) : s.goal;
-    if (s.track === "Pre-orders") {
-      return {
-        id: s.id,
-        track: s.track,
-        title: s.title,
-        summary: s.summary,
-        agentId: s.agentId,
-        owner: s.owner,
-        blockedBy,
-        status: done2.has(s.id) ? "done" : blockedBy.length ? "blocked" : "ready",
-        goal: `${base2}
-
-${preorderContext}`
-      };
-    }
-    return {
-      id: s.id,
-      track: s.track,
-      title: s.title,
-      summary: s.summary,
-      agentId: s.agentId,
-      owner: s.owner,
-      blockedBy,
-      status: done2.has(s.id) ? "done" : blockedBy.length ? "blocked" : "ready",
-      goal: base2 ? `${base2}
-
-${context}` : ""
-    };
-  });
-  return state;
-}
-function outreachGoal(list4) {
-  const ready = list4.filter((i) => i.canEmail && (i.stage === "target" || i.stage === "contacted")).slice(0, 10);
-  if (!ready.length) return 'No investors can be emailed yet. Explain what to add to the pipeline (name, email and how the founder knows them) and save it as a note titled "Raise: outreach".';
-  return `Draft a short, personal first email to each investor below and queue each with send_message (channel "email"). Each email: who we are in one line, why this investor, the traction we have recorded, and a request for a 20-minute call. Share terms only with these known investors, never in public posts. Each email waits for the founder's approval.
-${ready.map((i) => `- ${i.name}${i.firm ? ` (${i.firm})` : ""} <${i.email}>, ${i.type}; how we know them: ${i.relationship || "n/a"}`).join("\n")}`;
-}
-function raiseForPrompt(s) {
-  const preorders = s.campaign ? `Founding-member pre-orders (product sales, not investment; never call backers investors or promise them shares): ${s.campaign.channel}, ${s.campaign.stage}${s.campaign.pledged ? `, $${fmt(s.campaign.pledged)} pre-sold to ${s.campaign.backers ?? 0} backers` : ""}${s.campaign.deliverBy ? `, delivery promised by ${s.campaign.deliverBy}` : ""}${s.campaign.tiers?.length ? `. Tiers: ${s.campaign.tiers.map((t) => `${t.name} $${fmt(t.price)} (${t.reward})`).join("; ")}` : ""}.` : "";
-  if (!s.round) return ["Raise: No round is set yet. Do not state a round size, valuation or instrument; mark them as to be decided by the founder.", preorders].filter(Boolean).join("\n");
-  const r = s.round;
-  const exemption = r.exemption === "506b" ? "Rule 506(b): private, no public mention of the raise" : "Rule 506(c): may be public, accredited investors only and verified";
-  const priced = r.instrument === "priced";
-  const lines3 = [
-    `Raise: ${r.name}, target $${fmt(r.target)} USD as a ${r.instrument === "safe-post" ? "post-money SAFE" : r.instrument === "safe-pre" ? "pre-money SAFE" : r.instrument === "note" ? "convertible note" : "priced equity round"}${priced && r.preMoney ? ` at a $${fmt(r.preMoney)} pre-money valuation ($${fmt(r.preMoney + r.target)} post-money, ${Math.round(r.target / (r.preMoney + r.target) * 1e3) / 10}% for investors)` : ""}${!priced && r.cap ? `, valuation cap $${fmt(r.cap)}` : ""}${r.discount ? `, ${r.discount}% discount` : ""}${r.minCheck ? `, minimum cheque $${fmt(r.minCheck)}` : ""}.`,
-    `Exemption: ${exemption}.`,
-    `Progress: $${fmt(s.totals.committed)} committed (${s.totals.pctCommitted}%), $${fmt(s.totals.funded)} received. Pipeline: ${STAGES2.filter((k) => s.pipeline[k]).map((k) => `${s.pipeline[k]} ${k}`).join(", ") || "empty"}.`
-  ];
-  if (preorders) lines3.push(preorders);
-  return lines3.join("\n");
-}
-var RAISE_SOURCES = [
-  { id: "gmail", name: "Gmail (via n8n)", kind: "Outreach", status: "live", url: "", use: "Investor emails go out from your Gmail after you approve each one." },
-  { id: "csv", name: "CSV import", kind: "Investor lists", status: "live", url: "", use: "Paste lists exported from Crunchbase, Signal, AngelList or your contacts." },
-  { id: "signal", name: "Signal by NFX", kind: "Investor discovery", status: "link", url: "https://signal.nfx.com", use: "Find seed investors by stage and sector, then import." },
-  { id: "crunchbase", name: "Crunchbase", kind: "Investor discovery", status: "link", url: "https://www.crunchbase.com", use: "Funds and angels active at seed, then import." },
-  { id: "angellist", name: "AngelList", kind: "Angels and syndicates", status: "link", url: "https://www.angellist.com", use: "Roll many small cheques into one line on the cap table." },
-  { id: "carta", name: "Carta", kind: "Cap table", status: "link", url: "https://carta.com", use: "Cap table, share issuance and 409A." },
-  { id: "documenso", name: "Documenso", kind: "E-signature", status: "link", url: "https://documenso.com", use: "Sign the round documents; open source." },
-  { id: "stripe", name: "Stripe Payment Links", kind: "Pre-orders (US)", status: "link", url: "https://stripe.com/payments/payment-links", use: "Take founding-member pre-orders in USD from your own page." },
-  { id: "razorpay", name: "Razorpay Payment Pages", kind: "Pre-orders (India)", status: "link", url: "https://razorpay.com/payment-pages/", use: "Take founding-member pre-orders in INR." },
-  { id: "kickstarter", name: "Kickstarter", kind: "Reward crowdfunding", status: "link", url: "https://www.kickstarter.com", use: "All-or-nothing reward campaign with a built-in audience." },
-  { id: "indiegogo", name: "Indiegogo", kind: "Reward crowdfunding", status: "link", url: "https://www.indiegogo.com", use: "Reward campaign; flexible funding allowed." }
-];
-
-// server/routes/raise.ts
 var GET5 = handle(async (request) => {
   const { orgId, store: store2 } = await requireUser(request);
   return json({ raise: await loadRaise(store2, orgId), sources: RAISE_SOURCES });
@@ -16974,7 +17104,7 @@ function consentText(business2, s) {
 }
 function consentBoxFor(state, business2) {
   const s = state.settings;
-  return s.consentBox && EMAIL_RE2.test(s.optOutEmail) ? consentText(business2, s) : null;
+  return s.consentBox && EMAIL_RE3.test(s.optOutEmail) ? consentText(business2, s) : null;
 }
 var str6 = (v, max = 200) => String(v ?? "").slice(0, max);
 function computeCalls(events) {
@@ -17051,7 +17181,7 @@ async function saveSettings(store2, orgId, input, by, admin3) {
     justcall: input.justcall ?? cur.justcall,
     updatedAt: nowIso()
   };
-  if (next.optOutEmail && !EMAIL_RE2.test(next.optOutEmail)) throw new CallsError("The opt-out email does not look right.");
+  if (next.optOutEmail && !EMAIL_RE3.test(next.optOutEmail)) throw new CallsError("The opt-out email does not look right.");
   if (next.consentBox && !next.optOutEmail) throw new CallsError("Add the email people can write to for opting out first: the box names it.");
   if (!admin3 && (next.aiCallback && !cur.aiCallback || next.justcall && !cur.justcall)) throw new CallsError("AI call-backs and JustCall use SIXXAB's own accounts, so only an admin can switch them on.");
   if (next.aiCallback && !next.consentBox) throw new CallsError("Switch the consent box on first: the AI calls only people who ticked it.");
@@ -30877,7 +31007,7 @@ __export(brandhub_exports, {
   POST: () => POST19
 });
 async function view4(store2, orgId, admin3) {
-  const [home, shop, suppliers, orders, brandStart, profile, backed, milestones, fee2] = await Promise.all([
+  const [home, shop, suppliers, orders, brandStart, profile, backed, milestones, fee2, offer2] = await Promise.all([
     brandHome(store2, orgId, admin3),
     loadShop(store2, orgId),
     loadSuppliers(store2, orgId),
@@ -30886,9 +31016,11 @@ async function view4(store2, orgId, admin3) {
     loadBusinessProfile(store2, orgId),
     loadBackedApplication(store2, orgId),
     brandMilestones(store2, orgId),
-    brandFee(store2, orgId)
+    brandFee(store2, orgId),
+    loadBackedOffer(store2, orgId)
   ]);
-  return { home, shop, suppliers, orders: orders.slice(0, 100), categories: BRAND_CATEGORIES, brandStart, businessName: profile?.name ?? "", admin: admin3, backed, milestones, fee: fee2 };
+  const backedOffer = offer2?.sharedAt ? offer2 : null;
+  return { home, shop, suppliers, orders: orders.slice(0, 100), categories: BRAND_CATEGORIES, brandStart, businessName: profile?.name ?? "", admin: admin3, backed, milestones, fee: fee2, backedOffer };
 }
 async function chatFacts(store2, orgId) {
   const [brandStart, profile, shop, suppliers] = await Promise.all([loadBrandStart(store2, orgId), loadBusinessProfile(store2, orgId), loadShop(store2, orgId), loadSuppliers(store2, orgId)]);
@@ -30937,6 +31069,10 @@ var POST19 = handle(async (request) => {
     }
     if (b.action === "orderStatus") {
       await setOrderStatus(store2, orgId, String(b.orderId ?? ""), b.status, label5);
+      return json(await view4(store2, orgId, admin3));
+    }
+    if (b.action === "acceptOffer") {
+      await acceptBackedOffer(store2, orgId, label5);
       return json(await view4(store2, orgId, admin3));
     }
     if (b.action === "applyBacked") {
@@ -32815,7 +32951,7 @@ var MAX_IMPORT = 15;
 var MAX_MONTHS = 60;
 var MAX_RUPEES = 5e10;
 var CONTACT_KINDS = ["message", "call", "email", "visit", "no_answer"];
-var rupees = (v, what, min = 0) => {
+var rupees2 = (v, what, min = 0) => {
   const n = Math.round(Number(v));
   need(Number.isFinite(n) && n >= min && n <= MAX_RUPEES, `Check the ${what}`);
   return n;
@@ -32892,8 +33028,8 @@ async function saveTenancy(store2, home, input, by) {
     tenant: text22(pick6("tenant"), 80),
     phone: text22(pick6("phone"), 18),
     owner: text22(pick6("owner"), 80),
-    rent: rupees(pick6("rent"), "rent", 100),
-    deposit: rupees(pick6("deposit") ?? 0, "deposit"),
+    rent: rupees2(pick6("rent"), "rent", 100),
+    deposit: rupees2(pick6("deposit") ?? 0, "deposit"),
     dueDay: Math.round(Number(pick6("dueDay"))),
     start: text22(pick6("start"), 10),
     end: text22(pick6("end"), 10),
@@ -32913,7 +33049,7 @@ async function saveTenancy(store2, home, input, by) {
 async function addRent(store2, home, input, by) {
   const t = (await loadEstates(store2, home)).tenancies.find((x) => x.id === input.tenancyId);
   need(t, "That rental was not found");
-  await write3(store2, home, by, "estates.rent", { record: { id: newId(), tenancyId: t.id, amount: rupees(input.amount, "amount", 1), ref: text22(input.ref, 80) }, summary: "Rent received" });
+  await write3(store2, home, by, "estates.rent", { record: { id: newId(), tenancyId: t.id, amount: rupees2(input.amount, "amount", 1), ref: text22(input.ref, 80) }, summary: "Rent received" });
 }
 async function saveRepair(store2, home, input, by) {
   const s = await loadEstates(store2, home), old = s.repairs.find((x) => x.id === input.id);
@@ -32924,7 +33060,7 @@ async function saveRepair(store2, home, input, by) {
     what: old?.what ?? text22(input.what, 200),
     urgent: old?.urgent ?? input.urgent === true,
     done: input.done === true,
-    cost: rupees(input.cost ?? old?.cost ?? 0, "cost")
+    cost: rupees2(input.cost ?? old?.cost ?? 0, "cost")
   };
   need(s.tenancies.some((t) => t.id === r.tenancyId), "That rental was not found");
   need(r.what.length >= 3, "Say what needs repair");
@@ -32970,8 +33106,8 @@ async function saveJob(store2, home, input, by) {
     firm: text22(pick6("firm"), 120),
     contractRef: text22(pick6("contractRef"), 80),
     currency: oneOf3(pick6("currency") ?? "INR", CURRENCIES3, "currency"),
-    value: rupees(pick6("value"), "contract price", 1),
-    paid: rupees(pick6("paid") ?? 0, "amount paid"),
+    value: rupees2(pick6("value"), "contract price", 1),
+    paid: rupees2(pick6("paid") ?? 0, "amount paid"),
     stagesDone: Math.round(Number(pick6("stagesDone") ?? 0)),
     start: text22(pick6("start"), 10),
     due: text22(pick6("due"), 10),
@@ -34833,7 +34969,7 @@ var MAX_RECORDS = 300;
 var HISTORY = 30;
 var YEARS_BACK = 5 * 366;
 var newest2 = { order: "created_at.desc" };
-var rupees2 = (n) => `\u20B9${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(n)}`;
+var rupees3 = (n) => `\u20B9${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(n)}`;
 var amount = (n) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(n);
 var READ2 = {
   stock: (b) => ({ unit: oneOf5(b.unit, UNITS, "unit"), stock: num12(b.stock, "In stock now", 0, 1e7), daily: num12(b.daily, "Sold in a day", 0, 1e6), lead: Math.trunc(num12(b.lead, "Days to arrive", 0, 120)), pack: num12(b.pack, "Pack size", 0, 1e6) || 1 }),
@@ -34913,7 +35049,7 @@ function draftFor(desk, r, rec) {
     const late = lateDays(rec.due, today2());
     if (late <= 0) throw new BazaarError("This payment is not late yet", 409);
     const d = r.data;
-    return { facts: { kind: "reminder", customer: rec.name, shop: desk.name, amount: rupees2(d.amount), due: d.due, late } };
+    return { facts: { kind: "reminder", customer: rec.name, shop: desk.name, amount: rupees3(d.amount), due: d.due, late } };
   }
   const c = r.data;
   if (rec.status !== "draft") throw new BazaarError("This campaign is already approved. Change it to prepare a new one", 409);

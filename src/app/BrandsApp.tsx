@@ -14,13 +14,13 @@ import {
   KIND_LABEL, SHARED_SERVICE_IDS, SOURCE_LABEL, SUPPLIER_CATEGORIES, SUPPLIER_DIRECTORY_LABEL, SUPPLIER_DISCLAIMER, SUPPLIER_KINDS, SUPPLIER_LISTINGS,
   findSupplierCategory, isTraderOnly, sharedServiceSuppliers, suppliersFor, type SupplierKind, type SupplierListing,
 } from '../../core/suppliers';
-import { BACKED_CONSENT, BACKED_DISCLOSURE, BACKED_STAGES, type BackedRecord, type BackedStage } from '../../core/brandbacked-shared';
+import { BACKED_CONSENT, BACKED_DISCLOSURE, BACKED_OFFER_INSTRUMENTS, BACKED_OFFER_TERMS, BACKED_STAGES, type BackedOffer, type BackedRecord, type BackedStage } from '../../core/brandbacked-shared';
 import { BRAND_MILESTONES, type BrandMilestone } from '../../core/brandmilestones';
 
 const SUPPLIER_LISTINGS_COUNT = SUPPLIER_LISTINGS.length;
 const PRODUCT_SUPPLIER_CATEGORIES = SUPPLIER_CATEGORIES.filter((c) => !(SHARED_SERVICE_IDS as readonly string[]).includes(c.id));
 
-interface Hub { home: BrandHome; shop: BrandShop | null; suppliers: BrandSupplier[]; orders: BrandOrder[]; categories: BrandCategory[]; brandStart: Record<string, string> | null; businessName: string; admin: boolean; backed?: BackedRecord | null; milestones?: BrandMilestone[]; fee?: { thisMonth: MonthFee; lastMonth: MonthFee } }
+interface Hub { home: BrandHome; shop: BrandShop | null; suppliers: BrandSupplier[]; orders: BrandOrder[]; categories: BrandCategory[]; brandStart: Record<string, string> | null; businessName: string; admin: boolean; backed?: BackedRecord | null; backedOffer?: BackedOffer | null; milestones?: BrandMilestone[]; fee?: { thisMonth: MonthFee; lastMonth: MonthFee } }
 type Tab = 'home' | 'chat' | 'suppliers' | 'workspace' | 'store' | 'orders' | 'plan' | 'backed';
 const TABS: [Tab, string][] = [['home', 'Home'], ['chat', 'Co-founder'], ['suppliers', 'Suppliers'], ['workspace', 'Workspace'], ['store', 'Store'], ['orders', 'Orders'], ['plan', 'Plan'], ['backed', 'Get investment']];
 const TAB_KEY = 'sx-brands-tab';
@@ -686,6 +686,35 @@ function Orders({ hub, onSaved, go }: { hub: Hub; onSaved: (h: Hub) => void; go:
 
 // ---- Get investment (SIXXAB Investing, formerly Backed by SIXXAB) ----
 
+
+/** An offer the reviewer chose to show. Accepting puts it in the founder's own Fundraising tab; nothing is signed here. */
+function OfferCard({ offer, onSaved }: { offer: BackedOffer; onSaved: (h: Hub) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const inst = BACKED_OFFER_INSTRUMENTS.find((i) => i.id === offer.instrument);
+  async function accept() {
+    setBusy(true); setMsg(null);
+    try { onSaved(await post<Hub>({ action: 'acceptOffer' })); } catch (err) { setMsg(errText(err, 'Could not accept the offer. Try again.')); } finally { setBusy(false); }
+  }
+  return (
+    <section className="panel glass-card" aria-label="Offer from SIXXAB Investing">
+      <p className="eyebrow">Offer from SIXXAB Investing</p>
+      <h2>{inr(offer.amount)} as {inst?.label.toLowerCase() ?? offer.instrument}</h2>
+      {offer.valuation ? <p>{inst?.valuation ?? 'Valuation'}: {inr(offer.valuation)}</p> : null}
+      {offer.note && <p className="muted">{offer.note}</p>}
+      {offer.acceptedAt ? (
+        <p className="notice" role="status">You accepted on {new Date(offer.acceptedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}. The terms are in your Fundraising tab. <a className="btn-link" href="/app?tab=raise">Open Fundraising</a></p>
+      ) : (
+        <>
+          <p className="muted small">{BACKED_OFFER_TERMS}</p>
+          <button type="button" className="btn-primary" disabled={busy} onClick={accept}>{busy ? <Spinner label="Adding…" /> : 'Accept and set up my round'}</button>
+        </>
+      )}
+      {msg && <p className="error" role="alert">{msg}</p>}
+    </section>
+  );
+}
+
 interface BackedForm { brandName: string; founderName: string; city: string; category: string; stage: BackedStage | ''; product: string; costPrice: string; sellPrice: string; sales: string; useOfMoney: string; licences: string; links: string; consent: boolean }
 
 function Backed({ hub, onSaved, go }: { hub: Hub; onSaved: (h: Hub) => void; go: (t: Tab) => void }) {
@@ -722,6 +751,13 @@ function Backed({ hub, onSaved, go }: { hub: Hub; onSaved: (h: Hub) => void; go:
         </ul>
         <p className="muted small">Mark your progress in <button type="button" className="btn-link" onClick={() => go('plan')}>Brand progress and plan</button>. It goes with your application.</p>
         {prev && <p className="notice" role="status">You applied on {new Date(prev.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}. Send the form again to update it.</p>}
+      </section>
+      {hub.backedOffer && <OfferCard offer={hub.backedOffer} onSaved={onSaved} />}
+      <section className="panel glass-card" aria-label="Fundraising">
+        <p className="eyebrow">Raising from others too</p>
+        <h2>Your Fundraising tab</h2>
+        <p className="muted">Your workspace has a Fundraising tab for any round: the terms in rupees, the investors you are talking to, agent-drafted steps from the financial model to monthly investor updates, and a list of Indian consumer and food funds. Every investor email waits for your approval.</p>
+        <p><a className="btn-ghost" href="/app?tab=raise">Open Fundraising</a></p>
       </section>
       <form className="panel glass-card" aria-label="Application" onSubmit={submit}>
         <h2>{prev ? 'Update your application' : 'Your application'}</h2>

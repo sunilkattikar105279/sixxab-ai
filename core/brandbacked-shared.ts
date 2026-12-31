@@ -62,3 +62,26 @@ export function backedScore(a: Pick<BackedRecord, 'snapshot' | 'costPrice' | 'se
   ];
   return { parts, auto: traction + product + fit, autoMax: 65 };
 }
+
+// ---- Offer (admin drafts, shares with the founder on purpose; the founder accepts into their own Fundraising tab) ----
+
+/** Indian instruments an offer can use; they match the rupee instruments in core/raise.ts. */
+export const BACKED_OFFER_INSTRUMENTS = [
+  { id: 'ccps', label: 'Priced round in preference shares (CCPS)', valuation: 'Pre-money valuation' },
+  { id: 'priced', label: 'Priced round in equity shares', valuation: 'Pre-money valuation' },
+  { id: 'ccd', label: 'Convertible debentures (CCD)', valuation: 'Valuation cap' },
+  { id: 'isafe', label: 'iSAFE note', valuation: 'Valuation cap' },
+] as const;
+export type BackedOfferInstrument = (typeof BACKED_OFFER_INSTRUMENTS)[number]['id'];
+
+/** Proposed terms, in rupees. Not a contract: the founder and their lawyer or CA settle the documents. */
+export interface BackedOffer {
+  instrument: BackedOfferInstrument; amount: number; valuation: number | null; note: string; at: string; by: string;
+  /** Set when the reviewer chose to show this offer to the founder, after it was last changed. */
+  sharedAt: string | null;
+  /** Set when the founder accepted it into their Fundraising tab. */
+  acceptedAt: string | null;
+}
+
+/** What the founder reads before accepting. */
+export const BACKED_OFFER_TERMS = 'Accepting adds these proposed terms to your Fundraising tab, with SIXXAB Investing as a committed investor, so you can work through them with your lawyer or CA. Nothing is signed and no money moves until you both sign the documents.';
