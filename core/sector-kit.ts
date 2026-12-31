@@ -3,17 +3,13 @@
 // people get a plain answer, and carries requests to the database and its refusals back.
 // A region opens only after six launch checks; until then only sample records exist. Personal details sit in one table
 // that can be erased, and each real enquiry also becomes a CRM lead in the sector's own line.
+import { CHECKS, CHECK_NAME, CONSENT_VERSION, consentText, type Check, type Lang } from './sector-words.js';
 import { isLegacyJwt } from './supabase-store.js';
 import { SECTORS } from './sectors.js';
 import { recordEnquiry } from './leads.js';
 import type { Store } from './store.js';
 
-export const CHECKS = ['law', 'privacy', 'grievance', 'data', 'ads', 'pay'] as const;
-export type Check = (typeof CHECKS)[number];
-export const CHECK_NAME: Record<Check, string> = {
-  law: 'A local lawyer cleared the rules pack', privacy: 'The privacy notice is approved', grievance: 'A grievance officer is named',
-  data: 'Data storage and erasure are checked', ads: 'Advert rules are checked', pay: 'Fees and invoices are checked by an accountant',
-};
+export { CHECKS, CHECK_NAME, CONSENT_VERSION, consentText, type Check, type Lang } from './sector-words.js';
 
 /** Who may send an enquiry on each platform, by role. */
 export const ROLES: Record<string, string[]> = {
@@ -32,15 +28,6 @@ export const ROLES: Record<string, string[]> = {
 export const OWN_DESK_ONLY: readonly string[] = ['health'];
 const kitOnly = (sector: string) => need(!OWN_DESK_ONLY.includes(sector), 'SIXXAB Health takes requests only through its own desk', 409);
 
-export const CONSENT_VERSION = 'draft-1';
-/** The consent wording, per language. A lawyer replaces draft-1 before any region opens (launch check "privacy"). */
-export function consentText(sectorName: string, lang: Lang): string {
-  if (lang === 'hi') return `मैं सहमत हूँ कि ${sectorName} इस अनुरोध के बारे में मुझसे संपर्क कर सकता है और इसे मेल खाते साझेदारों को भेज सकता है। मैं कभी भी सहमति वापस ले सकता हूँ।`;
-  if (lang === 'mr') return `या विनंतीबद्दल ${sectorName} ने माझ्याशी संपर्क करावा आणि योग्य भागीदारांना ती पाठवावी यास माझी संमती आहे. मी संमती कधीही मागे घेऊ शकतो.`;
-  return `I agree that ${sectorName} may contact me about this request and share it with matched partners. I can withdraw at any time.`;
-}
-
-export type Lang = 'en' | 'hi' | 'mr';
 export interface Region { sector: string; region: string; open: boolean; checks: Record<Check, boolean>; changedBy: string | null; changedAt: string | null }
 export interface Enquiry { sector: string; region: string; sample: boolean; role: string; name: string; phone: string; email: string; need: string; lang: Lang; source: string }
 
@@ -89,6 +76,8 @@ export function checkRegionChange(input: Record<string, unknown>, current: Regio
 }
 
 export const LIMITS = { perHour: 30, perDay: 200 };
+/** A higher ceiling for signed-in people, who also have a daily limit each, so junk from strangers cannot lock them out. */
+export const SIGNED_IN_LIMITS = { perHour: 150, perDay: 900 };
 
 // ---------- the database ----------
 
@@ -98,9 +87,11 @@ export interface SectorStore {
   setRegion(sector: string, region: string, change: { checks: Record<Check, boolean>; open: boolean }, by: string): Promise<Region>;
   addContact(e: Enquiry, consent: string): Promise<ContactRow>;
   linkCrm(id: string, crmId: string): Promise<void>;
-  contacts(sector: string, limit?: number): Promise<ContactRow[]>;
+  contacts(sector: string, limit?: number, skip?: number): Promise<ContactRow[]>;
   /** These people's details, erased ones included (as blanks). */
   contactsById(ids: string[]): Promise<ContactRow[]>;
+  /** Every row linked to one CRM lead: the same person may have asked more than once. */
+  contactsByCrm(crmId: string): Promise<ContactRow[]>;
   recentCount(sector: string, sinceIso: string): Promise<number>;
   erase(id: string, by: string): Promise<void>;
   log(sector: string, actor: string, action: string, ref?: string): Promise<void>;
@@ -145,12 +136,13 @@ export class SectorRestStore implements SectorStore {
     return out;
   }
   async linkCrm(id: string, crmId: string) { await this.req(`sixxab_sector_contacts?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ crm_contact_id: crmId }) }); }
-  async contacts(sector: string, limit = 200) { return (await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&select=*&order=created_at.desc&limit=${Math.min(500, limit)}`)) as unknown as ContactRow[]; }
+  async contacts(sector: string, limit = 200, skip = 0) { return (await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&select=*&order=created_at.desc&limit=${Math.min(500, limit)}&offset=${skip}`)) as unknown as ContactRow[]; }
   async contactsById(ids: string[]) {
     const clean = [...new Set(ids)].filter((i) => /^[0-9a-f-]{36}$/i.test(i)), out: ContactRow[] = [];
     for (let i = 0; i < clean.length; i += 100) out.push(...(await this.req(`sixxab_sector_contacts?id=in.(${clean.slice(i, i + 100).join(',')})&select=*`)) as unknown as ContactRow[]);
     return out;
   }
+  async contactsByCrm(crmId: string) { return (await this.req(`sixxab_sector_contacts?crm_contact_id=eq.${encodeURIComponent(crmId)}&select=*`)) as unknown as ContactRow[]; }
   async recentCount(sector: string, sinceIso: string) {
     return (await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&created_at=gte.${encodeURIComponent(sinceIso)}&select=id&limit=1000`)).length;
   }
@@ -188,8 +180,9 @@ export class SectorMemoryStore implements SectorStore {
     return row;
   }
   async linkCrm(id: string, crmId: string) { const r = this.rows.find((x) => x.id === id); if (r && !r.crm_contact_id) r.crm_contact_id = crmId; }
-  async contacts(sector: string, limit = 200) { return this.rows.filter((r) => r.sector === sector).slice(-limit).reverse(); }
+  async contacts(sector: string, limit = 200, skip = 0) { return this.rows.filter((r) => r.sector === sector).reverse().slice(skip, skip + limit); }
   async contactsById(ids: string[]) { return this.rows.filter((r) => ids.includes(r.id)); }
+  async contactsByCrm(crmId: string) { return this.rows.filter((r) => r.crm_contact_id === crmId); }
   async recentCount(sector: string, sinceIso: string) { return this.rows.filter((r) => r.sector === sector && r.created_at >= sinceIso).length; }
   async erase(id: string, by: string) {
     need(by.length >= 3, 'A named person must erase details', 409);
@@ -201,15 +194,25 @@ export class SectorMemoryStore implements SectorStore {
 
 // ---------- what the route does ----------
 
+/** Erases a person: their CRM lead first, then the row asked for and every other row linked to that lead. If the CRM fails, the
+ *  rows are still there, so the owner can try again. */
+export async function eraseContact(kit: SectorStore, sector: string, id: string, by: string, eraseLead: (crmId: string) => Promise<number>): Promise<{ rows: number; crm: number }> {
+  const row = (await kit.contactsById([id])).find((r) => r.sector === sector);
+  need(row, 'That contact was not found', 404);
+  const crmId = row!.crm_contact_id, same = crmId ? await kit.contactsByCrm(crmId) : [];
+  const crm = crmId ? await eraseLead(crmId) : 0, left = [row!, ...same.filter((r) => r.id !== id)].filter((r) => !r.erased_at);
+  for (const r of [...left].reverse()) await kit.erase(r.id, by); // the row asked for goes last, so a retry starts from it
+  return { rows: left.length, crm };
+}
 /** One enquiry: checked here, saved only where the region is open (or as a sample), then a CRM lead in the sector's line. */
-export async function takeEnquiry(kit: SectorStore, crm: { store: Store; home: string | null }, input: Record<string, unknown>, now = Date.now()): Promise<{ id: string; sample: boolean; crm: boolean }> {
+export async function takeEnquiry(kit: SectorStore, crm: { store: Store; home: string | null }, input: Record<string, unknown>, now = Date.now(), limits = LIMITS): Promise<{ id: string; sample: boolean; crm: boolean }> {
   const e = checkEnquiry(input);
   const region = (await kit.regions(e.sector)).find((r) => r.region === e.region);
   need(region, 'This platform does not cover that place yet');
   need(e.sample || region!.open, 'This platform is not open here yet. Please check back soon.', 409);
   const hour = await kit.recentCount(e.sector, new Date(now - 3_600_000).toISOString());
   const day = await kit.recentCount(e.sector, new Date(now - 86_400_000).toISOString());
-  need(hour < LIMITS.perHour && day < LIMITS.perDay, 'We have had many requests just now. Please try again in an hour.', 429);
+  need(hour < limits.perHour && day < limits.perDay, 'We have had many requests just now. Please try again in an hour.', 429);
   const name = SECTORS.find((s) => s.id === e.sector)!.name;
   const row = await kit.addContact(e, consentText(name, e.lang));
   let linked = false;
@@ -233,8 +236,10 @@ export async function publicStatus(kit: SectorStore, sector: string) {
 }
 
 /** What SIXXAB admins see: launch checks per region and the newest contacts (erased ones show as erased). */
-export async function adminView(kit: SectorStore, sector: string) {
+const PAGE = 200;
+/** The owner's view, one page of contacts at a time, so the oldest person can still be found and erased. */
+export async function adminView(kit: SectorStore, sector: string, skip = 0) {
   const regions = await kit.regions(sector);
-  const rows = await kit.contacts(sector, 200);
-  return { regions, checkNames: CHECK_NAME, contacts: rows.map((r) => ({ ...r, phone: r.phone, email: r.email })) };
+  const rows = await kit.contacts(sector, PAGE, skip);
+  return { regions, checkNames: CHECK_NAME, more: rows.length === PAGE, contacts: rows.map((r) => ({ ...r, phone: r.phone, email: r.email })) };
 }

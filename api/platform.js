@@ -9660,10 +9660,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T02:49:34.511Z",
-  "files": 299,
-  "lines": 53504,
-  "tests": 728,
+  "builtAt": "2026-12-31T03:43:31.443Z",
+  "files": 300,
+  "lines": 53528,
+  "tests": 733,
   "e2e": 18,
   "rlsTables": 21,
   "cspHeader": true,
@@ -32504,7 +32504,7 @@ async function saveJob(store2, home, input, by) {
   await write3(store2, home, by, "estates.job", { record: j, summary: `Construction job ${old ? "updated" : "added"}` });
 }
 
-// core/sector-kit.ts
+// core/sector-words.ts
 var CHECKS2 = ["law", "privacy", "grievance", "data", "ads", "pay"];
 var CHECK_NAME = {
   law: "A local lawyer cleared the rules pack",
@@ -32514,6 +32514,14 @@ var CHECK_NAME = {
   ads: "Advert rules are checked",
   pay: "Fees and invoices are checked by an accountant"
 };
+var CONSENT_VERSION2 = "draft-1";
+function consentText2(sectorName, lang) {
+  if (lang === "hi") return `\u092E\u0948\u0902 \u0938\u0939\u092E\u0924 \u0939\u0942\u0901 \u0915\u093F ${sectorName} \u0907\u0938 \u0905\u0928\u0941\u0930\u094B\u0927 \u0915\u0947 \u092C\u093E\u0930\u0947 \u092E\u0947\u0902 \u092E\u0941\u091D\u0938\u0947 \u0938\u0902\u092A\u0930\u094D\u0915 \u0915\u0930 \u0938\u0915\u0924\u093E \u0939\u0948 \u0914\u0930 \u0907\u0938\u0947 \u092E\u0947\u0932 \u0916\u093E\u0924\u0947 \u0938\u093E\u091D\u0947\u0926\u093E\u0930\u094B\u0902 \u0915\u094B \u092D\u0947\u091C \u0938\u0915\u0924\u093E \u0939\u0948\u0964 \u092E\u0948\u0902 \u0915\u092D\u0940 \u092D\u0940 \u0938\u0939\u092E\u0924\u093F \u0935\u093E\u092A\u0938 \u0932\u0947 \u0938\u0915\u0924\u093E \u0939\u0942\u0901\u0964`;
+  if (lang === "mr") return `\u092F\u093E \u0935\u093F\u0928\u0902\u0924\u0940\u092C\u0926\u094D\u0926\u0932 ${sectorName} \u0928\u0947 \u092E\u093E\u091D\u094D\u092F\u093E\u0936\u0940 \u0938\u0902\u092A\u0930\u094D\u0915 \u0915\u0930\u093E\u0935\u093E \u0906\u0923\u093F \u092F\u094B\u0917\u094D\u092F \u092D\u093E\u0917\u0940\u0926\u093E\u0930\u093E\u0902\u0928\u093E \u0924\u0940 \u092A\u093E\u0920\u0935\u093E\u0935\u0940 \u092F\u093E\u0938 \u092E\u093E\u091D\u0940 \u0938\u0902\u092E\u0924\u0940 \u0906\u0939\u0947. \u092E\u0940 \u0938\u0902\u092E\u0924\u0940 \u0915\u0927\u0940\u0939\u0940 \u092E\u093E\u0917\u0947 \u0918\u0947\u090A \u0936\u0915\u0924\u094B.`;
+  return `I agree that ${sectorName} may contact me about this request and share it with matched partners. I can withdraw at any time.`;
+}
+
+// core/sector-kit.ts
 var ROLES2 = {
   estates: ["buyer", "renter", "investor", "builder", "agency"],
   tech: ["customer", "it_company"],
@@ -32526,12 +32534,6 @@ var ROLES2 = {
 };
 var OWN_DESK_ONLY = ["health"];
 var kitOnly = (sector) => need2(!OWN_DESK_ONLY.includes(sector), "SIXXAB Health takes requests only through its own desk", 409);
-var CONSENT_VERSION2 = "draft-1";
-function consentText2(sectorName, lang) {
-  if (lang === "hi") return `\u092E\u0948\u0902 \u0938\u0939\u092E\u0924 \u0939\u0942\u0901 \u0915\u093F ${sectorName} \u0907\u0938 \u0905\u0928\u0941\u0930\u094B\u0927 \u0915\u0947 \u092C\u093E\u0930\u0947 \u092E\u0947\u0902 \u092E\u0941\u091D\u0938\u0947 \u0938\u0902\u092A\u0930\u094D\u0915 \u0915\u0930 \u0938\u0915\u0924\u093E \u0939\u0948 \u0914\u0930 \u0907\u0938\u0947 \u092E\u0947\u0932 \u0916\u093E\u0924\u0947 \u0938\u093E\u091D\u0947\u0926\u093E\u0930\u094B\u0902 \u0915\u094B \u092D\u0947\u091C \u0938\u0915\u0924\u093E \u0939\u0948\u0964 \u092E\u0948\u0902 \u0915\u092D\u0940 \u092D\u0940 \u0938\u0939\u092E\u0924\u093F \u0935\u093E\u092A\u0938 \u0932\u0947 \u0938\u0915\u0924\u093E \u0939\u0942\u0901\u0964`;
-  if (lang === "mr") return `\u092F\u093E \u0935\u093F\u0928\u0902\u0924\u0940\u092C\u0926\u094D\u0926\u0932 ${sectorName} \u0928\u0947 \u092E\u093E\u091D\u094D\u092F\u093E\u0936\u0940 \u0938\u0902\u092A\u0930\u094D\u0915 \u0915\u0930\u093E\u0935\u093E \u0906\u0923\u093F \u092F\u094B\u0917\u094D\u092F \u092D\u093E\u0917\u0940\u0926\u093E\u0930\u093E\u0902\u0928\u093E \u0924\u0940 \u092A\u093E\u0920\u0935\u093E\u0935\u0940 \u092F\u093E\u0938 \u092E\u093E\u091D\u0940 \u0938\u0902\u092E\u0924\u0940 \u0906\u0939\u0947. \u092E\u0940 \u0938\u0902\u092E\u0924\u0940 \u0915\u0927\u0940\u0939\u0940 \u092E\u093E\u0917\u0947 \u0918\u0947\u090A \u0936\u0915\u0924\u094B.`;
-  return `I agree that ${sectorName} may contact me about this request and share it with matched partners. I can withdraw at any time.`;
-}
 var SectorError = class extends Error {
   constructor(message, status = 400) {
     super(message);
@@ -32645,6 +32647,9 @@ var SectorRestStore = class {
     for (let i = 0; i < clean9.length; i += 100) out.push(...await this.req(`sixxab_sector_contacts?id=in.(${clean9.slice(i, i + 100).join(",")})&select=*`));
     return out;
   }
+  async contactsByCrm(crmId) {
+    return await this.req(`sixxab_sector_contacts?crm_contact_id=eq.${encodeURIComponent(crmId)}&select=*`);
+  }
   async recentCount(sector, sinceIso) {
     return (await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&created_at=gte.${encodeURIComponent(sinceIso)}&select=id&limit=1000`)).length;
   }
@@ -32655,14 +32660,21 @@ var SectorRestStore = class {
     await this.req("sixxab_sector_log", { method: "POST", body: JSON.stringify({ sector, actor: actor2.slice(0, 200), action, ref: ref.slice(0, 80) || null }) });
   }
 };
-async function takeEnquiry(kit, crm, input, now = Date.now()) {
+async function eraseContact(kit, sector, id5, by) {
+  const row = (await kit.contactsById([id5])).find((r) => r.sector === sector);
+  need2(row, "That contact was not found", 404);
+  const same3 = row.crm_contact_id ? await kit.contactsByCrm(row.crm_contact_id) : [], left = [row, ...same3.filter((r) => r.id !== id5)].filter((r) => !r.erased_at);
+  for (const r of left) await kit.erase(r.id, by);
+  return { rows: left.length, crmId: row.crm_contact_id };
+}
+async function takeEnquiry(kit, crm, input, now = Date.now(), limited = true) {
   const e = checkEnquiry(input);
   const region = (await kit.regions(e.sector)).find((r) => r.region === e.region);
   need2(region, "This platform does not cover that place yet");
   need2(e.sample || region.open, "This platform is not open here yet. Please check back soon.", 409);
   const hour = await kit.recentCount(e.sector, new Date(now - 36e5).toISOString());
   const day2 = await kit.recentCount(e.sector, new Date(now - 864e5).toISOString());
-  need2(hour < LIMITS5.perHour && day2 < LIMITS5.perDay, "We have had many requests just now. Please try again in an hour.", 429);
+  need2(!limited || hour < LIMITS5.perHour && day2 < LIMITS5.perDay, "We have had many requests just now. Please try again in an hour.", 429);
   const name = SECTORS.find((s) => s.id === e.sector).name;
   const row = await kit.addContact(e, consentText2(name, e.lang));
   let linked = false;
@@ -32752,14 +32764,13 @@ var POST23 = handle(async (request) => {
     }) });
   }
   if (b.action === "erase") {
-    const id5 = String(b.id ?? ""), row = (await told(() => kit.contacts(sector, 1e3))).find((r) => r.id === id5);
-    await told(() => kit.erase(id5, by));
+    const { rows, crmId } = await told(() => eraseContact(kit, sector, String(b.id ?? ""), by));
     let crm = 0;
-    if (row?.crm_contact_id) {
+    if (crmId) {
       const s = store(), home = await findHome(s);
-      if (home && s.erasePerson) crm = await s.erasePerson(home, { contactId: row.crm_contact_id }, by);
+      if (home && s.erasePerson) crm = await s.erasePerson(home, { contactId: crmId }, by);
     }
-    return json({ ok: true, crm });
+    return json({ ok: true, rows, crm });
   }
   throw new HttpError(400, "Unknown action");
 });
@@ -34909,7 +34920,7 @@ function computeLocal(events) {
   const jobs = /* @__PURE__ */ new Map(), partners = /* @__PURE__ */ new Map();
   const change = (id5, x) => {
     const j = jobs.get(id5);
-    if (j) jobs.set(id5, { ...j, ...x });
+    if (j && j.stage !== "done" && j.stage !== "stopped") jobs.set(id5, { ...j, ...x });
   };
   for (const e of events) {
     const d = e.detail;
@@ -34937,7 +34948,7 @@ function checkAsk(s, b) {
 function checkRequest(s, who, b) {
   const base2 = checkAsk(s, b), mine2 = [...s.jobs, ...s.partners], recent = mine2.filter((r) => Date.now() - Date.parse(r.at) < DAY_MS7);
   if (recent.length >= LIMITS10.perDay || recent.filter((r) => r.userId === who.userId).length >= LIMITS10.perUserDay) throw new LocalError("That is a lot for one day. Please try again tomorrow.", 429);
-  if (b.action === "job") return { ...base2, size: whole(b.size, 1, 1e5, "Check the size of the job"), slot: pick5(b.slot, SLOTS, "Pick a time") };
+  if (b.action === "job") return { ...base2, size: whole(b.size, 1, 1e5, "Check the size of the job"), slot: pick5(b.slot, SLOTS, "Pick a time"), ...b.parent === true ? { parent: true } : {} };
   need6(!s.partners.some((p) => p.userId === who.userId && p.biz === base2.biz && p.status !== "declined"), "You have already offered this service");
   return { ...base2, people: whole(b.people, 1, 5e3, "Check the number of people") };
 }
@@ -34978,7 +34989,7 @@ var ADMIN5 = {
     const next = STAGES3[STAGES3.indexOf(j.stage) + 1];
     need6(x.b.stage === next, `The next step is: ${next}`);
     const quote = next === "quoted" ? whole(x.b.quote, 1, 1e7, "Add the quoted amount in rupees") : null;
-    need6(next !== "active" || j.partnerId || OWN_TEAM.includes(j.biz), "Choose who does the work first");
+    need6(next !== "active" || OWN_TEAM.includes(j.biz) || x.s.partners.some((p) => p.id === j.partnerId && p.status === "approved"), "Choose an approved partner to do the work first");
     await x.write("local.stage", { id: j.id, stage: next, quote, summary: `Job moved to ${next}` });
   },
   async assign(x) {
@@ -35020,6 +35031,7 @@ function viewLocal(s, who) {
 }
 
 // server/routes/local.ts
+var MIN_FILL_MS3 = 2500;
 var signedIn5 = (r) => /^Bearer\s+\S/i.test(r.headers.get("authorization") ?? "");
 async function caller5(request) {
   if (!signedIn5(request)) {
@@ -35029,7 +35041,7 @@ async function caller5(request) {
   const { store: store2, userId, orgId, label: label5 } = await requireUser(request), admin3 = isAdmin(label5, process.env.ADMIN_EMAILS);
   return { store: store2, home: admin3 ? await claimHome(store2, orgId, label5) : await findHome(store2), who: { userId, label: label5, admin: admin3 } };
 }
-async function contact2({ store: store2, home, kit }, b, area, role, extra = "") {
+async function contact2({ store: store2, home, kit, who }, b, area, role, extra = "") {
   const x = business(b.biz);
   const { id: id5 } = await takeEnquiry(kit, { store: store2, home }, {
     sector: "local",
@@ -35042,7 +35054,7 @@ async function contact2({ store: store2, home, kit }, b, area, role, extra = "")
     consent: b.consent,
     need: `${x.name}, ${area}${extra}`,
     source: `local-${x.id}`
-  });
+  }, Date.now(), !who);
   return id5;
 }
 var GET30 = handle(async (request) => {
@@ -35053,8 +35065,10 @@ async function postLocal(deps, b) {
   const { store: store2, home, who } = deps;
   try {
     if (b.action === "enquiry") {
-      const { area } = checkAsk(await loadLocal(store2, home), b.role === "partner" ? { ...b, action: "partner" } : b);
-      await contact2(deps, b, area, b.role === "partner" ? "partner" : "customer");
+      if (b.website) return { ok: true };
+      if (!(Number(b.ms) >= MIN_FILL_MS3)) throw new HttpError(429, "That was quick. Please check your details and send again.");
+      const { area } = checkAsk(await loadLocal(store2, home), b);
+      await contact2(deps, b, area, "customer", b.parent === true ? ", asked by a parent or guardian" : "");
       return { ok: true };
     }
     if (!who) throw new HttpError(401, "Please sign in");
@@ -35062,7 +35076,12 @@ async function postLocal(deps, b) {
       const record16 = checkRequest(await loadLocal(store2, home), who, b);
       const size = "size" in record16 ? `, size ${record16.size}, ${record16.slot.toLowerCase()}` : `, ${record16.people} people`;
       const ref = await contact2(deps, b, record16.area, b.action === "job" ? "customer" : "partner", size);
-      await saveRequest(store2, home, who, b.action, record16, ref);
+      try {
+        await saveRequest(store2, home, who, b.action, record16, ref);
+      } catch (e) {
+        await deps.kit.erase(ref, "SIXXAB Local desk");
+        throw e;
+      }
     } else await actLocal(store2, home, who, b);
   } catch (e) {
     if (e instanceof LocalError || e instanceof SectorError) throw new HttpError(e.status, e.message);

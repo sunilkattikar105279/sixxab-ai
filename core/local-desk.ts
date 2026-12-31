@@ -9,7 +9,7 @@ export class LocalError extends Error { constructor(message: string, public stat
 export const LOCAL_EVENTS = ['local.open', 'local.job', 'local.stage', 'local.assign', 'local.partner', 'local.partner_status'] as const;
 type Kind = (typeof LOCAL_EVENTS)[number];
 export interface LocalWho { userId: string; label: string; admin: boolean }
-export interface Job { id: string; at: string; userId: string; biz: BusinessId; area: string; size: number; slot: string; ref: string; stage: Stage | 'stopped'; partnerId: string | null; quote: number | null }
+export interface Job { id: string; at: string; userId: string; biz: BusinessId; area: string; size: number; slot: string; ref: string; stage: Stage | 'stopped'; partnerId: string | null; quote: number | null; parent?: boolean }
 export interface Partner { id: string; at: string; userId: string; biz: BusinessId; area: string; people: number; ref: string; status: 'pending' | 'approved' | 'declined' }
 export interface LocalState { open: BusinessId[]; jobs: Job[]; partners: Partner[] }
 type Input = Record<string, unknown>;
@@ -25,7 +25,7 @@ const whole = (v: unknown, min: number, max: number, message: string): number =>
 export function computeLocal(events: AuditEvent[]): LocalState {
   let open: BusinessId[] = [];
   const jobs = new Map<string, Job>(), partners = new Map<string, Partner>();
-  const change = (id: string, x: Partial<Job>) => { const j = jobs.get(id); if (j) jobs.set(id, { ...j, ...x }); };
+  const change = (id: string, x: Partial<Job>) => { const j = jobs.get(id); if (j && j.stage !== 'done' && j.stage !== 'stopped') jobs.set(id, { ...j, ...x }); }; // a closed job stays closed, whatever arrives late
   for (const e of events) {
     const d = e.detail as Record<string, any>;
     if (e.action === 'local.open') open = d.open ? [...open.filter((b) => b !== d.biz), d.biz] : open.filter((b) => b !== d.biz);
@@ -51,7 +51,7 @@ export function checkAsk(s: LocalState, b: Input): { biz: BusinessId; area: stri
 export function checkRequest(s: LocalState, who: LocalWho, b: Input) {
   const base = checkAsk(s, b), mine = [...s.jobs, ...s.partners], recent = mine.filter((r) => Date.now() - Date.parse(r.at) < DAY_MS);
   if (recent.length >= LIMITS.perDay || recent.filter((r) => r.userId === who.userId).length >= LIMITS.perUserDay) throw new LocalError('That is a lot for one day. Please try again tomorrow.', 429);
-  if (b.action === 'job') return { ...base, size: whole(b.size, 1, 100_000, 'Check the size of the job'), slot: pick(b.slot, SLOTS, 'Pick a time') };
+  if (b.action === 'job') return { ...base, size: whole(b.size, 1, 100_000, 'Check the size of the job'), slot: pick(b.slot, SLOTS, 'Pick a time'), ...(b.parent === true ? { parent: true } : {}) };
   need(!s.partners.some((p) => p.userId === who.userId && p.biz === base.biz && p.status !== 'declined'), 'You have already offered this service');
   return { ...base, people: whole(b.people, 1, 5_000, 'Check the number of people') };
 }
@@ -83,7 +83,7 @@ const ADMIN: Record<string, (x: Ctx) => Promise<void>> = {
     const j = jobOf(x); running(j);
     const next = STAGES[STAGES.indexOf(j.stage as Stage) + 1]; need(x.b.stage === next, `The next step is: ${next}`);
     const quote = next === 'quoted' ? whole(x.b.quote, 1, 10_000_000, 'Add the quoted amount in rupees') : null;
-    need(next !== 'active' || j.partnerId || OWN_TEAM.includes(j.biz), 'Choose who does the work first');
+    need(next !== 'active' || OWN_TEAM.includes(j.biz) || x.s.partners.some((p) => p.id === j.partnerId && p.status === 'approved'), 'Choose an approved partner to do the work first');
     await x.write('local.stage', { id: j.id, stage: next, quote, summary: `Job moved to ${next}` });
   },
   async assign(x) {

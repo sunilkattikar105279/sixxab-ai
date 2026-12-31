@@ -6,7 +6,7 @@
 // Records live in the main project's sixxab_sector_* tables (supabase/migrations/0003_sixxab_sector_kit.sql), whose triggers
 // refuse anything the rules forbid, whatever the server sends.
 import { isAdmin } from '../../core/automation.js';
-import { SectorError, SectorRestStore, adminView, checkRegionChange, publicStatus, takeEnquiry, type SectorStore } from '../../core/sector-kit.js';
+import { SectorError, SectorRestStore, adminView, checkRegionChange, publicStatus, eraseContact, takeEnquiry, type SectorStore } from '../../core/sector-kit.js';
 import { HttpError, handle, json, normalizeSupabaseUrl, readJson, requireUser, store as platformStore } from '../context.js';
 import { findHome } from './network.js';
 
@@ -27,7 +27,7 @@ async function admin(request: Request): Promise<string> {
 
 export const GET = handle(async (request) => {
   const p = new URL(request.url).searchParams, sector = (p.get('s') ?? '').toLowerCase();
-  if (p.get('admin') === '1') { await admin(request); return json(await told(() => adminView(sectorStore(), sector))); }
+  if (p.get('admin') === '1') { await admin(request); return json(await told(() => adminView(sectorStore(), sector, Math.min(100_000, Math.max(0, Math.trunc(Number(p.get('skip')) || 0)))))); }
   return json(await told(() => publicStatus(sectorStore(), sector)));
 });
 
@@ -52,11 +52,10 @@ export const POST = handle(async (request) => {
   }
   if (b.action === 'erase') {
     // The person goes from the sector table and from the CRM lead their enquiry made (core/erase.ts).
-    const id = String(b.id ?? ''), row = (await told(() => kit.contacts(sector, 1000))).find((r) => r.id === id);
-    await told(() => kit.erase(id, by));
-    let crm = 0;
-    if (row?.crm_contact_id) { const s = platformStore(), home = await findHome(s); if (home && s.erasePerson) crm = await s.erasePerson(home, { contactId: row.crm_contact_id }, by); }
-    return json({ ok: true, crm });
+    return json({ ok: true, ...(await told(() => eraseContact(kit, sector, String(b.id ?? ''), by, async (contactId) => {
+      const s = platformStore(), home = await findHome(s);
+      return home && s.erasePerson ? s.erasePerson(home, { contactId }, by) : 0;
+    }))) });
   }
   throw new HttpError(400, 'Unknown action');
 });

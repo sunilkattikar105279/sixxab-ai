@@ -1,12 +1,19 @@
 // Sample records for the private preview of the portal. Everything stays in this browser tab; nothing is sent or saved.
+import { business } from '../../core/local.js';
 import { MemoryStore } from '../../core/store.js';
+import { CHECKS, CHECK_NAME, consentText } from '../../core/sector-words.js';
 import { actLocal, checkRequest, loadLocal, saveRequest, viewLocal } from '../../core/local-desk.js';
 
 const HOME = 'home', PEOPLE = { customer: { userId: 'sample-customer', label: 'Sample customer', admin: false }, partner: { userId: 'sample-partner', label: 'Sample partner', admin: false }, owner: { userId: 'sample-owner', label: 'Sample owner', admin: true } };
 export async function samplePortal() {
   const store = new MemoryStore();
   let me = PEOPLE.customer, n = 0;
-  const ask = async (who, b) => saveRequest(store, HOME, who, b.action, checkRequest(await loadLocal(store, HOME), who, b), `sample-${++n}`);
+  const contacts = [], region = { region: 'in', open: true, checks: Object.fromEntries(CHECKS.map((c) => [c, true])) };
+  const ask = async (who, b) => {
+    const record = checkRequest(await loadLocal(store, HOME), who, b), id = `sample-${++n}`;
+    contacts.unshift({ id, name: b.name || `Sample person ${n}`, phone: b.phone || '00000 00000', need: `${business(b.biz).name}, ${b.area}`, erased_at: null });
+    await saveRequest(store, HOME, who, b.action, record, id);
+  };
   const act = (who, b) => actLocal(store, HOME, who, b), jobs = async () => (await loadLocal(store, HOME)).jobs;
   for (const biz of ['press', 'water', 'waste', 'career']) await act(PEOPLE.owner, { action: 'open', biz, open: true });
   await ask(PEOPLE.partner, { action: 'partner', biz: 'press', area: 'Wakad', people: 6 });
@@ -21,6 +28,12 @@ export async function samplePortal() {
   await act(PEOPLE.owner, { action: 'stage', id: water.id, stage: 'visit' });
   return {
     roles: Object.keys(PEOPLE), as: (k) => { me = PEOPLE[k]; },
+    info: () => ({ regions: [region], consent: Object.fromEntries(['en', 'hi', 'mr'].map((l) => [l, consentText('SIXXAB Local', l)])) }),
+    people: () => ({ regions: [region], checkNames: CHECK_NAME, contacts }),
+    kit: (b) => {
+      if (b.action === 'erase') Object.assign(contacts.find((c) => c.id === b.id), { name: null, phone: null, need: null, erased_at: 'now' });
+      else { Object.assign(region.checks, b.checks); region.open = (b.open ?? region.open) && Object.values(region.checks).every(Boolean); }
+    },
     get: async () => viewLocal(await loadLocal(store, HOME), me),
     post: async (b) => { if (b.action === 'job' || b.action === 'partner') await ask(me, b); else await act(me, b); return { state: viewLocal(await loadLocal(store, HOME), me) }; },
   };

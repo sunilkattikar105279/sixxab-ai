@@ -57,11 +57,18 @@ test('a job moves one step at a time, needs a quote and an approved partner, and
   const id = (await state()).jobs[0].id, partnerId = (await state()).partners[0].id;
   await refuses(act(owner, { action: 'stage', id, stage: 'active' }), /next step is: visit/); await act(owner, { action: 'stage', id, stage: 'visit' });
   await refuses(act(owner, { action: 'stage', id, stage: 'quoted' }), /quoted amount/); await act(owner, { action: 'stage', id, stage: 'quoted', quote: 6000 });
-  await refuses(act(owner, { action: 'stage', id, stage: 'active' }), /who does the work/); await refuses(act(owner, { action: 'assign', id, partnerId }), /approved partner/);
+  await refuses(act(owner, { action: 'stage', id, stage: 'active' }), /approved partner to do the work/); await refuses(act(owner, { action: 'assign', id, partnerId }), /approved partner/);
   await act(owner, { action: 'partner_review', id: partnerId, status: 'approved' }); await act(owner, { action: 'assign', id, partnerId });
   await refuses(act(ravi, { action: 'finish', id }), /running job/); await act(owner, { action: 'stage', id, stage: 'active' });
   await refuses(act(asha, { action: 'finish', id }), /not found/, 404); await refuses(act(ravi, { action: 'stop', id }), /not found/, 404);
   await act(ravi, { action: 'finish', id }); assert.equal((await state()).jobs[0].stage, 'done'); await refuses(act(asha, { action: 'stop', id }), /already closed/);
+});
+test('a stopped job cannot be brought back by a late change, and a declined partner cannot start work', async () => {
+  const s = new MemoryStore(), act = (b: Record<string, unknown>) => actLocal(s, HOME, owner, b); await act({ action: 'open', biz: 'water', open: true }); await ask(s, asha, job); await ask(s, ravi, { action: 'partner', biz: 'water', area: 'Wakad', people: 4 });
+  const { jobs: [j], partners: [p] } = await loadLocal(s, HOME); await act({ action: 'partner_review', id: p.id, status: 'approved' }); await act({ action: 'assign', id: j.id, partnerId: p.id }); await act({ action: 'stage', id: j.id, stage: 'visit' }); await act({ action: 'stage', id: j.id, stage: 'quoted', quote: 100 });
+  await act({ action: 'partner_review', id: p.id, status: 'declined' }); await refuses(act({ action: 'stage', id: j.id, stage: 'active' }), /approved partner/);
+  await actLocal(s, HOME, asha, { action: 'stop', id: j.id }); await s.audit({ id: 'late', orgId: HOME, at: new Date().toISOString(), actor: 'owner', action: 'local.stage', taskId: null, detail: { id: j.id, stage: 'active' } });
+  assert.equal((await loadLocal(s, HOME)).jobs[0].stage, 'stopped');
 });
 test('people see only their own records and the log holds no contact details', async () => {
   const s = new MemoryStore(); await actLocal(s, HOME, owner, { action: 'open', biz: 'water', open: true }); await ask(s, asha, { ...job, name: 'Asha Patil', phone: '+919800000000' });

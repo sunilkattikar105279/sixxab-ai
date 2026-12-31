@@ -10,7 +10,7 @@ function show() {
 }
 if (b?.calculator && $('#out')) { document.querySelectorAll('[data-f]').forEach((i) => i.addEventListener('input', show)); show(); }
 
-const form = $('[data-ask]');
+const form = $('[data-ask]'), opened = performance.now();
 const say = (text, bad = false) => { const m = form.querySelector('.msg'); m.textContent = text; m.classList.toggle('bad', bad); };
 /** Consent wording exists in English, Hindi and Marathi. Other pages show the English until a translator has checked theirs. */
 const consentLang = ['hi', 'mr'].includes(lang) ? lang : 'en';
@@ -30,7 +30,7 @@ if (form) {
     if (!$('#a-ok').checked || ($('#a-parent') && !$('#a-parent').checked)) return say(d.need, true);
     btn.disabled = true; say('');
     try {
-      const r = await fetch('/api/local', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'enquiry', biz: b.id, area: $('#a-area').value, role: 'customer', name: $('#a-name').value, phone: $('#a-phone').value, lang: consentLang, consent: true, parent: Boolean($('#a-parent')?.checked) }) });
+      const r = await fetch('/api/local', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'enquiry', biz: b.id, area: $('#a-area').value, ms: Math.round(performance.now() - opened), website: $('#a-website').value, name: $('#a-name').value, phone: $('#a-phone').value, lang: consentLang, consent: true, parent: Boolean($('#a-parent')?.checked) }) });
       const x = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(x.error || 'Please try again.');
       form.reset(); say(d.thanks);
