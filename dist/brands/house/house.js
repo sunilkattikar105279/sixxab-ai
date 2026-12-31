@@ -3,7 +3,7 @@
    and nothing is shared until the visitor picks a network, whose own page asks them to confirm. */
 (function(){
 var url='https://brands.sixxab.ai/brands/house';
-var text='SIXXAB Brand House in Wakad, Pune: a space for startups and brands to work, sell to each other and grow together.';
+var text='SIXXAB Brand House in Wakad, Pimple Saudagar and Hinjewadi, Pune: spaces for startups and brands to work, sell to each other and grow together.';
 var u=encodeURIComponent(url),t=encodeURIComponent(text);
 var NET={wa:'https://wa.me/?text='+encodeURIComponent(text+' '+url),
   fb:'https://www.facebook.com/sharer/sharer.php?u='+u,
@@ -35,7 +35,7 @@ f.addEventListener('submit',function(ev){
   if(!v('phone')&&!v('email'))return say('Add a WhatsApp number or an email so we can reach you.');
   if(!v('interest'))return say('Pick what you are interested in.');
   if(!f.consent.checked)return say('Tick the box so we may contact you.');
-  var body={name:v('name'),brand:v('brand'),phone:v('phone'),email:v('email'),interest:v('interest'),team:v('team'),start:v('start'),offer:v('offer'),message:v('message'),consent:true,website:v('website'),t:opened};
+  var body={name:v('name'),brand:v('brand'),phone:v('phone'),email:v('email'),interest:v('interest'),team:v('team'),location:v('location'),start:v('start'),offer:v('offer'),message:v('message'),consent:true,website:v('website'),t:opened};
   var btn=f.querySelector('button[type="submit"]');
   sending=true;btn.disabled=true;say('Sending…',true);
   fetch('/api/brandhouse',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})

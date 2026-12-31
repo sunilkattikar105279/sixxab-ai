@@ -10,6 +10,8 @@ export const BRAND_HOUSE_INTERESTS = [
 ] as const;
 export type BrandHouseInterest = (typeof BRAND_HOUSE_INTERESTS)[number];
 
+/** Where they would like to be. Hinjewadi is opening soon; the page shows area names only, never a street address. */
+export const BRAND_HOUSE_LOCATIONS = ['Any location', 'Wakad', 'Pimple Saudagar', 'Hinjewadi (opening soon)'] as const;
 export const BRAND_HOUSE_STARTS = ['As soon as possible', 'This month', 'Next month', 'In 2 to 3 months', 'Just looking'] as const;
 
 export const BRAND_HOUSE_CONSENT =
@@ -21,7 +23,7 @@ export const BRAND_HOUSE_MIN_FILL_MS = 2_500;
 
 export interface BrandHouseEnquiry {
   name: string; phone: string; email: string; brand: string; interest: BrandHouseInterest; team: number | null;
-  start: string; offer: string; message: string;
+  location: string; start: string; offer: string; message: string;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -61,7 +63,8 @@ export function checkBrandHouseEnquiry(raw: unknown): BrandHouseEnquiry {
     team = n;
   }
   const start = BRAND_HOUSE_STARTS.find((s) => s === b.start) ?? '';
-  return { name, phone, email, brand: clean(b.brand, 80), interest, team, start, offer: clean(b.offer, 300), message: clean(b.message, 600) };
+  const location = BRAND_HOUSE_LOCATIONS.find((l) => l === b.location) ?? '';
+  return { name, phone, email, brand: clean(b.brand, 80), interest, team, location, start, offer: clean(b.offer, 300), message: clean(b.message, 600) };
 }
 
 /** The CRM niche: on the SIXXAB Brands line, so the lead shows under that business line. */
@@ -75,6 +78,7 @@ export function brandHouseNote(e: BrandHouseEnquiry): string {
     `Interested in: ${e.interest}`,
     e.brand && `Brand or company: ${e.brand}`,
     e.team && `Team size: ${e.team}`,
+    e.location && `Location: ${e.location}`,
     e.start && `Start: ${e.start}`,
     e.offer && `Can offer other members: ${e.offer}`,
     e.message && `Message: ${e.message}`,
@@ -119,6 +123,7 @@ export function brandHouseAlert(e: BrandHouseEnquiry, to: string[], crmUrl: stri
     ['WhatsApp or phone', e.phone],
     ['Email', e.email],
     ['Team size', e.team ? String(e.team) : ''],
+    ['Location', e.location],
     ['Start', e.start],
     ['Can offer other members', one(e.offer, 300)],
     ['Message', one(e.message, 600)],
