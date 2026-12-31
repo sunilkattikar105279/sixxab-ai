@@ -185,3 +185,17 @@ html,body{overflow-x:clip}
 .sx .sx-tile.ph b,.sx .sx-tile.ph>span:not(.im){padding:0 24px}
 @media (max-width:920px){.sx .sx-pics{height:420px}}
 @media (max-width:560px){.sx .sx-pics{height:340px}.sx .sx-pics .card b{font-size:22px}.sx .sx-pics .card{padding:16px}.sx .sx-pics .card .sub{font-size:13px}.sx .sx-pics .card .row{font-size:11px}}
+/* All SIXXAB projects, each with its photo (Dec 31). */
+.sx .sx-projects .im{position:relative}
+.sx .sx-projects .im .new{position:absolute;top:10px;left:10px;font-style:normal;font-size:12px;font-weight:700;letter-spacing:.02em;padding:4px 10px;border-radius:999px;background:#0F766E;color:#fff}
+@media (max-width:920px){
+.sx .sx-projects{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+@media (max-width:560px){
+.sx .sx-projects .sx-tile.ph{padding:0 0 14px;border-radius:16px}
+.sx .sx-projects .sx-tile.ph .im{margin-bottom:8px}
+.sx .sx-projects .sx-tile.ph b{font-size:15px;line-height:1.3}
+.sx .sx-projects .sx-tile.ph>span:not(.im){font-size:13px;line-height:1.4}
+.sx .sx-projects .sx-tile.ph b,.sx .sx-projects .sx-tile.ph>span:not(.im){padding:0 12px}
+.sx .sx-projects .im .new{top:8px;left:8px;font-size:11px;padding:3px 8px}
+}

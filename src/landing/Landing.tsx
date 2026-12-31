@@ -7,19 +7,29 @@ import { Component } from './logic.js';
 
 const U = (id, w, h) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&h=${h}&q=80`;
 // Free Unsplash photos (Unsplash License), no brand marks, hot-linked the same way as brands.sixxab.ai/brands/house.
-const FEATURED = [
+// Every SIXXAB project with its own photo, in one grid (Dec 31: his ask for a picture on each, plus the projects built Dec 30-31).
+const PROJECTS = [
   { href: 'https://cxo.sixxab.com/', name: 'CxO Network', line: 'Fractional leaders on demand', img: 'photo-1517048676732-d65bc937f952', alt: 'A leadership team planning around a table' },
   { href: '/automation', name: 'AI Automation', line: 'One process automated at a fixed price', img: 'photo-1758691737124-05c5bffe46f0', alt: 'A team reviewing work together on a laptop' },
+  { href: '/workforce', name: 'SIXXAB Workforce AI', line: 'AI teams for every business function', img: 'photo-1531746790731-6c087fecd65a', alt: 'A white robot hand held out, palm up', isNew: true },
+  { href: '/modernize', name: 'SIXXAB Modernize', line: 'Rebuild old apps, data and servers with AI', img: 'photo-1584169417032-d34e8d805e8b', alt: 'A long aisle of equipment cabinets', isNew: true },
   { href: '/relaunch', name: 'SIXXAB Revive', line: 'Get found and grow again', img: 'photo-1753351052363-53ce102830eb', alt: 'A smiling owner standing in her coffee shop' },
+  { href: 'https://brands.sixxab.ai/brands', name: 'SIXXAB Brands', line: 'Start and grow your own brand', img: 'photo-1692624569166-675f068a059b', alt: 'A jar of farm honey on a wooden board outdoors' },
+  { href: 'https://brands.sixxab.ai/brands/house', name: 'SIXXAB Brand House', line: 'Desks and cabins for founders in Pune', img: 'photo-1760611656615-db3fad24a314', alt: 'A modern office with people working at desks', isNew: true },
+  { href: 'https://brands.sixxab.ai/brands/backed', name: 'Backed by SIXXAB', line: 'Apply for backing for your brand', img: 'photo-1521791136064-7986c2920216', alt: 'Two people shaking hands in an office', isNew: true },
   { href: 'https://money.sixxab.com/', name: 'SIXXAB Money', line: 'Your free money coach', img: 'photo-1772588627373-729b0f47e5bb', alt: 'Someone reviewing bills with a calculator and laptop' },
   { href: 'https://school.sixxab.com/', name: 'SIXXAB School', line: 'The School of Real Life', img: 'photo-1758270704080-e3556e6794a7', alt: 'A teacher leading a class of adult learners' },
-  { href: '/estates', name: 'SIXXAB Estates', line: 'Buy, rent, invest and build', img: 'photo-1775733924031-521cd86c69cc', alt: 'A modern apartment building with balconies and greenery' }
-];
-const ALL = [
-  ['https://cxo.sixxab.com/', 'CxO Network'], ['/automation', 'AI Automation'], ['/relaunch', 'SIXXAB Revive'], ['https://brands.sixxab.ai/brands', 'SIXXAB Brands'],
-  ['https://money.sixxab.com/', 'SIXXAB Money'], ['https://school.sixxab.com/', 'SIXXAB School'], ['https://school.sixxab.com/makerlab', 'SIXXAB Maker Lab'],
-  ['https://library.sixxab.com/', 'SIXXAB Library'], ['https://sunilkattikar.com/publish.html', 'SIXXAB Publishing'], ['/estates', 'SIXXAB Estates'],
-  ['/tech', 'SIXXAB Tech'], ['/health', 'SIXXAB Health'], ['/agri', 'SIXXAB Agri'], ['/finserv', 'SIXXAB Finserv'], ['/bazaar', 'SIXXAB Bazaar'], ['/campus', 'SIXXAB Campus']
+  { href: 'https://school.sixxab.com/makerlab', name: 'SIXXAB Maker Lab', line: 'Learn by building things', img: 'photo-1791783437744-8ab3cdab2f61', alt: 'A workbench with tools on a pegboard in a teal room' },
+  { href: 'https://library.sixxab.com/', name: 'SIXXAB Library', line: 'Books on business and money', img: 'photo-1614620026694-f5f38182ab9f', alt: 'Shelves full of books above a wooden table' },
+  { href: 'https://sunilkattikar.com/publish.html', name: 'SIXXAB Publishing', line: 'Write and publish your book', img: 'photo-1434030216411-0b793f4b4173', alt: 'A hand writing notes beside a cup of coffee' },
+  { href: '/estates', name: 'SIXXAB Estates', line: 'Buy, rent, invest and build', img: 'photo-1775733924031-521cd86c69cc', alt: 'A modern apartment building with balconies and greenery' },
+  { href: '/local', name: 'SIXXAB Local', line: 'One desk for home and society jobs', img: 'photo-1758792930399-72b6a7989891', alt: 'A balcony looking over apartments and green hills', isNew: true },
+  { href: '/tech', name: 'SIXXAB Tech', line: 'IT help, briefed and priced for you', img: 'photo-1629904869392-ae2a682d4d01', alt: 'A team working at computers in a sunlit office' },
+  { href: '/health', name: 'SIXXAB Health', line: 'Clinics and care, opening soon', img: 'photo-1532938911079-1b06ac7ceec7', alt: 'A doctor in a white coat holding a stethoscope' },
+  { href: '/agri', name: 'SIXXAB Agri', line: 'Farms and agri-business, opening soon', img: 'photo-1520052203542-d3095f1b6cf0', alt: 'A farmer in a green rice field below the hills' },
+  { href: '/finserv', name: 'SIXXAB Finserv', line: 'Banking and insurance, opening soon', img: 'photo-1512428559087-560fa5ceab42', alt: 'A person using an app on a phone' },
+  { href: '/bazaar', name: 'SIXXAB Bazaar', line: 'Retail and wholesale, opening soon', img: 'photo-1562603609-593edb2378a4', alt: 'Garlic and onions laid out at a market' },
+  { href: '/campus', name: 'SIXXAB Campus', line: 'Compare courses and colleges', img: 'photo-1663162551013-8bb8ab151e11', alt: 'Students with backpacks walking along a tree-lined path' }
 ];
 
 export default function Landing(props) {
@@ -65,8 +75,7 @@ export default function Landing(props) {
 </div></section>
 <section id="explore" className="sx-sec"><div className="wrap">
 <div className="sx-head"><div><p className="sx-eyebrow">All SIXXAB</p><h2 className="sx-h2">Pick what you <em>want to grow.</em></h2></div></div>
-<div className="sx-grid">{FEATURED.map((t) => (<a key={t.name} className="sx-tile ph" href={t.href}><span className="im"><img src={U(t.img, 640, 400)} width="640" height="400" alt={t.alt} loading="lazy" decoding="async" /></span><b>{t.name}</b><span>{t.line}</span></a>))}</div>
-<details className="sx-all"><summary>See all SIXXAB businesses</summary><ul className="sx-chips">{ALL.map(([href, name]) => (<li key={name} style={{ padding: 0, border: 0, background: 'none' }}><a href={href}>{name}</a></li>))}</ul></details>
+<div className="sx-grid sx-projects">{PROJECTS.map((t) => (<a key={t.name} className="sx-tile ph" href={t.href}><span className="im"><img src={U(t.img, 640, 400)} srcSet={`${U(t.img, 360, 225)} 360w, ${U(t.img, 640, 400)} 640w`} sizes="(max-width: 920px) 50vw, 380px" width="640" height="400" alt={t.alt} loading="lazy" decoding="async" />{t.isNew && <em className="new">New</em>}</span><b>{t.name}</b><span>{t.line}</span></a>))}</div>
 </div></section>
 <section id="pricing" className="sx-sec"><div className="wrap">
 <p className="sx-eyebrow">Pricing</p>
