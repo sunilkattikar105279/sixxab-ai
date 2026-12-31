@@ -67,3 +67,6 @@ a{color:inherit}
 .bk-foot a:hover{color:var(--em)}
 @media(max-width:960px){.bk-hero-grid{grid-template-columns:1fr}.bk-grid4,.bk-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.bk-grid3{grid-template-columns:1fr}}
 @media(max-width:560px){.bk-grid4,.bk-steps{grid-template-columns:1fr}.bk-cta .bk-btn{width:100%}}
+
+/* hero photos (Dec 31 2026): two free Unsplash photos behind the card */
+.bk-side{position:relative}.bk-photos{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start;margin:0 6px -44px}.bk-photos figure{margin:0;border-radius:22px;overflow:hidden;background:#EEE9DF;box-shadow:0 22px 44px -16px rgba(20,24,30,.28)}.bk-photos img{display:block;width:100%;height:100%;object-fit:cover}.bk-photos .p1{aspect-ratio:4/4.6;transform:rotate(-2.5deg)}.bk-photos .p2{aspect-ratio:1;margin-top:34px;transform:rotate(3deg)}.bk-side .bk-card{position:relative;z-index:1;margin-inline:22px;box-shadow:0 18px 40px -18px rgba(20,24,30,.22)}@media(max-width:620px){.bk-photos{margin-bottom:-28px}.bk-side .bk-card{margin-inline:10px}}

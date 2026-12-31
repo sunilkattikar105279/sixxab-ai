@@ -93,6 +93,9 @@ html{scrollbar-color:var(--color-accent-strong) var(--color-background)}
 .rl ul.trust li{display:flex;flex-direction:column;gap:4px}.rl ul.trust b{font-size:.9375rem;color:var(--color-text)}.rl ul.trust span{font-size:.875rem;line-height:1.45;color:var(--color-text-secondary)}
 @media (max-width:960px){.rl ul.trust{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:520px){.rl ul.trust{grid-template-columns:minmax(0,1fr)}}
+
+/* hero photo cluster (hx-) */
+.hx-pics{position:relative;height:500px;max-width:600px;width:100%;justify-self:end}.hx-ring{position:absolute;right:-2%;top:18%;width:58%;height:74%;border:1.5px solid rgba(22,24,29,.12);border-radius:50%;pointer-events:none}.hx-pic{position:absolute;margin:0;border-radius:28px;overflow:hidden;background:#eef0f2;box-shadow:0 1px 2px rgba(22,24,29,.06),0 24px 48px -12px rgba(22,24,29,.22)}.hx-pic img{display:block;width:100%;height:100%;object-fit:cover}.hx-pic.a{left:4%;top:8%;width:48%;height:82%;transform:rotate(-2.5deg)}.hx-pic.b{right:2%;top:0;width:42%;height:45%;transform:rotate(3deg)}.hx-pic.c{right:0;bottom:1%;width:43%;height:46%;transform:rotate(-3deg)}.hx-pics.two .hx-pic.a{left:2%;width:56%}.hx-pics.two .hx-pic.b{top:20%;height:58%;width:44%}@media (max-width:900px){.hx-pics{height:400px;justify-self:center}}@media (max-width:520px){.hx-pics{height:320px}.hx-pic{border-radius:20px}}@media (prefers-reduced-motion:no-preference){.hx-pic{transition:transform .4s ease}.hx-pics:hover .hx-pic.a{transform:rotate(-1.5deg)}}
 </style>
 <div class="rl">
 <div class="wrap">
@@ -108,10 +111,7 @@ html{scrollbar-color:var(--color-accent-strong) var(--color-background)}
 <p class="lead">We audit how customers find you, then relaunch what holds you back.</p>
 <div class="actions"><a class="btn primary" href="/appointments/book">Book a free 20-minute call</a><a class="btn quiet" href="#pricing">See the prices</a></div>
 </div>
-<figure class="figure">
-<div class="fig" id="relaunch-figure" role="img" aria-label="Ten crooked lines that snap square as the pointer moves down them"></div>
-<figcaption>Move across it: crooked lines snap square. That is the relaunch.</figcaption>
-</figure>
+<div class="hx-pics"><div class="hx-ring"></div><figure class="hx-pic a"><img src="https://images.unsplash.com/photo-1753351052363-53ce102830eb?auto=format&amp;fit=crop&amp;w=800&amp;h=1000&amp;q=80" alt="A smiling owner standing in her coffee shop" loading="eager" fetchpriority="high" decoding="async" width="800" height="1000"></figure><figure class="hx-pic b"><img src="https://images.unsplash.com/photo-1784558473553-1c150b9616c3?auto=format&amp;fit=crop&amp;w=720&amp;h=720&amp;q=80" alt="An open sign in a shop window" loading="eager" decoding="async" width="720" height="720"></figure><figure class="hx-pic c"><img src="https://images.unsplash.com/photo-1556745753-b2904692b3cd?auto=format&amp;fit=crop&amp;w=720&amp;h=720&amp;q=80" alt="A shop owner smiling at a customer at the counter" loading="eager" decoding="async" width="720" height="720"></figure></div>
 </header>
 <ul class="trust" aria-label="What you can count on"><li><b>A free first call</b><span>20 minutes, then a one-week audit with your fixes ranked</span></li><li><b>No passwords needed</b><span>You add us as a user and can remove us at any time</span></li><li><b>Your yes first</b><span>Agents draft the fixes and messages; you approve them</span></li><li><b>Built by Sunil Kattikar</b><span>26 years leading digital transformation, cloud and AI programs</span></li></ul>
 </div>
