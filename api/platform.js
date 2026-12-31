@@ -250,9 +250,20 @@ var BACKED_STAGES = [
   { id: "buyers", label: "First buyers and repeat orders", hint: "Scale and Success" },
   { id: "channels", label: "Selling on more channels and growing", hint: "Significance and SIXXAB" }
 ];
+var BACKED_REVIEW_STATUSES = [
+  { id: "new", label: "New" },
+  { id: "reviewing", label: "Reviewing" },
+  { id: "call", label: "Call and sample" },
+  { id: "offer", label: "Offer drafted" },
+  { id: "backed", label: "Backed" },
+  { id: "not-yet", label: "Not yet" }
+];
+var isBackedReviewStatus = (v) => BACKED_REVIEW_STATUSES.some((s) => s.id === v);
+var BACKED_REAPPLY_DAYS = 90;
 
 // core/brandbacked.ts
 var BACKED_ACTION = "brands.backed.applied";
+var BACKED_REVIEW_ACTION = "brands.backed.review";
 var TEXT = {
   brandName: { max: 80, label: "Brand name", required: true },
   founderName: { max: 80, label: "Your name", required: true },
@@ -325,10 +336,30 @@ async function loadBackedApplication(store2, orgId) {
   }
   return null;
 }
+async function loadBackedReview(store2, orgId) {
+  const events = await store2.listAuditByActions(orgId, [BACKED_REVIEW_ACTION]);
+  const e = events.at(-1);
+  if (!e || !isBackedReviewStatus(e.detail.status)) return null;
+  const d = e.detail;
+  return { status: d.status, note: String(d.note ?? ""), reason: String(d.reason ?? ""), reapplyAfter: typeof d.reapplyAfter === "string" ? d.reapplyAfter : null, at: e.at, by: e.actor };
+}
+async function saveBackedReview(store2, orgId, raw, by, now = Date.now()) {
+  if (!await loadBackedApplication(store2, orgId)) throw new Error("That business has not applied.");
+  const src = raw && typeof raw === "object" ? raw : {};
+  if (!isBackedReviewStatus(src.status)) throw new Error("Pick a status.");
+  const status = src.status;
+  const note = clean(src.note, 1e3);
+  const reason = clean(src.reason, 300);
+  if (status === "not-yet" && !reason) throw new Error("Write the one thing the founder should fix before applying again.");
+  const reapplyAfter = status === "not-yet" ? new Date(now + BACKED_REAPPLY_DAYS * 864e5).toISOString().slice(0, 10) : null;
+  const at = new Date(now).toISOString();
+  await store2.audit({ id: newId(), orgId, at, actor: by, action: BACKED_REVIEW_ACTION, taskId: null, detail: { status, note, reason: status === "not-yet" ? reason : "", reapplyAfter, summary: `Backed review: ${status}` } });
+  return { status, note, reason: status === "not-yet" ? reason : "", reapplyAfter, at, by };
+}
 async function backedApplications(store2, orgIds) {
   const all = await Promise.all(orgIds.map(async (orgId) => {
     const r = await loadBackedApplication(store2, orgId);
-    return r ? { ...r, orgId } : null;
+    return r ? { ...r, orgId, review: await loadBackedReview(store2, orgId) } : null;
   }));
   return all.filter((r) => r !== null).sort((a5, b) => a5.at < b.at ? 1 : a5.at > b.at ? -1 : 0);
 }
@@ -6316,6 +6347,13 @@ var POST = handle(async (request) => {
   requireAdmin(label5);
   const b = await readJson(request);
   if (!b.orgId || !(await store2.listOrgIds()).includes(b.orgId)) throw new HttpError(404, "Business not found");
+  if (b.action === "reviewBacked") {
+    try {
+      return json({ orgId: b.orgId, review: await saveBackedReview(store2, b.orgId, b, label5) });
+    } catch (e) {
+      throw new HttpError(400, e instanceof Error ? e.message : "Could not save the review");
+    }
+  }
   const path = typeof b.path === "string" && b.path.trim() ? b.path.trim().toLowerCase() : null;
   try {
     await setAutomationPath(store2, b.orgId, path, label5);
@@ -9752,10 +9790,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T05:17:45.926Z",
+  "builtAt": "2026-12-31T05:48:26.521Z",
   "files": 304,
-  "lines": 54258,
-  "tests": 742,
+  "lines": 54416,
+  "tests": 744,
   "e2e": 18,
   "rlsTables": 21,
   "cspHeader": true,
