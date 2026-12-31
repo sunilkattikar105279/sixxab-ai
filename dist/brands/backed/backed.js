@@ -1,9 +1,9 @@
-/* Backed by SIXXAB (working name): share buttons and the Apply links. Shared links point at the Backed page itself.
+/* SIXXAB Investing: share buttons and the Apply links. Shared links point at the Backed page itself.
    Nothing is sent until the visitor picks a network, and that network's own page asks them to confirm.
-   On sixxab.ai the Apply links stay on the same site, so a signed-in founder goes straight to Get backed. */
+   On sixxab.ai the Apply links stay on the same site, so a signed-in founder goes straight to Get investment. */
 (function(){
 var url='https://brands.sixxab.ai/brands/backed';
-var text="I'm backing Indian brands with my own money. Make something real, sell it, earn the reorder, then apply to Backed by SIXXAB.";
+var text="I'm backing Indian brands with my own money. Make something real, sell it, earn the reorder, then apply to SIXXAB Investing.";
 var u=encodeURIComponent(url),t=encodeURIComponent(text);
 var NET={wa:'https://wa.me/?text='+encodeURIComponent(text+' '+url),
   fb:'https://www.facebook.com/sharer/sharer.php?u='+u,
@@ -19,6 +19,6 @@ document.querySelectorAll('[data-share]').forEach(function(box){
     if(navigator.clipboard)navigator.clipboard.writeText(url).then(done,function(){prompt('Copy link',url)});else prompt('Copy link',url);
   });
   var nat=box.querySelector('[data-net="native"]');
-  if(nat&&navigator.share){nat.hidden=false;nat.addEventListener('click',function(){navigator.share({title:'Backed by SIXXAB',text:text,url:url}).catch(function(){})})}
+  if(nat&&navigator.share){nat.hidden=false;nat.addEventListener('click',function(){navigator.share({title:'SIXXAB Investing',text:text,url:url}).catch(function(){})})}
 });
 })();

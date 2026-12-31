@@ -303,7 +303,7 @@ async function saveBackedApplication(store2, orgId, raw, by) {
   const app = checkBackedApplication(raw);
   const snapshot = { milestones: await brandMilestones(store2, orgId) };
   const at = nowIso();
-  await store2.audit({ id: newId(), orgId, at, actor: by, action: BACKED_ACTION, taskId: null, detail: { ...app, snapshot, consent: true, summary: `Applied to Backed by SIXXAB as ${app.brandName}` } });
+  await store2.audit({ id: newId(), orgId, at, actor: by, action: BACKED_ACTION, taskId: null, detail: { ...app, snapshot, consent: true, summary: `Applied to SIXXAB Investing as ${app.brandName}` } });
   return { ...app, at, by, snapshot };
 }
 function fromEvent(e) {
@@ -9841,7 +9841,7 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T13:02:20.468Z",
+  "builtAt": "2026-12-31T13:10:41.338Z",
   "files": 315,
   "lines": 55305,
   "tests": 778,
