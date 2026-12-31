@@ -463,7 +463,9 @@ await check('Brand House: kept out of search, the form checks its fields, a sent
   const { ctx, page, errors } = await open('/brands/house');
   assert.equal(await page.locator('meta[name="robots"][content*="noindex"]').count(), 1, 'noindex');
   assert.equal(await page.locator('h1').count(), 1, 'one main heading');
-  assert.equal(await page.locator('#bh-form [name="website"]').isVisible(), false, 'the bot trap field is hidden');
+  const trap = await page.locator('#bh-form [name="website"]').boundingBox();
+  assert.ok(!trap || trap.x + trap.width <= 0, 'the bot trap field sits off the screen');
+  assert.equal(await page.locator('#bh-form [name="website"]').getAttribute('tabindex'), '-1', 'the bot trap is out of the tab order');
   const sent = [];
   let reply = { status: 200, body: { ok: true } };
   await page.route(`${BASE}/api/brandhouse`, async (r) => { sent.push(JSON.parse(r.request().postData() || '{}')); await r.fulfill({ status: reply.status, contentType: 'application/json', body: JSON.stringify(reply.body) }); });
