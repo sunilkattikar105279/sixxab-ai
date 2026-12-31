@@ -9790,10 +9790,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T08:18:44.118Z",
+  "builtAt": "2026-12-31T09:20:00.272Z",
   "files": 306,
-  "lines": 54562,
-  "tests": 749,
+  "lines": 54606,
+  "tests": 750,
   "e2e": 18,
   "rlsTables": 21,
   "cspHeader": true,
@@ -30910,10 +30910,37 @@ var BrandHouseLimiter = class {
     return this.take(`v:${visitor}`, 36e5, this.perVisitorHour, now) && this.take("all", 864e5, this.perDay, now);
   }
 };
+function brandHouseAlert(e, to, crmUrl, repeat = false) {
+  if (!to.length) return null;
+  const one2 = (v, max = 200) => v.replace(/\s+/g, " ").trim().slice(0, max);
+  const rows = [
+    ["Interested in", e.interest],
+    ["Name", one2(e.name, 80)],
+    ["Brand or company", one2(e.brand, 120)],
+    ["WhatsApp or phone", e.phone],
+    ["Email", e.email],
+    ["Team size", e.team ? String(e.team) : ""],
+    ["Start", e.start],
+    ["Can offer other members", one2(e.offer, 300)],
+    ["Message", one2(e.message, 600)]
+  ];
+  const text30 = [
+    `New SIXXAB Brand House enquiry from ${one2(e.name, 80)}.`,
+    repeat ? "This person has written before, so it was added to their existing deal." : "",
+    "",
+    ...rows.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`),
+    "",
+    `It is in your CRM on the SIXXAB Brands line: ${crmUrl}`,
+    "They agreed on the page to be contacted about Brand House.",
+    "",
+    e.email ? "You get this email because your address is a SIXXAB admin. Replying goes to the visitor." : "You get this email because your address is a SIXXAB admin. They left no email, so reply on WhatsApp or phone."
+  ].filter((l, i, a5) => l !== "" || a5[i - 1] !== "").join("\n");
+  return { to, subject: `Brand House enquiry: ${one2(e.name, 60)} (${e.interest})`, text: text30, ...e.email ? { replyTo: e.email } : {} };
+}
 
 // server/routes/brandhouse.ts
 var limiter3 = new BrandHouseLimiter();
-async function receiveBrandHouse(request, s, home, lim, now = Date.now()) {
+async function receiveBrandHouse(request, s, home, lim, now = Date.now(), mail = (m) => sendMail(m, process.env, fetch, process.env.MAIL_FROM?.trim() ? void 0 : "SIXXAB Brand House <onboarding@resend.dev>"), env2 = process.env) {
   const b = await readJson(request, 8e3);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
   if (looksLikeBot(b, now)) return json({ ok: true });
@@ -30927,7 +30954,7 @@ async function receiveBrandHouse(request, s, home, lim, now = Date.now()) {
   if (!lim.allow(visitor, now)) throw new HttpError(429, "We have had many enquiries just now. Please try again in an hour.");
   const orgId = await home();
   if (!orgId) throw new HttpError(503, "Enquiries are not open yet. Please try again soon.");
-  await recordEnquiry(s, orgId, {
+  const saved = await recordEnquiry(s, orgId, {
     name: e.name,
     email: e.email,
     phone: e.phone,
@@ -30943,6 +30970,13 @@ async function receiveBrandHouse(request, s, home, lim, now = Date.now()) {
     by: "Brand House page",
     niche: brandHouseNiche(e)
   });
+  const alert = brandHouseAlert(e, alertRecipients(env2), new URL("/app?tab=crm", "https://sixxab.ai").href, saved.repeat);
+  if (!alert) console.warn("Brand House enquiry saved; no admin email is set (ADMIN_EMAILS), so no alert was sent");
+  else {
+    const r = await mail(alert);
+    if (r.sent) console.log(`Brand House enquiry saved and the admin alert sent: ${r.detail}`);
+    else console.error(`Brand House enquiry saved but the admin alert was not sent: ${r.detail}`);
+  }
   return json({ ok: true });
 }
 var POST21 = handle((request) => {
