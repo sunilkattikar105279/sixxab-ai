@@ -12,6 +12,7 @@ import { buildFinserv } from './build-finserv.mjs';
 import { buildHealth } from './build-health.mjs';
 import { buildAgri } from './build-agri.mjs';
 import { buildTech } from './build-tech.mjs';
+import { buildWorkforce } from './build-workforce.mjs';
 import { HOME_FAQ } from '../src/landing/faq.js';
 import { familyGraph } from '../src/landing/entity.js';
 import { SEARCH_PAGES, SERVICES, BOOK_URL } from '../src/landing/search-pages.js';
@@ -198,6 +199,9 @@ fs.writeFileSync(path.join(dist, 'automation.html'), page({ title: 'AI Automatio
 // SIXXAB Modernize (working name) service page: AI modernization with the Modernization Scan, Rewrite Studio, Test Lab and
 // Project Desk (src/entries/modernize.ts). noindex until Sunil opens it.
 fs.writeFileSync(path.join(dist, 'modernize.html'), page({ title: 'SIXXAB Modernize: AI modernization for apps, databases and infrastructure | SIXXAB AI', desc: 'Score your old apps, databases and servers for free, then rebuild them with AI and test old and new side by side before you switch. For US small and mid-size businesses.', pathName: '/modernize', body: fs.readFileSync('content/modernize.html', 'utf8'), script: asset('src/entries/modernize.ts'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
+// SIXXAB Workforce AI (static, no bundling): service page, Workforce AI Check and client portal under /workforce.
+// Kept out of search (noindex, not in the sitemap) until it goes live.
+buildWorkforce(dist);
 // SIXXAB Relaunch service page (static): audit an existing business (search, AI answers, website, offer, reviews) and relaunch it.
 // Kept out of search (noindex, not in the sitemap) until it goes live.
 fs.writeFileSync(path.join(dist, 'relaunch.html'), page({ title: 'SIXXAB Revive: relaunch your business, audit, fix and get found again | SIXXAB AI', desc: 'AI agents audit how customers find your business on Google, in AI answers and on your website, then we relaunch it in about 30 days. You approve every change.', pathName: '/relaunch', body: fs.readFileSync('content/relaunch.html', 'utf8'), script: asset('src/entries/relaunch.ts'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"').replace('</head>', `${familyGraph([SERVICES.find((x) => x['@id'].endsWith('#revive'))])}\n</head>`));
