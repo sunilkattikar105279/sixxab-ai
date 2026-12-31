@@ -5,10 +5,10 @@
 :root{
   --color-background:#FAF7F0;--color-surface:#FFFFFF;--color-text:#14213D;--color-text-secondary:#4B5563;
   --color-accent:#C9A227;--color-accent-strong:#8A6A0F;--color-accent-hover:#B8921F;--color-accent-ink:#1A1405;
-  --color-deep:#0E1A33;--color-deep-2:#14213D;--color-on-deep:#F4EFE3;--color-on-deep-2:#B9C1D3;
+  --color-deep:#0B1530;--color-deep-2:#14213D;--color-on-deep:#F5F1E6;--color-on-deep-2:rgba(245,241,230,.72);
   --color-border:rgba(20,33,61,.10);--color-border-strong:rgba(20,33,61,.18);--color-soft:#F2EDE1;
   --font-display:'Plus Jakarta Sans',system-ui,sans-serif;--font-body:'Manrope',system-ui,sans-serif;
-  --radius-inner:4px;--radius-element:8px;--radius-container:14px;--radius-full:9999px;
+  --radius-inner:4px;--radius-element:10px;--radius-container:18px;--radius-full:9999px;
   --duration-fast:175ms;--ease-standard:cubic-bezier(.24,1,.4,1);
   /* aliases used by check.js and portal.js */
   --bg:var(--color-background);--card:var(--color-surface);--ink:var(--color-text);--mut:var(--color-text-secondary);
@@ -30,7 +30,7 @@ img{max-width:100%;height:auto;display:block}
 .w{max-width:1200px;margin:0 auto;padding:0 clamp(18px,5vw,56px)}
 
 /* nav: glass bar that sits on the dark hero and stays readable when it sticks */
-header.top{position:sticky;top:0;z-index:20;background:rgba(14,26,51,.88);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid rgba(244,239,227,.08)}
+header.top{position:sticky;top:0;z-index:20;background:rgba(11,21,48,.88);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid rgba(244,239,227,.08)}
 nav.top{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--color-on-deep)}
 .brand b{font:800 15px var(--font-display);letter-spacing:.16em}
