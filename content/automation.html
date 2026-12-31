@@ -104,87 +104,155 @@
 .aut details p{margin-top:10px;font-size:15px}
 @media (max-width:900px){.aut .tiles,.aut .seats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.aut .tiles,.aut .seats{grid-template-columns:minmax(0,1fr)}.aut th:nth-child(3),.aut td:nth-child(3){display:none}}
-</style>
-<div class="aut">
-<div class="wrap">
-<nav aria-label="Main">
-<a href="/" class="brand" aria-label="SIXXAB AI home"><svg viewBox="0 0 50 42" width="46" height="39" aria-hidden="true"><defs><linearGradient id="sxu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9A227"/><stop offset="1" stop-color="#7A5A17"/></linearGradient></defs><path fill="url(#sxu)" d="M16,0 L49.4,0 L49,1.6 L36.4,19.6 L48.8,40.3 Q49.2,41.8 47.7,41.8 L32.8,41.8 Q30.6,41.7 31.4,40.4 L33.4,37.7 Q34,37.1 35,37.1 L38.3,37.1 L28.2,19.8 L21.8,11.2 Q21.1,9.2 23,9.1 L27,9.2 L32,15.9 L38.9,8.2 L40.3,5.8 Q40.5,5 39.4,5 L16.4,5 Q13.6,5.4 13.9,8.4 L14.3,10.3 L22.4,20.1 C28.5,26 29.5,31 27.6,35.8 C26.1,39.4 23.5,41.6 20.2,41.7 L1.4,41.8 Q0,41.7 0.4,40.2 L1.6,37.6 L6.4,30.9 L10.3,30.9 Q11.2,31.3 10.8,32.2 L9.2,35.4 Q9,36.8 10.3,36.8 L19.8,36.6 C22.8,35.5 23.6,32 21.9,29 L9.3,14.4 C7.6,12 7.4,6.5 9.5,3.5 C11,1.5 13,0.3 16,0 Z"/></svg><span class="wm"><b>SIXXAB</b><small><i></i>AI<i></i></small></span></a>
-<span class="links"><a href="#how">How it works</a><a href="#pods">Pods</a><a href="#pricing">Pricing</a><a class="pill solid" href="/appointments/book">Book a free call</a></span>
-</nav>
-</div>
+/* SIXXAB simple landing layout (Dec 31): calm, light, lots of white space, one call to action. */
+.sx{--ink:#16181D;--ink2:#5B616B;--ink3:#80858E;--bg:#FAF9F7;--line:rgba(22,24,29,.08);--acc:#0F766E;--acc2:#0B5E57;--acc-ink:#FFFFFF;--accsoft:rgba(15,118,110,.08);--disp:'Plus Jakarta Sans','Manrope',system-ui,sans-serif;background:radial-gradient(1100px 700px at 88% -8%,rgba(246,228,206,.62),rgba(246,228,206,0) 62%),radial-gradient(800px 600px at -10% 40%,rgba(15,118,110,.035),rgba(15,118,110,0) 60%),var(--bg);background-repeat:no-repeat;color:var(--ink);font-family:'Manrope',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.sx *,.sx *::before,.sx *::after{box-sizing:border-box}
+.sx a{text-decoration:none}
+.sx .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.sx-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0}
+.sx-nav .links{display:flex;gap:30px;font-size:15px}
+.sx-nav .links a,.sx-nav .right a.login{color:var(--ink2)}
+.sx-nav .links a:hover,.sx-nav .right a.login:hover{color:var(--ink)}
+.sx-nav .right{display:flex;align-items:center;gap:20px;font-size:15px}
+.sx-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:12px 26px;border-radius:999px;background:var(--acc);color:var(--acc-ink)!important;font-weight:600;font-size:15.5px;border:0;cursor:pointer;transition:background .2s,transform .2s;white-space:nowrap}
+.sx-btn:hover{background:var(--acc2);transform:translateY(-1px)}
+.sx-btn.sm{min-height:42px;padding:9px 20px;font-size:14.5px}
+.sx-link{display:inline-flex;align-items:center;gap:8px;color:var(--ink)!important;font-weight:600;font-size:15.5px;border-bottom:1.5px solid var(--line);padding-bottom:3px}
+.sx-link:hover{border-color:var(--acc)}
+.sx-hero{display:grid;grid-template-columns:1.05fr .95fr;gap:64px;align-items:center;padding:64px 0 104px}
+.sx-hero h1{font-family:var(--disp);font-size:clamp(40px,5.4vw,68px);line-height:1.06;letter-spacing:-.035em;font-weight:600;margin:0;color:var(--ink)}
+.sx-hero h1 .tag{display:block;margin-top:20px;font-size:clamp(18px,1.7vw,22px);line-height:1.3;letter-spacing:0;font-weight:600;color:var(--acc2)}
+.sx-hero .lead{font-size:19px;line-height:1.6;color:var(--ink2);max-width:30em;margin:22px 0 34px}
+.sx-hero .cta{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+.sx-hero .note{margin:20px 0 0;font-size:14px;color:var(--ink3)}
+.sx-pic{border-radius:30px;overflow:hidden;background:#EEEAE4;box-shadow:0 50px 90px -40px rgba(40,30,20,.35),0 2px 6px rgba(40,30,20,.06);aspect-ratio:4/3.4;transform:rotate(-2deg)}
+.sx-pic img{display:block;width:100%;height:100%;object-fit:cover}
+.sx-sec{padding:104px 0}
+.sx-eyebrow{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc2);margin:0 0 16px}
+.sx-h2{font-family:var(--disp);font-size:clamp(30px,3.6vw,46px);line-height:1.1;letter-spacing:-.025em;font-weight:600;margin:0;max-width:17em;color:var(--ink)}
+.sx-h2 em{font-style:normal;color:var(--acc2)}
+.sx-sub{font-size:17px;line-height:1.6;color:var(--ink2);max-width:36em;margin:18px 0 0}
+.sx-statement{font-family:var(--disp);font-size:clamp(26px,3.3vw,42px);line-height:1.28;letter-spacing:-.018em;font-weight:600;max-width:25em;margin:0;color:var(--ink)}
+.sx-statement span{color:#A9ABAF}
+.sx-steps{list-style:none;margin:56px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}
+.sx-steps li{border-top:1px solid var(--line);padding-top:22px}
+.sx-steps .n{font-size:13px;font-weight:700;color:var(--acc);letter-spacing:.06em}
+.sx-steps h3{font-family:var(--disp);font-size:19px;line-height:1.3;margin:12px 0 8px;font-weight:700;color:var(--ink)}
+.sx-steps p{margin:0;color:var(--ink2);font-size:15.5px;line-height:1.6}
+.sx-chips{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:36px 0 0;padding:0}
+.sx-chips li,.sx-chips a{border:1px solid var(--line);border-radius:999px;padding:9px 17px;font-size:14.5px;color:var(--ink2);background:#fff}
+.sx-chips a:hover{border-color:var(--acc);color:var(--ink)}
+.sx-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.sx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:44px}
+.sx-tile{display:flex;flex-direction:column;gap:6px;padding:26px;border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.7);color:var(--ink);transition:border-color .2s,transform .2s,box-shadow .2s}
+.sx-tile b{font-family:var(--disp);font-size:18px;font-weight:700}
+.sx-tile span{color:var(--ink2);font-size:15px;line-height:1.5}
+.sx-tile:hover{border-color:var(--acc);transform:translateY(-2px);box-shadow:0 18px 40px -28px rgba(15,31,51,.35)}
+.sx-all{margin-top:22px}
+.sx-all summary{cursor:pointer;color:var(--acc2);font-weight:600;font-size:15px;list-style:none}
+.sx-all summary::-webkit-details-marker{display:none}
+.sx-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:44px}
+.sx-plan{padding:30px;border:1px solid var(--line);border-radius:24px;background:rgba(255,255,255,.75);display:flex;flex-direction:column;gap:16px}
+.sx-plan.hl{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.sx-plan .who{font-size:14px;color:var(--ink3)}
+.sx-plan h3{font-family:var(--disp);font-size:22px;margin:0;font-weight:700}
+.sx-plan .price{font-family:var(--disp);font-size:34px;font-weight:700;letter-spacing:-.02em}
+.sx-plan .price small{font-size:15px;font-weight:500;color:var(--ink3);letter-spacing:0}
+.sx-plan ul{list-style:none;padding:0;margin:0 0 6px;display:grid;gap:10px;color:var(--ink2);font-size:15px;line-height:1.45}
+.sx-plan li::before{content:"✓";color:var(--acc);font-weight:700;margin-right:10px}
+.sx-plan .sx-btn,.sx-plan .sx-ghost{margin-top:auto}
+.sx-ghost{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:12px 24px;border-radius:999px;border:1.5px solid var(--line);color:var(--ink)!important;font-weight:600;font-size:15.5px}
+.sx-ghost:hover{border-color:var(--acc)}
+.sx-fine{margin:22px 0 0;font-size:14px;color:var(--ink3)}
+.sx-faq{display:grid;grid-template-columns:.8fr 1.2fr;gap:64px;align-items:start}
+.sx-faq details{border-bottom:1px solid var(--line);padding:22px 0}
+.sx-faq details:first-child{padding-top:4px}
+.sx-faq summary{cursor:pointer;font-size:17px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:20px;color:var(--ink)}
+.sx-faq summary::-webkit-details-marker{display:none}
+.sx-faq summary::after{content:"+";color:var(--ink3);font-weight:400;font-size:24px;line-height:1}
+.sx-faq details[open] summary::after{content:"\2013"}
+.sx-faq details p,.sx-faq details div{margin:12px 0 0;color:var(--ink2);line-height:1.65;font-size:15.5px}
+.sx-close{text-align:center;padding:120px 0;background:radial-gradient(700px 360px at 50% 100%,rgba(246,228,206,.55),rgba(246,228,206,0) 70%)}
+.sx-close .sx-h2{margin:0 auto}
+.sx-close .sx-sub{margin:18px auto 34px}
+.sx-close .cta{display:flex;gap:26px;justify-content:center;align-items:center;flex-wrap:wrap}
+.sx-foot{display:flex;justify-content:space-between;gap:16px 28px;flex-wrap:wrap;padding:30px 0 44px;border-top:1px solid var(--line);font-size:14px;color:var(--ink3)}
+.sx-foot nav{display:flex;flex-wrap:wrap;gap:8px 22px}
+.sx-foot a{color:var(--ink3)}
+.sx-foot a:hover{color:var(--ink)}
+.sx-burger{display:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.sx-menu{display:grid;gap:4px;padding:8px 0 20px;border-bottom:1px solid var(--line)}
+.sx-menu a{padding:12px 4px;font-size:17px;color:var(--ink)}
+@media (max-width:920px){
+.sx-pic{transform:none}
+.sx-hero{grid-template-columns:minmax(0,1fr);gap:40px;padding:36px 0 72px}
+.sx-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sx-grid,.sx-plans{grid-template-columns:minmax(0,1fr)}
+.sx-faq{grid-template-columns:minmax(0,1fr);gap:20px}
+.sx-nav .links{display:none}
+.sx-burger{display:inline-flex}
+.sx-sec{padding:76px 0}
+.sx-close{padding:88px 0}
+}
+@media (max-width:560px){
+.sx-steps{grid-template-columns:minmax(0,1fr)}
+.sx-nav .right .login,.sx-nav .right .sx-btn{display:none}
+.sx-hero .lead{font-size:17px}
+}
 
-<header>
-<div class="wrap">
-<p class="kick"><i></i>SIXXAB AI Automation</p>
-<h1>Less busywork. More hours back. One process at a time. <em>You approve every step.</em></h1>
+/* AI Automation on the simple layout */
+.aut.sx{min-height:auto}
+.aut.sx h1,.aut.sx h2,.aut.sx h3{color:var(--ink)}
+.aut.sx table{border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.8);margin-top:36px}
+.aut.sx th,.aut.sx td{border-bottom:1px solid var(--line);color:var(--ink);padding:16px 20px}
+.aut.sx th{color:var(--ink3)}
+.aut.sx td small{color:var(--ink2)}
+.aut.sx details{padding:22px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;margin:0}
+.aut.sx summary{font-weight:600;font-size:17px}
+</style>
+<div class="aut sx">
+<header class="wrap">
+<nav aria-label="Main" class="sx-nav">
+<a href="/" class="brand" aria-label="SIXXAB AI home"><svg viewBox="0 0 50 42" width="46" height="39" aria-hidden="true"><defs><linearGradient id="sxu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9A227"/><stop offset="1" stop-color="#7A5A17"/></linearGradient></defs><path fill="url(#sxu)" d="M16,0 L49.4,0 L49,1.6 L36.4,19.6 L48.8,40.3 Q49.2,41.8 47.7,41.8 L32.8,41.8 Q30.6,41.7 31.4,40.4 L33.4,37.7 Q34,37.1 35,37.1 L38.3,37.1 L28.2,19.8 L21.8,11.2 Q21.1,9.2 23,9.1 L27,9.2 L32,15.9 L38.9,8.2 L40.3,5.8 Q40.5,5 39.4,5 L16.4,5 Q13.6,5.4 13.9,8.4 L14.3,10.3 L22.4,20.1 C28.5,26 29.5,31 27.6,35.8 C26.1,39.4 23.5,41.6 20.2,41.7 L1.4,41.8 Q0,41.7 0.4,40.2 L1.6,37.6 L6.4,30.9 L10.3,30.9 Q11.2,31.3 10.8,32.2 L9.2,35.4 Q9,36.8 10.3,36.8 L19.8,36.6 C22.8,35.5 23.6,32 21.9,29 L9.3,14.4 C7.6,12 7.4,6.5 9.5,3.5 C11,1.5 13,0.3 16,0 Z"/></svg><span class="wm"><b>SIXXAB</b><small><i></i>AI<i></i></small></span></a>
+<div class="links"><a href="#how">How it works</a><a href="#what">What we automate</a><a href="#pricing">Pricing</a><a href="#faq">Questions</a></div>
+<div class="right"><a class="sx-btn sm" href="/appointments/book">Book a free call</a></div>
+</nav>
+<div class="sx-hero">
+<div>
+<p class="sx-eyebrow">SIXXAB AI Automation</p>
+<h1>Less busywork.<br>More hours back.<br>One process at a time.<span class="tag">You approve every step.</span></h1>
 <p class="lead">A certified pod of fractional leaders and AI agents automates one process for a fixed price, with a short demo every week.</p>
-<div class="row"><a class="pill solid" href="/appointments/book">Book a free 20-minute call <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="pill" href="https://cxo.sixxab.com/apply">Join a pod</a></div>
-<figure class="hvis"><img src="/media/team-operations.webp" alt="AI agents running the stations of a business while the founder reviews approvals" width="1600" height="893" loading="eager" decoding="async"></figure>
+<div class="cta"><a class="sx-btn" href="/appointments/book">Book a free 20-minute call</a><a class="sx-link" href="https://cxo.sixxab.com/apply">Join a pod <span aria-hidden="true">→</span></a></div>
+<p class="note">Fixed price after a one-week audit. You own what we build.</p>
+</div>
+<figure class="sx-pic" style="margin:0"><img src="/media/team-operations.webp" alt="AI agents running the stations of a business while the founder reviews approvals" width="1600" height="893" loading="eager" decoding="async"></figure>
 </div>
 </header>
-<section class="trust" aria-label="What every project includes"><div class="wrap"><ul><li><b>Fixed price first</b><span>Quoted after a one-week audit, credited if you go ahead</span></li><li><b>A demo every week</b><span>You see the build while it happens</span></li><li><b>You own what we build</b><span>It runs in your own accounts, with a runbook</span></li><li><b>Nothing goes live without your yes</b><span>The same approval rule as every SIXXAB agent</span></li></ul></div></section>
-
-<section id="how">
-<div class="wrap">
-<div class="center">
-<p class="kick"><i></i>How it works</p>
-<h2>From a free call to a process that <em>runs itself</em></h2>
-<p>A fixed price before any build starts, weekly demos while it is built, and nothing goes live without your yes.</p>
-</div>
-<div class="steps">
-<div class="step"><div class="num"><span>01</span></div><article class="card"><div class="top"><span class="tag">Step 1</span></div><h3>Audit</h3><p>In one week we map your top five processes, score each on hours saved, cost and risk, and quote the best one. The audit fee counts toward the project.</p><div class="measure"><span>You get</span><b>A fixed quote</b></div></article></div>
-<div class="step"><div class="num"><span>02</span></div><article class="card"><div class="top"><span class="tag">Step 2</span></div><h3>Pick and start</h3><p>Choose from three priced options. Sign the statement of work, pay a 40% deposit, and a certified pod is matched to your project.</p><div class="measure"><span>You get</span><b>Your pod in days</b></div></article></div>
-<div class="step"><div class="num"><span>03</span></div><article class="card"><div class="top"><span class="tag">Step 3</span></div><h3>Build in weekly sprints</h3><p>The pod builds in your own tools, with AI agents drafting, building and testing. You see a short demo every week.</p><div class="measure"><span>You get</span><b>Weekly demos</b></div></article></div>
-<div class="step"><div class="num"><span>04</span></div><article class="card hi"><div class="top"><span class="tag">Step 4</span></div><h3>Accept and run</h3><p>You accept each milestone; anything not right is fixed at no extra cost. Then the pod hands over a runbook, or keeps it running for you.</p><div class="measure"><span>You get</span><b>A process you own</b></div></article></div>
-</div>
-</div>
-</section>
-
-<section id="what">
-<div class="wrap split">
-<div>
-<p class="kick"><i></i>What we automate</p>
-<h2>The work that eats your team's <em>week</em></h2>
-<p>We start where hours are lost every day and where a mistake is easy to catch. Anything that reaches your customers or spends money waits for a person's yes.</p>
-<ul class="checks"><li>Missed-call follow-up</li><li>Quote and estimate chasing</li><li>Intake and booking forms</li><li>Invoice and payment reminders</li><li>Review requests</li><li>CRM updates and handoffs</li><li>Weekly reports</li><li>Support replies drafted for approval</li></ul>
-</div>
-<div class="loop" aria-label="What every project includes">
-<div class="loop-head"><span>Every project includes</span><em>Fixed price</em></div>
-<div class="node"><div><strong>Built in your accounts</strong><small>You own the workflows and can remove our access at any time</small></div></div>
-<div class="arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
-<div class="node"><div><strong>A person approves</strong><small>Messages to customers and anything that spends money wait for a yes</small></div></div>
-<div class="arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
-<div class="node"><div><strong>Hours saved, measured</strong><small>Checked 30 days after go-live against the audit's estimate</small></div></div>
-<div class="arrow"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
-<div class="node"><div><strong>Handover and runbook</strong><small>Your team knows how it works and how to change it</small></div></div>
-</div>
-</div>
-</section>
-
-<section id="pods">
-<div class="wrap">
-<div class="center">
-<p class="kick"><i></i>Who does the work</p>
-<h2>A certified pod, matched to <em>your project</em></h2>
-<p>Pods come from the SIXXAB CxO Network. Like a ride being matched, each seat goes to the member whose skills, past projects and availability fit your project best, and every line-up is approved by a person.</p>
-</div>
-<div class="seats">
-<div class="seat"><strong>Pod lead</strong><p>A certified fractional CTO, CAIO or COO who owns the outcome and talks to you every week.</p></div>
-<div class="seat"><strong>Automation specialists</strong><p>One or two members certified in agents and integrations who build and test.</p></div>
-<div class="seat"><strong>Associate</strong><p>A SIXXAB School graduate who documents, tests and supports.</p></div>
-<div class="seat"><strong>SIXXAB agents</strong><p>Assessor, Builder, Tester and Reporter agents that draft and check the work.</p></div>
-</div>
-<div class="outcome"><div><strong>Are you a fractional leader or automation specialist?</strong><p>Join the CxO Network to be matched to pod projects. Your share of each project, your payouts and your Credits show in SIXXAB Money. What you earn depends on the projects you accept.</p></div><a class="pill" href="https://cxo.sixxab.com/apply">Join a pod <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
-</div>
-</section>
-
-<section id="pricing">
-<div class="wrap">
-<div class="center">
-<p class="kick"><i></i>Pricing</p>
-<h2>Fixed prices, <em>quoted after the audit</em></h2>
-<p>These are starting prices. Software and AI usage are billed at cost on their own line.</p>
-</div>
+<main>
+<section class="sx-sec" aria-label="Why automate"><div class="wrap">
+<p class="sx-eyebrow">Why automate</p>
+<p class="sx-statement"><span>Your team loses hours every week to work a machine could draft.</span> We automate it one process at a time, and a person still approves.</p>
+</div></section>
+<section id="how" class="sx-sec"><div class="wrap">
+<p class="sx-eyebrow">How it works</p>
+<h2 class="sx-h2">From a free call to a process <em>that runs itself.</em></h2>
+<ol class="sx-steps">
+<li><span class="n">01</span><h3>Audit</h3><p>In one week we map your top five processes, score each on hours saved, cost and risk, and quote the best one.</p></li>
+<li><span class="n">02</span><h3>Pick and start</h3><p>Choose from three priced options, sign the statement of work, and a certified pod is matched to you.</p></li>
+<li><span class="n">03</span><h3>Build in weekly sprints</h3><p>The pod builds in your own tools, with AI agents drafting and testing. You see a short demo every week.</p></li>
+<li><span class="n">04</span><h3>Accept and run</h3><p>You accept each milestone; anything not right is fixed at no extra cost. Then you get a runbook.</p></li>
+</ol>
+</div></section>
+<section id="what" class="sx-sec"><div class="wrap">
+<p class="sx-eyebrow">What we automate</p>
+<h2 class="sx-h2">The work that eats <em>your team's week.</em></h2>
+<p class="sx-sub">We start where hours are lost every day and a mistake is easy to catch. Anything that reaches your customers or spends money waits for a person's yes.</p>
+<ul class="sx-chips"><li>Missed-call follow-up</li><li>Quote and estimate chasing</li><li>Intake and booking forms</li><li>Invoice and payment reminders</li><li>Review requests</li><li>CRM updates and handoffs</li><li>Weekly reports</li><li>Support replies drafted for approval</li></ul>
+</div></section>
+<section id="pricing" class="sx-sec"><div class="wrap">
+<p class="sx-eyebrow">Pricing</p>
+<h2 class="sx-h2">Fixed prices, <em>quoted after the audit.</em></h2>
+<p class="sx-sub">These are starting prices. Software and AI usage are billed at cost on their own line.</p>
 <table>
 <thead><tr><th>Package</th><th>United States</th><th>India</th></tr></thead>
 <tbody>
@@ -194,24 +262,22 @@
 <tr><td><b>Run and Improve</b><small>Monthly, 30 days' notice to stop</small></td><td>$500 to $2,500 a month</td><td>₹25,000 to ₹1.25 lakh a month</td></tr>
 </tbody>
 </table>
-<p class="note">Payment: 40% to start, 40% at the middle milestone, 20% on final acceptance.</p>
-<div style="margin-top:40px">
+<p class="sx-fine">Payment: 40% to start, 40% at the middle milestone, 20% on final acceptance.</p>
+</div></section>
+<section id="faq" class="sx-sec"><div class="wrap sx-faq">
+<div><p class="sx-eyebrow">Questions</p><h2 class="sx-h2">Questions, <em>answered.</em></h2><p class="sx-sub">Are you a fractional leader or automation specialist? Join the CxO Network to be matched to pod projects. What you earn depends on the projects you accept. <a class="sx-link" href="https://cxo.sixxab.com/apply">Join a pod</a></p></div>
+<div>
 <details><summary>Who owns what you build?</summary><p>You do. The workflows run in your own accounts, and you get a runbook at handover.</p></details>
 <details><summary>What if a milestone isn't right?</summary><p>You don't accept it until it is. The pod fixes it at no extra cost.</p></details>
 <details><summary>Do AI agents act on their own?</summary><p>No. Anything that reaches your customers or spends money waits for a person's yes, the same rule every SIXXAB agent follows.</p></details>
 <details><summary>Do you work with businesses in India?</summary><p>Yes. Projects are priced in rupees for Indian businesses and in dollars for US businesses.</p></details>
 </div>
-</div>
-</section>
-
-<section>
-<div class="wrap">
-<div class="cta">
-<h2>Find the process worth <em>automating first</em></h2>
-<p class="lead">A free 20-minute call, then a one-week audit with a fixed quote.</p>
-<div class="row"><a class="pill solid" href="/appointments/book">Book a free call <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="pill" href="/">See all of SIXXAB</a></div>
-</div>
-<footer><span>© 2026 SIXXAB AI · sixxab.ai</span><span class="row" style="gap:24px;margin:0"><a href="/">Home</a><a href="https://cxo.sixxab.com/">CxO Network</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span></footer>
-</div>
-</section>
+</div></section>
+<section class="sx-close"><div class="wrap">
+<h2 class="sx-h2">Find the process worth <em>automating first.</em></h2>
+<p class="sx-sub">A free 20-minute call, then a one-week audit with a fixed quote.</p>
+<div class="cta"><a class="sx-btn" href="/appointments/book">Book a free call</a><a class="sx-link" href="/">See all of SIXXAB</a></div>
+</div></section>
+</main>
+<footer class="wrap sx-foot"><span>© 2026 SIXXAB AI · sixxab.ai</span><nav aria-label="Footer"><a href="/">Home</a><a href="https://cxo.sixxab.com/">CxO Network</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
 </div>
