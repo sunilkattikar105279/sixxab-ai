@@ -14,6 +14,9 @@ import { buildHealth } from './build-health.mjs';
 import { buildAgri } from './build-agri.mjs';
 import { buildTech } from './build-tech.mjs';
 import { HOME_FAQ } from '../src/landing/faq.js';
+import { familyGraph } from '../src/landing/entity.js';
+import { SEARCH_PAGES, SERVICES, BOOK_URL } from '../src/landing/search-pages.js';
+import { buildBrandCategories, BRAND_CATEGORIES } from './build-brand-categories.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
@@ -43,9 +46,8 @@ fs.cpSync(path.join(root, 'content', 'brands'), path.join(dist, 'brands'), { rec
   const slot = '<div id="faqs" style="margin-top:18px"></div>';
   if (!html.includes(slot)) throw new Error('brands FAQ slot not found');
   html = html.replace(slot, `<div id="faqs" style="margin-top:18px">${brandFaq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`);
-  const brandOrg = { '@context': 'https://schema.org', '@type': 'Organization', name: 'SIXXAB Brands', url: 'https://brands.sixxab.ai/brands', description: 'Start, scale and run your D2C brand from India: an AI brand co-founder, verified Indian makers, your own website and stores, operations and customer CRM.', parentOrganization: { '@type': 'Organization', name: 'SIXXAB AI', url: 'https://sixxab.ai' }, founder: { '@type': 'Person', name: 'Sunil Kattikar' } };
   const brandFaqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: brandFaq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
-  html = html.replace('</head>', `<script type="application/ld+json">${JSON.stringify(brandOrg)}</script>\n<script type="application/ld+json">${JSON.stringify(brandFaqLd)}</script>\n</head>`);
+  html = html.replace('</head>', `${familyGraph([{ '@type': 'WebSite', '@id': 'https://brands.sixxab.ai/#site', name: 'SIXXAB Brands', url: 'https://brands.sixxab.ai/brands', publisher: { '@id': 'https://brands.sixxab.ai/#org' } }])}\n<script type="application/ld+json">${JSON.stringify(brandFaqLd)}</script>\n</head>`);
   fs.writeFileSync(file, html);
 }
 
@@ -128,9 +130,11 @@ ${script ? `<script type="module" src="${script}"></script>` : ''}
 </html>
 `;
 
-const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'SIXXAB AI', url: SITE, slogan: 'More customers. More revenue. One AI executive team. You approve every move.', description: DESC, logo: `${SITE}/icons/icon-512.png`, email: 'support@sunilkattikar.com', founder: { '@type': 'Person', name: 'Sunil Kattikar' } });
 const faqLd = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: HOME_FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
-fs.writeFileSync(path.join(dist, 'index.html'), page({ body: landingHtml, script: asset('src/entries/landing.tsx'), css: lcName }).replace('</head>', `<script type="application/ld+json">${ld}</script>\n<script type="application/ld+json">${faqLd}</script>\n</head>`));
+// Home page data: the SIXXAB family graph (same names, descriptions and logo on every SIXXAB site), the site, each
+// offer as Service data, and the home page questions.
+const homeLd = familyGraph([{ '@type': 'WebSite', '@id': `${SITE}/#site`, name: 'SIXXAB AI', url: `${SITE}/`, publisher: { '@id': `${SITE}/#org` } }, ...SERVICES]);
+fs.writeFileSync(path.join(dist, 'index.html'), page({ body: landingHtml, script: asset('src/entries/landing.tsx'), css: lcName }).replace('</head>', `${homeLd}\n<script type="application/ld+json">${faqLd}</script>\n</head>`));
 fs.writeFileSync(path.join(dist, 'login.html'), page({ title: 'Sign in | SIXXAB AI', pathName: '/login', body: '', script: asset('src/entries/login.tsx'), css: acName }));
 fs.mkdirSync(path.join(dist, 'app'), { recursive: true });
 fs.writeFileSync(path.join(dist, 'app', 'index.html'), page({ title: 'Workspace | SIXXAB AI', pathName: '/app', body: '', script: asset('src/entries/app.tsx'), css: acName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
@@ -191,10 +195,10 @@ fs.writeFileSync(path.join(dist, 'investors.html'), page({ title: 'Investors | S
 }
 // AI Automation service page (static): fixed-scope AI automation projects delivered by CxO Network pods.
 // Kept out of search (noindex, not in the sitemap) until it goes live.
-fs.writeFileSync(path.join(dist, 'automation.html'), page({ title: 'AI Automation projects | SIXXAB AI', desc: 'Your busiest process, automated in weeks by a certified pod of fractional leaders and AI agents. You approve every step.', pathName: '/automation', body: fs.readFileSync('content/automation.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
+fs.writeFileSync(path.join(dist, 'automation.html'), page({ title: 'AI Automation projects | SIXXAB AI', desc: 'Your busiest process, automated in weeks by a certified pod of fractional leaders and AI agents. You approve every step.', pathName: '/automation', body: fs.readFileSync('content/automation.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"').replace('</head>', `${familyGraph([SERVICES.find((x) => x['@id'].endsWith('#ai-automation'))])}\n</head>`));
 // SIXXAB Relaunch service page (static): audit an existing business (search, AI answers, website, offer, reviews) and relaunch it.
 // Kept out of search (noindex, not in the sitemap) until it goes live.
-fs.writeFileSync(path.join(dist, 'relaunch.html'), page({ title: 'SIXXAB Revive: relaunch your business, audit, fix and get found again | SIXXAB AI', desc: 'AI agents audit how customers find your business on Google, in AI answers and on your website, then we relaunch it in about 30 days. You approve every change.', pathName: '/relaunch', body: fs.readFileSync('content/relaunch.html', 'utf8'), script: asset('src/entries/relaunch.ts'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
+fs.writeFileSync(path.join(dist, 'relaunch.html'), page({ title: 'SIXXAB Revive: relaunch your business, audit, fix and get found again | SIXXAB AI', desc: 'AI agents audit how customers find your business on Google, in AI answers and on your website, then we relaunch it in about 30 days. You approve every change.', pathName: '/relaunch', body: fs.readFileSync('content/relaunch.html', 'utf8'), script: asset('src/entries/relaunch.ts'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"').replace('</head>', `${familyGraph([SERVICES.find((x) => x['@id'].endsWith('#revive'))])}\n</head>`));
 // Qualified appointments offer page (static). Kept out of search until it goes live.
 fs.writeFileSync(path.join(dist, 'appointments.html'), page({ title: 'Qualified sales appointments | SIXXAB AI', desc: 'AI-powered Meta advertising, pre-qualified VSL funnels and sales optimization that deliver qualified bookings, month after month.', pathName: '/appointments', body: fs.readFileSync('content/appointments.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 // SIXXAB School cohorts (sixxab.ai/school): Real Life Foundations cohort 1. Kept out of search until it launches publicly.
@@ -248,11 +252,31 @@ self.addEventListener('fetch', (e) => {
 });
 `);
 // Search engines stay out of the CxO Network until launch; link-preview bots may read its pages so shared links unfurl.
+// Pages built around common searches ("AI agents for small business", "AI marketing agent"): static, indexed, in the
+// sitemap and llms.txt, each with its questions as FAQPage data and its offer as Service data.
+{
+  const e = (t) => esc(t).replace(/&lt;b&gt;/g, '<b>').replace(/&lt;\/b&gt;/g, '</b>');
+  for (const p of SEARCH_PAGES) {
+    const service = SERVICES.find((x) => x.url === `${SITE}${p.path}`);
+    const faqData = { '@type': 'FAQPage', mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
+    const crumbs = { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'SIXXAB AI', item: `${SITE}/` }, { '@type': 'ListItem', position: 2, name: p.h1, item: `${SITE}${p.path}` }] };
+    const body = `<main class="sp"><p class="sp-crumb"><a href="/" class="brand" aria-label="SIXXAB AI home"><svg viewBox="0 0 50 42" width="34" height="29" aria-hidden="true" style="display:block"><defs>${SX_GRAD}</defs><path fill="url(#sx)" d="${SX_PATH}"/></svg><span class="brand-wm"><span class="brand-word">SIXXAB</span><span class="brand-ai"><i></i>AI<i></i></span></span></a></p>
+<p class="sp-kicker">${esc(p.kicker)}</p><h1>${esc(p.h1)}</h1><p class="sp-lead">${esc(p.lead)}</p>
+<p class="sp-cta"><a class="sp-btn" href="${BOOK_URL}" target="_blank" rel="noopener">Book a free strategy call</a><span>30 minutes with founder Sunil Kattikar. You leave with your plan for the first 90 days.</span></p>
+${p.sections.map(([h, paras]) => `<section><h2>${esc(h)}</h2>${paras.map((x) => `<p>${e(x)}</p>`).join('')}</section>`).join('\n')}
+<section><h2>Questions</h2>${p.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>
+<section class="sp-end"><h2>Your next 90 days, planned in one call.</h2><p>Book 30 minutes with Sunil Kattikar, founder of SIXXAB AI. You leave with where your business stands, the plan that fits, and your first 90 days with AI agents.</p><p class="sp-cta"><a class="sp-btn" href="${BOOK_URL}" target="_blank" rel="noopener">Book a free strategy call</a></p><p>Also see: <a href="${p.related[0]}">${esc(p.related[1])}</a> · <a href="/">SIXXAB AI home</a> · <a href="/#pricing">Pricing</a></p></section>
+</main>
+<style>.sp{max-width:780px;margin:0 auto;padding:40px 22px 80px;color:#14213D;font:17px/1.7 Inter,system-ui,sans-serif}.sp h1{font:600 clamp(32px,5vw,48px)/1.12 'Plus Jakarta Sans',Inter,sans-serif;margin:8px 0 16px}.sp h2{font:600 24px/1.3 'Plus Jakarta Sans',Inter,sans-serif;margin:40px 0 10px}.sp p{margin:0 0 14px;color:#374151}.sp-kicker{font-size:13px;color:#8A6A0F;margin:28px 0 0!important}.sp-lead{font-size:19px;color:#14213D!important}.sp-cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:22px 0!important}.sp-cta span{font-size:14px;color:#4B5563}.sp-btn{display:inline-flex;align-items:center;min-height:46px;padding:10px 22px;border-radius:999px;background:linear-gradient(180deg,#E7C766,#C9A227);color:#1a1405;font-weight:600;text-decoration:none}.sp details{border-top:1px solid rgba(201,162,39,.25);padding:12px 0}.sp summary{cursor:pointer;font-weight:600;color:#14213D}.sp-end{margin-top:48px;padding:28px;border-radius:22px;border:1px solid rgba(201,162,39,.2);background:rgba(20,33,61,.03)}.sp a{color:#8A6A0F}.sp .brand{color:#14213D;text-decoration:none}</style>`;
+    fs.writeFileSync(path.join(dist, `${p.path.slice(1)}.html`), page({ title: p.title, desc: p.desc, pathName: p.path, body, css: lcName }).replace('</head>', `${familyGraph([service, faqData, crumbs].filter(Boolean))}\n</head>`));
+  }
+}
+const brandCategoryUrls = buildBrandCategories(dist, root);
 const PREVIEW_BOTS = ['LinkedInBot', 'Twitterbot', 'facebookexternalhit', 'Facebot', 'WhatsApp', 'Slackbot-LinksExpanding', 'TelegramBot', 'Discordbot'];
 fs.writeFileSync(path.join(dist, 'robots.txt'), `${PREVIEW_BOTS.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /cxo\nAllow: /apply\nAllow: /partners\nAllow: /doors\nAllow: /og/\nAllow: /media/\nDisallow: /cxo/p/\nDisallow: /p/\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\n\nUser-agent: *\nAllow: /\nDisallow: /app\nDisallow: /marketing\nDisallow: /brands/app\nDisallow: /brands/shop\nDisallow: /cxo\nDisallow: /p/\nDisallow: /apply\nDisallow: /partners\nDisallow: /doors\nSitemap: ${SITE}/sitemap.xml\nSitemap: https://brands.sixxab.ai/brands-sitemap.xml\nSitemap: ${SITE}/estates-sitemap.xml\n`);
-fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/investors', '/privacy', '/terms'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
+fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', ...SEARCH_PAGES.map((p) => p.path), '/investors', '/privacy', '/terms'].map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>\n`);
 // SIXXAB Brands lives on its own host (brands.sixxab.ai), so it gets its own sitemap; robots.txt points to it.
-fs.writeFileSync(path.join(dist, 'brands-sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://brands.sixxab.ai/brands</loc></url></urlset>\n`);
+fs.writeFileSync(path.join(dist, 'brands-sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://brands.sixxab.ai/brands</loc></url>${brandCategoryUrls.map((u) => `<url><loc>${u}</loc></url>`).join('')}</urlset>\n`);
 await buildBazaar(dist);
 // SIXXAB Estates (sixxab.ai/estates): search, dashboards and city pages. Kept out of search until content/estates/site.json says public.
 await buildEstates(dist);
