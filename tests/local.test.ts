@@ -8,7 +8,7 @@ import { AREAS, BUSINESSES, business, calculate, checkAd } from '../core/local.j
 import { LocalError, actLocal, checkRequest, loadLocal, saveRequest, viewLocal, type LocalWho } from '../core/local-desk.js';
 import { MemoryStore } from '../core/store.js';
 // @ts-expect-error plain JS build helper
-import { FULL, LANGS, buildLocal, words } from '../scripts/build-local.mjs';
+import { FULL, LANGS, buildLocal, problems, words } from '../scripts/build-local.mjs';
 
 const HOME = 'home', owner: LocalWho = { userId: 'o', label: 'owner', admin: true }, asha: LocalWho = { userId: 'asha-0001', label: 'asha@example.com', admin: false }, ravi: LocalWho = { userId: 'ravi-0001', label: 'ravi@example.com', admin: false };
 const job = { action: 'job', biz: 'water', area: 'Wakad', size: 240, slot: 'Morning' };
@@ -97,16 +97,31 @@ test('every language has the same words, and full pages match their calculators'
     assert.deepEqual(Object.keys(w.ui), Object.keys(FULL.includes(l) ? en.ui : w.ui));
   }
 });
-test('the build writes 144 pages out of search, with no inline script and no other site\'s claims', async () => {
-  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'local-')); assert.equal(await buildLocal(dist), 144);
+test('the build writes 147 pages out of search, with no inline script and no other site\'s claims', async () => {
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'local-')); assert.equal(await buildLocal(dist), 147);
   for (const l of LANGS) for (const id of ['', ...BUSINESSES.map((b) => b.id)]) {
     const html = fs.readFileSync(path.join(dist, 'local', id, l === 'en' ? '' : l, 'index.html'), 'utf8');
     assert.match(html, /name="robots" content="noindex"/); assert.match(html, new RegExp(`<html lang="${l}"`)); assert.doesNotMatch(html, /<script(?![^>]*src=)/); assert.doesNotMatch(html, /undefined|\bNaN\b/, `${l} ${id}`);
     if (id === 'care') assert.doesNotMatch(html, /<form/, 'care collects nothing');
     for (const [, href] of html.matchAll(/href="(\/local[^"#]*)"/g)) { const f = path.join(dist, href); assert.ok([f, `${f}.html`, path.join(f, 'index.html')].some((x) => fs.existsSync(x) && fs.statSync(x).isFile()), `${href} exists`); }
   }
+  for (const l of FULL) {
+    const html = fs.readFileSync(path.join(dist, 'local', 'problems', l === 'en' ? '' : l, 'index.html'), 'utf8');
+    assert.match(html, /name="robots" content="noindex"/); assert.doesNotMatch(html, /<form|undefined/, 'the problems page collects nothing');
+    assert.equal(html.match(/<article/g)?.length, 8); assert.equal(html.match(/class="src" href="https:/g)?.length, 8, 'every problem names its source');
+    assert.equal(html.match(/hreflang=/g)?.length, FULL.length, 'only languages that have the page');
+    for (const [, href] of html.matchAll(/href="(\/local\/[^"#.]*)"/g)) assert.ok(['', '.html', '/index.html'].some((x) => fs.existsSync(path.join(dist, href + x))), `${href} exists`);
+  }
   assert.doesNotMatch(fs.readFileSync(path.join(dist, 'local', 'desk.js'), 'utf8'), /sample-customer/, 'sample people stay out of the live portal');
   assert.ok(AREAS.length > 10); fs.rmSync(dist, { recursive: true });
+});
+test('each Pune problem says the same in every full language and keeps the advert rules', () => {
+  const ids = Object.keys(problems.sources);
+  for (const l of FULL) {
+    const t = problems.text[l]; assert.deepEqual(Object.keys(t.items), ids, l); assert.deepEqual(Object.keys(t), Object.keys(problems.text.en));
+    for (const id of ids) { const words = t.items[id].join(' '); assert.equal(t.items[id].length, 4); assert.deepEqual(checkAd(words), []); assert.deepEqual((words.match(/[\d,.]*\d/g) ?? []).sort(), (problems.text.en.items[id].join(' ').match(/[\d,.]*\d/g) ?? []).sort(), `${l} ${id} has the same figures`); }
+  }
+  for (const id of Object.values(problems.services)) if (id) assert.ok(BUSINESSES.some((b) => b.id === id && !b.closed), `${id} is a service`);
 });
 test('the region migration adds one closed region and turns the guard back on', () => {
   const sql = fs.readFileSync('supabase/migrations/0009_sixxab_local_region.sql', 'utf8');
