@@ -52,6 +52,7 @@ test('filters and counts a large board', () => {
     ...Array.from({ length: 500 }, () => ({ niche: 'AI automation: roofing contractor' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Relaunch: plumbing contractor' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Estates: buyer request' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'Modernization: regional distributor' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Tech: IT services firm' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Health: clinic' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Agri: farmer producer organisation' })),

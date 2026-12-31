@@ -1,0 +1,461 @@
+<!-- SIXXAB Modernize (working name) service page, prerendered by scripts/build.mjs to /modernize (noindex until Sunil opens it).
+     AI modernization for US small and mid-size businesses: Modernization Scan, Rewrite Studio, Test Lab and Project Desk
+     (src/entries/modernize.ts). The scan, lab and desk run in the browser; only the Rewrite Studio calls /api/modernize.
+     Prices are proposals until Sunil confirms them. No client results or savings promises: every money figure is an
+     estimate from what the visitor enters; market figures name their source.
+     Design (Dec 31 2026 refresh): shared "SIXXAB AI Transformation look" with /workforce
+     (/mnt/project-files/sixxab-brand/ai-transformation/LOOK.md). Hallmark redesign in the SIXXAB brand, Astryx token
+     names, Unslop pass, Hairline "format" figure; 21st.dev patterns (glass card, bento, ladder) without its MCP.
+     Pictures: generated for SIXXAB on Viewmax, no people from real life, no brand marks (/media/modernize-*.webp). -->
+<style>
+/* Hallmark v2.0.0 | redesign: full | genre: modern editorial | theme: SIXXAB brand (ivory, navy, one gold signal) + night bands | tokens: Astryx names | figure: Hairline format | signature: photo hero with a glass estimate card */
+:root{
+  --color-background:#FAF7F0; --color-surface:#FFFFFF; --color-text:#14213D; --color-text-secondary:#4B5563;
+  --color-accent:#C9A227; --color-accent-strong:#8A6A0F; --color-brand-deep:#7A5A17; --color-on-accent:#1A1405; --color-accent-ink:#1A1405; --color-accent-hover:#B8921F;
+  --color-night:#0B1530; --color-night-2:#14213D; --color-on-night:#F5F1E6; --color-on-night-2:rgba(245,241,230,.74); --color-glow:#7FB3E6;
+  --color-border:rgba(20,33,61,.10); --color-border-strong:rgba(20,33,61,.18); --color-border-night:rgba(245,241,230,.16);
+  --gap-columns:clamp(24px,5vw,64px);
+  --font-display:'Plus Jakarta Sans',Georgia,serif; --font-body:'Manrope',system-ui,sans-serif;
+  --spacing-2:.5rem; --spacing-3:.75rem; --spacing-4:1rem; --spacing-6:1.5rem; --spacing-8:2rem; --spacing-12:3rem; --spacing-16:4rem;
+  --radius-inner:4px; --radius-element:10px; --radius-container:18px; --radius-full:9999px;
+  --shadow-card:0 1px 2px rgba(11,21,48,.06),0 8px 24px rgba(11,21,48,.06);
+  --duration-fast:175ms; --ease-standard:cubic-bezier(.24,1,.4,1);
+  --focus-outline-width:2px; --focus-outline-color:var(--color-accent-strong); --focus-outline-offset:3px;
+  --hairline-plate:var(--color-surface); --hairline-hi:var(--color-text); --hairline-edge:var(--color-accent-strong); --hairline-mid:#8B93A1; --hairline-lo:#E6E0D2;
+}
+html,body{overflow-x:clip}
+.rl ::selection{background:var(--color-accent);color:var(--color-accent-ink)}
+html{scrollbar-color:var(--color-accent-strong) var(--color-background)}
+.rl,.rl *{box-sizing:border-box}
+.rl{background:var(--color-background);color:var(--color-text);font-family:var(--font-body);font-size:1rem;line-height:1.6;min-height:100vh}
+.rl a{color:inherit}
+.rl img{max-width:100%;display:block}
+.rl a:focus-visible,.rl summary:focus-visible,.rl button:focus-visible{outline:var(--focus-outline-width) solid var(--focus-outline-color);outline-offset:var(--focus-outline-offset);border-radius:var(--radius-inner);transition:none}
+.rl .wrap{max-width:1200px;margin:0 auto;padding:0 clamp(20px,5vw,56px)}
+.rl h1,.rl h2,.rl h3{font-family:var(--font-display);color:var(--color-text);margin:0;overflow-wrap:break-word;min-width:0;text-wrap:balance}
+.rl h1{font-size:clamp(2.6rem,5.2vw,4.25rem);line-height:1.02;letter-spacing:-.02em;font-weight:600;max-width:13ch}
+.rl h2{font-size:clamp(1.85rem,3.2vw,2.75rem);line-height:1.08;letter-spacing:-.015em;font-weight:600;max-width:20ch}
+.rl h3{font-size:1.125rem;line-height:1.3;font-weight:600}
+.rl p{margin:0;color:var(--color-text-secondary)}
+.rl .label{margin:0 0 var(--spacing-4);font-size:.9375rem;font-weight:600;color:var(--color-accent-strong)}
+.rl .btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:var(--spacing-2);min-height:48px;padding:0 var(--spacing-6);border-radius:var(--radius-full);font-weight:600;font-size:1rem;text-decoration:none;border:1px solid transparent;transition:background-color var(--duration-fast) var(--ease-standard),border-color var(--duration-fast) var(--ease-standard),transform var(--duration-fast) var(--ease-standard)}
+.rl .btn.primary{background:var(--color-accent);color:var(--color-accent-ink)}
+.rl .btn.primary:hover{background:var(--color-accent-hover)}
+.rl .btn.primary:active{transform:translateY(1px)}
+.rl .btn.quiet{border-color:var(--color-border-strong);color:var(--color-text)}
+.rl .btn.quiet:hover{border-color:var(--color-text)}
+.rl .btn.ghost{border-color:rgba(245,241,230,.34);color:var(--color-on-night)}
+.rl .btn.ghost:hover{border-color:var(--color-on-night)}
+
+/* hero on a photo */
+.rl .hero-x{position:relative;isolation:isolate;background:var(--color-night);color:var(--color-on-night);overflow:hidden}
+.rl .hero-x>img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 40%;z-index:-2}
+.rl .hero-x::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,21,48,.95) 0%,rgba(11,21,48,.84) 42%,rgba(11,21,48,.35) 100%),linear-gradient(0deg,rgba(11,21,48,.85) 0%,rgba(11,21,48,0) 38%)}
+.rl nav{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-4);padding:var(--spacing-6) 0}
+.rl .brand{display:flex;align-items:center;gap:var(--spacing-3);line-height:1;text-decoration:none}
+.rl .brand svg{display:block}
+.rl .links{display:flex;align-items:center;gap:var(--spacing-6);font-size:.9375rem}
+.rl .links a{text-decoration:none;color:var(--color-on-night-2)}
+.rl .links a:hover{color:var(--color-on-night)}
+.rl .links .btn{color:var(--color-on-accent)}
+.rl .hero-x .inner{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:var(--gap-columns);align-items:end;padding:clamp(40px,9vh,112px) 0 clamp(48px,9vh,104px)}
+.rl .hero-x h1{color:var(--color-on-night)}
+.rl .hero-x .label{color:var(--color-accent)}
+.rl .hero-x .lead{margin-top:var(--spacing-6);font-size:1.25rem;line-height:1.5;color:var(--color-on-night-2);max-width:34ch}
+.rl .actions{display:flex;flex-wrap:wrap;gap:var(--spacing-3);margin-top:var(--spacing-8)}
+.rl .glass{background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--color-border-night);border-radius:var(--radius-container);padding:var(--spacing-6)}
+.rl .glass h3{color:var(--color-on-night);font-size:1rem}
+.rl .glass p{color:var(--color-on-night-2);font-size:.875rem}
+.rl .glass dl{margin:var(--spacing-4) 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-4)}
+.rl .glass dt{font-size:.8125rem;color:var(--color-on-night-2)}
+.rl .glass dd{margin:2px 0 0;font-family:var(--font-display);font-size:1.5rem;font-weight:600;color:var(--color-on-night);font-variant-numeric:tabular-nums}
+.rl ul.trust{list-style:none;margin:0;padding:var(--spacing-6) 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--spacing-6);border-top:1px solid var(--color-border-night)}
+.rl ul.trust li{display:flex;flex-direction:column;gap:4px}.rl ul.trust b{font-size:.9375rem;color:var(--color-on-night)}.rl ul.trust span{font-size:.875rem;line-height:1.45;color:var(--color-on-night-2)}
+
+/* sections */
+.rl section{padding:clamp(64px,10vh,112px) 0}
+.rl section.alt{background:var(--color-surface)}
+.rl .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap-columns);align-items:end;margin-bottom:var(--spacing-12)}
+.rl .head p{font-size:1.0625rem;max-width:50ch}
+.rl .band-night{background:var(--color-night);color:var(--color-on-night)}
+.rl .band-night h2{color:var(--color-on-night)}
+.rl .band-night .head p{color:var(--color-on-night-2)}
+.rl .stats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--spacing-6)}
+.rl .stats li{border-top:2px solid var(--color-accent);padding-top:var(--spacing-4);display:flex;flex-direction:column;gap:var(--spacing-2)}
+.rl .stats b{font-family:var(--font-display);font-size:clamp(2rem,3.4vw,2.75rem);font-weight:600;line-height:1;color:var(--color-on-night);font-variant-numeric:tabular-nums}
+.rl .stats span{color:var(--color-on-night-2);font-size:.9375rem}
+.rl .stats small{color:rgba(245,241,230,.5);font-size:.8125rem}
+.rl .media{border-radius:var(--radius-container);overflow:hidden;box-shadow:var(--shadow-card)}
+.rl .media img{width:100%;height:100%;object-fit:cover;aspect-ratio:16/10}
+.rl .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap-columns);align-items:center}
+.rl ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:0;counter-reset:s}
+.rl ol.steps li{display:grid;grid-template-columns:3rem minmax(0,1fr);gap:var(--spacing-4);padding:var(--spacing-4) 0;border-bottom:1px solid var(--color-border)}
+.rl ol.steps li:first-child{border-top:1px solid var(--color-border-strong)}
+.rl .n{font-family:var(--font-display);font-size:1.75rem;line-height:1;color:var(--color-accent-strong);font-variant-numeric:tabular-nums}
+.rl ol.steps p{font-size:.9375rem;margin-top:4px}
+.rl .figure{position:relative;border:1px solid var(--color-border);border-radius:var(--radius-container);background:var(--color-surface);padding:var(--spacing-4);margin:var(--spacing-8) 0 0}
+.rl .figure .fig{width:100%;aspect-ratio:16/7}
+.rl .figure figcaption{margin-top:var(--spacing-3);font-size:.875rem;color:var(--color-text-secondary)}
+
+/* bento */
+.rl .bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--spacing-4)}
+.rl .cell{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-container);padding:var(--spacing-6);box-shadow:var(--shadow-card);display:flex;flex-direction:column;gap:var(--spacing-2);grid-column:span 2;transition:transform var(--duration-fast) var(--ease-standard)}
+.rl .cell:hover{transform:translateY(-2px)}
+.rl .cell.photo{grid-column:span 4;grid-row:span 3;padding:0;overflow:hidden;position:relative;color:var(--color-on-night);justify-content:flex-end}
+.rl .cell.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rl .cell.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(11,21,48,.9) 0%,rgba(11,21,48,0) 60%)}
+.rl .cell.photo div{position:relative;z-index:1;padding:var(--spacing-8)}
+.rl .cell.photo h3{color:var(--color-on-night);font-size:1.5rem}
+.rl .cell.photo p{color:var(--color-on-night-2);margin-top:var(--spacing-2);max-width:46ch}
+.rl .cell .ic{width:36px;height:36px;border-radius:10px;background:rgba(201,162,39,.14);display:grid;place-items:center;color:var(--color-accent-strong)}
+.rl .cell p{font-size:.9375rem}
+
+/* pilot */
+.rl .pilot{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:var(--gap-columns);align-items:start}
+.rl .pilot>.media{position:sticky;top:24px}
+.rl .weeks{list-style:none;margin:var(--spacing-8) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--spacing-4)}
+.rl .weeks li{background:var(--color-background);border:1px solid var(--color-border);border-radius:var(--radius-element);padding:var(--spacing-4)}
+.rl .weeks b{display:block;color:var(--color-text);font-size:.9375rem}
+.rl .weeks span{font-size:.875rem;color:var(--color-text-secondary)}
+.rl dl.rules{margin:var(--spacing-8) 0 0;border:1px solid var(--color-border);border-radius:var(--radius-container);background:var(--color-surface);padding:var(--spacing-2) var(--spacing-6)}
+.rl dl.rules div{padding:var(--spacing-4) 0}
+.rl dl.rules div+div{border-top:1px solid var(--color-border)}
+.rl dt{font-weight:600;color:var(--color-text)}
+.rl dd{margin:var(--spacing-2) 0 0;color:var(--color-text-secondary);font-size:.9375rem}
+
+/* ladder */
+.rl .ladder{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--spacing-4);position:relative}
+.rl .ladder::before{content:"";position:absolute;left:8px;right:8px;top:9px;height:2px;background:linear-gradient(90deg,var(--color-accent),var(--color-accent-strong))}
+.rl .ladder li{position:relative;padding-top:var(--spacing-8);display:flex;flex-direction:column;gap:var(--spacing-2)}
+.rl .ladder li::before{content:"";position:absolute;top:2px;left:0;width:16px;height:16px;border-radius:50%;background:var(--color-surface);border:3px solid var(--color-accent)}
+.rl .ladder .price{font-family:var(--font-display);font-size:1.25rem;font-weight:600;color:var(--color-text);font-variant-numeric:tabular-nums}
+.rl .ladder .time{font-size:.8125rem;color:var(--color-accent-strong);font-weight:600}
+.rl .ladder p{font-size:.875rem}
+.rl .note{margin-top:var(--spacing-8);font-size:.9375rem}
+
+/* horizons */
+.rl .road{position:relative;border-radius:var(--radius-container);overflow:hidden;color:var(--color-on-night);isolation:isolate;margin-bottom:var(--spacing-8)}
+.rl .road img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.rl .road::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,21,48,.92) 0%,rgba(11,21,48,.55) 60%,rgba(11,21,48,.2) 100%)}
+.rl .road div{padding:clamp(32px,6vw,72px);max-width:640px}
+.rl .road h2{color:var(--color-on-night)}
+.rl .road p{color:var(--color-on-night-2);margin-top:var(--spacing-4);font-size:1.0625rem}
+.rl .horizons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--spacing-6)}
+.rl .horizons article{border-top:2px solid var(--color-accent);padding-top:var(--spacing-4)}
+.rl .horizons .yr{font-size:.875rem;font-weight:600;color:var(--color-accent-strong)}
+.rl .horizons h3{margin:4px 0 var(--spacing-3)}
+.rl .horizons ul{margin:0;padding-left:1.1rem;color:var(--color-text-secondary);font-size:.9375rem}
+.rl .horizons li+li{margin-top:6px}
+
+/* faq + close */
+.rl .faq{max-width:780px}
+.rl details{border-bottom:1px solid var(--color-border);padding:var(--spacing-4) 0}
+.rl summary{cursor:pointer;font-weight:600;color:var(--color-text);list-style-position:outside}
+.rl details p{margin-top:var(--spacing-3);font-size:.9375rem}
+.rl .close{position:relative;isolation:isolate;border-radius:var(--radius-container);overflow:hidden;color:var(--color-on-night);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--gap-columns);align-items:center;padding:clamp(32px,6vw,64px)}
+.rl .close img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.rl .close::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(11,21,48,.86)}
+.rl .close h2{color:var(--color-on-night)}
+.rl .close p{margin-top:var(--spacing-3);font-size:1.0625rem;color:var(--color-on-night-2)}
+.rl footer{padding:var(--spacing-8) 0;margin-top:var(--spacing-12);border-top:1px solid var(--color-border);font-size:.9375rem;color:var(--color-text-secondary);display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--spacing-3)}
+.rl footer .fl{display:flex;flex-wrap:wrap;gap:var(--spacing-6)}
+.rl footer a{text-decoration:none}
+.rl footer a:hover{color:var(--color-text)}
+
+@media (max-width:1024px){.rl .ladder{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:var(--spacing-8)}.rl .ladder::before{display:none}}
+@media (max-width:960px){.rl .hero-x .inner,.rl .head,.rl .split,.rl .pilot,.rl .close{grid-template-columns:minmax(0,1fr)}.rl .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.rl ul.trust{grid-template-columns:repeat(2,minmax(0,1fr))}.rl .bento{grid-template-columns:repeat(2,minmax(0,1fr))}.rl .cell{grid-column:span 1}.rl .cell.photo{grid-column:span 2;grid-row:auto;min-height:320px}.rl .horizons{grid-template-columns:minmax(0,1fr)}.rl .links a:not(.btn){display:none}}
+@media (max-width:640px){.rl .stats,.rl ul.trust,.rl .weeks{grid-template-columns:minmax(0,1fr)}.rl .bento{grid-template-columns:minmax(0,1fr)}.rl .cell,.rl .cell.photo{grid-column:span 1}.rl .ladder{grid-template-columns:minmax(0,1fr)}.rl .hero-x>img.bg{object-position:70% 40%}}
+@media (prefers-reduced-motion:reduce){.rl .btn,.rl .cell{transition:none}.rl .btn.primary:active,.rl .cell:hover{transform:none}}
+
+/* tools (unchanged behaviour) */
+.rl table{width:100%;border-collapse:collapse;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-container);overflow:hidden;font-variant-numeric:tabular-nums}
+.rl th,.rl td{padding:var(--spacing-4) var(--spacing-6);text-align:left;border-bottom:1px solid var(--color-border);vertical-align:top;color:var(--color-text)}
+.rl th{font-size:.875rem;font-weight:500;color:var(--color-text-secondary)}
+.rl tbody tr:last-child td{border-bottom:0}
+.rl td small{display:block;margin-top:2px;color:var(--color-text-secondary);font-size:.875rem}
+.rl td b{font-weight:600}
+.rl .tabs{display:flex;flex-wrap:wrap;gap:var(--spacing-2);margin-bottom:var(--spacing-6)}
+.rl .tabs button{font:inherit;font-weight:600;min-height:44px;padding:0 var(--spacing-6);border-radius:var(--radius-full);border:1px solid var(--color-border-strong);background:var(--color-surface);color:var(--color-text);cursor:pointer}
+.rl .tabs button[aria-selected="true"]{background:var(--color-text);color:var(--color-background);border-color:var(--color-text)}
+.rl .tool{border:1px solid var(--color-border);border-radius:var(--radius-container);background:var(--color-surface);padding:clamp(16px,3vw,32px)}
+.rl .tool[hidden]{display:none}
+.rl .tool h3{margin-bottom:var(--spacing-2)}
+.rl .tool .sub{font-size:.9375rem;margin-bottom:var(--spacing-6);max-width:70ch}
+.rl .tool textarea,.rl .tool input,.rl .tool select{width:100%;font:inherit;font-size:.9375rem;color:var(--color-text);background:var(--color-background);border:1px solid var(--color-border-strong);border-radius:var(--radius-element);padding:var(--spacing-3)}
+.rl .tool textarea{min-height:180px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8125rem;line-height:1.5}
+.rl .tool label{display:block;font-size:.875rem;font-weight:600;color:var(--color-text);margin:var(--spacing-4) 0 var(--spacing-2)}
+.rl .tool .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--spacing-6)}
+.rl .tool .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--spacing-4)}
+.rl .tool .row{display:flex;flex-wrap:wrap;gap:var(--spacing-3);margin-top:var(--spacing-4);align-items:center}
+.rl .tool .btn{min-height:44px;cursor:pointer;font:inherit;font-weight:600}
+.rl .tool .btn.quiet{background:transparent}
+.rl .tool label.btn{display:inline-flex;margin:0}
+.rl .tool .btn:disabled{opacity:.45;cursor:not-allowed}
+.rl .kpi{border:1px solid var(--color-border);border-radius:var(--radius-element);padding:var(--spacing-4);background:var(--color-background)}
+.rl .kpi b{display:block;font-family:var(--font-display);font-size:1.5rem;font-weight:500;font-variant-numeric:tabular-nums;color:var(--color-text)}
+.rl .kpi span{font-size:.8125rem;color:var(--color-text-secondary)}
+.rl .out{margin-top:var(--spacing-6)}
+.rl .out table{font-size:.875rem}
+.rl .out th,.rl .out td{padding:var(--spacing-3) var(--spacing-4)}
+.rl .pillt{display:inline-block;padding:2px 10px;border-radius:var(--radius-full);font-size:.8125rem;font-weight:600;border:1px solid var(--color-border-strong)}
+.rl .rag-green,.rl .ok{color:#1F6B3A}.rl .rag-amber{color:#8A6A0F}.rl .rag-red,.rl .bad{color:#9B2C2C}
+.rl .msg{margin-top:var(--spacing-4);font-size:.9375rem;color:var(--color-text)}
+.rl .msg.err{color:#9B2C2C}
+.rl pre.code{white-space:pre-wrap;overflow-x:auto;background:var(--color-background);border:1px solid var(--color-border);border-radius:var(--radius-element);padding:var(--spacing-4);font-size:.8125rem;line-height:1.5}
+.rl .waves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--spacing-4);margin-top:var(--spacing-4)}
+.rl .waves div{border-top:2px solid var(--color-accent);padding-top:var(--spacing-3)}
+.rl .waves p{font-size:.875rem}
+.rl .gates{display:flex;flex-wrap:wrap;gap:6px;margin:var(--spacing-3) 0}
+.rl .gates span{font-size:.75rem;padding:2px 8px;border-radius:var(--radius-full);border:1px solid var(--color-border)}
+.rl .gates span.done{background:var(--color-text);color:var(--color-background);border-color:var(--color-text)}
+.rl .proj{border:1px solid var(--color-border);border-radius:var(--radius-element);padding:var(--spacing-4);margin-top:var(--spacing-4);background:var(--color-background)}
+.rl .checks label{display:flex;gap:var(--spacing-2);align-items:center;font-weight:400;margin:var(--spacing-2) 0}
+.rl .checks input{width:auto}
+.rl .tracks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--color-border-strong)}
+.rl .tracks li{padding:var(--spacing-4) var(--spacing-4) var(--spacing-4) 0;border-bottom:1px solid var(--color-border)}
+.rl .tracks li b{display:block;color:var(--color-text);margin-bottom:4px}
+.rl .tracks li span{font-size:.9375rem;color:var(--color-text-secondary)}
+@media (max-width:960px){.rl .tool .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.rl .waves,.rl .tracks{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.rl .tool .grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="rl">
+<header class="hero-x">
+<img class="bg" src="/media/modernize-hero-ops-room.webp" alt="" width="1440" height="810" fetchpriority="high" decoding="async">
+<div class="wrap">
+<nav aria-label="Main">
+<a href="/" class="brand" aria-label="SIXXAB AI home"><svg viewBox="0 0 50 42" width="46" height="39" aria-hidden="true"><defs><linearGradient id="sxu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9A227"/><stop offset="1" stop-color="#7A5A17"/></linearGradient></defs><path fill="url(#sxu)" d="M16,0 L49.4,0 L49,1.6 L36.4,19.6 L48.8,40.3 Q49.2,41.8 47.7,41.8 L32.8,41.8 Q30.6,41.7 31.4,40.4 L33.4,37.7 Q34,37.1 35,37.1 L38.3,37.1 L28.2,19.8 L21.8,11.2 Q21.1,9.2 23,9.1 L27,9.2 L32,15.9 L38.9,8.2 L40.3,5.8 Q40.5,5 39.4,5 L16.4,5 Q13.6,5.4 13.9,8.4 L14.3,10.3 L22.4,20.1 C28.5,26 29.5,31 27.6,35.8 C26.1,39.4 23.5,41.6 20.2,41.7 L1.4,41.8 Q0,41.7 0.4,40.2 L1.6,37.6 L6.4,30.9 L10.3,30.9 Q11.2,31.3 10.8,32.2 L9.2,35.4 Q9,36.8 10.3,36.8 L19.8,36.6 C22.8,35.5 23.6,32 21.9,29 L9.3,14.4 C7.6,12 7.4,6.5 9.5,3.5 C11,1.5 13,0.3 16,0 Z"/></svg><svg class="wordmark" viewBox="0 0 132 40" width="132" height="40" aria-hidden="true"><defs><linearGradient id="sxw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9A227"/><stop offset="1" stop-color="#7A5A17"/></linearGradient></defs><text x="2" y="20" fill="url(#sxw)" font-family="Montserrat, Manrope, sans-serif" font-weight="700" font-size="20" letter-spacing="4">SIXXAB</text><line x1="4" y1="32" x2="46" y2="32" stroke="#C8962F" stroke-width="1.5"/><text x="56" y="36" fill="#8A6A0F" font-family="Montserrat, Manrope, sans-serif" font-weight="600" font-size="10" letter-spacing="3.4">AI</text><line x1="76" y1="32" x2="118" y2="32" stroke="#C8962F" stroke-width="1.5"/></svg></a>
+<span class="links"><a href="#why">Why now</a><a href="#tools">Free tools</a><a href="#pilot">Pilot</a><a href="#pricing">Pricing</a><a class="btn primary" href="/appointments/book">Book a free call</a></span>
+</nav>
+<div class="inner">
+<div>
+<p class="label">SIXXAB Modernize</p>
+<h1>Old systems out. Same business in. One tested switch.</h1>
+<p class="lead">We rebuild your aging apps, databases and servers with AI, and prove the new ones work before you switch.</p>
+<div class="actions"><a class="btn primary" href="#tools">Run the free scan</a><a class="btn ghost" href="/appointments/book">Book a free call</a></div>
+</div>
+<aside class="glass" aria-label="What the free scan shows on the sample">
+<h3>What the free scan shows</h3>
+<p>On our sample of eight systems, a 60-person distributor:</p>
+<dl>
+<div><dt>One-off work</dt><dd>$96,000</dd></div>
+<div><dt>Saved a month</dt><dd>$4,892</dd></div>
+<div><dt>Payback</dt><dd>~20 months</dd></div>
+<div><dt>Waves</dt><dd>3</dd></div>
+</dl>
+<p>Estimates from the sample, not a quote. Run it on your own list below.</p>
+</aside>
+</div>
+<ul class="trust" aria-label="What you can count on"><li><b>A free scan first</b><span>Score your own systems in 15 minutes, no sign-in</span></li><li><b>Your data stays with you</b><span>The scan runs in your browser; nothing is stored</span></li><li><b>Engineers review every line</b><span>AI drafts the code; people check, change and test it</span></li><li><b>No switch without your yes</b><span>The Test Lab must pass, with a rollback ready</span></li></ul>
+</div>
+</header>
+
+<section id="why" class="band-night">
+<div class="wrap">
+<div class="head">
+<h2>Why the next two years matter for old systems</h2>
+<p>Support deadlines, rising upkeep and cheaper AI-assisted rebuilds all land at once. Small and mid-size firms that move in planned waves pay less than those forced to move in a hurry.</p>
+</div>
+<ul class="stats">
+<li><b>Jan 12, 2027</b><span>Windows Server 2016 leaves extended support; SQL Server 2016 left in July 2026</span><small>Source: Microsoft</small></li>
+<li><b>49%</b><span>of IT leaders went over their legacy upkeep budget last year</span><small>Source: Ensono 2025 report, firms over $500M revenue</small></li>
+<li><b>25 to 35%</b><span>lower modernization cost when AI is used stage by stage, with tests</span><small>Source: BCG, 2026</small></li>
+<li><b>16.7% a year</b><span>growth in modernization services to 2030; small and mid-size firms grow fastest</span><small>Source: Grand View Research</small></li>
+</ul>
+</div>
+</section>
+
+<section id="how">
+<div class="wrap">
+<div class="split">
+<div>
+<p class="label">How it works</p>
+<h2>From aging systems to a tested switch, one wave at a time</h2>
+<p style="margin-top:var(--spacing-4);font-size:1.0625rem">For US businesses with 20 to 500 people. Fixed prices, a written plan, and nothing switches over without your yes.</p>
+<ol class="steps" style="margin-top:var(--spacing-8)">
+<li><span class="n">1</span><div><h3>Assess</h3><p>Every app, database, server and manual process gets a debt, risk and running-cost score.</p></div></li>
+<li><span class="n">2</span><div><h3>Business case and roadmap</h3><p>Cost today, cost after and payback for each system, one of seven moves for each, grouped into waves.</p></div></li>
+<li><span class="n">3</span><div><h3>Rebuild and move</h3><p>A certified pod rebuilds or moves one wave at a time. AI drafts; engineers review every line.</p></div></li>
+<li><span class="n">4</span><div><h3>Test, switch and run</h3><p>Old and new run the same cases in the Test Lab. You switch only when every agreed threshold is met.</p></div></li>
+</ol>
+</div>
+<div>
+<div class="media"><img src="/media/modernize-old-to-new.webp" alt="An old beige computer tower linked by a line of light to a clean modern server rack" width="1440" height="810" loading="lazy" decoding="async"></div>
+<figure class="figure">
+<div class="fig" id="modernize-figure" role="img" aria-label="Ten crooked lines that snap square as the pointer moves down them"></div>
+<figcaption>Move across it: tangled lines snap straight. Same business, cleaner systems.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+
+<section id="tools" class="alt">
+<div class="wrap">
+<div class="head">
+<h2>Try the tools we use on every project</h2>
+<p>The scan, the Test Lab and the Project Desk run in your browser and keep your entries on your device. The Rewrite Studio sends only what you paste, to draft a rewrite for an engineer to review.</p>
+</div>
+<div class="tabs" role="tablist" aria-label="Free tools">
+<button role="tab" id="t-scan" aria-controls="p-scan" aria-selected="true">Modernization Scan</button>
+<button role="tab" id="t-rewrite" aria-controls="p-rewrite" aria-selected="false">Rewrite Studio</button>
+<button role="tab" id="t-lab" aria-controls="p-lab" aria-selected="false">Test Lab</button>
+<button role="tab" id="t-desk" aria-controls="p-desk" aria-selected="false">Project Desk</button>
+</div>
+
+<div class="tool" role="tabpanel" id="p-scan" aria-labelledby="t-scan">
+<h3>Modernization Scan</h3>
+<p class="sub">List your apps, databases, servers and manual processes, one per row, or start from the sample. You get a debt and risk score, a move for each system, three waves and the money. Estimates only: they use your figures and the assumptions shown.</p>
+<label for="scan-csv">Your inventory (CSV with a header row)</label>
+<textarea id="scan-csv" spellcheck="false"></textarea>
+<div class="row"><button class="btn quiet" type="button" id="scan-sample">Use the sample</button><label class="btn quiet" for="scan-file" style="margin:0">Open a CSV file</label><input type="file" id="scan-file" accept=".csv,text/csv" hidden><button class="btn quiet" type="button" id="scan-template">Download the template</button></div>
+<div class="grid2">
+<div><label for="scan-client">Business name (for the report)</label><input id="scan-client" maxlength="80" placeholder="Your business"></div>
+<div><label for="scan-rate">Pod cost a week, USD (assumption)</label><input id="scan-rate" type="number" min="500" max="20000" step="100" value="4000"></div>
+</div>
+<div class="row"><button class="btn primary" type="button" id="scan-run">Score my systems</button></div>
+<div class="out" id="scan-out" aria-live="polite"></div>
+</div>
+
+<div class="tool" role="tabpanel" id="p-rewrite" aria-labelledby="t-rewrite" hidden>
+<h3>Rewrite Studio</h3>
+<p class="sub">Paste a piece of an old app's code, a database schema or a plain description of what it does. You get the business functions it found, a target design, starter code, migration steps and side-by-side test cases. It is a draft for an engineer to review, and it only knows what you paste. Remove passwords and keys first.</p>
+<div class="grid2">
+<div><label for="rw-name">System name</label><input id="rw-name" maxlength="80" placeholder="Job scheduling app"></div>
+<div><label for="rw-from">Runs on today</label><input id="rw-from" maxlength="120" placeholder="Classic ASP and SQL Server 2012"></div>
+<div><label for="rw-purpose">What it does for the business</label><input id="rw-purpose" maxlength="300" placeholder="Books and dispatches field crews"></div>
+<div><label for="rw-target">Rebuild on</label><select id="rw-target"><option value="ts">TypeScript, Node.js and PostgreSQL</option><option value="py">Python, FastAPI and PostgreSQL</option><option value="net">C#, .NET 8 and SQL Server or PostgreSQL</option><option value="saas">Replace with ready-made software</option></select></div>
+</div>
+<label for="rw-source">Code, schema or description</label>
+<textarea id="rw-source" spellcheck="false" maxlength="14000"></textarea>
+<div class="row"><button class="btn quiet" type="button" id="rw-sample">Use a sample</button><button class="btn primary" type="button" id="rw-run">Draft the rewrite</button><span id="rw-count" class="sub" style="margin:0"></span></div>
+<div class="out" id="rw-out" aria-live="polite"></div>
+</div>
+
+<div class="tool" role="tabpanel" id="p-lab" aria-labelledby="t-lab" hidden>
+<h3>Test Lab</h3>
+<p class="sub">Experiment-led testing for a rebuild. Agree each experiment's threshold first, run the same cases on the old and the new system, paste both results, and the lab decides go or no-go. One run per line as JSON: {"id":"F1-1","output":{...},"ms":120,"error":false,"cost":0.002}.</p>
+<label for="lab-fns">1. Business functions, one per line (drafts the test cases)</label>
+<textarea id="lab-fns" style="min-height:90px" spellcheck="false" placeholder="Create and send an invoice&#10;Book a crew for a job"></textarea>
+<div class="row"><button class="btn quiet" type="button" id="lab-cases">Draft test cases</button><button class="btn quiet" type="button" id="lab-cases-ai">Draft with AI</button></div>
+<div id="lab-cases-out" class="out"></div>
+<label>2. Experiments and thresholds</label>
+<div id="lab-exps" class="grid4"></div>
+<div class="grid2">
+<div><label for="lab-old">3. Old system results</label><textarea id="lab-old" spellcheck="false"></textarea></div>
+<div><label for="lab-new">New system results</label><textarea id="lab-new" spellcheck="false"></textarea></div>
+<div><label for="lab-ignore">Fields to ignore</label><input id="lab-ignore" value="timestamp, id, createdAt, updatedAt"></div>
+<div><label for="lab-tol">Number tolerance</label><input id="lab-tol" type="number" step="0.001" min="0" value="0.005"></div>
+</div>
+<div class="row"><button class="btn quiet" type="button" id="lab-sample">Use the sample runs</button><button class="btn primary" type="button" id="lab-run">Run the experiments</button></div>
+<div class="out" id="lab-out" aria-live="polite"></div>
+</div>
+
+<div class="tool" role="tabpanel" id="p-desk" aria-labelledby="t-desk" hidden>
+<h3>Project Desk</h3>
+<p class="sub">Every modernization project runs through the same eight gates, with a RAID log, change control and a weekly health score. Projects are saved in this browser only; export them to keep a copy.</p>
+<div class="grid2">
+<div><label for="pd-name">Project name</label><input id="pd-name" maxlength="80" placeholder="Scheduling app rebuild"></div>
+<div><label for="pd-client">Client</label><input id="pd-client" maxlength="80" placeholder="Client name"></div>
+</div>
+<div class="row"><button class="btn primary" type="button" id="pd-add">Add project</button><button class="btn quiet" type="button" id="pd-export">Export all</button><label class="btn quiet" for="pd-import" style="margin:0">Import</label><input type="file" id="pd-import" accept=".json,application/json" hidden></div>
+<div id="pd-list" aria-live="polite"></div>
+</div>
+</div>
+</section>
+
+<section id="tracks">
+<div class="wrap">
+<div class="head">
+<h2>Nine ways we put AI to work on old systems</h2>
+<p>Most projects use three or four. The scan tells you which your systems need first, and every track runs through the same gates and tests.</p>
+</div>
+<div class="bento">
+<div class="cell photo"><img src="/media/modernize-owner-warehouse.webp" alt="A small distribution business owner checks a simple dashboard on a tablet in his warehouse" width="1440" height="810" loading="lazy" decoding="async"><div><h3>Built for businesses with 20 to 500 people</h3><p>Distributors, clinics, contractors, firms and shops that run on a few old apps, a database and a server closet.</p></div></div>
+<div class="cell"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg></span><h3>AI Automation</h3><p>Repetitive work run by agents, with a person approving.</p></div>
+<div class="cell"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><h3>AI Strategy</h3><p>Where AI pays back first, in money and hours.</p></div>
+<div class="cell"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"/></svg></span><h3>AI-Cloud and infrastructure</h3><p>Servers moved to right-sized cloud before support ends.</p></div>
+<div class="cell"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M9 10l-2 2 2 2M15 10l2 2-2 2"/></svg></span><h3>AI-IT applications</h3><p>Old apps rewritten to the same business functions.</p></div>
+<div class="cell"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span><h3>AI-databases</h3><p>Old databases cleaned, upgraded or moved, with row checks.</p></div>
+<div class="cell"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h12l-3-3M20 17H8l3 3"/></svg></span><h3>AI-migrations</h3><p>Moves run in waves, side by side, with a rollback.</p></div>
+<div class="cell"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>AI-security</h3><p>Gaps found and fixed before and after the move.</p></div>
+<div class="cell"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6M8 8h8M6 12h12M8 16h8M10 20h4"/></svg></span><h3>AI governance</h3><p>Who may use which AI, logged and reviewed.</p></div>
+<div class="cell"><span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c.5-3 2.5-5 5-5s4.5 2 5 5M12 20c.5-3 2.5-5 5-5s4.5 2 5 5"/></svg></span><h3>Autonomous AI teams</h3><p>Agent teams that run a function, with human sign-off. See <a href="/workforce">Workforce AI</a>.</p></div>
+</div>
+</div>
+</section>
+
+<section id="pilot" class="alt">
+<div class="wrap">
+<div class="pilot">
+<div>
+<p class="label">The pilot</p>
+<h2>Prove it on one system in about six weeks</h2>
+<p style="margin-top:var(--spacing-4);font-size:1.0625rem">Pick one app or database that hurts. We agree what success means before any work starts, rebuild or move it, and run old and new side by side. The Test Lab decides go or no-go against the numbers you set.</p>
+<ul class="weeks">
+<li><b>Weeks 1 to 2</b><span>Map the system, write its business rules, agree the tests and thresholds</span></li>
+<li><b>Weeks 3 to 5</b><span>AI-drafted rebuild, engineer review, security checks, data moved in a copy</span></li>
+<li><b>Week 6</b><span>Side-by-side runs, go or no-go, switch with a rollback ready</span></li>
+</ul>
+<dl class="rules">
+<div><dt>Success is agreed up front</dt><dd>Same results on at least 98% of test cases, response times within 20% of today, errors on no more than 1% of runs, and running cost at least 20% lower. You can change these numbers before we start.</dd></div>
+<div><dt>One fixed price</dt><dd>Quoted after the assessment, with the assessment fee credited. No hourly meter.</dd></div>
+<div><dt>You own everything</dt><dd>Code, tests, data, runbooks and the business rules we wrote down are yours, in your accounts.</dd></div>
+</dl>
+</div>
+<div class="media"><img src="/media/modernize-team-gates.webp" alt="A small project team moves a sticky note along a row of eight gates on a glass wall" width="1440" height="810" loading="lazy" decoding="async"></div>
+</div>
+</div>
+</section>
+
+<section id="pricing">
+<div class="wrap">
+<div class="head">
+<h2>Start small, credit every step</h2>
+<p>Each paid step counts toward the next. You get a fixed quote for any rebuild after the assessment, and nothing switches over without your sign-off.</p>
+</div>
+<ol class="ladder">
+<li><span class="time">15 minutes</span><h3>Free scan</h3><span class="price">Free</span><p>The tool above, on your own list of systems</p></li>
+<li><span class="time">1 to 2 weeks</span><h3>Assessment</h3><span class="price">$2,500</span><p>Up to 15 systems scored by an engineer; credited to the next step</p></li>
+<li><span class="time">2 to 3 weeks</span><h3>Business case and roadmap</h3><span class="price">$7,500</span><p>Cost today and after, payback, a move for every system, waves</p></li>
+<li><span class="time">About 6 weeks</span><h3>Pilot</h3><span class="price">From $15,000</span><p>One system rebuilt or moved, tested side by side, switched</p></li>
+<li><span class="time">6 to 12 weeks</span><h3>Wave</h3><span class="price">From $35,000</span><p>A group of systems moved or rebuilt together</p></li>
+<li><span class="time">Monthly</span><h3>Run and improve</h3><span class="price">From $2,000/mo</span><p>Cost, security, AI governance, agent care and a yearly modernization review</p></li>
+</ol>
+<p class="note">Prices in US dollars. These are starting prices; your quote depends on the systems in scope.</p>
+</div>
+</section>
+
+<section id="horizons" class="alt">
+<div class="wrap">
+<div class="road">
+<img src="/media/modernize-road-ahead.webp" alt="" width="1440" height="810" loading="lazy" decoding="async">
+<div><p class="label" style="color:var(--color-accent)">The road to 2032</p><h2>A partner for the next five to seven years, not one project</h2><p>Most firms modernize in three stretches. We plan all three on day one, so each wave sets up the next.</p></div>
+</div>
+<div class="horizons">
+<article><span class="yr">2026 to 2027</span><h3>Clear the deadline wave</h3><ul><li>Servers and databases that are leaving support</li><li>Spreadsheets and desktop apps that run the business</li><li>Cloud bills cut to the right size</li></ul></article>
+<article><span class="yr">2028 to 2029</span><h3>Make every system AI-ready</h3><ul><li>Clean, connected data with clear owners</li><li>Safe ways for AI agents to read and act in your systems</li><li>AI rules, logs and reviews built in</li></ul></article>
+<article><span class="yr">2030 to 2032</span><h3>Run with autonomous teams</h3><ul><li>Agent teams that run whole functions, with people signing off</li><li>Continuous modernization instead of big rebuilds</li><li>Yearly cost and risk reviews against the plan</li></ul></article>
+</div>
+</div>
+</section>
+
+<section id="faq">
+<div class="wrap">
+<div class="faq">
+<h2 style="margin-bottom:var(--spacing-6)">Questions owners ask</h2>
+<details><summary>Do you rewrite our systems automatically?</summary><p>No. AI drafts the new code from what you give us, and engineers review, change and test every line. The Test Lab must pass before anything switches over.</p></details>
+<details><summary>Do you need access to our systems for the scan?</summary><p>No. The free scan uses the list you type. For a paid assessment you choose what to share, such as a code repository or a database schema, and you can remove our access at any time.</p></details>
+<details><summary>What if the new system gets something wrong?</summary><p>Every switch has a tested rollback plan, and we run old and new side by side first, so differences are found before your customers see them.</p></details>
+<details><summary>Do you promise a set saving?</summary><p>No. The business case shows our estimate and the assumptions behind it. After the switch we measure the real saving against it and report it plainly.</p></details>
+<details><summary>Who does the work?</summary><p>A small pod from the SIXXAB CxO Network: an architect, engineers and a project lead, certified on our method and tools. You get one named lead for the whole project.</p></details>
+<details><summary>What happens after the switch?</summary><p>You can run it yourselves with the runbooks we hand over, or keep us on the monthly plan for cost, security, AI governance and the next wave.</p></details>
+</div>
+<div class="close" style="margin-top:var(--spacing-16)">
+<img src="/media/modernize-test-lab.webp" alt="" width="1440" height="810" loading="lazy" decoding="async">
+<div><h2>See what your old systems really cost</h2><p>Run the free scan, then book a call to talk it through.</p></div>
+<a class="btn primary" href="/appointments/book">Book a free call</a>
+</div>
+<footer><span>© 2026 SIXXAB AI, sixxab.ai</span><span class="fl"><a href="/">Home</a><a href="/workforce">Workforce AI</a><a href="/automation">AI Automation</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></span></footer>
+</div>
+</section>
+</div>

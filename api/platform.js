@@ -1552,6 +1552,7 @@ var BUSINESS_LINES = [
   "Sunil Kattikar",
   "SIXXAB Automation",
   "SIXXAB Relaunch",
+  "SIXXAB Modernize",
   "SIXXAB Estates",
   "SIXXAB Tech",
   "SIXXAB Health",
@@ -1577,6 +1578,9 @@ var ALIASES = {
   "sunilkattikar.com": "Sunil Kattikar",
   "ai automation": "SIXXAB Automation",
   automation: "SIXXAB Automation",
+  modernize: "SIXXAB Modernize",
+  modernization: "SIXXAB Modernize",
+  "ai modernization": "SIXXAB Modernize",
   relaunch: "SIXXAB Relaunch",
   seo: "SIXXAB Relaunch",
   "ai search": "SIXXAB Relaunch",
@@ -1731,9 +1735,9 @@ async function saveLeadScore(store2, orgId, contactId4, score, reasons, icpId, b
 }
 async function saveSequence(store2, orgId, contactId4, steps, notes, by) {
   const { c } = await dealOf(store2, orgId, contactId4);
-  const clean9 = cleanSteps(steps);
-  await record2(store2, orgId, by, "crm.sequence", { contactId: c.id, sequence: { id: newId(), steps: clean9, notes: text(notes, 1e3) }, summary: `${label2(c)}: outreach sequence drafted (${clean9.length} steps, not sent)` });
-  return `Saved a ${clean9.length}-step outreach sequence on ${label2(c)} as drafts. Nothing was sent.`;
+  const clean10 = cleanSteps(steps);
+  await record2(store2, orgId, by, "crm.sequence", { contactId: c.id, sequence: { id: newId(), steps: clean10, notes: text(notes, 1e3) }, summary: `${label2(c)}: outreach sequence drafted (${clean10.length} steps, not sent)` });
+  return `Saved a ${clean10.length}-step outreach sequence on ${label2(c)} as drafts. Nothing was sent.`;
 }
 async function markStepSent(store2, orgId, contactId4, index, by) {
   const { c } = await dealOf(store2, orgId, contactId4);
@@ -2429,17 +2433,17 @@ var SupabaseStore = class _SupabaseStore {
   async listAuditByActions(orgId, actions, sinceIso) {
     const list4 = actions.map((a5) => `"${a5.replace(/[^a-z_.]/gi, "")}"`).join(",");
     const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : "";
-    const PAGE = 1e3;
+    const PAGE2 = 1e3;
     const AT_ONCE = 4;
     const MAX_PAGES = 200;
     const rows = [];
-    const path = (offset) => `audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list4)})${since}&order=at.asc,id.asc&limit=${PAGE}&offset=${offset}`;
+    const path = (offset) => `audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list4)})${since}&order=at.asc,id.asc&limit=${PAGE2}&offset=${offset}`;
     for (let first3 = 0; first3 < MAX_PAGES; first3 += AT_ONCE) {
-      const pages = await Promise.all(Array.from({ length: AT_ONCE }, (_, i) => this.req(path((first3 + i) * PAGE))));
+      const pages = await Promise.all(Array.from({ length: AT_ONCE }, (_, i) => this.req(path((first3 + i) * PAGE2))));
       let done2 = false;
       for (const page3 of pages) {
         rows.push(...page3);
-        if (page3.length < PAGE) {
+        if (page3.length < PAGE2) {
           done2 = true;
           break;
         }
@@ -2497,14 +2501,14 @@ var SupabaseStore = class _SupabaseStore {
   }
   /** Reads every page of a query (the API answers at most 1,000 rows at a time), four pages at a time. */
   async allPages(path, max = 200) {
-    const PAGE = 1e3;
+    const PAGE2 = 1e3;
     const rows = [];
     for (let first3 = 0; first3 < max; first3 += 4) {
-      const pages = await Promise.all(Array.from({ length: 4 }, (_, i) => this.crmReq(path((first3 + i) * PAGE))));
+      const pages = await Promise.all(Array.from({ length: 4 }, (_, i) => this.crmReq(path((first3 + i) * PAGE2))));
       let done2 = false;
       for (const page3 of pages) {
         rows.push(...page3);
-        if (page3.length < PAGE) {
+        if (page3.length < PAGE2) {
           done2 = true;
           break;
         }
@@ -9660,10 +9664,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T03:43:31.443Z",
-  "files": 300,
-  "lines": 53528,
-  "tests": 733,
+  "builtAt": "2026-12-31T03:49:11.187Z",
+  "files": 307,
+  "lines": 54613,
+  "tests": 760,
   "e2e": 18,
   "rlsTables": 21,
   "cspHeader": true,
@@ -10663,6 +10667,16 @@ var OUTREACH_PRESETS = [
     pain: "sales have flattened and the website brings few calls from Google or AI answers",
     ask: "a 20-minute call be worth it to see what is holding {company} back online",
     inboundNext: "a free 20-minute call to check how customers find you today, then the $299 Business Audit if it fits"
+  },
+  {
+    line: "SIXXAB Modernize",
+    short: "AI Modernization",
+    landing: "https://sixxab.ai/modernize",
+    who: "SIXXAB Modernize, where we rebuild aging apps, databases and servers with AI and test the old and new systems side by side before anyone switches",
+    value: "You can start with a free Modernization Scan that scores each system for debt, risk and running cost, and the paid assessment counts toward any rebuild.",
+    pain: "old apps and servers cost more every year to keep running and only one or two people understand them",
+    ask: "a 20-minute call be worth it to see which of {company}'s systems are worth modernizing first",
+    inboundNext: "a free 20-minute call to go through your scan, then the $2,500 Modernization Assessment if it fits"
   },
   // The sector platforms (core/sectors.ts): outreach goes to the businesses on the paying side of each one.
   {
@@ -13919,10 +13933,10 @@ function agentScores(net, now = Date.now(), days = WINDOW_DAYS) {
   const W = AGENT_WEIGHTS;
   return [...by.entries()].map(([agentId, fs]) => {
     const approved2 = fs.filter((f) => f.outcome !== "rejected");
-    const clean9 = fs.filter((f) => f.outcome === "approved").length;
+    const clean10 = fs.filter((f) => f.outcome === "approved").length;
     const approval = approved2.length / fs.length;
     const card3 = combine([
-      { key: "noRework", label: "Finished without edits", weight: W.noRework, value: approved2.length ? clean9 / approved2.length : null, detail: `${clean9} of ${approved2.length} approved as drafted` },
+      { key: "noRework", label: "Finished without edits", weight: W.noRework, value: approved2.length ? clean10 / approved2.length : null, detail: `${clean10} of ${approved2.length} approved as drafted` },
       { key: "approval", label: "Approval rate at its gate", weight: W.approval, value: approval, detail: `${approved2.length} of ${fs.length} approved` },
       { key: "volume", label: "Work handled", weight: W.volume, value: Math.min(1, fs.length / 20), detail: `${fs.length} decision${fs.length === 1 ? "" : "s"} in six months` },
       { key: "cost", label: "Cost per task", weight: W.cost, value: null, detail: "Not measured until run costs are recorded" },
@@ -17499,6 +17513,23 @@ var LINE_PRESETS = [
     maxCostPerLeadUsd: 40,
     dailyUsd: 20,
     landing: "https://sixxab.ai/relaunch"
+  },
+  {
+    line: "SIXXAB Modernize",
+    short: "AI Modernization",
+    offer: "SIXXAB Modernize: AI modernization for small and mid-size businesses. A free Modernization Scan scores old apps, databases and servers for debt, risk and running cost; then a business case, roadmap, AI-drafted rebuilds reviewed by engineers, and old and new tested side by side before any switch",
+    price: "Free scan; Modernization Assessment $2,500, credited; Pilot Rebuild from $15,000",
+    audience: "Owners, COOs and IT managers of US businesses with 20 to 500 staff that run aging custom apps, on-premise databases, server rooms or spreadsheets used as systems",
+    area: "United States",
+    goal: "calls",
+    painPoints: "Paying more every year to keep old systems alive, one person who understands the old app, outages, security worries, no clear path to AI",
+    voice: "Calm and expert, engineer to owner. Show the old system and the new one side by side. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
+    avoid: "No guaranteed savings, no made-up client results, never say the AI rewrites systems on its own, no red arrows",
+    presenter: "An IT manager in their 40s in a small server room, holding a laptop",
+    split: { linkedin: 50, google: 30, meta: 20 },
+    maxCostPerLeadUsd: 80,
+    dailyUsd: 25,
+    landing: "https://sixxab.ai/modernize"
   },
   // The sector platforms (core/sectors.ts). A closed platform's page says "not open yet", so its ads wait in the studio until it opens.
   {
@@ -31362,7 +31393,7 @@ function sectorOfAction(action) {
 var DAY9 = 864e5;
 var PULSE_DAYS = 14;
 var PROPERTIES = [
-  { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "SIXXAB Automation", "SIXXAB Relaunch", "Other"] },
+  { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "SIXXAB Automation", "SIXXAB Relaunch", "SIXXAB Modernize", "Other"] },
   { id: "brands", name: "SIXXAB Brands", site: "brands.sixxab.ai", lines: ["SIXXAB Brands"] },
   { id: "money", name: "SIXXAB Money", site: "money.sixxab.com", lines: ["SIXXAB Money"] },
   { id: "school", name: "SIXXAB School", site: "school.sixxab.com", lines: ["SIXXAB School"] },
@@ -32584,6 +32615,7 @@ function checkRegionChange(input, current) {
   return { checks, open: open3 };
 }
 var LIMITS5 = { perHour: 30, perDay: 200 };
+var SIGNED_IN_LIMITS = { perHour: 150, perDay: 900 };
 var toRegion = (r) => ({
   sector: String(r.sector),
   region: String(r.region),
@@ -32639,12 +32671,12 @@ var SectorRestStore = class {
   async linkCrm(id5, crmId) {
     await this.req(`sixxab_sector_contacts?id=eq.${encodeURIComponent(id5)}`, { method: "PATCH", body: JSON.stringify({ crm_contact_id: crmId }) });
   }
-  async contacts(sector, limit4 = 200) {
-    return await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&select=*&order=created_at.desc&limit=${Math.min(500, limit4)}`);
+  async contacts(sector, limit4 = 200, skip = 0) {
+    return await this.req(`sixxab_sector_contacts?sector=eq.${encodeURIComponent(sector)}&select=*&order=created_at.desc&limit=${Math.min(500, limit4)}&offset=${skip}`);
   }
   async contactsById(ids) {
-    const clean9 = [...new Set(ids)].filter((i) => /^[0-9a-f-]{36}$/i.test(i)), out = [];
-    for (let i = 0; i < clean9.length; i += 100) out.push(...await this.req(`sixxab_sector_contacts?id=in.(${clean9.slice(i, i + 100).join(",")})&select=*`));
+    const clean10 = [...new Set(ids)].filter((i) => /^[0-9a-f-]{36}$/i.test(i)), out = [];
+    for (let i = 0; i < clean10.length; i += 100) out.push(...await this.req(`sixxab_sector_contacts?id=in.(${clean10.slice(i, i + 100).join(",")})&select=*`));
     return out;
   }
   async contactsByCrm(crmId) {
@@ -32660,21 +32692,22 @@ var SectorRestStore = class {
     await this.req("sixxab_sector_log", { method: "POST", body: JSON.stringify({ sector, actor: actor2.slice(0, 200), action, ref: ref.slice(0, 80) || null }) });
   }
 };
-async function eraseContact(kit, sector, id5, by) {
+async function eraseContact(kit, sector, id5, by, eraseLead) {
   const row = (await kit.contactsById([id5])).find((r) => r.sector === sector);
   need2(row, "That contact was not found", 404);
-  const same3 = row.crm_contact_id ? await kit.contactsByCrm(row.crm_contact_id) : [], left = [row, ...same3.filter((r) => r.id !== id5)].filter((r) => !r.erased_at);
-  for (const r of left) await kit.erase(r.id, by);
-  return { rows: left.length, crmId: row.crm_contact_id };
+  const crmId = row.crm_contact_id, same3 = crmId ? await kit.contactsByCrm(crmId) : [];
+  const crm = crmId ? await eraseLead(crmId) : 0, left = [row, ...same3.filter((r) => r.id !== id5)].filter((r) => !r.erased_at);
+  for (const r of [...left].reverse()) await kit.erase(r.id, by);
+  return { rows: left.length, crm };
 }
-async function takeEnquiry(kit, crm, input, now = Date.now(), limited = true) {
+async function takeEnquiry(kit, crm, input, now = Date.now(), limits = LIMITS5) {
   const e = checkEnquiry(input);
   const region = (await kit.regions(e.sector)).find((r) => r.region === e.region);
   need2(region, "This platform does not cover that place yet");
   need2(e.sample || region.open, "This platform is not open here yet. Please check back soon.", 409);
   const hour = await kit.recentCount(e.sector, new Date(now - 36e5).toISOString());
   const day2 = await kit.recentCount(e.sector, new Date(now - 864e5).toISOString());
-  need2(!limited || hour < LIMITS5.perHour && day2 < LIMITS5.perDay, "We have had many requests just now. Please try again in an hour.", 429);
+  need2(hour < limits.perHour && day2 < limits.perDay, "We have had many requests just now. Please try again in an hour.", 429);
   const name = SECTORS.find((s) => s.id === e.sector).name;
   const row = await kit.addContact(e, consentText2(name, e.lang));
   let linked = false;
@@ -32706,10 +32739,11 @@ async function publicStatus(kit, sector) {
   const regions = await kit.regions(sector);
   return { sector, name: s.name, roles: ROLES2[sector] ?? [], regions: regions.map((r) => ({ region: r.region, open: r.open })), consent: { en: consentText2(s.name, "en"), hi: consentText2(s.name, "hi"), mr: consentText2(s.name, "mr"), version: CONSENT_VERSION2 } };
 }
-async function adminView(kit, sector) {
+var PAGE = 200;
+async function adminView(kit, sector, skip = 0) {
   const regions = await kit.regions(sector);
-  const rows = await kit.contacts(sector, 200);
-  return { regions, checkNames: CHECK_NAME, contacts: rows.map((r) => ({ ...r, phone: r.phone, email: r.email })) };
+  const rows = await kit.contacts(sector, PAGE, skip);
+  return { regions, checkNames: CHECK_NAME, more: rows.length === PAGE, contacts: rows.map((r) => ({ ...r, phone: r.phone, email: r.email })) };
 }
 
 // server/routes/sector.ts
@@ -32741,7 +32775,7 @@ var GET23 = handle(async (request) => {
   const p = new URL(request.url).searchParams, sector = (p.get("s") ?? "").toLowerCase();
   if (p.get("admin") === "1") {
     await admin2(request);
-    return json(await told(() => adminView(sectorStore(), sector)));
+    return json(await told(() => adminView(sectorStore(), sector, Math.min(1e5, Math.max(0, Math.trunc(Number(p.get("skip")) || 0))))));
   }
   return json(await told(() => publicStatus(sectorStore(), sector)));
 });
@@ -32764,13 +32798,10 @@ var POST23 = handle(async (request) => {
     }) });
   }
   if (b.action === "erase") {
-    const { rows, crmId } = await told(() => eraseContact(kit, sector, String(b.id ?? ""), by));
-    let crm = 0;
-    if (crmId) {
+    return json({ ok: true, ...await told(() => eraseContact(kit, sector, String(b.id ?? ""), by, async (contactId4) => {
       const s = store(), home = await findHome(s);
-      if (home && s.erasePerson) crm = await s.erasePerson(home, { contactId: crmId }, by);
-    }
-    return json({ ok: true, rows, crm });
+      return home && s.erasePerson ? s.erasePerson(home, { contactId: contactId4 }, by) : 0;
+    })) });
   }
   throw new HttpError(400, "Unknown action");
 });
@@ -35041,7 +35072,7 @@ async function caller5(request) {
   const { store: store2, userId, orgId, label: label5 } = await requireUser(request), admin3 = isAdmin(label5, process.env.ADMIN_EMAILS);
   return { store: store2, home: admin3 ? await claimHome(store2, orgId, label5) : await findHome(store2), who: { userId, label: label5, admin: admin3 } };
 }
-async function contact2({ store: store2, home, kit, who }, b, area, role, extra = "") {
+async function contact2({ store: store2, home, kit }, b, area, role, extra = "") {
   const x = business(b.biz);
   const { id: id5 } = await takeEnquiry(kit, { store: store2, home }, {
     sector: "local",
@@ -35054,7 +35085,7 @@ async function contact2({ store: store2, home, kit, who }, b, area, role, extra 
     consent: b.consent,
     need: `${x.name}, ${area}${extra}`,
     source: `local-${x.id}`
-  }, Date.now(), !who);
+  }, Date.now(), b.action === "enquiry" ? LIMITS5 : SIGNED_IN_LIMITS);
   return id5;
 }
 var GET30 = handle(async (request) => {
@@ -35076,12 +35107,7 @@ async function postLocal(deps, b) {
       const record16 = checkRequest(await loadLocal(store2, home), who, b);
       const size = "size" in record16 ? `, size ${record16.size}, ${record16.slot.toLowerCase()}` : `, ${record16.people} people`;
       const ref = await contact2(deps, b, record16.area, b.action === "job" ? "customer" : "partner", size);
-      try {
-        await saveRequest(store2, home, who, b.action, record16, ref);
-      } catch (e) {
-        await deps.kit.erase(ref, "SIXXAB Local desk");
-        throw e;
-      }
+      await saveRequest(store2, home, who, b.action, record16, ref);
     } else await actLocal(store2, home, who, b);
   } catch (e) {
     if (e instanceof LocalError || e instanceof SectorError) throw new HttpError(e.status, e.message);
@@ -35666,8 +35692,147 @@ var POST32 = handle(async (request) => {
   }));
 });
 
+// server/routes/modernize.ts
+var modernize_exports = {};
+__export(modernize_exports, {
+  POST: () => POST33
+});
+
+// core/modernize-ai.ts
+var TARGETS = {
+  ts: "TypeScript on Node.js with PostgreSQL",
+  py: "Python with FastAPI and PostgreSQL",
+  net: "C# on .NET 8 with SQL Server or PostgreSQL",
+  saas: "Replace with ready-made software (shortlist, data move and setup steps instead of code)"
+};
+var SECRET2 = /(-----BEGIN [A-Z ]*PRIVATE KEY-----|\bpassword\s*[:=]\s*\S{4,}|\b(api[_-]?key|secret|token)\s*[:=]\s*['"]?[A-Za-z0-9_\-]{16,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,})/i;
+var clean9 = (v, max) => String(v ?? "").replace(/\u0000/g, "").slice(0, max);
+function checkRewrite(b) {
+  const source = clean9(b.source, 14e3).trim();
+  const name = clean9(b.name, 80).trim() || "The system";
+  const target = Object.keys(TARGETS).includes(b.target) ? b.target : "ts";
+  if (source.length < 40) return { ok: false, status: 400, error: "Paste some code, a database schema or a description of what the system does (at least a few lines)." };
+  if (SECRET2.test(source)) return { ok: false, status: 400, error: "This looks like it holds a password or key. Please remove passwords, keys and tokens, then try again." };
+  return { ok: true, ask: { name, purpose: clean9(b.purpose, 300).trim(), from: clean9(b.from, 120).trim(), target, source } };
+}
+function checkCases(b) {
+  const list4 = Array.isArray(b.functions) ? b.functions : String(b.functions ?? "").split("\n");
+  const functions = list4.map((f) => clean9(f, 160).trim()).filter(Boolean).slice(0, 15);
+  if (!functions.length) return { ok: false, status: 400, error: "List at least one business function, one per line." };
+  return { ok: true, functions };
+}
+var RULES4 = `You are the Rewrite Studio of SIXXAB Modernize, helping engineers modernize a small or mid-size business's old system.
+You see only what was pasted. Never claim to have seen, run or tested anything else. Mark anything you guess as a guess.
+Keep the same business functions and rules; do not add features. Prefer simple, well-known libraries. Never include real credentials.
+Give your answer by calling the submit_draft tool exactly once, with these fields:
+- functions: every business function and rule you can find in the paste, in plain words.
+- design: the target design in under 120 words.
+- files: at most 4 short starter files that show the core of the rewrite (models, one service, one endpoint, one migration). Keep each under 80 lines.
+- migration: ordered steps to move data and switch over safely, with a rollback step.
+- tests: 6 to 12 side-by-side cases that prove the new system does what the old one did.
+- unknowns: what you could not see and an engineer must check.`;
+var str7 = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
+var arr = (v) => Array.isArray(v) ? v : [];
+function normalizeDraft(o) {
+  const rec = (x) => x && typeof x === "object" ? x : {};
+  return {
+    functions: arr(o.functions).slice(0, 30).map((f) => ({ name: str7(rec(f).name, 120), rule: str7(rec(f).rule, 400) })).filter((f) => f.name),
+    design: str7(o.design, 1500),
+    files: arr(o.files).slice(0, 4).map((f) => ({ path: str7(rec(f).path, 120), language: str7(rec(f).language, 30), code: str7(rec(f).code, 6e3) })).filter((f) => f.code),
+    migration: arr(o.migration).slice(0, 15).map((s) => str7(s, 300)).filter(Boolean),
+    tests: arr(o.tests).slice(0, 20).map((t, i) => ({ id: str7(rec(t).id, 12) || `T${i + 1}`, fn: str7(rec(t).fn, 120), given: str7(rec(t).given, 300), when: str7(rec(t).when, 300), then: str7(rec(t).then, 300) })),
+    unknowns: arr(o.unknowns).slice(0, 15).map((s) => str7(s, 300)).filter(Boolean)
+  };
+}
+function parseDraft(raw) {
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("no JSON in answer");
+  return normalizeDraft(JSON.parse(raw.slice(start, end + 1)));
+}
+var STR = { type: "string" };
+var TEST_ITEM = { type: "object", properties: { id: STR, fn: STR, given: STR, when: STR, then: STR }, required: ["fn", "given", "when", "then"] };
+var DRAFT_TOOL = {
+  name: "submit_draft",
+  description: "Submit the rewrite draft for engineer review.",
+  input_schema: {
+    type: "object",
+    properties: {
+      functions: { type: "array", items: { type: "object", properties: { name: STR, rule: STR }, required: ["name", "rule"] } },
+      design: STR,
+      files: { type: "array", items: { type: "object", properties: { path: STR, language: STR, code: STR }, required: ["path", "language", "code"] } },
+      migration: { type: "array", items: STR },
+      tests: { type: "array", items: TEST_ITEM },
+      unknowns: { type: "array", items: STR }
+    },
+    required: ["functions", "design", "files", "migration", "tests", "unknowns"]
+  }
+};
+var CASES_TOOL = {
+  name: "submit_cases",
+  description: "Submit the side-by-side test cases.",
+  input_schema: { type: "object", properties: { tests: { type: "array", items: TEST_ITEM } }, required: ["tests"] }
+};
+function readDraft(res, tool) {
+  const call2 = res.content.find((b) => b.type === "tool_use" && b.name === tool);
+  return call2 ? normalizeDraft(call2.input) : parseDraft(textOf2(res.content));
+}
+var textOf2 = (content) => content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
+async function draftRewrite(model2, ask3) {
+  const user = `System: ${ask3.name}
+What it does for the business: ${ask3.purpose || "(not given)"}
+Runs on today: ${ask3.from || "(not given)"}
+Target: ${TARGETS[ask3.target]}
+
+Pasted material (code, schema or description):
+<<<
+${ask3.source}
+>>>`;
+  const res = await model2.complete({ tier: "worker", system: RULES4, messages: [{ role: "user", content: user }], tools: [DRAFT_TOOL], maxTokens: 8e3 });
+  return readDraft(res, DRAFT_TOOL.name);
+}
+async function draftCasesAi(model2, functions) {
+  const system = "You design side-by-side test cases that prove a rebuilt business system does what the old one did. Give your answer by calling the submit_cases tool exactly once. For each function give a normal case, an edge case and a refusal case. Use plain business language.";
+  const res = await model2.complete({ tier: "worker", system, messages: [{ role: "user", content: `Business functions:
+${functions.map((f) => `- ${f}`).join("\n")}` }], tools: [CASES_TOOL], maxTokens: 3e3 });
+  return readDraft(res, CASES_TOOL.name).tests;
+}
+
+// server/routes/modernize.ts
+var rewriteLimiter = new GuestLimiter(4, 120);
+var casesLimiter = new GuestLimiter(8, 240);
+var OFF = "The Rewrite Studio is not switched on yet. The scan, Test Lab and Project Desk still work.";
+var POST33 = handle(async (request) => {
+  const b = await readJson(request, 2e4);
+  const visitor = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  const key3 = process.env.ANTHROPIC_API_KEY?.trim();
+  if (b.action === "cases") {
+    const c2 = checkCases(b);
+    if (!c2.ok) throw new HttpError(c2.status, c2.error);
+    if (!casesLimiter.allow(visitor)) throw new HttpError(429, "That is a lot of drafts for one hour. Please try again later.");
+    if (!key3) throw new HttpError(503, OFF);
+    try {
+      return json({ tests: await draftCasesAi(new AnthropicClient({ apiKey: key3, models: modelsFromEnv(process.env) }), c2.functions) });
+    } catch (e) {
+      console.error("modernize cases failed", e instanceof Error ? e.message : e);
+      throw new HttpError(503, "The draft did not come back. Please try again in a minute.");
+    }
+  }
+  if (b.action !== "rewrite") throw new HttpError(400, "Unknown action");
+  const c = checkRewrite(b);
+  if (!c.ok) throw new HttpError(c.status, c.error);
+  if (!rewriteLimiter.allow(visitor)) throw new HttpError(429, "You have drafted several rewrites this hour. Please try again later, or book a call and we will do it with you.");
+  if (!key3) throw new HttpError(503, OFF);
+  try {
+    return json({ draft: await draftRewrite(new AnthropicClient({ apiKey: key3, models: modelsFromEnv(process.env) }), c.ask) });
+  } catch (e) {
+    console.error("modernize rewrite failed", e instanceof Error ? e.message : e);
+    throw new HttpError(503, "The draft did not come back. Please try again in a minute.");
+  }
+});
+
 // server/api/platform.ts
-var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, practice: practice_exports, signals: signals_exports, pulse: pulse_exports, school: school_exports, estates: estates_exports, agri: agri_exports, tech: tech_exports, campus: campus_exports, care: care_exports, sector: sector_exports, bazaar: bazaar_exports, helpdesk: helpdesk_exports, finserv: finserv_exports, local: local_exports };
+var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, practice: practice_exports, signals: signals_exports, pulse: pulse_exports, school: school_exports, estates: estates_exports, agri: agri_exports, tech: tech_exports, campus: campus_exports, care: care_exports, sector: sector_exports, bazaar: bazaar_exports, helpdesk: helpdesk_exports, finserv: finserv_exports, modernize: modernize_exports, local: local_exports };
 function dispatch(method) {
   return async (request) => {
     const url2 = new URL(request.url);
@@ -35680,10 +35845,10 @@ function dispatch(method) {
   };
 }
 var GET32 = dispatch("GET");
-var POST33 = dispatch("POST");
+var POST34 = dispatch("POST");
 var OPTIONS2 = dispatch("OPTIONS");
 export {
   GET32 as GET,
   OPTIONS2 as OPTIONS,
-  POST33 as POST
+  POST34 as POST
 };

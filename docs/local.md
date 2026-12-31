@@ -25,7 +25,7 @@ Pages: `/local`, `/local/<service>`, `/local/<service>/<language>`. Portal: `/lo
 On the owner's board, "People who asked" lists every request, from the pages and the portal. Erasing one clears the CRM lead, then every row linked to it. If the CRM fails, nothing else changes and you can try again. People who share a phone or email share a lead, so they are erased together.
 
 ## Rules
-- Strangers share one limit (30 an hour, 200 a day). Signed-in people have 10 jobs or offers a day each, and 150 an hour between them. Two requests at the same moment can pass the limit, so add a firewall rate rule for `/api/local` before advertising.
+- Strangers share one limit (30 an hour, 200 a day). Signed-in people have 10 jobs or offers a day each, and 150 an hour between them. A burst of requests sent at the same moment can pass every one of these limits, so a firewall rate rule for `/api/local` is needed before the forms open.
 - Parent care never opens here. It needs a licensed partner and 24-hour cover, and health requests belong in SIXXAB Health.
 - Maker lab takes requests from a parent or guardian only.
 - No money moves here and no message is sent on its own.

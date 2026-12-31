@@ -69,7 +69,7 @@ const TAPS = {
   async out() { await signOut(); session = null; S = null; },
   async stop(id) { if (sure !== id) { sure = id; return; } sure = ''; await send({ action: 'stop', id }, t('saved')); },
   async erase(id) { if (sure !== id) { sure = id; return; } sure = ''; await kit({ action: 'erase', id }); },
-  async older() { const x = await api(`${KIT}?admin=1&s=local&skip=${people.contacts.length}`), have = new Set(people.contacts.map((c) => c.id)); people = { ...people, more: x.more, contacts: [...people.contacts, ...x.contacts.filter((c) => !have.has(c.id))] }; },
+  async older() { const skip = (people.skip ?? 0) + 200, x = await api(`${KIT}?admin=1&s=local&skip=${skip}`), have = new Set(people.contacts.map((c) => c.id)); people = { ...people, skip, more: x.more, contacts: [...people.contacts, ...x.contacts.filter((c) => !have.has(c.id))] }; },
   india: (id) => kit({ action: 'checks', region: people.regions[0].region, open: id === 'true' }),
   finish: (id) => send({ action: 'finish', id }, t('saved')),
   open: (id) => send({ action: 'open', biz: id, open: true }, t('saved')), close: (id) => send({ action: 'open', biz: id, open: false }, t('saved')),
