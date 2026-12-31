@@ -6,6 +6,7 @@ import { api } from '../lib/auth';
 import type { PulseView } from '../../core/pulse';
 import { SECTORS, SIX_S, sectorOf } from '../../core/sectors';
 import { PLANNED_SECTOR_LINES } from '../../core/business-line';
+import { BUSINESS_PHOTOS, unsplash } from '../lib/photos';
 import { Spinner } from './ui';
 
 export const ONECLICK_LINE_KEY = 'sixxab.oneclick.line';
@@ -113,7 +114,8 @@ export function Home({ pending, onPending, go }: { pending: number; onPending: (
         {LINES.map((l) => (
           <article key={l.line} className="ph-line">
             <div className="ph-head">
-              <div><b>{l.name}</b><span className="small muted">{l.site}</span></div>
+              {BUSINESS_PHOTOS[l.line] && <img className="ph-pic" src={unsplash(BUSINESS_PHOTOS[l.line].id, 112, 112)} width="56" height="56" alt={BUSINESS_PHOTOS[l.line].alt} loading="lazy" decoding="async" />}
+              <div className="ph-name"><b>{l.name}</b><span className="small muted">{l.site}</span></div>
               <span className="ph-stat small">{pulse ? l.stat(pulse) : <Spinner label="" />}</span>
             </div>
             <div className="ph-acts">

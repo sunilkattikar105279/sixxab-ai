@@ -1,6 +1,7 @@
 // @ts-nocheck
 // Simple home page (Dec 31): hand-written in place of the convert-dc output, layout after his "keep it simple, neat and clean" ask.
 // The logo below is unchanged. Styles: .sx classes in src/landing/styles.css.
+import { BUSINESS_PHOTOS, unsplash } from '../lib/photos';
 import React from 'react';
 import { useDC } from './dc.js';
 import { Component } from './logic.js';
@@ -16,11 +17,13 @@ const FEATURED = [
   { href: '/estates', name: 'SIXXAB Estates', line: 'Buy, rent, invest and build', img: 'photo-1775733924031-521cd86c69cc', alt: 'A modern apartment building with balconies and greenery' }
 ];
 const ALL = [
-  ['https://cxo.sixxab.com/', 'CxO Network'], ['/automation', 'AI Automation'], ['/relaunch', 'SIXXAB Revive'], ['/modernize', 'SIXXAB Modernize'], ['/workforce', 'SIXXAB Workforce AI'],
-  ['https://brands.sixxab.ai/brands', 'SIXXAB Brands'], ['https://brands.sixxab.ai/brands/house', 'SIXXAB Brand House'],
-  ['https://money.sixxab.com/', 'SIXXAB Money'], ['https://school.sixxab.com/', 'SIXXAB School'], ['https://school.sixxab.com/makerlab', 'SIXXAB Maker Lab'],
-  ['https://library.sixxab.com/', 'SIXXAB Library'], ['https://sunilkattikar.com/publish.html', 'SIXXAB Publishing'], ['/estates', 'SIXXAB Estates'],
-  ['/tech', 'SIXXAB Tech'], ['/health', 'SIXXAB Health'], ['/agri', 'SIXXAB Agri'], ['/finserv', 'SIXXAB Finserv'], ['/bazaar', 'SIXXAB Bazaar'], ['/campus', 'SIXXAB Campus'], ['/local', 'SIXXAB Local']
+  ['https://cxo.sixxab.com/', 'CxO Network', 'SIXXAB CxO'], ['/automation', 'AI Automation', 'SIXXAB Automation'], ['/relaunch', 'SIXXAB Revive', 'SIXXAB Relaunch'],
+  ['/modernize', 'SIXXAB Modernize', 'SIXXAB Modernize'], ['/workforce', 'SIXXAB Workforce AI', 'SIXXAB Workforce'],
+  ['https://brands.sixxab.ai/brands', 'SIXXAB Brands', 'SIXXAB Brands'], ['https://brands.sixxab.ai/brands/house', 'SIXXAB Brand House', 'SIXXAB Brand House'],
+  ['https://money.sixxab.com/', 'SIXXAB Money', 'SIXXAB Money'], ['https://school.sixxab.com/', 'SIXXAB School', 'SIXXAB School'], ['https://school.sixxab.com/makerlab', 'SIXXAB Maker Lab', 'SIXXAB Maker Lab'],
+  ['https://library.sixxab.com/', 'SIXXAB Library', 'SIXXAB Library'], ['https://sunilkattikar.com/publish.html', 'SIXXAB Publishing', 'Sunil Kattikar'], ['/estates', 'SIXXAB Estates', 'SIXXAB Estates'],
+  ['/tech', 'SIXXAB Tech', 'SIXXAB Tech'], ['/health', 'SIXXAB Health', 'SIXXAB Health'], ['/agri', 'SIXXAB Agri', 'SIXXAB Agri'], ['/finserv', 'SIXXAB Finserv', 'SIXXAB Finserv'],
+  ['/bazaar', 'SIXXAB Bazaar', 'SIXXAB Bazaar'], ['/campus', 'SIXXAB Campus', 'SIXXAB Campus'], ['/local', 'SIXXAB Local', 'SIXXAB Local']
 ];
 
 export default function Landing(props) {
@@ -67,7 +70,7 @@ export default function Landing(props) {
 <section id="explore" className="sx-sec"><div className="wrap">
 <div className="sx-head"><div><p className="sx-eyebrow">All SIXXAB</p><h2 className="sx-h2">Pick what you <em>want to grow.</em></h2></div></div>
 <div className="sx-grid">{FEATURED.map((t) => (<a key={t.name} className="sx-tile ph" href={t.href}><span className="im"><img src={U(t.img, 640, 400)} width="640" height="400" alt={t.alt} loading="lazy" decoding="async" /></span><b>{t.name}</b><span>{t.line}</span></a>))}</div>
-<details className="sx-all"><summary>See all SIXXAB businesses</summary><ul className="sx-chips">{ALL.map(([href, name]) => (<li key={name} style={{ padding: 0, border: 0, background: 'none' }}><a href={href}>{name}</a></li>))}</ul></details>
+<details className="sx-all"><summary>See all SIXXAB businesses</summary><ul className="sx-minis">{ALL.map(([href, name, key]) => { const p = BUSINESS_PHOTOS[key]; return (<li key={name}><a href={href}><span className="im"><img src={unsplash(p.id, 400, 250)} width="400" height="250" alt={p.alt} loading="lazy" decoding="async" /></span><b>{name}</b></a></li>); })}</ul></details>
 </div></section>
 <section id="pricing" className="sx-sec"><div className="wrap">
 <p className="sx-eyebrow">Pricing</p>
