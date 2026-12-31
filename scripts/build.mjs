@@ -55,7 +55,7 @@ const common = { bundle: true, minify: true, sourcemap: false, target: ['es2020'
 // 1. Client bundles
 await esbuild.build({
   ...common,
-  entryPoints: { relaunch: 'src/entries/relaunch.ts', landing: 'src/entries/landing.tsx', login: 'src/entries/login.tsx', app: 'src/entries/app.tsx', marketing: 'src/entries/marketing.tsx', brandsapp: 'src/entries/brandsapp.tsx', cxo: 'src/entries/cxo.tsx', school: 'src/entries/school.tsx', fundraising: 'src/entries/fundraising.ts' },
+  entryPoints: { relaunch: 'src/entries/relaunch.ts', modernize: 'src/entries/modernize.ts', landing: 'src/entries/landing.tsx', login: 'src/entries/login.tsx', app: 'src/entries/app.tsx', marketing: 'src/entries/marketing.tsx', brandsapp: 'src/entries/brandsapp.tsx', cxo: 'src/entries/cxo.tsx', school: 'src/entries/school.tsx', fundraising: 'src/entries/fundraising.ts' },
   outdir: path.join(dist, 'assets'),
   format: 'esm',
   splitting: true,
@@ -195,6 +195,9 @@ fs.writeFileSync(path.join(dist, 'investors.html'), page({ title: 'Investors | S
 // AI Automation service page (static): fixed-scope AI automation projects delivered by CxO Network pods.
 // Kept out of search (noindex, not in the sitemap) until it goes live.
 fs.writeFileSync(path.join(dist, 'automation.html'), page({ title: 'AI Automation projects | SIXXAB AI', desc: 'Your busiest process, automated in weeks by a certified pod of fractional leaders and AI agents. You approve every step.', pathName: '/automation', body: fs.readFileSync('content/automation.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"').replace('</head>', `${familyGraph([SERVICES.find((x) => x['@id'].endsWith('#ai-automation'))])}\n</head>`));
+// SIXXAB Modernize (working name) service page: AI modernization with the Modernization Scan, Rewrite Studio, Test Lab and
+// Project Desk (src/entries/modernize.ts). noindex until Sunil opens it.
+fs.writeFileSync(path.join(dist, 'modernize.html'), page({ title: 'SIXXAB Modernize: AI modernization for apps, databases and infrastructure | SIXXAB AI', desc: 'Score your old apps, databases and servers for free, then rebuild them with AI and test old and new side by side before you switch. For US small and mid-size businesses.', pathName: '/modernize', body: fs.readFileSync('content/modernize.html', 'utf8'), script: asset('src/entries/modernize.ts'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"'));
 // SIXXAB Relaunch service page (static): audit an existing business (search, AI answers, website, offer, reviews) and relaunch it.
 // Kept out of search (noindex, not in the sitemap) until it goes live.
 fs.writeFileSync(path.join(dist, 'relaunch.html'), page({ title: 'SIXXAB Revive: relaunch your business, audit, fix and get found again | SIXXAB AI', desc: 'AI agents audit how customers find your business on Google, in AI answers and on your website, then we relaunch it in about 30 days. You approve every change.', pathName: '/relaunch', body: fs.readFileSync('content/relaunch.html', 'utf8'), script: asset('src/entries/relaunch.ts'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"').replace('</head>', `${familyGraph([SERVICES.find((x) => x['@id'].endsWith('#revive'))])}\n</head>`));

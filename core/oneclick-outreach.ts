@@ -99,6 +99,14 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     pain: 'sales have flattened and the website brings few calls from Google or AI answers',
     ask: 'a 20-minute call be worth it to see what is holding {company} back online',
     inboundNext: 'a free 20-minute call to check how customers find you today, then the $299 Business Audit if it fits',
+  },
+  {
+    line: 'SIXXAB Modernize', short: 'AI Modernization', landing: 'https://sixxab.ai/modernize',
+    who: 'SIXXAB Modernize, where we rebuild aging apps, databases and servers with AI and test the old and new systems side by side before anyone switches',
+    value: 'You can start with a free Modernization Scan that scores each system for debt, risk and running cost, and the paid assessment counts toward any rebuild.',
+    pain: 'old apps and servers cost more every year to keep running and only one or two people understand them',
+    ask: 'a 20-minute call be worth it to see which of {company}\'s systems are worth modernizing first',
+    inboundNext: 'a free 20-minute call to go through your scan, then the $2,500 Modernization Assessment if it fits',
   },  // The sector platforms (core/sectors.ts): outreach goes to the businesses on the paying side of each one.
   {
     line: 'SIXXAB Estates', short: 'Estates', landing: 'https://sixxab.ai/estates',
@@ -393,6 +401,7 @@ export function sampleLead(line: string): Lead {
     'SIXXAB Library': { company: 'Career Bridge Coaching', niche: 'SIXXAB Library: Career coaching', city: 'Dallas', painPoints: 'Clients need practical reading between sessions' },
     'Sunil Kattikar': { company: 'Summit Advisory', niche: 'Sunil Kattikar: Executive coach', city: 'Mumbai', painPoints: 'Twenty years of expertise, no book yet' },
     'SIXXAB Relaunch': { company: 'Cedar Creek Plumbing', niche: 'SIXXAB Relaunch: Plumbing contractor', city: 'Arlington', painPoints: 'Website gets few calls from Google; competitors show in AI answers' },
+    'SIXXAB Modernize': { company: 'Prairie Distribution', niche: 'SIXXAB Modernize: Regional distributor', city: 'Oklahoma City', painPoints: 'Order system on a 14-year-old custom app; database on a server in the back office' },
     'SIXXAB Automation': { company: 'Ridgeline Roofing', niche: 'SIXXAB Automation: Roofing contractor', city: 'Fort Worth', painPoints: 'Quotes chased by hand; storm-season calls go to voicemail' },
     'SIXXAB Energy': { company: 'Sunridge Solar', niche: 'SIXXAB Energy: Solar installer / developer', city: 'Phoenix', painPoints: 'Leads cost too much; commercial quotes chased by hand' },
     'SIXXAB Labs': { company: 'ClearPath Diagnostics', niche: 'SIXXAB Labs: Clinical / diagnostic laboratory', city: 'Houston', painPoints: 'Partner clinics wait for quotes; analyser upgrade unclear on payback' },
