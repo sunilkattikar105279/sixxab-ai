@@ -101,7 +101,7 @@ html{scrollbar-color:var(--color-accent-strong) var(--color-background)}
 .rl .bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--spacing-4)}
 .rl .cell{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-container);padding:var(--spacing-6);box-shadow:var(--shadow-card);display:flex;flex-direction:column;gap:var(--spacing-2);grid-column:span 2;transition:transform var(--duration-fast) var(--ease-standard)}
 .rl .cell:hover{transform:translateY(-2px)}
-.rl .cell.photo{grid-column:span 4;grid-row:span 2;padding:0;overflow:hidden;position:relative;color:var(--color-on-night);justify-content:flex-end}
+.rl .cell.photo{grid-column:span 4;grid-row:span 3;padding:0;overflow:hidden;position:relative;color:var(--color-on-night);justify-content:flex-end}
 .rl .cell.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .rl .cell.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(11,21,48,.9) 0%,rgba(11,21,48,0) 60%)}
 .rl .cell.photo div{position:relative;z-index:1;padding:var(--spacing-8)}
@@ -112,6 +112,7 @@ html{scrollbar-color:var(--color-accent-strong) var(--color-background)}
 
 /* pilot */
 .rl .pilot{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:var(--gap-columns);align-items:start}
+.rl .pilot>.media{position:sticky;top:24px}
 .rl .weeks{list-style:none;margin:var(--spacing-8) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--spacing-4)}
 .rl .weeks li{background:var(--color-background);border:1px solid var(--color-border);border-radius:var(--radius-element);padding:var(--spacing-4)}
 .rl .weeks b{display:block;color:var(--color-text);font-size:.9375rem}
@@ -396,7 +397,7 @@ html{scrollbar-color:var(--color-accent-strong) var(--color-background)}
 <li><b>Week 6</b><span>Side-by-side runs, go or no-go, switch with a rollback ready</span></li>
 </ul>
 <dl class="rules">
-<div><dt>Success is agreed up front</dt><dd>Same results on at least 98% of test cases, no slower than today, error rate at or below today, running cost lower. You can change the thresholds before we start.</dd></div>
+<div><dt>Success is agreed up front</dt><dd>Same results on at least 98% of test cases, response times within 20% of today, errors on no more than 1% of runs, and running cost at least 20% lower. You can change these numbers before we start.</dd></div>
 <div><dt>One fixed price</dt><dd>Quoted after the assessment, with the assessment fee credited. No hourly meter.</dd></div>
 <div><dt>You own everything</dt><dd>Code, tests, data, runbooks and the business rules we wrote down are yours, in your accounts.</dd></div>
 </dl>
