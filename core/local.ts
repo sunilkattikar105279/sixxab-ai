@@ -1,0 +1,76 @@
+// SIXXAB Local rules: the neighbourhood businesses that start in west Pune, what each one costs, the sums on each page and who
+// may ask for what. No page code here, so the browser, the server and the build all use the same numbers.
+export type BusinessId = 'press' | 'water' | 'waste' | 'homewatch' | 'career' | 'frontdesk' | 'office' | 'factory' | 'energy' | 'maker' | 'care';
+/** What a page's calculator shows: rupees, hours, weeks, or a yes/no about a rule. */
+export type Unit = 'inr' | 'hours' | 'weeks' | 'rule';
+export interface Field { id: string; value: number; min: number; max: number; step?: number }
+export interface Calculator { fields: Field[]; unit: Unit; sum: (v: Record<string, number>) => number }
+export interface LocalBusiness {
+  id: BusinessId; name: string;
+  /** Page, ink and accent colours. Each business has its own; none is dark. */
+  bg: string; ink: string; accent: string;
+  /** The proposed price in rupees and what it buys. The owner confirms it before launch. */
+  price: number; per: 'piece' | 'month' | 'flat' | 'check' | 'seat' | 'project';
+  buyer: 'home' | 'society' | 'business' | 'person' | 'parent';
+  calculator: Calculator | null;
+  /** Never opened by this desk. Says why, in plain words. */
+  closed?: string;
+}
+
+const HOURS_IN_COURSE = 48, DAYS_IN_MONTH = 30, WORK_DAYS = 26;
+const PRESS_PLAN_PIECES = 40, PRESS_PLAN = 15, PRESS_SINGLE = 18;
+const WATER_FLAT_FEE = 25, OFFICE_FEE = 10_000, WATCH_FEE = 1_500, MANAGER_SHARE = 0.1;
+const SOLAR_PER_KW = 18_000, SOLAR_MAX_KW = 500, SOLAR_KW_PER_HOME = 3;
+/** Solid Waste Management Rules 2026: any one of these makes a society a bulk waste generator. */
+export const WASTE_LIMITS = { area: 20_000, water: 40_000, waste: 100 } as const;
+const field = (id: string, value: number, min: number, max: number, step = 1): Field => ({ id, value, min, max, step });
+
+export const BUSINESSES: LocalBusiness[] = [
+  { id: 'press', name: 'Kadak Press', bg: '#ffd35c', ink: '#3b1f0b', accent: '#c2371f', price: PRESS_PLAN, per: 'piece', buyer: 'home',
+    calculator: { fields: [field('pieces', 40, 15, 400, 5)], unit: 'inr', sum: (v) => v.pieces * (v.pieces >= PRESS_PLAN_PIECES ? PRESS_PLAN : PRESS_SINGLE) } },
+  { id: 'water', name: 'Water Desk', bg: '#a9dcf5', ink: '#0c2d48', accent: '#0a5fa8', price: WATER_FLAT_FEE, per: 'flat', buyer: 'society',
+    calculator: { fields: [field('tankers', 6, 0, 60), field('rate', 1300, 300, 6000, 50)], unit: 'inr', sum: (v) => v.tankers * v.rate * DAYS_IN_MONTH } },
+  { id: 'waste', name: 'Waste Desk', bg: '#c4e59a', ink: '#1f3a12', accent: '#2c6b1f', price: 2_500, per: 'check', buyer: 'society',
+    calculator: { fields: [field('area', 18000, 500, 500000, 500), field('water', 45000, 0, 2000000, 1000), field('waste', 90, 0, 5000, 5)], unit: 'rule',
+      sum: (v) => (v.area >= WASTE_LIMITS.area || v.water >= WASTE_LIMITS.water || v.waste >= WASTE_LIMITS.waste ? 1 : 0) } },
+  { id: 'homewatch', name: 'Home Watch', bg: '#ffc4a8', ink: '#43201a', accent: '#a3361b', price: WATCH_FEE, per: 'month', buyer: 'person',
+    calculator: { fields: [field('rent', 30000, 5000, 300000, 1000)], unit: 'inr', sum: (v) => Math.max(0, Math.round(v.rent * MANAGER_SHARE - WATCH_FEE) * 12) } },
+  { id: 'career', name: 'Career Switch', bg: '#cfc3fb', ink: '#261a52', accent: '#5434b8', price: 499, per: 'seat', buyer: 'person',
+    calculator: { fields: [field('hours', 6, 1, 40)], unit: 'weeks', sum: (v) => Math.ceil(HOURS_IN_COURSE / v.hours) } },
+  { id: 'frontdesk', name: 'Front Desk', bg: '#ffb8cf', ink: '#4a1230', accent: '#a81b5b', price: 8_000, per: 'month', buyer: 'business',
+    calculator: { fields: [field('missed', 5, 0, 200), field('booked', 20, 0, 100, 5), field('bill', 800, 50, 50000, 50)], unit: 'inr', sum: (v) => Math.round((v.missed * v.booked * v.bill * WORK_DAYS) / 100) } },
+  { id: 'office', name: 'Society Office', bg: '#f4dcb0', ink: '#3a2a10', accent: '#8a4b08', price: OFFICE_FEE, per: 'month', buyer: 'society',
+    calculator: { fields: [field('flats', 200, 10, 5000, 10)], unit: 'inr', sum: (v) => Math.round(OFFICE_FEE / v.flats) } },
+  { id: 'factory', name: 'Quote Desk', bg: '#c6d3dc', ink: '#18262f', accent: '#b23c0e', price: 15_000, per: 'month', buyer: 'business',
+    calculator: { fields: [field('quotes', 40, 1, 2000), field('minutes', 45, 5, 600, 5)], unit: 'hours', sum: (v) => Math.round((v.quotes * v.minutes) / 60) } },
+  { id: 'energy', name: 'Society Energy', bg: '#ffe48a', ink: '#17324a', accent: '#0d6476', price: 40_000, per: 'project', buyer: 'society',
+    calculator: { fields: [field('kw', 50, 1, 1000), field('homes', 200, 1, 5000, 10)], unit: 'inr', sum: (v) => Math.min(v.kw, v.homes * SOLAR_KW_PER_HOME, SOLAR_MAX_KW) * SOLAR_PER_KW } },
+  { id: 'maker', name: 'Maker Lab West Pune', bg: '#a6ead9', ink: '#0f3a35', accent: '#c13a22', price: 2_500, per: 'month', buyer: 'parent',
+    calculator: { fields: [field('weeks', 4, 1, 52)], unit: 'inr', sum: (v) => Math.round((2_500 / 4) * v.weeks) } },
+  { id: 'care', name: 'Parent Care', bg: '#f7d0c4', ink: '#43211f', accent: '#97352f', price: 4_999, per: 'month', buyer: 'person', calculator: null,
+    closed: 'Care needs a licensed partner and a person on call day and night. Requests about health go through SIXXAB Health only.' },
+];
+export const business = (id: unknown): LocalBusiness | undefined => BUSINESSES.find((b) => b.id === id);
+/** Clamps what was typed to each field's range, then does the sum. */
+export function calculate(b: LocalBusiness, typed: Record<string, unknown>): number | null {
+  if (!b.calculator) return null;
+  const v = Object.fromEntries(b.calculator.fields.map((f) => { const n = Number(typed[f.id]); return [f.id, Number.isFinite(n) && typed[f.id] !== '' ? Math.min(f.max, Math.max(f.min, n)) : f.value]; }));
+  return b.calculator.sum(v);
+}
+
+/** Areas we start in, then the wider rings. A job outside the first ring is a waiting-list request. */
+export const AREAS = ['Pimple Saudagar', 'Wakad', 'Hinjewadi', 'Pimple Nilakh', 'Rahatani', 'Tathawade', 'Punawale', 'Ravet', 'Baner and Balewadi', 'Bhosari and Chakan', 'Rest of Pune', 'Rest of Maharashtra', 'Rest of India', 'Outside India'] as const;
+export const SLOTS = ['Morning', 'Evening', 'Weekend'] as const;
+/** A job moves forward one stage at a time. */
+export const STAGES = ['new', 'visit', 'quoted', 'active', 'done'] as const;
+export type Stage = (typeof STAGES)[number];
+export const STAGE_NAME: Record<Stage | 'stopped', string> = { new: 'New request', visit: 'Visit booked', quoted: 'Quote sent', active: 'Service running', done: 'Finished', stopped: 'Stopped' };
+
+/** Words our own adverts may not use, by business. */
+export const AD_RULES: { re: RegExp; say: string }[] = [
+  { re: /\b(?:best|no\.?\s?1|number one|cheapest)\b/i, say: 'Remove the superlative. State a price or a time instead.' },
+  { re: /\b(?:guaranteed? (?:job|placement|savings?|returns?)|100% placement|assured job)\b/i, say: 'Remove the promise. No job, saving or return is guaranteed.' },
+  { re: /\b(?:cures?|treats?|diagnos\w+)\b/i, say: 'Remove the health claim.' },
+  { re: /\b(?:government approved|pcmc approved|official partner)\b/i, say: 'Remove this unless a signed letter proves it.' },
+];
+export const checkAd = (text: unknown): { word: string; say: string }[] => AD_RULES.flatMap((r) => { const m = String(text ?? '').match(r.re); return m ? [{ word: m[0], say: r.say }] : []; });

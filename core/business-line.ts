@@ -14,7 +14,7 @@
 // "Junctions:", "Frieght:", "Bazzar:") meaning the same lines. A lead with no line prefix (older leads, enquiries, contacts added by hand) is "Other".
 
 export const BUSINESS_LINES = ['SIXXAB AI', 'SIXXAB Money', 'SIXXAB Brands', 'SIXXAB School', 'SIXXAB CxO', 'SIXXAB Library', 'Sunil Kattikar', 'SIXXAB Automation', 'SIXXAB Relaunch',
-  'SIXXAB Estates', 'SIXXAB Tech', 'SIXXAB Health', 'SIXXAB Agri', 'SIXXAB Finserv', 'SIXXAB Bazaar', 'SIXXAB Campus',
+  'SIXXAB Estates', 'SIXXAB Tech', 'SIXXAB Health', 'SIXXAB Agri', 'SIXXAB Finserv', 'SIXXAB Bazaar', 'SIXXAB Campus', 'SIXXAB Local',
   'SIXXAB Energy', 'SIXXAB Labs', 'SIXXAB Freight', 'SIXXAB Skills', 'SIXXAB Kitchens', 'SIXXAB Junction'] as const;
 
 /** Sector projects that are CRM masters with prospects and presets, before their platform pages join core/sectors.ts. */
@@ -38,6 +38,7 @@ const ALIASES: Record<string, BusinessLine> = {
   finserv: 'SIXXAB Finserv',
   bazaar: 'SIXXAB Bazaar',
   campus: 'SIXXAB Campus',
+  local: 'SIXXAB Local',
   estate: 'SIXXAB Estates',
   'sixxab estate': 'SIXXAB Estates',
   bazzar: 'SIXXAB Bazaar',

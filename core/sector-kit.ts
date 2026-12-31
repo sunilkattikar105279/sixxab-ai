@@ -24,6 +24,7 @@ export const ROLES: Record<string, string[]> = {
   finserv: ['customer', 'adviser', 'bank', 'vendor'],
   bazaar: ['shop', 'wholesaler', 'brand'],
   campus: ['student', 'parent', 'college', 'coaching'],
+  local: ['customer', 'partner'],
 };
 
 /** Sectors that never use this kit: Health has its own desk (/api/care) with stricter rules, and what someone asks a clinic for
@@ -162,7 +163,7 @@ export class SectorMemoryStore implements SectorStore {
   readonly rows: ContactRow[] = [];
   readonly logs: { sector: string; actor: string; action: string; ref: string }[] = [];
   private readonly regionMap = new Map<string, Region>();
-  constructor(seed: [string, string][] = [['estates', 'in-mh'], ['estates', 'in-ka'], ['tech', 'in'], ['tech', 'us'], ['health', 'in'], ['agri', 'in-mh'], ['agri', 'in-ka'], ['finserv', 'in'], ['bazaar', 'in'], ['campus', 'in']]) {
+  constructor(seed: [string, string][] = [['estates', 'in-mh'], ['estates', 'in-ka'], ['tech', 'in'], ['tech', 'us'], ['health', 'in'], ['agri', 'in-mh'], ['agri', 'in-ka'], ['finserv', 'in'], ['bazaar', 'in'], ['campus', 'in'], ['local', 'in']]) {
     for (const [s, r] of seed) this.regionMap.set(`${s}|${r}`, { sector: s, region: r, open: false, checks: Object.fromEntries(CHECKS.map((c) => [c, false])) as Record<Check, boolean>, changedBy: null, changedAt: null });
   }
   async regions(sector?: string) { return [...this.regionMap.values()].filter((r) => !sector || r.sector === sector); }

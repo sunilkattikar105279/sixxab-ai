@@ -221,6 +221,18 @@ export const LINE_PRESETS: LinePreset[] = [
     split: { linkedin: 40, meta: 40, google: 20 }, maxCostPerLeadUsd: 15, dailyUsd: 10, landing: 'https://sixxab.ai/campus',
   },
   {
+    line: 'SIXXAB Local', short: 'Local',
+    offer: 'SIXXAB Local: one trusted desk for housing societies and homes in west Pune, covering ironing, tanker water, waste rules, solar and society paperwork',
+    price: 'Ironing from ₹15 a piece on a monthly plan; society services quoted after a visit',
+    audience: 'Housing society committees and working families in Pimple Saudagar, Wakad and Hinjewadi',
+    area: 'West Pune, then the rest of Pune', goal: 'messages',
+    painPoints: 'Rising tanker bills, unclear waste rules, late or lost ironing, committee work after office hours',
+    voice: 'Neighbourly and exact, with prices and times. Use the One founder, ten jobs poster frame: navy top band with the gold SIXXAB AI logo and a gold two-line headline, the sixxab.ai box at the bottom',
+    avoid: 'No promised savings, no claim of PCMC approval, no job guarantees, no red arrows',
+    presenter: 'A society secretary in their 40s at the gate of a Pune housing society',
+    split: { meta: 70, google: 30 }, maxCostPerLeadUsd: 4, dailyUsd: 5, landing: 'https://sixxab.ai/local',
+  },
+  {
     line: 'SIXXAB Energy', short: 'Energy',
     offer: 'SIXXAB Energy: a platform that matches solar, EV charging and battery projects with buyers, sites and suppliers, with AI agents for quotes, follow-up and payback numbers',
     price: 'Free strategy call; pricing set per project',

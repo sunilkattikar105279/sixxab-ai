@@ -193,6 +193,25 @@ export const SECTORS: Sector[] = [
     climbers: 'Colleges, universities and coaching centres',
     sixS: { startup: 'Free directory listing', struggle: 'Checked campaigns and fast replies to enquiries', scale: 'Campaign studio and agent desk', success: 'Admissions desk across campuses', significance: 'International partners where the fee rules allow', sixxab: 'Agents run admissions end to end with staff approval' },
   },
+  {
+    id: 'local', line: 'SIXXAB Local', name: 'SIXXAB Local', path: '/local', stage: 'demo',
+    pitch: 'Neighbourhood services that start in west Pune: ironing, society water, waste, energy and office, home watch, careers, front desk, quotes and maker lab',
+    events: ['local.'],
+    steps: {
+      master: done,
+      site: { state: 'part', note: 'Pages are out of search. Every form stays shut until the India checks are ticked and the owner opens that service.' },
+      rules: done,
+      server: { state: 'part', note: 'Signed-in /api/local for customers, partners and SIXXAB; the job rules are in server code, not yet in Postgres.' },
+      erasable: { state: 'part', note: 'Names and phones sit only in the shared erasable table, once migrations 0003 and 0009 run.' },
+      agents: { state: 'todo', note: 'No agents of its own yet; the shared SIXXAB agents draft its posts and outreach.' },
+      dashboards: done, growth: growthDone,
+      languages: { state: 'part', note: 'Full pages in English, Hindi and Marathi and short pages in nine more languages, all written by Claude; native speakers still have to read them. The portal is in English, Hindi and Marathi.' },
+      design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
+    },
+
+    climbers: 'Local service partners: pressers, plumbers, waste processors, installers and trainers',
+    sixS: { startup: 'Free partner profile, checked by a person', struggle: 'First jobs in one society at a time', scale: 'Fixed routes across ten or more societies', success: 'Several services sold to the same society', significance: 'New cities with trained local partners', sixxab: 'Agents plan routes, quotes and follow-up, people approve' },
+  },
 ];
 
 /** Steps that must be done for every sector now (Wave 1). The rest may be "part" or "todo" with a note. */

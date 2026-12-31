@@ -36,6 +36,8 @@ export const POST = handle(async (request) => {
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw new HttpError(400, 'Invalid JSON');
   const kit = sectorStore();
   if (b.action === 'enquiry') {
+    // SIXXAB Local has a switch per service, so its requests come in through /api/local, which checks it first.
+    if (String(b.sector ?? '').toLowerCase().trim() === 'local') throw new HttpError(409, 'Please use the form on the SIXXAB Local page');
     const s = platformStore(), home = b.sample === true ? null : await findHome(s);
     return json({ ok: true, ...(await told(() => takeEnquiry(kit, { store: s, home }, b))) });
   }

@@ -8,6 +8,7 @@ import sharp from 'sharp';
 import { buildBazaar } from './build-bazaar.mjs';
 import { buildEstates } from './build-estates.mjs';
 import { buildCampus } from './build-campus.mjs';
+import { buildLocal } from './build-local.mjs';
 import { buildFinserv } from './build-finserv.mjs';
 import { buildHealth } from './build-health.mjs';
 import { buildAgri } from './build-agri.mjs';
@@ -257,6 +258,8 @@ await buildBazaar(dist);
 await buildEstates(dist);
 // SIXXAB Campus (sixxab.ai/campus): education directory and demo dashboards, kept out of search.
 await buildCampus(dist);
+// SIXXAB Local (sixxab.ai/local): eleven neighbourhood services in twelve languages and their portal, kept out of search.
+await buildLocal(dist);
 await buildFinserv(dist);
 await buildHealth(dist);
 await buildAgri(dist);
