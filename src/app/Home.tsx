@@ -45,8 +45,9 @@ const LINES: Line[] = [
     line: 'SIXXAB Brands', name: 'SIXXAB Brands', site: 'brands.sixxab.ai', href: 'https://brands.sixxab.ai/brands',
     stat: (p) => { const f = kpi(p, 'brands', 'Founders signed up') ?? '0'; const o = kpi(p, 'brands', 'Store orders') ?? '0'; return `${f} founder${f === '1' ? '' : 's'} · ${o} store order${o === '1' ? '' : 's'}`; },
     extra: { label: 'Brands app', href: '/brands/app' },
-    more: [{ label: 'Brand House', href: 'https://brands.sixxab.ai/brands/house' }, { label: 'SIXXAB Investing', href: 'https://brands.sixxab.ai/brands/backed' }],
+    more: [{ label: 'Brand House', href: 'https://brands.sixxab.ai/brands/house' }],
   },
+  { line: 'SIXXAB Investing', name: 'SIXXAB Investing', site: 'brands.sixxab.ai/brands/backed', href: 'https://brands.sixxab.ai/brands/backed', stat: (p) => `${leads(p, 'SIXXAB Investing')} · founders apply from SIXXAB Brands` },
   { line: 'SIXXAB Library', name: 'SIXXAB Library', site: 'library.sixxab.com', href: 'https://library.sixxab.com/', stat: (p) => `${kpi(p, 'library', 'Prospects in CRM') ?? '0'} prospects · sales on Payhip` },
   {
     line: 'SIXXAB Automation', name: 'AI Automation', site: 'sixxab.ai/automation', href: 'https://sixxab.ai/automation',

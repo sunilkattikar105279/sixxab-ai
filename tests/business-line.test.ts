@@ -63,6 +63,7 @@ test('filters and counts a large board', () => {
     ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Estates: buyer request' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Modernization: regional distributor' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Workforce AI: home health agency' })),
+    ...Array.from({ length: 500 }, () => ({ niche: 'Backed by SIXXAB: honey brand' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Tech: IT services firm' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'SIXXAB Health: clinic' })),
     ...Array.from({ length: 500 }, () => ({ niche: 'Agri: farmer producer organisation' })),
@@ -99,4 +100,10 @@ test('the six sector projects without a platform page yet are masters too, with 
   assert.equal(businessLineOf('sixxab junctions: EPC firm'), 'SIXXAB Junction');
   assert.equal(businessLineOf('SIXXAB Freight: 3PL'), 'SIXXAB Freight');
   assert.equal(businessLineOf('SIXXAB Energy: EV charging'), 'SIXXAB Energy');
+});
+
+test('SIXXAB Investing has its own line, and its working name Backed by SIXXAB means the same', () => {
+  assert.equal(businessLineOf('SIXXAB Investing: Honey brand'), 'SIXXAB Investing');
+  assert.equal(businessLineOf('Backed by SIXXAB: Spice brand'), 'SIXXAB Investing');
+  assert.equal(businessLineOf('Investing: Skincare brand'), 'SIXXAB Investing');
 });

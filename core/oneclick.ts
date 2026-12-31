@@ -159,6 +159,18 @@ export const LINE_PRESETS: LinePreset[] = [
     avoid: 'No promised savings or headcount cuts, no made-up client results, never say AI replaces the team, no red arrows',
     presenter: 'An operations head in their 40s reviewing an approvals screen with a colleague',
     split: { linkedin: 50, google: 30, meta: 20 }, maxCostPerLeadUsd: 80, dailyUsd: 25, landing: 'https://sixxab.ai/workforce',
+  },
+  {
+    line: 'SIXXAB Investing', short: 'Investing',
+    offer: 'SIXXAB Investing: Sunil Kattikar invests his own money in Indian consumer brands that have made a first sale and earned a first reorder. Founders on SIXXAB Brands apply free from their dashboard; if it fits, a short call, a product sample and written terms in plain words',
+    price: 'Free to apply; no pitch deck needed. Applying is not a promise of investment',
+    audience: 'Founders of small Indian consumer brands (honey, spices, ghee, soaps, skincare, home care) with a first sale and repeat buyers',
+    area: 'India', goal: 'leads',
+    painPoints: 'A product people buy twice but no money for the next batch, little reach, no one to check the numbers with',
+    voice: 'Warm and direct, founder to founder, in Sunil\'s own voice. Show real products made in India. Use the One founder, ten jobs poster frame',
+    avoid: 'No promise of funding, returns or growth, never invite anyone to invest money, no made-up portfolio brands, no red arrows',
+    presenter: 'A young founder in her 30s packing jars of honey at a small workshop table',
+    split: { meta: 70, google: 20, linkedin: 10 }, maxCostPerLeadUsd: 3, dailyUsd: 10, landing: 'https://brands.sixxab.ai/brands/backed',
   },  // The sector platforms (core/sectors.ts). A closed platform's page says "not open yet", so its ads wait in the studio until it opens.
   {
     line: 'SIXXAB Estates', short: 'Estates',

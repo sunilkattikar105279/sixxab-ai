@@ -2227,6 +2227,7 @@ var BUSINESS_LINES = [
   "SIXXAB Relaunch",
   "SIXXAB Modernize",
   "SIXXAB Workforce",
+  "SIXXAB Investing",
   "SIXXAB Estates",
   "SIXXAB Tech",
   "SIXXAB Health",
@@ -2259,6 +2260,9 @@ var ALIASES = {
   "sixxab workforce ai": "SIXXAB Workforce",
   "autonomous org": "SIXXAB Workforce",
   "sixxab autonomous org": "SIXXAB Workforce",
+  investing: "SIXXAB Investing",
+  backed: "SIXXAB Investing",
+  "backed by sixxab": "SIXXAB Investing",
   relaunch: "SIXXAB Relaunch",
   seo: "SIXXAB Relaunch",
   "ai search": "SIXXAB Relaunch",
@@ -9841,10 +9845,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2026-12-31T13:09:11.121Z",
+  "builtAt": "2026-12-31T13:10:57.441Z",
   "files": 315,
-  "lines": 55313,
-  "tests": 778,
+  "lines": 55340,
+  "tests": 779,
   "e2e": 18,
   "rlsTables": 21,
   "cspHeader": true,
@@ -10864,6 +10868,16 @@ var OUTREACH_PRESETS = [
     pain: "back-office work grows with every new customer and hiring more people to keep up is slow and costly",
     ask: "a 20-minute call be worth it to see which function at {company} an AI team could take on first",
     inboundNext: "a free 20-minute call to go through your check, then the Workforce AI Assessment if it fits"
+  },
+  {
+    line: "SIXXAB Investing",
+    short: "Investing",
+    landing: "https://brands.sixxab.ai/brands/backed",
+    who: "SIXXAB Investing, where Sunil Kattikar invests his own money in Indian consumer brands that have made a first sale and earned a first reorder",
+    value: "Founders apply free from their SIXXAB Brands dashboard; applying is not a promise of investment, and there is no pitch deck to write.",
+    pain: "a good product with real repeat buyers can stall for want of a little capital, reach and help with the numbers",
+    ask: "a 20-minute call be worth it to see whether {company} is ready to apply",
+    inboundNext: "a short call and a product sample if it fits, then written terms in plain words"
   },
   // The sector platforms (core/sectors.ts): outreach goes to the businesses on the paying side of each one.
   {
@@ -17734,6 +17748,23 @@ var LINE_PRESETS = [
     maxCostPerLeadUsd: 80,
     dailyUsd: 25,
     landing: "https://sixxab.ai/workforce"
+  },
+  {
+    line: "SIXXAB Investing",
+    short: "Investing",
+    offer: "SIXXAB Investing: Sunil Kattikar invests his own money in Indian consumer brands that have made a first sale and earned a first reorder. Founders on SIXXAB Brands apply free from their dashboard; if it fits, a short call, a product sample and written terms in plain words",
+    price: "Free to apply; no pitch deck needed. Applying is not a promise of investment",
+    audience: "Founders of small Indian consumer brands (honey, spices, ghee, soaps, skincare, home care) with a first sale and repeat buyers",
+    area: "India",
+    goal: "leads",
+    painPoints: "A product people buy twice but no money for the next batch, little reach, no one to check the numbers with",
+    voice: "Warm and direct, founder to founder, in Sunil's own voice. Show real products made in India. Use the One founder, ten jobs poster frame",
+    avoid: "No promise of funding, returns or growth, never invite anyone to invest money, no made-up portfolio brands, no red arrows",
+    presenter: "A young founder in her 30s packing jars of honey at a small workshop table",
+    split: { meta: 70, google: 20, linkedin: 10 },
+    maxCostPerLeadUsd: 3,
+    dailyUsd: 10,
+    landing: "https://brands.sixxab.ai/brands/backed"
   },
   // The sector platforms (core/sectors.ts). A closed platform's page says "not open yet", so its ads wait in the studio until it opens.
   {
@@ -31779,7 +31810,7 @@ var DAY9 = 864e5;
 var PULSE_DAYS = 14;
 var PROPERTIES = [
   { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "SIXXAB Automation", "SIXXAB Relaunch", "SIXXAB Modernize", "SIXXAB Workforce", "Other"] },
-  { id: "brands", name: "SIXXAB Brands", site: "brands.sixxab.ai", lines: ["SIXXAB Brands"] },
+  { id: "brands", name: "SIXXAB Brands", site: "brands.sixxab.ai", lines: ["SIXXAB Brands", "SIXXAB Investing"] },
   { id: "money", name: "SIXXAB Money", site: "money.sixxab.com", lines: ["SIXXAB Money"] },
   { id: "school", name: "SIXXAB School", site: "school.sixxab.com", lines: ["SIXXAB School"] },
   { id: "library", name: "SIXXAB Library and sunilkattikar.com", site: "library.sixxab.com", lines: ["SIXXAB Library", "Sunil Kattikar"] },
@@ -35526,10 +35557,10 @@ var HELP_MAX_CHARS = 500;
 var PERSON_TOKEN = "[[PERSON]]";
 var SIXXAB = "SIXXAB AI (sixxab.ai) is a platform where AI agents run marketing, sales, operations and finance for founders and small businesses, and a person approves every move that reaches customers or spends money. Founder: Sunil Kattikar. Support email: support@sunilkattikar.com.";
 var PORTALS = [
-  { id: "home", name: "SIXXAB AI", facts: `${SIXXAB} On this page you can see the AI agents and the plans, and book a free 30-minute strategy call with Sunil Kattikar. The pricing section shows three plans, each a 12-month contract: Founder from $5,000 a month (startups and small businesses), Growth from $20,000 a month (medium businesses) and Enterprise from $50,000 a month (large businesses). The strategy call is booked with Choose a time on the page. The See all SIXXAB businesses list on the page links to CxO Network, AI Automation, SIXXAB Revive, SIXXAB Modernize, SIXXAB Workforce AI, SIXXAB Brands, SIXXAB Brand House, SIXXAB Money, SIXXAB School, SIXXAB Maker Lab, SIXXAB Library, SIXXAB Publishing, SIXXAB Estates, Tech, Health, Agri, Finserv, Bazaar, Campus and SIXXAB Local.` },
+  { id: "home", name: "SIXXAB AI", facts: `${SIXXAB} On this page you can see the AI agents and the plans, and book a free 30-minute strategy call with Sunil Kattikar. The pricing section shows three plans, each a 12-month contract: Founder from $5,000 a month (startups and small businesses), Growth from $20,000 a month (medium businesses) and Enterprise from $50,000 a month (large businesses). The strategy call is booked with Choose a time on the page. The See all SIXXAB businesses list on the page links to CxO Network, AI Automation, SIXXAB Revive, SIXXAB Modernize, SIXXAB Workforce AI, SIXXAB Brands, SIXXAB Brand House, SIXXAB Investing, SIXXAB Money, SIXXAB School, SIXXAB Maker Lab, SIXXAB Library, SIXXAB Publishing, SIXXAB Estates, Tech, Health, Agri, Finserv, Bazaar, Campus and SIXXAB Local.` },
   { id: "app", name: "SIXXAB AI workspace", facts: `${SIXXAB} The signed-in workspace has tabs such as Home, Agents, CRM, Marketing, Support and Billing. Sign-in is by email or mobile link on sixxab.ai/login. You cannot see the visitor's account or data.` },
   { id: "cxo", name: "SIXXAB CxO Network", facts: `${SIXXAB} The SIXXAB CxO Network (cxo.sixxab.com) is free to join in the pilot: experienced leaders and emerging talent deliver AI projects for growing businesses, with SIXXAB bringing the clients and the AI agents. People apply at cxo.sixxab.com/apply; partners read cxo.sixxab.com/partners; cxo.sixxab.com/doors has eight free doors (graduates, laid-off professionals, people returning after a break, seniors, freelancers, small-town talent, business owners) and a free AI Skill Check. Applications are reviewed by a person.` },
-  { id: "brands", name: "SIXXAB Brands", facts: `${SIXXAB} SIXXAB Brands (brands.sixxab.ai) helps people start, scale and run a D2C consumer brand from India: an AI Brand Co-founder chat, a supplier directory of Indian makers, a website and store builder with WhatsApp and UPI orders, operations and customer CRM. Plans: Free, Store at \u20B9100 a month (\u20B980 a month billed yearly) and Pro at \u20B9499 a month (\u20B9399 a month billed yearly). Paid plan checkout is not switched on yet. Questions about making a product, costs or suppliers go to the Brand Co-founder chat on the page. SIXXAB Brand House (brands.sixxab.ai/brands/house) offers furnished spaces for startups and small brands in Wakad and Pimple Saudagar, Pune, with desks, cabins, meeting rooms, a library, a brand shelf and a caf\xE9; founding prices before 18% GST are a flexi membership \u20B93,500 a month, a dedicated desk \u20B96,000 a month, a private cabin \u20B935,000 a month and a day pass \u20B9350; tours are booked with the form on that page.` },
+  { id: "brands", name: "SIXXAB Brands", facts: `${SIXXAB} SIXXAB Brands (brands.sixxab.ai) helps people start, scale and run a D2C consumer brand from India: an AI Brand Co-founder chat, a supplier directory of Indian makers, a website and store builder with WhatsApp and UPI orders, operations and customer CRM. Plans: Free, Store at \u20B9100 a month (\u20B980 a month billed yearly) and Pro at \u20B9499 a month (\u20B9399 a month billed yearly). Paid plan checkout is not switched on yet. Questions about making a product, costs or suppliers go to the Brand Co-founder chat on the page. SIXXAB Brand House (brands.sixxab.ai/brands/house) offers furnished spaces for startups and small brands in Wakad and Pimple Saudagar, Pune, with desks, cabins, meeting rooms, a library, a brand shelf and a caf\xE9; founding prices before 18% GST are a flexi membership \u20B93,500 a month, a dedicated desk \u20B96,000 a month, a private cabin \u20B935,000 a month and a day pass \u20B9350; tours are booked with the form on that page. SIXXAB Investing (brands.sixxab.ai/brands/backed) is Sunil Kattikar's own angel investing in Indian consumer brands: founders on SIXXAB Brands who have a first sale and a first reorder apply free from the Get backed tab of their dashboard, with no pitch deck. If it fits, there is a short call, a product sample and written terms in plain words. Applying is not a promise of investment, and nothing here promises funding, growth or returns. The page invites brands to apply; it does not offer anyone a chance to invest money.` },
   { id: "school", name: "SIXXAB School", minors: true, facts: `${SIXXAB} SIXXAB School teaches real-life skills, starting with Real Life Foundations, taught live from February 1, 2027. Real Life Foundations, cohort 1: six weeks to a one-year plan for your whole life, taught live by Sunil Kattikar from February 1, 2027. The course costs $49 (or \u20B91,499) once; weeks 1 and 2 are free, and the payment is due by February 15 to keep the seat. Signing up to hold a seat is free, with 24 seats and a waiting list. Whenever you mention the free weeks or free sign-up, also say the course costs $49 (\u20B91,499) after that. Real Life Foundations is for adults 18 or older. Payment is not switched on yet. Some SIXXAB School programmes are for children (such as the Maker Lab STEM programme); for anyone under 18, a parent or guardian handles sign-up, payment and contact with the team.` },
   { id: "estates", name: "SIXXAB Estates", facts: `${SIXXAB} SIXXAB Estates lets people search active housing projects across Maharashtra and Karnataka in plain words, from the state RERA registers, and see the builder, registration number, completion date and record before they call. SIXXAB is not a broker and does not guarantee any project; visitors should check the RERA register and documents themselves.` },
   { id: "campus", name: "SIXXAB Campus", minors: true, facts: `${SIXXAB} SIXXAB Campus helps people search universities in 200 countries and territories and colleges across India, plan the full cost of study, and build an honest campaign for an education business. Forms are closed until launch checks are done.` },
