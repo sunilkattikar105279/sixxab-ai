@@ -12,7 +12,7 @@ import { buildFinserv } from './build-finserv.mjs';
 import { buildHealth } from './build-health.mjs';
 import { buildAgri } from './build-agri.mjs';
 import { buildTech } from './build-tech.mjs';
-import { buildAutonomous } from './build-autonomous.mjs';
+import { buildWorkforce } from './build-workforce.mjs';
 import { HOME_FAQ } from '../src/landing/faq.js';
 import { familyGraph } from '../src/landing/entity.js';
 import { SEARCH_PAGES, SERVICES, BOOK_URL } from '../src/landing/search-pages.js';
@@ -196,9 +196,9 @@ fs.writeFileSync(path.join(dist, 'investors.html'), page({ title: 'Investors | S
 // AI Automation service page (static): fixed-scope AI automation projects delivered by CxO Network pods.
 // Kept out of search (noindex, not in the sitemap) until it goes live.
 fs.writeFileSync(path.join(dist, 'automation.html'), page({ title: 'AI Automation projects | SIXXAB AI', desc: 'Your busiest process, automated in weeks by a certified pod of fractional leaders and AI agents. You approve every step.', pathName: '/automation', body: fs.readFileSync('content/automation.html', 'utf8'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"').replace('</head>', `${familyGraph([SERVICES.find((x) => x['@id'].endsWith('#ai-automation'))])}\n</head>`));
-// SIXXAB Autonomous Org (static, no bundling): service page, Workforce AI Check and client portal under /autonomous.
+// SIXXAB Workforce AI (static, no bundling): service page, Workforce AI Check and client portal under /workforce.
 // Kept out of search (noindex, not in the sitemap) until it goes live.
-buildAutonomous(dist);
+buildWorkforce(dist);
 // SIXXAB Relaunch service page (static): audit an existing business (search, AI answers, website, offer, reviews) and relaunch it.
 // Kept out of search (noindex, not in the sitemap) until it goes live.
 fs.writeFileSync(path.join(dist, 'relaunch.html'), page({ title: 'SIXXAB Revive: relaunch your business, audit, fix and get found again | SIXXAB AI', desc: 'AI agents audit how customers find your business on Google, in AI answers and on your website, then we relaunch it in about 30 days. You approve every change.', pathName: '/relaunch', body: fs.readFileSync('content/relaunch.html', 'utf8'), script: asset('src/entries/relaunch.ts'), css: lcName }).replace('<meta name="description"', '<meta name="robots" content="noindex">\n<meta name="description"').replace('</head>', `${familyGraph([SERVICES.find((x) => x['@id'].endsWith('#revive'))])}\n</head>`));

@@ -1,7 +1,7 @@
-// SIXXAB Autonomous Org model: task classes, guardrail floors, business case and people options.
+// SIXXAB Workforce AI model: task classes, guardrail floors, business case and people options.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classify, startFunction, functionResult, businessCase, peopleOptions, roleResult, FUNCTIONS, oneTimeCost, systemsRoute } from '../content/autonomous/model.js';
+import { classify, startFunction, functionResult, businessCase, peopleOptions, roleResult, FUNCTIONS, oneTimeCost, systemsRoute } from '../content/workforce/model.js';
 
 test('repeatable, low-risk work is autonomous; judgment-heavy work stays with people', () => {
   assert.equal(classify({ v: 5, r: 5, d: 5, m: 1, j: 1, x: 1 }), 'autonomous');

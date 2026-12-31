@@ -95,7 +95,7 @@ function renderOut() {
     <p class="small">Preferred options come first. Any reduction is your decision, made with your own employment lawyer.</p>
     <div class="scroll"><table><thead><tr><th>Function</th><th>Role</th><th class="n">Week freed</th><th>Options</th></tr></thead><tbody>${people}</tbody></table></div>
     <div class="row noprint" style="margin-top:26px">
-      <a class="btn pri" href="/autonomous/portal?from=check">Open in the client portal</a>
+      <a class="btn pri" href="/workforce/portal?from=check">Open in the client portal</a>
       <button class="btn" id="csv">Download as CSV</button>
       <button class="btn" id="print">Print or save as PDF</button>
       <a class="btn" href="${BOOK}" target="_blank" rel="noopener">Book a strategy call</a>

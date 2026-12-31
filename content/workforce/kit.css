@@ -1,4 +1,4 @@
-/* SIXXAB Autonomous Org: light paper look, deep navy ink, teal accent, gold SIXXAB mark. Hairline rules, no shadows. */
+/* SIXXAB Workforce AI: light paper look, deep navy ink, teal accent, gold SIXXAB mark. Hairline rules, no shadows. */
 :root{--bg:#F7F5EF;--card:#FFFFFF;--ink:#13263A;--mut:#4F6072;--line:#DDD8CB;--soft:#EEF4F2;--acc:#0B6E64;--acc2:#0F8F81;--gold:#B8901F;--warn:#9A5B00;--bad:#A33B2B;
 --c-autonomous:#0B6E64;--c-assisted:#4C9F92;--c-human-led:#C9A227;--c-human-only:#B9B2A3}
 *{box-sizing:border-box;min-width:0}

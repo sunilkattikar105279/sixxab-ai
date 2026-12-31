@@ -1,4 +1,4 @@
-// SIXXAB Autonomous Org: the scoring and business-case model shared by the assessment tool (check.html)
+// SIXXAB Workforce AI: the scoring and business-case model shared by the assessment tool (check.html)
 // and the client portal (portal.html). Tasks are scored, never people: nothing here holds a person's name.
 // Every money figure is an estimate built from the client's own inputs and the default factors below.
 

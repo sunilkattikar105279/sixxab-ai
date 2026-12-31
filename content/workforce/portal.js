@@ -85,7 +85,7 @@ const views = {
     ${bc.functions.map((f) => { const t = st.teams.find((x) => x.key === f.key); return `<tr><td><b>${esc(f.name)}</b></td><td style="min-width:180px">${bar(f.mix)}</td><td><span class="pill ${t?.status === 'live' ? 'cls-autonomous' : t?.status === 'pilot' ? 'cls-human-led' : 'cls-human-only'}">${esc(t?.status ?? 'planned')}</span></td><td class="n">${f.fteFreed.toFixed(1)}</td><td class="n">${usd(f.valueFreed)}</td></tr>`; }).join('')}
     </tbody></table></div>
     <div class="legend" style="margin-top:8px">${CLASSES.map((c) => `<span style="--c:var(--c-${c})">${CLASS_LABEL[c]}</span>`).join('')}</div>
-    <p class="tiny" style="margin-top:14px">Estimates come from the Workforce AI Check. Realized value counts only what you record on the Realized value tab. <a href="/autonomous/check">Edit the check</a></p>`;
+    <p class="tiny" style="margin-top:14px">Estimates come from the Workforce AI Check. Realized value counts only what you record on the Realized value tab. <a href="/workforce/check">Edit the check</a></p>`;
   },
   teams() {
     return `<p class="small">Each function gets one autonomous team: a lead agent, specialist agents and a named supervisor. Tasks run at the level their class allows and move up only after approved runs, confirmed by a person.</p>
