@@ -1,7 +1,7 @@
 // SIXXAB Workforce AI model: task classes, guardrail floors, business case and people options.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classify, startFunction, functionResult, businessCase, peopleOptions, roleResult, FUNCTIONS, oneTimeCost, systemsRoute } from '../content/workforce/model.js';
+import { classify, startFunction, functionResult, businessCase, peopleOptions, roleResult, FUNCTIONS, oneTimeCost, valueShareFee, systemsRoute } from '../content/workforce/model.js';
 
 test('repeatable, low-risk work is autonomous; judgment-heavy work stays with people', () => {
   assert.equal(classify({ v: 5, r: 5, d: 5, m: 1, j: 1, x: 1 }), 'autonomous');
@@ -36,11 +36,20 @@ test('capacity freed follows the class factors', () => {
 test('business case: payback, run cost and one-time cost', () => {
   const bc = businessCase(['support', 'finance', 'sales', 'hr'].map(startFunction), { staff: 80, realize: 0.6 });
   assert.equal(bc.run, 4 * 3500 * 12);
-  assert.deepEqual(oneTimeCost(4, 80), { assess: 6000, build: 70000, total: 76000 });
+  assert.deepEqual(oneTimeCost(4, 80), { assess: 6000, build: 42000, total: 48000 });
+  assert.equal(bc.shareRealized, Math.round(bc.valueFreed * 0.6 * 0.15));
+  assert.equal(bc.year1Realized, Math.round(bc.valueFreed * 0.6 - bc.run - 48000 - bc.valueFreed * 0.6 * 0.15));
   assert.ok(bc.valueFreed > 0 && bc.valueFreed < bc.cost);
   assert.ok(bc.payback !== null && bc.payback > 3);
   assert.equal(bc.year2, Math.round(bc.valueFreed - bc.run));
   assert.equal(businessCase([], {}).run, 0);
+});
+
+test('value share is 15% and a one-function pilot stops at $25,000 in total', () => {
+  assert.equal(valueShareFee(100000, 3), 15000);
+  assert.equal(oneTimeCost(1, 20).build, 9000);
+  assert.equal(valueShareFee(1000000, 1), 16000);
+  assert.equal(valueShareFee(50000, 1), 7500);
 });
 
 test('people options start with elevate and only mention reductions with legal advice', () => {

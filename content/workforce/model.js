@@ -96,19 +96,32 @@ export function functionResult(fn) {
   return { key: fn.key, name: fn.name, roles, cost, fte, fteFreed: sum('fteFreed'), valueFreed: sum('valueFreed'), mix };
 }
 
-/** Proposed SIXXAB prices (not yet approved): assessment by size, one-time build by number of functions, monthly run. */
-export const PRICES = { assessSmall: 2500, assessMid: 6000, pilot: 15000, rollout3: 45000, rolloutPerExtra: 25000, rolloutMax: 120000, managedPerFunction: 3000, toolsPerFunction: 500 };
+/**
+ * SIXXAB prices, Sunil's pick (Dec 30, 2026): a lower fixed fee plus a share of value saved. Awaiting his accountant's and
+ * lawyer's check before it is offered. Assessment by size; build = pilot fee for one function, else 60% of the fixed
+ * rollout fee; value share = 15% of first-year value the portal shows as realized and the client signs off, with the
+ * pilot's total (fee plus share) capped at $25,000. Managed teams are a monthly fee per function.
+ */
+export const PRICES = { assessSmall: 2500, assessMid: 6000, pilotFee: 9000, pilotCap: 25000, rollout3: 45000, rolloutPerExtra: 25000, rolloutMax: 120000, rolloutShare: 0.6, valueShare: 0.15, managedPerFunction: 3000, toolsPerFunction: 500 };
 
 export function oneTimeCost(nFunctions, staff) {
   const assess = staff > 50 ? PRICES.assessMid : PRICES.assessSmall;
   const n = Math.max(0, nFunctions);
-  const build = n === 0 ? 0 : n === 1 ? PRICES.pilot : n === 2 ? 30000 : Math.min(PRICES.rolloutMax, PRICES.rollout3 + (n - 3) * PRICES.rolloutPerExtra);
+  const fixedRollout = n === 2 ? 30000 : Math.min(PRICES.rolloutMax, PRICES.rollout3 + (n - 3) * PRICES.rolloutPerExtra);
+  const build = n === 0 ? 0 : n === 1 ? PRICES.pilotFee : Math.round(fixedRollout * PRICES.rolloutShare);
   return { assess, build, total: assess + build };
+}
+
+/** SIXXAB's share of first-year realized value; for a one-function pilot, fee plus share stops at the cap. */
+export function valueShareFee(realizedValue, nFunctions) {
+  const share = Math.max(0, realizedValue) * PRICES.valueShare;
+  return nFunctions === 1 ? Math.min(share, PRICES.pilotCap - PRICES.pilotFee) : share;
 }
 
 /**
  * The business case for a set of functions. realize = share of freed capacity that turns into savings or revenue in
- * year 1 (0-1). Payback assumes nothing is realized in months 1-3 and half in months 4-6.
+ * year 1 (0-1). Payback assumes nothing is realized in months 1-3 and half in months 4-6; the value share is paid on
+ * value as it is realized in year 1.
  */
 export function businessCase(functions, { staff = 50, realize = 0.6 } = {}) {
   const fns = functions.map(functionResult);
@@ -117,17 +130,21 @@ export function businessCase(functions, { staff = 50, realize = 0.6 } = {}) {
   const n = fns.length;
   const run = n * (PRICES.managedPerFunction + PRICES.toolsPerFunction) * 12;
   const one = oneTimeCost(n, staff);
+  const shareRealized = valueShareFee(valueFreed * realize, n), shareFull = valueShareFee(valueFreed, n);
   const monthly = valueFreed / 12, runM = run / 12;
-  let cum = -one.total, payback = null;
+  let cum = -one.total, payback = null, shareSoFar = 0;
   for (let m = 1; m <= 36; m++) {
     const f = m <= 3 ? 0 : m <= 6 ? 0.5 : 1;
-    cum += monthly * f - (m > 3 ? runM : 0);
+    const gained = monthly * f;
+    let share = 0;
+    if (m <= 12) { share = Math.max(0, valueShareFee(shareSoFar / PRICES.valueShare + gained, n) - shareSoFar); shareSoFar += share; }
+    cum += gained - share - (m > 3 ? runM : 0);
     if (cum >= 0) { payback = m; break; }
   }
   return {
     functions: fns, cost, valueFreed, sharePct: cost ? round((valueFreed / cost) * 100, 1) : 0,
-    fteFreed: round(fns.reduce((a, f) => a + f.fteFreed, 0), 1), run, oneTime: one,
-    year1Full: round(valueFreed - run - one.total), year1Realized: round(valueFreed * realize - run - one.total),
+    fteFreed: round(fns.reduce((a, f) => a + f.fteFreed, 0), 1), run, oneTime: one, shareRealized: round(shareRealized), shareFull: round(shareFull),
+    year1Full: round(valueFreed - run - one.total - shareFull), year1Realized: round(valueFreed * realize - run - one.total - shareRealized),
     year2: round(valueFreed - run), payback,
   };
 }

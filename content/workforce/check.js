@@ -84,13 +84,14 @@ function renderOut() {
     <h3 style="margin-top:30px">Costs and returns</h3>
     <div class="scroll"><table><tbody>
       <tr><td>One-time: assessment</td><td class="n">${usd(bc.oneTime.assess)}</td></tr>
-      <tr><td>One-time: ${st.functions.length === 1 ? 'function pilot' : `rollout of ${st.functions.length} functions`}</td><td class="n">${usd(bc.oneTime.build)}</td></tr>
+      <tr><td>One-time: ${st.functions.length === 1 ? 'function pilot fee' : `rollout fee for ${st.functions.length} functions`}</td><td class="n">${usd(bc.oneTime.build)}</td></tr>
+      <tr><td>Year 1: 15% share of value saved, if you use ${st.realize}% of freed hours${st.functions.length === 1 ? ' (pilot total capped at $25,000)' : ''}</td><td class="n">${usd(bc.shareRealized)}</td></tr>
       <tr><td>Yearly: managed teams, model and tool fees</td><td class="n">${usd(bc.run)}</td></tr>
       <tr><td>Year 1 net if you use ${st.realize}% of freed hours</td><td class="n">${usd(bc.year1Realized)}</td></tr>
       <tr><td>Year 1 net if you use all freed hours</td><td class="n">${usd(bc.year1Full)}</td></tr>
       <tr><td>Year 2 net</td><td class="n">${usd(bc.year2)}</td></tr>
     </tbody></table></div>
-    <p class="tiny" style="margin-top:8px">Estimates only, from your inputs, our default factors and proposed SIXXAB prices. Freed capacity becomes money only when hours move to revenue, replace a hire you no longer need, or leave a role unfilled. Payback assumes nothing is used in months 1 to 3 and half in months 4 to 6.</p>
+    <p class="tiny" style="margin-top:8px">Estimates only, from your inputs, our default factors and SIXXAB prices (a lower fee plus 15% of first-year value saved, counted only from value you sign off). Freed capacity becomes money only when hours move to revenue, replace a hire you no longer need, or leave a role unfilled. Payback assumes nothing is used in months 1 to 3 and half in months 4 to 6.</p>
     <h3 style="margin-top:30px">People options by role</h3>
     <p class="small">Preferred options come first. Any reduction is your decision, made with your own employment lawyer.</p>
     <div class="scroll"><table><thead><tr><th>Function</th><th>Role</th><th class="n">Week freed</th><th>Options</th></tr></thead><tbody>${people}</tbody></table></div>
