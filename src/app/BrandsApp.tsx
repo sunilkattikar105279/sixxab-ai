@@ -13,13 +13,16 @@ import {
   KIND_LABEL, SHARED_SERVICE_IDS, SOURCE_LABEL, SUPPLIER_CATEGORIES, SUPPLIER_DIRECTORY_LABEL, SUPPLIER_DISCLAIMER, SUPPLIER_KINDS, SUPPLIER_LISTINGS,
   findSupplierCategory, isTraderOnly, sharedServiceSuppliers, suppliersFor, type SupplierKind, type SupplierListing,
 } from '../../core/suppliers';
+import { BACKED_CONSENT, BACKED_DISCLOSURE, BACKED_STAGES, type BackedRecord, type BackedStage } from '../../core/brandbacked-shared';
+import { BRAND_MILESTONES, type BrandMilestone } from '../../core/brandmilestones';
 
 const SUPPLIER_LISTINGS_COUNT = SUPPLIER_LISTINGS.length;
 const PRODUCT_SUPPLIER_CATEGORIES = SUPPLIER_CATEGORIES.filter((c) => !(SHARED_SERVICE_IDS as readonly string[]).includes(c.id));
 
-interface Hub { home: BrandHome; shop: BrandShop | null; suppliers: BrandSupplier[]; orders: BrandOrder[]; categories: BrandCategory[]; brandStart: Record<string, string> | null; businessName: string; admin: boolean }
-type Tab = 'home' | 'chat' | 'suppliers' | 'workspace' | 'store' | 'orders' | 'plan';
-const TABS: [Tab, string][] = [['home', 'Home'], ['chat', 'Co-founder'], ['suppliers', 'Suppliers'], ['workspace', 'Workspace'], ['store', 'Store'], ['orders', 'Orders'], ['plan', 'Plan']];
+interface Hub { home: BrandHome; shop: BrandShop | null; suppliers: BrandSupplier[]; orders: BrandOrder[]; categories: BrandCategory[]; brandStart: Record<string, string> | null; businessName: string; admin: boolean; backed?: BackedRecord | null; milestones?: BrandMilestone[] }
+type Tab = 'home' | 'chat' | 'suppliers' | 'workspace' | 'store' | 'orders' | 'plan' | 'backed';
+const TABS: [Tab, string][] = [['home', 'Home'], ['chat', 'Co-founder'], ['suppliers', 'Suppliers'], ['workspace', 'Workspace'], ['store', 'Store'], ['orders', 'Orders'], ['plan', 'Plan'], ['backed', 'Get backed']];
+const TAB_KEY = 'sx-brands-tab';
 const STORE_HOST = 'brands.sixxab.ai';
 const inr = (n: number) => money(n, 'INR');
 const post = <T,>(body: Record<string, unknown>) => api<T>('/api/brandhub', { method: 'POST', body: JSON.stringify(body) });
@@ -51,7 +54,9 @@ export default function BrandsApp() {
   const [hub, setHub] = useState<Hub | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTabState] = useState<Tab>(() => {
-    const t = new URLSearchParams(location.search).get('tab');
+    let t = new URLSearchParams(location.search).get('tab');
+    // A tab asked for before sign-in (such as ?tab=backed from the Backed page) waits in this tab of the browser.
+    if (!t) { try { t = sessionStorage.getItem(TAB_KEY); sessionStorage.removeItem(TAB_KEY); } catch { /* storage blocked */ } }
     return (TABS.some(([k]) => k === t) ? t : new URLSearchParams(location.search).has('brands') ? 'plan' : 'home') as Tab;
   });
 
@@ -62,7 +67,11 @@ export default function BrandsApp() {
   useEffect(() => {
     (async () => {
       const s = (await sessionFromRedirect()) ?? (await getSession());
-      if (!s) { location.replace('/login?next=brands'); return; }
+      if (!s) {
+        const want = new URLSearchParams(location.search).get('tab');
+        if (want && TABS.some(([k]) => k === want)) { try { sessionStorage.setItem(TAB_KEY, want); } catch { /* storage blocked */ } }
+        location.replace('/login?next=brands'); return;
+      }
       setSession(s);
       // Answers from the brands page wait in this browser until they are saved to the account once.
       const draft = takeBrandStart();
@@ -112,6 +121,7 @@ export default function BrandsApp() {
         {hub && tab === 'store' && <StoreBuilder hub={hub} onSaved={setHub} go={setTab} />}
         {hub && tab === 'orders' && <Orders hub={hub} onSaved={setHub} go={setTab} />}
         {hub && tab === 'plan' && <BrandPlans always back="brands" onChange={load} />}
+        {hub && tab === 'backed' && <Backed hub={hub} onSaved={setHub} go={setTab} />}
       </main>
     </div>
   );
@@ -650,5 +660,80 @@ function Orders({ hub, onSaved, go }: { hub: Hub; onSaved: (h: Hub) => void; go:
       )}
       {msg && <p className="error" role="alert">{msg}</p>}
     </section>
+  );
+}
+
+// ---- Get backed (Backed by SIXXAB, working name) ----
+
+interface BackedForm { brandName: string; founderName: string; city: string; category: string; stage: BackedStage | ''; product: string; costPrice: string; sellPrice: string; sales: string; useOfMoney: string; licences: string; links: string; consent: boolean }
+
+function Backed({ hub, onSaved, go }: { hub: Hub; onSaved: (h: Hub) => void; go: (t: Tab) => void }) {
+  const prev = hub.backed ?? null;
+  const [d, setD] = useState<BackedForm>(() => ({
+    brandName: prev?.brandName ?? hub.businessName ?? '', founderName: prev?.founderName ?? '', city: prev?.city ?? hub.shop?.city ?? '',
+    category: prev?.category ?? hub.brandStart?.category ?? '', stage: prev?.stage ?? '', product: prev?.product ?? '',
+    costPrice: prev?.costPrice != null ? String(prev.costPrice) : '', sellPrice: prev?.sellPrice != null ? String(prev.sellPrice) : '',
+    sales: prev?.sales ?? '', useOfMoney: prev?.useOfMoney ?? '', licences: prev?.licences ?? '', links: prev?.links ?? '', consent: false,
+  }));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const set = (p: Partial<BackedForm>) => { setD((x) => ({ ...x, ...p })); setNote(null); };
+  const done = new Set(hub.milestones ?? []);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setMsg(null); setNote(null);
+    try {
+      const h = await post<Hub>({ action: 'applyBacked', application: { ...d, costPrice: d.costPrice || null, sellPrice: d.sellPrice || null } });
+      onSaved(h); setD((x) => ({ ...x, consent: false }));
+      setNote('Thank you. Your application is saved, and Sunil will review it. Nothing is promised by applying, and you can update it here any time.');
+    } catch (err) { setMsg(errText(err, 'Could not send your application. Try again.')); } finally { setBusy(false); }
+  }
+  return (
+    <div className="stack">
+      <section className="panel glass-card" aria-label="Backed by SIXXAB">
+        <p className="eyebrow">Backed by SIXXAB</p>
+        <h2>Real products. Real buyers. Apply to be backed.</h2>
+        <p className="muted">Sunil Kattikar invests his own money in brands building on SIXXAB Brands, and promotes the brands he backs. He looks for a product people pay for, a founder who shows up every day, and honest numbers, even small ones.</p>
+        <p className="ba-label" style={{ marginTop: 12 }}>Your progress, as you marked it</p>
+        <ul className="ba-ticks" aria-label="Your progress">
+          {BRAND_MILESTONES.map((m) => <li key={m.id} data-done={done.has(m.id) ? 'yes' : 'no'}>{done.has(m.id) ? '✓' : '○'} {m.label}</li>)}
+        </ul>
+        <p className="muted small">Mark your progress in <button type="button" className="btn-link" onClick={() => go('plan')}>Brand progress and plan</button>. It goes with your application.</p>
+        {prev && <p className="notice" role="status">You applied on {new Date(prev.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}. Send the form again to update it.</p>}
+      </section>
+      <form className="panel glass-card" aria-label="Application" onSubmit={submit}>
+        <h2>{prev ? 'Update your application' : 'Your application'}</h2>
+        <div className="ba-form">
+          <label className="field">Brand name<input required value={d.brandName} maxLength={80} onChange={(e) => set({ brandName: e.target.value })} /></label>
+          <label className="field">Your name<input required value={d.founderName} maxLength={80} autoComplete="name" onChange={(e) => set({ founderName: e.target.value })} /></label>
+          <label className="field">City and state<input value={d.city} maxLength={80} onChange={(e) => set({ city: e.target.value })} /></label>
+          <label className="field">Category
+            <input required list="ba-backed-cats" value={d.category} maxLength={80} placeholder="Farm honey, spices, skincare…" onChange={(e) => set({ category: e.target.value })} />
+            <datalist id="ba-backed-cats">{hub.categories.map((c) => <option key={c.name} value={c.name} />)}</datalist>
+          </label>
+          <fieldset className="field ba-wide">
+            <legend>Where your brand is today</legend>
+            {BACKED_STAGES.map((s) => (
+              <label key={s.id} className="ba-check"><input type="radio" name="ba-backed-stage" required checked={d.stage === s.id} onChange={() => set({ stage: s.id })} /> {s.label} <span className="muted small">({s.hint})</span></label>
+            ))}
+          </fieldset>
+          <label className="field ba-wide">What you make<textarea required rows={3} value={d.product} maxLength={400} placeholder="Your hero product, who buys it and why they come back" onChange={(e) => set({ product: e.target.value })} /></label>
+          <label className="field">Cost per unit, in ₹ (optional)<input inputMode="decimal" value={d.costPrice} maxLength={12} onChange={(e) => set({ costPrice: e.target.value })} /></label>
+          <label className="field">Selling price, in ₹ (optional)<input inputMode="decimal" value={d.sellPrice} maxLength={12} onChange={(e) => set({ sellPrice: e.target.value })} /></label>
+          <label className="field ba-wide">Sales so far (optional)<textarea rows={2} value={d.sales} maxLength={400} placeholder="Orders, repeat buyers and monthly sales, as they really are" onChange={(e) => set({ sales: e.target.value })} /></label>
+          <label className="field ba-wide">What the money would be for<textarea required rows={3} value={d.useOfMoney} maxLength={600} placeholder="The next batch, packaging, a channel, a licence…" onChange={(e) => set({ useOfMoney: e.target.value })} /></label>
+          <label className="field">Licences you hold (optional)<input value={d.licences} maxLength={300} placeholder="FSSAI, GST and others for your category" onChange={(e) => set({ licences: e.target.value })} /></label>
+          <label className="field">Store or social links (optional)<input value={d.links} maxLength={300} onChange={(e) => set({ links: e.target.value })} /></label>
+          <label className="ba-check ba-wide"><input type="checkbox" required checked={d.consent} onChange={(e) => set({ consent: e.target.checked })} /> {BACKED_CONSENT}</label>
+        </div>
+        <div className="ba-actions">
+          <button type="submit" className="btn-primary" disabled={busy}>{busy ? <Spinner label="Sending…" /> : prev ? 'Update application' : 'Apply to be backed'}</button>
+        </div>
+        {note && <p className="notice" role="status">{note}</p>}
+        {msg && <p className="error" role="alert">{msg}</p>}
+        <p className="muted small">{BACKED_DISCLOSURE}</p>
+      </form>
+    </div>
   );
 }
