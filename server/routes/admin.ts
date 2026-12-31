@@ -2,9 +2,11 @@
 // Also the SIXXAB Brands page test (sign-ups per page), brand progress (first sale, reorders, ONDC, quick commerce) and
 // applications to Backed by SIXXAB.
 // POST /api/admin { orgId, path | null } → assign or remove a business's workflow path.
+// POST /api/admin { action: 'reviewBacked', orgId, status, note, reason } → the review board's status and notes on a
+//      Backed by SIXXAB application. Admin only; nothing is shown or sent to the founder.
 import { automationPath, setAutomationPath } from '../../core/automation.js';
 import { brandProgressCounts, brandSignupCounts } from '../../core/brandstart.js';
-import { backedApplications } from '../../core/brandbacked.js';
+import { backedApplications, saveBackedReview } from '../../core/brandbacked.js';
 import { loadBusinessProfile } from '../../core/profile.js';
 import { handle, HttpError, json, readJson, requireAdmin, requireUser } from '../context.js';
 
@@ -24,8 +26,15 @@ export const GET = handle(async (request) => {
 export const POST = handle(async (request) => {
   const { label, store } = await requireUser(request);
   requireAdmin(label);
-  const b = await readJson<{ orgId?: string; path?: string | null }>(request);
+  const b = await readJson<{ orgId?: string; path?: string | null; action?: string; status?: unknown; note?: unknown; reason?: unknown }>(request);
   if (!b.orgId || !(await store.listOrgIds()).includes(b.orgId)) throw new HttpError(404, 'Business not found');
+  if (b.action === 'reviewBacked') {
+    try {
+      return json({ orgId: b.orgId, review: await saveBackedReview(store, b.orgId, b, label) });
+    } catch (e) {
+      throw new HttpError(400, e instanceof Error ? e.message : 'Could not save the review');
+    }
+  }
   const path = typeof b.path === 'string' && b.path.trim() ? b.path.trim().toLowerCase() : null;
   try {
     await setAutomationPath(store, b.orgId, path, label);

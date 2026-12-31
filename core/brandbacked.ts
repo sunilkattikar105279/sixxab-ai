@@ -4,10 +4,14 @@
 // messaged, and nothing is published. The founder must agree that their dashboard data may be reviewed for it.
 import { newId, nowIso, type Store } from './store.js';
 import { brandMilestones, type BrandMilestone } from './brandstart.js';
-import { BACKED_STAGES, type BackedApplication, type BackedRecord, type BackedStage } from './brandbacked-shared.js';
-export { BACKED_STAGES, type BackedApplication, type BackedRecord, type BackedStage };
+import {
+  BACKED_REAPPLY_DAYS, BACKED_STAGES, isBackedReviewStatus, type BackedApplication, type BackedRecord, type BackedReview, type BackedStage,
+} from './brandbacked-shared.js';
+export { BACKED_STAGES, type BackedApplication, type BackedRecord, type BackedReview, type BackedStage };
 
 export const BACKED_ACTION = 'brands.backed.applied';
+/** The reviewer's status and notes on an application. Admin only: never shown or sent to the founder. */
+export const BACKED_REVIEW_ACTION = 'brands.backed.review';
 
 
 const TEXT: Record<Exclude<keyof BackedApplication, 'stage' | 'costPrice' | 'sellPrice'>, { max: number; label: string; required: boolean }> = {
@@ -78,8 +82,35 @@ export async function loadBackedApplication(store: Store, orgId: string): Promis
   return null;
 }
 
-/** Across businesses, for the admin console: the latest application of each business, newest first. */
-export async function backedApplications(store: Store, orgIds: string[]): Promise<(BackedRecord & { orgId: string })[]> {
-  const all = await Promise.all(orgIds.map(async (orgId) => { const r = await loadBackedApplication(store, orgId); return r ? { ...r, orgId } : null; }));
-  return all.filter((r): r is BackedRecord & { orgId: string } => r !== null).sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+/** The latest review of this business's application, or null (it counts as New). */
+export async function loadBackedReview(store: Store, orgId: string): Promise<BackedReview | null> {
+  const events = await store.listAuditByActions(orgId, [BACKED_REVIEW_ACTION]);
+  const e = events.at(-1);
+  if (!e || !isBackedReviewStatus(e.detail.status)) return null;
+  const d = e.detail;
+  return { status: d.status as BackedReview['status'], note: String(d.note ?? ''), reason: String(d.reason ?? ''), reapplyAfter: typeof d.reapplyAfter === 'string' ? d.reapplyAfter : null, at: e.at, by: e.actor };
+}
+
+/** Saves the reviewer's status and notes. A "not yet" needs the one thing to fix, and gets a date to apply again. Sends nothing. */
+export async function saveBackedReview(store: Store, orgId: string, raw: unknown, by: string, now = Date.now()): Promise<BackedReview> {
+  if (!(await loadBackedApplication(store, orgId))) throw new Error('That business has not applied.');
+  const src = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  if (!isBackedReviewStatus(src.status)) throw new Error('Pick a status.');
+  const status = src.status;
+  const note = clean(src.note, 1000);
+  const reason = clean(src.reason, 300);
+  if (status === 'not-yet' && !reason) throw new Error('Write the one thing the founder should fix before applying again.');
+  const reapplyAfter = status === 'not-yet' ? new Date(now + BACKED_REAPPLY_DAYS * 86_400_000).toISOString().slice(0, 10) : null;
+  const at = new Date(now).toISOString();
+  await store.audit({ id: newId(), orgId, at, actor: by, action: BACKED_REVIEW_ACTION, taskId: null, detail: { status, note, reason: status === 'not-yet' ? reason : '', reapplyAfter, summary: `Backed review: ${status}` } });
+  return { status, note, reason: status === 'not-yet' ? reason : '', reapplyAfter, at, by };
+}
+
+/** Across businesses, for the admin console: the latest application of each business with its review, newest first. */
+export async function backedApplications(store: Store, orgIds: string[]): Promise<(BackedRecord & { orgId: string; review: BackedReview | null })[]> {
+  const all = await Promise.all(orgIds.map(async (orgId) => {
+    const r = await loadBackedApplication(store, orgId);
+    return r ? { ...r, orgId, review: await loadBackedReview(store, orgId) } : null;
+  }));
+  return all.filter((r): r is BackedRecord & { orgId: string; review: BackedReview | null } => r !== null).sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
 }

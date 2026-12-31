@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { MemoryStore } from '../core/store.js';
 import { recordBrandMilestone } from '../core/brandstart.js';
-import { BACKED_ACTION, backedApplications, checkBackedApplication, loadBackedApplication, saveBackedApplication } from '../core/brandbacked.js';
+import { BACKED_ACTION, BACKED_REVIEW_ACTION, backedApplications, checkBackedApplication, loadBackedApplication, loadBackedReview, saveBackedApplication, saveBackedReview } from '../core/brandbacked.js';
+import { backedScore } from '../core/brandbacked-shared.js';
 
 const good = {
   brandName: 'Satara Gold Honey', founderName: 'Asha Patil', city: 'Satara, Maharashtra', category: 'Farm honey', stage: 'buyers',
@@ -74,4 +75,36 @@ test('backed page: kept out of search, discloses ownership, promises no returns 
   const js = fs.readFileSync('content/brands/backed/backed.js', 'utf8');
   assert.match(js, /https:\/\/brands\.sixxab\.ai\/brands\/backed/);
   for (const host of ['wa.me', 'facebook.com/sharer', 'x.com/intent/tweet', 'linkedin.com/sharing', 't.me/share']) assert.ok(js.includes(host), host);
+});
+
+test('review board: statuses are saved for admins only, a not-yet needs a reason and gets a reapply date', async () => {
+  const store = new MemoryStore();
+  await assert.rejects(saveBackedReview(store, 'org-a', { status: 'reviewing' }, 'admin@example.com'), /has not applied/);
+  await saveBackedApplication(store, 'org-a', good, 'asha@example.com');
+  assert.equal(await loadBackedReview(store, 'org-a'), null, 'no review yet counts as New');
+  await assert.rejects(saveBackedReview(store, 'org-a', { status: 'maybe' }, 'admin@example.com'), /Pick a status/);
+  await assert.rejects(saveBackedReview(store, 'org-a', { status: 'not-yet', reason: ' ' }, 'admin@example.com'), /one thing the founder should fix/);
+  const r1 = await saveBackedReview(store, 'org-a', { status: 'reviewing', note: 'Strong reorders', reason: 'ignored' }, 'admin@example.com');
+  assert.deepEqual([r1.status, r1.reason, r1.reapplyAfter], ['reviewing', '', null]);
+  const now = Date.parse('2027-01-10T10:00:00Z');
+  const r2 = await saveBackedReview(store, 'org-a', { status: 'not-yet', reason: 'Show three months of reorders' }, 'admin@example.com', now);
+  assert.equal(r2.reapplyAfter, '2027-04-10');
+  assert.equal((await loadBackedReview(store, 'org-a'))?.status, 'not-yet');
+  const list = await backedApplications(store, ['org-a']);
+  assert.equal(list[0].review?.reason, 'Show three months of reorders');
+  assert.equal((await store.listAuditByActions('org-a', [BACKED_REVIEW_ACTION])).length, 2);
+  assert.equal((await loadBackedApplication(store, 'org-a'))?.brandName, 'Satara Gold Honey', 'the application itself is unchanged');
+});
+
+test('review board: the automatic scorecard reads the progress marked, margin, licences and category', () => {
+  const base = checkBackedApplication(good);
+  const full = backedScore({ ...base, snapshot: { milestones: ['first-sale', 'repeat-orders', 'ondc'] } });
+  assert.deepEqual(full.parts.map((p) => p.points), [30, 25, 10, null, null]);
+  assert.equal(full.auto, 65);
+  assert.equal(full.autoMax, 65);
+  const bare = backedScore({ ...base, costPrice: null, sellPrice: null, licences: '', sales: '', category: 'Software', product: 'An app', snapshot: { milestones: [] } });
+  assert.equal(bare.auto, 0);
+  assert.match(bare.parts[1].why, /no prices given/);
+  const thin = backedScore({ ...base, costPrice: 90, sellPrice: 100, snapshot: { milestones: ['first-sale'] } });
+  assert.deepEqual(thin.parts.slice(0, 2).map((p) => p.points), [10, 15]);
 });
