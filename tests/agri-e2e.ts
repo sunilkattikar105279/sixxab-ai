@@ -43,7 +43,7 @@ const look = async (g: Page, n: string) => {
   if (await g.evaluate(() => document.documentElement.lang !== 'en')) for (const t of await g.evaluate(() => { const w = document.createTreeWalker(document.body, 4), o: string[] = []; while (w.nextNode()) { const p = w.currentNode.parentElement!, t = w.currentNode.textContent!.trim(); if (/[A-Za-z]{3}/.test(t) && !p.closest('script,style,[translate=no],option,optgroup,.logo,.keep')) o.push(t); } return o; })) missing.add(t);
 };
 const guest = await as('', 'mr'); await look(guest, 'guest'); assert.equal(await guest.locator('#nav a').count(), 0);
-await guest.goto(`${base}/agri`); assert.match(await guest.innerText('main'), /not open yet/i);
+await guest.goto(`${base}/agri`); assert.match(await guest.innerText('main'), /opening soon/i);
 const asha = await as('asha', 'mr'); await look(asha, 'closed'); assert.equal(await asha.locator('form').count(), 0, 'nobody can join while the desk is closed');
 
 const boss = await as('boss', 'en', 1280); await boss.click('#nav a[href="#admin"]');
