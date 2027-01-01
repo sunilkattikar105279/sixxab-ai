@@ -1,5 +1,6 @@
 // Morning Briefing: what shipped, what needs a yes, what the agents learned, from the last 24 hours.
 import { proposePromotion } from './policy.js';
+import { lateCases } from './workflow.js';
 import type { Store } from './store.js';
 import type { Briefing, ModelClient, TextBlock } from './types.js';
 
@@ -20,6 +21,7 @@ export async function buildBriefing(store: Store, orgId: string, now = new Date(
     const p = proposePromotion(tt, feedback);
     if (p) needsYou.push(`Autonomy upgrade ready: "${tt.label}" from L${p.from} to L${p.to} (${p.because})`);
   }
+  needsYou.push(...(await lateCases(store, orgId, now)));
   const recent = feedback.filter((f) => f.at >= since);
   const learned = [
     ...recent.filter((f) => f.outcome === 'rejected' && f.reason).map((f) => `Rejected ${f.taskType}: ${f.reason}`),

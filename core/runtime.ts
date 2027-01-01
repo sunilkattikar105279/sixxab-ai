@@ -11,6 +11,7 @@ import { recordUsage } from './cost.js';
 import { feedbackForPrompt } from './feedback.js';
 import { loadBrandStart } from './brandstart.js';
 import { supplierDirectoryForPrompt } from './suppliers.js';
+import { agentsStopped } from './workflow.js';
 import type {
   Approval, ChatMessage, ModelClient, PromotionProposal, RoleCard, Task, TaskType, TextBlock,
   ToolResultBlock, ToolUseBlock,
@@ -23,6 +24,8 @@ export interface RuntimeDeps {
   maxTurns?: number;
   /** Journey settings, e.g. the rupee rate used for stage gates. */
   journey?: JourneyOptions;
+  /** Asked before every model call: a reason to stop now (a budget or a stop switch), or null. */
+  stopWhen?: () => Promise<string | null>;
 }
 
 export interface RunResult {
@@ -172,6 +175,12 @@ export async function runTask(deps: RuntimeDeps, taskId: string): Promise<RunRes
 
   task = await deps.store.updateTask(task.id, { status: 'running' });
   for (let turn = 0; turn < maxTurns; turn++) {
+    const stop = (await agentsStopped(deps.store, task.orgId)) ? 'All agents are stopped' : ((await deps.stopWhen?.()) ?? null);
+    if (stop) {
+      task = await deps.store.updateTask(task.id, { status: 'failed', output: `Stopped: ${stop}.` });
+      await audit(deps.store, task.orgId, agent.id, 'task.failed', task.id, { reason: stop });
+      return { task, approvals: queued, approval: queued[0] };
+    }
     const resp = await deps.model.complete({
       tier: agent.modelTier, system: await systemPrompt(deps.store, agent, task, deps.journey), messages: task.transcript, tools, maxTokens: MAX_TOKENS[agent.modelTier],
     });

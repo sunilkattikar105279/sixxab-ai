@@ -211,7 +211,7 @@ export const SECTORS: Sector[] = [
       rules: done,
       server: { state: 'part', note: 'Signed-in /api/local for customers, partners and SIXXAB; the job rules are in server code, not yet in Postgres.' },
       erasable: { state: 'part', note: 'Names and phones sit only in the shared erasable table, once migrations 0003 and 0009 run.' },
-      agents: { state: 'todo', note: 'No agents of its own yet; the shared SIXXAB agents draft its posts and outreach.' },
+      agents: { state: 'done', note: 'Eight shared roles in core/pack-agents.ts, one pack for each service in core/packs.ts. Drafts only; a person approves every step.' },
       dashboards: done, growth: growthDone,
       languages: { state: 'part', note: 'Full pages in English, Hindi and Marathi and short pages in nine more languages, all written by Claude; native speakers still have to read them. The portal is in English, Hindi and Marathi.' },
       design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,

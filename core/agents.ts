@@ -1,6 +1,7 @@
 // Role cards for the always-on platform core and the first launch agents.
 // Every other agent on the SIXXAB Agent Map is added the same way: one role card, no new runtime code.
 import { ESTATE_AGENTS } from './estates-agents.js';
+import { PACK_AGENTS } from './pack-agents.js';
 import { SECTOR_AGENTS } from './sector-agents.js';
 import type { RoleCard } from './types.js';
 
@@ -662,6 +663,7 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
   },
   // ---- SIXXAB Estates (sixxab.ai/estates): property agencies in Maharashtra ----
   ...ESTATE_AGENTS,
+  ...PACK_AGENTS,
   // Sector platforms (core/sectors.ts): Tech, Health, Agri, Finserv, Bazaar and Campus teams, drafts only.
   ...SECTOR_AGENTS,
 ];
