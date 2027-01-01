@@ -15,6 +15,6 @@ export const WORDS = {
 };
 /** What "how much" means for each service. */
 export const SIZE = {
-  press: ['Pieces a month', 'महीने के कपड़े', 'महिन्याचे कपडे'], water: ['Number of flats', 'फ्लैटों की संख्या', 'फ्लॅटची संख्या'], waste: ['Number of flats', 'फ्लैटों की संख्या', 'फ्लॅटची संख्या'], homewatch: ['Number of flats', 'फ्लैटों की संख्या', 'फ्लॅटची संख्या'], career: ['Number of seats', 'सीटों की संख्या', 'जागांची संख्या'], frontdesk: ['Calls a day', 'रोज़ के कॉल', 'रोजचे कॉल'],
+  press: ['Pieces a month', 'महीने के कपड़े', 'महिन्याचे कपडे'], haatbhar: ['Hours a day', 'रोज़ के घंटे', 'रोजचे तास'], water: ['Number of flats', 'फ्लैटों की संख्या', 'फ्लॅटची संख्या'], waste: ['Number of flats', 'फ्लैटों की संख्या', 'फ्लॅटची संख्या'], homewatch: ['Number of flats', 'फ्लैटों की संख्या', 'फ्लॅटची संख्या'], career: ['Number of seats', 'सीटों की संख्या', 'जागांची संख्या'], frontdesk: ['Calls a day', 'रोज़ के कॉल', 'रोजचे कॉल'],
   office: ['Number of flats', 'फ्लैटों की संख्या', 'फ्लॅटची संख्या'], factory: ['Quotes a month', 'महीने के कोटेशन', 'महिन्याची कोटेशन'], energy: ['Number of flats', 'फ्लैटों की संख्या', 'फ्लॅटची संख्या'], maker: ['Number of children', 'बच्चों की संख्या', 'मुलांची संख्या'], care: ['Parents', 'माता-पिता', 'पालक'],
 };

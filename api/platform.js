@@ -35366,6 +35366,9 @@ var WORK_DAYS = 26;
 var PRESS_PLAN_PIECES = 40;
 var PRESS_PLAN = 15;
 var PRESS_SINGLE = 18;
+var HELP_FEE = 599;
+var HELP_PAY_MIN = 70;
+var HELP_PAY = 100;
 var WATER_FLAT_FEE = 25;
 var OFFICE_FEE = 1e4;
 var WATCH_FEE = 1500;
@@ -35386,6 +35389,18 @@ var BUSINESSES = [
     per: "piece",
     buyer: "home",
     calculator: { fields: [field2("pieces", 40, 15, 400, 5)], unit: "inr", sum: (v) => v.pieces * (v.pieces >= PRESS_PLAN_PIECES ? PRESS_PLAN : PRESS_SINGLE) }
+  },
+  {
+    id: "haatbhar",
+    name: "Haatbhar",
+    bg: "#e3f2f1",
+    ink: "#0b2545",
+    accent: "#0d6b73",
+    price: HELP_FEE,
+    per: "month",
+    buyer: "home",
+    calculator: { fields: [field2("hours", 2, 1, 8), field2("days", 26, 4, 26), field2("pay", HELP_PAY, HELP_PAY_MIN, 500, 5)], unit: "inr", sum: (v) => v.hours * v.days * v.pay + HELP_FEE },
+    closed: "Home help stays shut until a lawyer confirms the Maharashtra placement agency registration. Remove this line only with that advice in hand."
   },
   {
     id: "water",

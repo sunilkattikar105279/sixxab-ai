@@ -1,7 +1,7 @@
 {
  "ui": {
   "hubh": "One desk for the jobs your society and home keep putting off",
-  "hubs": "Eleven services that start in Pimple Saudagar, Wakad and Hinjewadi. Pick one problem and see the price first.",
+  "hubs": "Twelve services that start in Pimple Saudagar, Wakad and Hinjewadi. Pick one problem and see the price first.",
   "how": "How it works",
   "s1": "Tell us your area and what you need",
   "s2": "We call or visit, then give a written price",
@@ -52,6 +52,22 @@
     "Your ironing each month",
     "Pieces a month",
     "Below 40 pieces the price is ₹18 each. Shirts, trousers and everyday wear only."
+   ]
+  },
+  "haatbhar": {
+   "h": "Daily home help, with a stand-in when they are away",
+   "s": "Cleaning, cooking, utensils and clothes. ₹599 a month to us. You pay the helper directly.",
+   "o": [
+    "Meet the helper before you decide",
+    "A stand-in when your helper is away",
+    "Your fee back for any month we cannot help"
+   ],
+   "c": [
+    "Helper's pay and our fee, each month",
+    "Hours a day",
+    "Days a month",
+    "Pay for each hour, ₹",
+    "₹100 an hour is a starting idea, not a fixed rate. Cooking often costs more. Tax is extra if it applies."
    ]
   },
   "water": {

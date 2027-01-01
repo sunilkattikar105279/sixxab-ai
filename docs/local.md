@@ -1,6 +1,6 @@
 # SIXXAB Local (sixxab.ai/local)
 
-Eleven neighbourhood services that start in Pimple Saudagar, Wakad and Hinjewadi: ironing, society water, society waste, home watch, career switch, front desk, society office, factory quotes, society energy, maker lab and parent care. **Demo**: the pages are out of search and take no requests.
+Twelve neighbourhood services that start in Pimple Saudagar, Wakad and Hinjewadi: ironing, daily home help (Haatbhar), society water, society waste, home watch, career switch, front desk, society office, factory quotes, society energy, maker lab and parent care. **Demo**: the pages are out of search and take no requests.
 
 | Part | File |
 | --- | --- |
@@ -26,6 +26,7 @@ On the owner's board, "People who asked" lists every request, from the pages and
 
 ## Rules
 - Strangers share one limit (30 an hour, 200 a day). Signed-in people have 10 jobs or offers a day each, and 150 an hour between them. A burst of requests sent at the same moment can pass every one of these limits, so a firewall rate rule for `/api/local` is needed before the forms open.
+- Haatbhar (home help) is locked in `core/local.ts`. Introducing helpers to homes may need registration under the Maharashtra Private Placement Agencies (Regulation) Act, 2025. Remove the lock only with a lawyer's written advice. Its own words are in `content/local/haatbhar.json`.
 - Parent care never opens here. It needs a licensed partner and 24-hour cover, and health requests belong in SIXXAB Health.
 - Maker lab takes requests from a parent or guardian only.
 - No money moves here and no message is sent on its own.
@@ -36,7 +37,7 @@ On the owner's board, "People who asked" lists every request, from the pages and
 1. Run migrations 0003 and 0009 in the main Supabase project.
 2. A lawyer agrees the terms, notice, refund and grievance words; the owner ticks the six checks on the board and opens India.
 3. Native speakers read all twelve languages. The consent words exist in English, Hindi and Marathi only.
-4. Check the trade mark for "Kadak Press", a working name.
+4. Check the trade marks for "Kadak Press" and "Haatbhar", both working names.
 5. Open one service on the portal's board.
 
 Private preview: `node scripts/build-local.mjs --flat <folder>`, then serve the folder.

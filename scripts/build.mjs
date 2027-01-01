@@ -302,7 +302,7 @@ await buildBazaar(dist);
 await buildEstates(dist);
 // SIXXAB Campus (sixxab.ai/campus): education directory and demo dashboards, kept out of search.
 await buildCampus(dist);
-// SIXXAB Local (sixxab.ai/local): eleven neighbourhood services in twelve languages and their portal, kept out of search.
+// SIXXAB Local (sixxab.ai/local): twelve neighbourhood services in twelve languages and their portal, kept out of search.
 await buildLocal(dist);
 await buildFinserv(dist);
 await buildHealth(dist);

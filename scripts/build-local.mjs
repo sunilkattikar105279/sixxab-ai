@@ -1,4 +1,4 @@
-// Builds SIXXAB Local (sixxab.ai/local): a home page and eleven service pages, each in twelve languages, plus the portal at
+// Builds SIXXAB Local (sixxab.ai/local): a home page and twelve service pages, each in twelve languages, plus the portal at
 // /local/desk. The pages are plain HTML, kept out of search, and their forms stay shut until the server says a service is open.
 // `flat` writes links with file names so the pages also open from a folder or a private preview: node scripts/build-local.mjs --flat <dir>
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), s
 export const LANGS = ['en', 'hi', 'mr', 'gu', 'bn', 'ta', 'te', 'kn', 'ml', 'pa', 'or', 'ur'];
 export const FULL = ['en', 'hi', 'mr'];
 const FONTS = { en: ['Plus Jakarta Sans', 'Manrope'], hi: ['Baloo 2', 'Mukta'], mr: ['Baloo 2', 'Mukta'], gu: ['Baloo Bhai 2', 'Mukta Vaani'], bn: ['Baloo Da 2', 'Noto Sans Bengali'], ta: ['Baloo Thambi 2', 'Mukta Malar'], te: ['Baloo Tammudu 2', 'Noto Sans Telugu'], kn: ['Baloo Tamma 2', 'Noto Sans Kannada'], ml: ['Baloo Chettan 2', 'Noto Sans Malayalam'], pa: ['Baloo Paaji 2', 'Mukta Mahee'], or: ['Baloo Bhaina 2', 'Noto Sans Oriya'], ur: ['Baloo Bhaijaan 2', 'Noto Naskh Arabic'] };
-const LAYOUT = { press: 'lc', water: 'la', waste: 'lc', homewatch: 'lb', career: 'la', frontdesk: 'la', office: 'lb', factory: 'lc', energy: 'la', maker: 'lb', care: 'lc' };
+const LAYOUT = { press: 'lc', haatbhar: 'la', water: 'la', waste: 'lc', homewatch: 'lb', career: 'la', frontdesk: 'la', office: 'lb', factory: 'lc', energy: 'la', maker: 'lb', care: 'lc' };
 const HUB = { bg: '#faf9f7', ink: '#0b2545', accent: '#0f766e' };
 const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const words = (lang) => JSON.parse(fs.readFileSync(path.join(src, 'lang', `${lang}.json`), 'utf8'));
@@ -43,14 +43,20 @@ function sums(b, t, u) {
   return `<section class="sum" data-sum><div class="w band"><div><h2>${esc(u.try)}</h2><div class="fields">${b.calculator.fields.map((f, i) => `<label>${esc(rest[i])}<input id="n-${f.id}" type="number" inputmode="numeric" data-f="${f.id}" value="${f.value}" min="${f.min}" max="${f.max}" step="${f.step}"></label>`).join('')}</div></div><div><p>${esc(title)}</p><output id="out" aria-live="polite"></output><p class="note">${esc(note)}</p></div></div></section>`;
 }
 const PARENT = { en: 'I am the child’s parent or guardian and I am over 18.', hi: 'मैं बच्चे का माता-पिता या अभिभावक हूँ और मेरी उम्र 18 से अधिक है।', mr: 'मी मुलाचा पालक आहे आणि माझे वय 18 पेक्षा जास्त आहे.' };
+/** Haatbhar is a brand of its own, so its page carries its mark, its promises to homes and helpers, and common questions. */
+const haatbhar = JSON.parse(fs.readFileSync(path.join(src, 'haatbhar.json'), 'utf8'));
+const MARK = '<svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M32 8 50 23V39H14V23Z" fill="var(--a)"/><path d="M27 39V29a5 5 0 0 1 10 0v10Z" fill="#fff"/><path d="M6 37c2 12 12 20 26 20s24-8 26-20" fill="none" stroke="var(--k)" stroke-width="7" stroke-linecap="round"/></svg>';
+const lockup = (line) => `<div class="lockup">${MARK}<p><b translate="no">Haatbhar</b> <span lang="mr" translate="no">हातभार</span><small>${esc(line)}</small></p></div>`;
+const list = ([title, items]) => `<div><h2>${esc(title)}</h2><ul>${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+const brandSections = (t) => `<section class="kinds"><div class="w band"><h2>${esc(t.kinds[0])}</h2><ul>${t.kinds[1].map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p>${esc(t.kinds[2])}</p></div></section><section class="vows"><div class="w band">${list(t.home)}${list(t.helper)}</div></section><section class="faq"><div class="w band"><h2>${esc(t.ask[0])}</h2>${t.ask[1].map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></section>`;
 function form(b, u, areas, lang) {
-  if (b.closed) return `<p class="soon">${esc(FULL.includes(lang) ? u.noform : u.soon)}</p>`;
+  if (b.closed) return `<p class="soon">${esc(b.id === 'haatbhar' && haatbhar[lang] ? haatbhar[lang].why : FULL.includes(lang) ? u.noform : u.soon)}</p>`;
   return `<form data-ask novalidate><h2>${esc(u.form)}</h2><p class="soon" data-soon>${esc(u.soon)}</p><div data-open hidden><div class="two"><label>${esc(u.name)}<input id="a-name" autocomplete="name" maxlength="80"></label><label>${esc(u.phone)}<input id="a-phone" type="tel" autocomplete="tel" maxlength="20"></label></div><label style="margin-top:14px">${esc(u.area)}<select id="a-area">${areas.map((a) => `<option>${esc(a)}</option>`).join('')}</select></label><label class="ck" style="margin-block:14px"><input id="a-ok" type="checkbox"><span data-consent></span></label>${b.buyer === 'parent' ? `<label class="ck" style="margin-bottom:14px"><input id="a-parent" type="checkbox"><span${PARENT[lang] ? '' : ' lang="en" dir="ltr"'}>${esc(PARENT[lang] ?? PARENT.en)}</span></label>` : ''}<label class="hp" aria-hidden="true">Website<input id="a-website" tabindex="-1" autocomplete="off"></label><button class="btn" type="submit">${esc(u.send)}</button></div><p class="msg" role="status"></p></form>`;
 }
 function servicePage(b, lang, all, go, areas) {
   const t = all[lang].biz[b.id], u = { ...all.en.ui, ...all[lang].ui }, full = FULL.includes(lang), per = u[`per${b.per}`];
-  const body = `<main><section class="hero ${LAYOUT[b.id]}"><div class="w"><div class="t"><h1>${esc(t.h)}</h1><p>${esc(t.s)}</p>${b.closed ? '' : `<a class="btn" href="#ask">${esc(u.form)}</a>`}</div>${scene(b.id, { a: b.accent, k: b.ink })}</div></section>
-${full ? sums(b, t, u) : ''}${full ? `<section><div class="w band get"><h2>${esc(u.get)}</h2>${t.o.map((o) => `<p>${esc(o)}</p>`).join('')}</div></section>` : ''}
+  const body = `<main><section class="hero ${LAYOUT[b.id]}"><div class="w"><div class="t">${b.id === 'haatbhar' ? lockup((haatbhar[lang] ?? haatbhar.mr).line) : ''}<h1>${esc(t.h)}</h1><p>${esc(t.s)}</p>${b.closed ? '' : `<a class="btn" href="#ask">${esc(u.form)}</a>`}</div>${scene(b.id, { a: b.accent, k: b.ink })}</div></section>
+${full ? sums(b, t, u) : ''}${b.id === 'haatbhar' && full ? brandSections(haatbhar[lang]) : ''}${full && b.id !== 'haatbhar' ? `<section><div class="w band get"><h2>${esc(u.get)}</h2>${t.o.map((o) => `<p>${esc(o)}</p>`).join('')}</div></section>` : ''}
 ${steps(u)}<section id="ask"><div class="w band${full ? ' ask' : ''}">${full ? `<div class="price"><h2>${esc(u.price)}</h2><b>${inr(b.price)}</b><p>${esc(per)}</p></div>` : ''}${form(b, u, areas, lang)}</div></section></main>`;
   return shell({ lang, title: `${b.name}: ${t.h}`, colours: b, body, go, id: b.id, all, attrs: ` data-biz="${b.id}" data-thanks="${esc(u.thanks)}" data-need="${esc(all[lang].ui.consentneed ?? all.en.ui.consentneed)}" data-yes="${esc(u.yes)}" data-no="${esc(u.no)}" data-hours="${esc(u.hours)}" data-weeks="${esc(u.weeks)}"` });
 }
