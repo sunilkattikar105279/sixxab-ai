@@ -1,0 +1,242 @@
+{
+ "en": {
+  "title": "SIXXAB Bazaar: buy stock better, sell more from your shop",
+  "soon": "SIXXAB Bazaar is opening soon",
+  "h": [
+   "Buy stock better.",
+   "Sell more from your shop."
+  ],
+  "lead": "One desk for shops, wholesalers and brands: what to reorder, who to buy from, and who still owes you.",
+  "see": "See plans and prices",
+  "join": "Join early access",
+  "fine": "You can see every price now. Orders and payment open after our legal and tax checks.",
+  "nav": [
+   "Plans",
+   "How it works",
+   "Questions"
+  ],
+  "why": [
+   "A fixed fee each month.",
+   "No share of your sales, because trade margins are already thin."
+  ],
+  "plans": "Plans for every side of the trade",
+  "month": "a month",
+  "how": "From catalogue to running desk",
+  "steps": [
+   [
+    "Pick a plan",
+    "Add it to your basket and see the total. Sign in with a code sent to your email."
+   ],
+   [
+    "We confirm it with you",
+    "A person calls you, checks the plan fits and confirms the price. You pay nothing before this."
+   ],
+   [
+    "Pay, then start",
+    "Pay by UPI, card or netbanking on a secure Razorpay page. Then we set up your desk."
+   ]
+  ],
+  "line": "What stays with you",
+  "keep": [
+   [
+    "Your money",
+    "Buyers and sellers pay each other directly. We never hold the money for goods."
+   ],
+   [
+    "Your choice",
+    "We show suppliers by trade, distance and checked papers. Nobody can pay to appear first."
+   ],
+   [
+    "Your approval",
+    "AI prepares reorders and campaigns. Nothing is ordered or published until you approve it."
+   ]
+  ],
+  "ask": "Questions",
+  "faq": [
+   [
+    "Can I order today?",
+    "Not yet. You can look at the plans and add up a price. Join early access for a sixxab.ai account at no charge while we finish the checks."
+   ],
+   [
+    "Does my plan renew by itself?",
+    "No. You pay for the months you choose. Nothing is taken again unless you order again."
+   ],
+   [
+    "Do you promise more sales?",
+    "No. You get better information and less desk work. Sales depend on your shop, your stock and your prices."
+   ],
+   [
+    "Can I stop an order?",
+    "Yes, from My orders, until it is finished. If you have already paid, your order shows that a refund is being arranged."
+   ],
+   [
+    "Do you sell goods yourselves?",
+    "No. We hold no stock. Your order is for a service, not for goods."
+   ]
+  ],
+  "end": "See what your side of the trade costs",
+  "foot": "Prices are proposals and may change before we open.",
+  "home": "SIXXAB Bazaar home",
+  "shop": "Plans and prices"
+ },
+ "hi": {
+  "title": "SIXXAB Bazaar: बेहतर खरीद, दुकान से ज़्यादा बिक्री",
+  "soon": "SIXXAB Bazaar जल्द शुरू हो रहा है",
+  "h": [
+   "माल बेहतर खरीदें।",
+   "दुकान से ज़्यादा बेचें।"
+  ],
+  "lead": "दुकानों, थोक विक्रेताओं और ब्रांडों के लिए एक डेस्क: क्या दोबारा मँगाना है, किससे खरीदना है और किस पर बकाया है।",
+  "see": "प्लान और कीमतें देखें",
+  "join": "अर्ली एक्सेस लें",
+  "fine": "सभी कीमतें अभी देख सकते हैं। ऑर्डर और भुगतान हमारी कानूनी और कर जाँच के बाद खुलेंगे।",
+  "nav": [
+   "प्लान",
+   "कैसे काम करता है",
+   "सवाल"
+  ],
+  "why": [
+   "हर महीने एक तय शुल्क।",
+   "बिक्री में कोई हिस्सा नहीं, क्योंकि व्यापार में मुनाफ़ा पहले ही कम होता है।"
+  ],
+  "plans": "व्यापार के हर पक्ष के लिए प्लान",
+  "month": "प्रति माह",
+  "how": "सूची से चालू डेस्क तक",
+  "steps": [
+   [
+    "प्लान चुनें",
+    "टोकरी में जोड़ें और कुल कीमत देखें। ईमेल पर आए कोड से साइन-इन करें।"
+   ],
+   [
+    "हम आपसे पक्का करते हैं",
+    "हमारा व्यक्ति फ़ोन करके देखता है कि प्लान सही है और कीमत पक्की करता है। इससे पहले कुछ नहीं देना है।"
+   ],
+   [
+    "भुगतान करें, फिर शुरू करें",
+    "Razorpay के सुरक्षित पेज पर UPI, कार्ड या नेटबैंकिंग से भुगतान करें। फिर हम आपका डेस्क तैयार करते हैं।"
+   ]
+  ],
+  "line": "जो आपके हाथ में रहता है",
+  "keep": [
+   [
+    "आपका पैसा",
+    "खरीदार और विक्रेता सीधे एक-दूसरे को भुगतान करते हैं। माल का पैसा हम कभी नहीं रखते।"
+   ],
+   [
+    "आपकी पसंद",
+    "हम विक्रेता को व्यापार, दूरी और जाँचे गए कागज़ों के आधार पर दिखाते हैं। पैसे देकर कोई ऊपर नहीं आ सकता।"
+   ],
+   [
+    "आपकी मंज़ूरी",
+    "AI ऑर्डर और प्रचार तैयार करता है। आपकी मंज़ूरी के बिना कुछ भी ऑर्डर या प्रकाशित नहीं होता।"
+   ]
+  ],
+  "ask": "सवाल",
+  "faq": [
+   [
+    "क्या मैं आज ऑर्डर कर सकता हूँ?",
+    "अभी नहीं। आप प्लान देख सकते हैं और कीमत जोड़ सकते हैं। जाँच पूरी होने तक अर्ली एक्सेस से मुफ़्त sixxab.ai खाता लें।"
+   ],
+   [
+    "क्या प्लान अपने आप आगे बढ़ता है?",
+    "नहीं। आप जितने महीने चुनते हैं, उतने का भुगतान करते हैं। दोबारा ऑर्डर किए बिना फिर पैसे नहीं लिए जाते।"
+   ],
+   [
+    "क्या ज़्यादा बिक्री का वादा है?",
+    "नहीं। आपको बेहतर जानकारी मिलती है और काम कम होता है। बिक्री आपकी दुकान, माल और कीमत पर निर्भर है।"
+   ],
+   [
+    "क्या मैं ऑर्डर रोक सकता हूँ?",
+    "हाँ, पूरा होने तक “मेरे ऑर्डर” से। अगर भुगतान हो चुका है, तो ऑर्डर में पैसे वापसी की तैयारी दिखेगी।"
+   ],
+   [
+    "क्या आप खुद माल बेचते हैं?",
+    "नहीं। हम माल नहीं रखते। आपका ऑर्डर सेवा का है, माल का नहीं।"
+   ]
+  ],
+  "end": "देखें कि आपके व्यापार के लिए कितना खर्च है",
+  "foot": "कीमतें प्रस्तावित हैं और शुरू होने से पहले बदल सकती हैं।",
+  "home": "SIXXAB Bazaar होम",
+  "shop": "प्लान और कीमतें"
+ },
+ "mr": {
+  "title": "SIXXAB Bazaar: चांगली खरेदी, दुकानातून जास्त विक्री",
+  "soon": "SIXXAB Bazaar लवकरच सुरू होत आहे",
+  "h": [
+   "माल चांगल्या प्रकारे खरेदी करा.",
+   "दुकानातून जास्त विका."
+  ],
+  "lead": "दुकाने, घाऊक विक्रेते आणि ब्रँडसाठी एक डेस्क: काय पुन्हा मागवायचे, कोणाकडून घ्यायचे आणि कोणाची थकबाकी आहे.",
+  "see": "योजना आणि किमती पाहा",
+  "join": "अर्ली ॲक्सेस मिळवा",
+  "fine": "सर्व किमती आत्ता पाहू शकता. ऑर्डर आणि पेमेंट आमच्या कायदेशीर आणि कर तपासण्यांनंतर सुरू होईल.",
+  "nav": [
+   "योजना",
+   "कसे चालते",
+   "प्रश्न"
+  ],
+  "why": [
+   "दर महिन्याला एक ठरलेले शुल्क.",
+   "विक्रीत वाटा नाही, कारण व्यापारात नफा आधीच कमी असतो."
+  ],
+  "plans": "व्यापाराच्या प्रत्येक बाजूसाठी योजना",
+  "month": "दर महिन्याला",
+  "how": "यादीपासून चालू डेस्कपर्यंत",
+  "steps": [
+   [
+    "योजना निवडा",
+    "टोपलीत जोडा आणि एकूण किंमत पाहा. ईमेलवर आलेल्या कोडने साइन-इन करा."
+   ],
+   [
+    "आम्ही तुमच्याशी पक्के करतो",
+    "आमची व्यक्ती फोन करून योजना योग्य आहे का पाहते आणि किंमत पक्की करते. त्याआधी काहीही भरायचे नाही."
+   ],
+   [
+    "पैसे भरा, मग सुरू करा",
+    "Razorpay च्या सुरक्षित पानावर UPI, कार्ड किंवा नेटबँकिंगने पैसे भरा. मग आम्ही तुमचा डेस्क तयार करतो."
+   ]
+  ],
+  "line": "जे तुमच्या हातात राहते",
+  "keep": [
+   [
+    "तुमचे पैसे",
+    "खरेदीदार आणि विक्रेते थेट एकमेकांना पैसे देतात. मालाचे पैसे आम्ही कधीही ठेवत नाही."
+   ],
+   [
+    "तुमची निवड",
+    "आम्ही विक्रेते व्यापार, अंतर आणि तपासलेली कागदपत्रे पाहून दाखवतो. पैसे देऊन कोणी वर येऊ शकत नाही."
+   ],
+   [
+    "तुमची मंजुरी",
+    "AI ऑर्डर आणि प्रचार तयार करते. तुमच्या मंजुरीशिवाय काहीही मागवले किंवा प्रसिद्ध केले जात नाही."
+   ]
+  ],
+  "ask": "प्रश्न",
+  "faq": [
+   [
+    "मी आज ऑर्डर करू शकतो का?",
+    "अजून नाही. तुम्ही योजना पाहू शकता आणि किंमत जोडू शकता. तपासण्या पूर्ण होईपर्यंत अर्ली ॲक्सेसमधून मोफत sixxab.ai खाते घ्या."
+   ],
+   [
+    "योजना आपोआप पुढे चालू राहते का?",
+    "नाही. तुम्ही निवडलेल्या महिन्यांचे पैसे भरता. पुन्हा ऑर्डर केल्याशिवाय पुन्हा पैसे घेतले जात नाहीत."
+   ],
+   [
+    "जास्त विक्रीचे वचन आहे का?",
+    "नाही. तुम्हाला चांगली माहिती मिळते आणि काम कमी होते. विक्री तुमचे दुकान, माल आणि किंमत यांवर अवलंबून असते."
+   ],
+   [
+    "मी ऑर्डर थांबवू शकतो का?",
+    "हो, पूर्ण होईपर्यंत “माझ्या ऑर्डर” मधून. पैसे भरले असतील, तर ऑर्डरमध्ये पैसे परत करण्याची तयारी दिसेल."
+   ],
+   [
+    "तुम्ही स्वतः माल विकता का?",
+    "नाही. आम्ही माल ठेवत नाही. तुमची ऑर्डर सेवेसाठी आहे, मालासाठी नाही."
+   ]
+  ],
+  "end": "तुमच्या व्यापारासाठी किती खर्च आहे ते पाहा",
+  "foot": "किमती प्रस्तावित आहेत आणि सुरू होण्याआधी बदलू शकतात.",
+  "home": "SIXXAB Bazaar होम",
+  "shop": "योजना आणि किमती"
+ }
+}

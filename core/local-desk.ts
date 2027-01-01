@@ -4,6 +4,7 @@
 // core/local-pay.ts; this file only remembers that an order was paid or refunded.
 import { AREAS, BUSINESSES, SLOTS, STAGES, business, type BusinessId, type Stage } from './local.js';
 import { basketTotal, priceLines, type OrderLine } from './local-catalog.js';
+import { moneyEvent, refundProblem, type PayOrder } from './pay-page.js';
 import { newId, nowIso, type Store } from './store.js';
 import type { AuditEvent } from './types.js';
 
@@ -11,11 +12,9 @@ export class LocalError extends Error { constructor(message: string, public stat
 export const LOCAL_EVENTS = ['local.open', 'local.job', 'local.stage', 'local.assign', 'local.partner', 'local.partner_status', 'local.pay_link', 'local.paid', 'local.refunded'] as const;
 type Kind = (typeof LOCAL_EVENTS)[number];
 export interface LocalWho { userId: string; label: string; admin: boolean }
-export interface Job { id: string; at: string; userId: string; biz: BusinessId; area: string; size: number; slot: string; ref: string; stage: Stage | 'stopped'; partnerId: string | null; quote: number | null; parent?: boolean;
+export interface Job extends PayOrder { at: string; biz: BusinessId; area: string; size: number; slot: string; ref: string; stage: Stage | 'stopped'; partnerId: string | null; parent?: boolean;
   /** What was ordered from the catalogue, at the prices on that day. */
-  lines?: OrderLine[];
-  /** The payment page in use. A new one replaces it only after it expired, was cancelled, or was a test page. */
-  link?: { id: string; url: string; amount: number; mode: 'test' | 'live' }; tries?: number; paid?: { ref: string; amount: number; mode: 'test' | 'live'; at: string }; refunded?: string }
+  lines?: OrderLine[] }
 export interface Partner { id: string; at: string; userId: string; biz: BusinessId; area: string; people: number; ref: string; status: 'pending' | 'approved' | 'declined' }
 export interface LocalState { open: BusinessId[]; jobs: Job[]; partners: Partner[] }
 type Input = Record<string, unknown>;
@@ -39,9 +38,7 @@ export function computeLocal(events: AuditEvent[]): LocalState {
     else if (e.action === 'local.job') jobs.set(d.record.id, { ...d.record, at: e.at, stage: 'new', partnerId: null, quote: null });
     else if (e.action === 'local.stage') change(d.id, { stage: d.stage, ...(d.quote == null ? {} : { quote: d.quote }) });
     else if (e.action === 'local.assign') change(d.id, { partnerId: d.partnerId });
-    else if (e.action === 'local.pay_link') money(d.id, (j) => ({ link: d.link, tries: (j.tries ?? 0) + 1 }));
-    else if (e.action === 'local.paid') money(d.id, (j) => (j.paid && !(j.paid.mode === 'test' && d.mode === 'live') ? {} : { paid: { ref: d.ref, amount: d.amount, mode: d.mode, at: e.at } }));
-    else if (e.action === 'local.refunded') money(d.id, () => ({ refunded: d.ref }));
+    else if (['local.pay_link', 'local.paid', 'local.refunded'].includes(e.action)) money(d.id, (j) => moneyEvent(j, e.action.slice('local.'.length), d, e.at));
     else if (e.action === 'local.partner') partners.set(d.record.id, { ...d.record, at: e.at, status: 'pending' });
     else if (e.action === 'local.partner_status') { const p = partners.get(d.id); if (p) partners.set(d.id, { ...p, status: d.status }); }
   }
@@ -109,8 +106,7 @@ const ADMIN: Record<string, (x: Ctx) => Promise<void>> = {
   },
   /** Notes a refund the owner has already made in Razorpay. This moves no money. */
   async refunded(x) {
-    const j = jobOf(x); need(j.paid && !j.refunded, 'There is no payment to refund on this order'); need(j.stage === 'stopped', 'Stop the order first');
-    need(typeof x.b.ref === 'string' && /^rfnd_\w{6,40}$/.test(x.b.ref), 'Add the refund number from Razorpay. It starts with rfnd_');
+    const j = jobOf(x), why = refundProblem(j, x.b.ref); need(!why, why ?? '');
     await x.write('local.refunded', { id: j.id, ref: x.b.ref, summary: 'Noted a refund' });
   },
   async partner_review({ write, b, s }) {

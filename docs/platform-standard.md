@@ -20,7 +20,7 @@ the build when a sector skips a step that must be done now.
 | 11 | Data | Public sources with their licences, no personal names or phone numbers |
 | 12 | Docs, tests and launch | `docs/name.md` and `tests/name.test.ts`, then lawyer and privacy checks, a pilot, and the public switch |
 | 13 | 6S stages | What the platform gives its paying businesses at each 6S stage (Startup $0, Struggle $10K, Scale $50K, Success $100K, Significance $1M, SIXXAB $10M a month): `sixS` in `core/sectors.ts`, shown by the 6S button on each Home card and on the platform page (Estates: For builders) |
-| 14 | Brand, catalogue and payment | Its own mark and name; a catalogue priced on the server; orders a person confirms before anyone pays; a hosted payment page; refunds noted on the board. Homsaya is the pattern (`core/local-catalog.ts`, `core/local-pay.ts`, `src/entries/local-shop.js`) |
+| 14 | Brand, catalogue and payment | Its own mark and name; a catalogue priced on the server; orders a person confirms before anyone pays; a hosted payment page; refunds noted on the board. Homsaya is the pattern (`core/local-catalog.ts`, `core/local-pay.ts`, `core/pay-page.ts`, `src/entries/shop-kit.js`) |
 
 What each project may and may not charge for is in its step 14 note in `core/sectors.ts`.
 

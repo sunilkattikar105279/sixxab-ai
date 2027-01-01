@@ -75,10 +75,11 @@ export const MAX_LINES = 10;
 /** Adds up a basket. `quote` is true when something in it is priced after a call. */
 export const basketTotal = (lines: OrderLine[]): { total: number; quote: boolean } => ({ total: lines.reduce((s, l) => s + (l.price ?? 0) * l.qty, 0), quote: lines.some((l) => l.price === null) });
 /** Turns what the browser sent into priced lines, or null when anything is wrong. */
-export function priceLines(biz: BusinessId, raw: unknown): OrderLine[] | null {
+export const priceLines = (biz: BusinessId, raw: unknown): OrderLine[] | null => priceFrom(CATALOG[biz], raw);
+export function priceFrom(items: CatalogItem[], raw: unknown): OrderLine[] | null {
   if (!Array.isArray(raw) || !raw.length || raw.length > MAX_LINES) return null;
   const lines = raw.map((r): OrderLine | null => {
-    const x = CATALOG[biz].find((i) => i.id === (r as OrderLine | null)?.id), qty = Number((r as OrderLine | null)?.qty);
+    const x = items.find((i) => i.id === (r as OrderLine | null)?.id), qty = Number((r as OrderLine | null)?.qty);
     return x && Number.isInteger(qty) && qty >= 1 && qty <= x.max ? { id: x.id, qty, price: x.price } : null;
   });
   if (lines.some((l) => !l) || new Set(lines.map((l) => l!.id)).size !== lines.length) return null;

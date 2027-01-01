@@ -18,7 +18,7 @@ export const ROLES: Record<string, string[]> = {
   health: ['clinic', 'hospital', 'supplier'],
   agri: ['farmer', 'farmer_group', 'buyer', 'supplier', 'storage'],
   finserv: ['customer', 'adviser', 'bank', 'vendor'],
-  bazaar: ['shop', 'wholesaler', 'brand'],
+  bazaar: ['shop', 'wholesaler', 'brand', 'association', 'transport'],
   campus: ['student', 'parent', 'college', 'coaching'],
   local: ['customer', 'partner'],
 };

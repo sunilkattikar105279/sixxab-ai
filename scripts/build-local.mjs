@@ -62,11 +62,22 @@ ${steps(u)}<section id="ask"><div class="w band${full ? ' ask' : ''}">${full ? `
 }
 // Hero photos on the hub page (free Unsplash photos, Unsplash License; Dec 31 2026, Sunil asked for hero pictures on every landing page).
 const HUB_PHOTOS = "<div class=\"hx-pics\"><div class=\"hx-ring\"></div><figure class=\"hx-pic a\"><img src=\"https://images.unsplash.com/photo-1742344334557-f37e92d9ca87?auto=format&fit=crop&w=800&h=1000&q=80\" alt=\"A man pressing clothes with a steam iron\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" width=\"800\" height=\"1000\"></figure><figure class=\"hx-pic b\"><img src=\"https://images.unsplash.com/photo-1705955463252-e3f670e4041b?auto=format&fit=crop&w=720&h=720&q=80\" alt=\"Apartment towers in an Indian city from above\" loading=\"eager\" decoding=\"async\" width=\"720\" height=\"720\"></figure><figure class=\"hx-pic c\"><img src=\"https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=720&h=720&q=80\" alt=\"An electrician fixing wiring in a home\" loading=\"eager\" decoding=\"async\" width=\"720\" height=\"720\"></figure></div>";
+/** A problem's stock photo (free Unsplash photos, Unsplash License), cropped the same way everywhere. */
+const problemPhoto = (id, lang) => { const [url, crop, alt] = problems.photos[id], right = crop === 'right';
+  // `right` asks for a taller picture, so the left edge (an emblem on the tanker) is really cut off.
+  return `<img src="${url}?auto=format&amp;fit=crop&amp;crop=${crop}&amp;w=800&amp;h=${right ? 750 : 560}&amp;q=75" alt="${esc(alt[FULL.indexOf(lang)])}"${right ? ' style="object-position:50% 85%"' : ''} loading="lazy" decoding="async" width="800" height="${right ? 750 : 560}">`; };
+/** The home page's section on real problems: a photo, the reported fact with its source, and what AI does about it. */
+function problemsStrip(lang, go) {
+  const t = problems.text[lang]; if (!t) return '';
+  const card = (id) => { const [head, fact] = t.items[id], [paper, url] = problems.sources[id];
+    return `<article>${problemPhoto(id, lang)}<h3>${esc(head)}</h3><p>${esc(fact)} <a class="src" href="${esc(url)}" rel="noopener nofollow" target="_blank">${esc(t.src)}: <span lang="en">${esc(paper)}</span></a></p><p class="ai"><b>${esc(t.ai.label)}</b>${esc(t.ai.items[id])}</p></article>`; };
+  return `<section class="real"><div class="w band"><h2>${esc(t.ai.h)}</h2><p class="lead">${esc(t.ai.s)}</p><div class="grid">${Object.keys(problems.photos).map(card).join('')}</div><p class="soon">${esc(t.ai.note)}</p><p class="plink"><a href="${go(dir('problems', lang))}">${esc(t.link)}</a></p></div></section>`;
+}
 function problemsPage(businesses, lang, all, go) {
   const t = problems.text[lang], name = (id) => businesses.find((b) => b.id === id).name;
   const card = ([id, [head, fact, can, cannot]]) => {
     const service = problems.services[id], [paper, url] = problems.sources[id];
-    return `<article id="${id}"><h2>${esc(head)}</h2><p>${esc(fact)} <a class="src" href="${esc(url)}" rel="noopener nofollow" target="_blank">${esc(t.src)}: <span lang="en">${esc(paper)}</span></a></p><h3>${esc(t.do)}</h3><p>${esc(can)}</p><h3>${esc(t.not)}</h3><p>${esc(cannot)}</p>${service ? `<a class="go" href="${go(dir(service, lang))}">${esc(name(service))}</a>` : `<p class="tag">${esc(t.idea)}</p>`}</article>`;
+    return `<article id="${id}">${problemPhoto(id, lang)}<h2>${esc(head)}</h2><p>${esc(fact)} <a class="src" href="${esc(url)}" rel="noopener nofollow" target="_blank">${esc(t.src)}: <span lang="en">${esc(paper)}</span></a></p><h3>${esc(t.do)}</h3><p>${esc(can)}</p><h3>${esc(t.ai.label)}</h3><p>${esc(t.ai.items[id])}</p><h3>${esc(t.not)}</h3><p>${esc(cannot)}</p>${service ? `<a class="go" href="${go(dir(service, lang))}">${esc(name(service))}</a>` : `<p class="tag">${esc(t.idea)}</p>`}</article>`;
   };
   const body = `<main><section class="hero phero"><div class="w band"><div class="t"><h1>${esc(t.h)}</h1><p>${esc(t.s)}</p><p class="soon">${esc(t.note)}</p></div></div></section><section class="plist"><div class="w band">${Object.entries(t.items).map(card).join('')}</div></section></main>`;
   return shell({ lang, title: `Homsaya: ${t.h}`, colours: HUB, body, go, id: 'problems', all, langs: FULL });
@@ -76,7 +87,7 @@ const shopPage = (b, lang, all, go) => shell({ lang, title: `${b.name}: ${all[la
   body: `<section class="hero shero"><div class="w">${lockup(b)}<p>${esc(all[lang].biz[b.id].h)}</p></div></section><main id="shop"></main><div id="toast" role="status"></div>` });
 function hubPage(businesses, lang, all, go) {
   const u = { ...all.en.ui, ...all[lang].ui };
-  const body = `<main><section class="hero hub"><div class="w band" style="padding-bottom:clamp(34px,5vw,72px)"><div class="t"><h1>${esc(u.hubh)}</h1><p>${esc(u.hubs)}</p></div>${HUB_PHOTOS}</div></section>${problems.text[lang] ? `<section class="plink"><div class="w band"><a href="${go(dir('problems', lang))}">${esc(problems.text[lang].link)}</a></div></section>` : ''}<section class="strip" aria-label="${esc(u.pick)}">${businesses.map((b) => `<a href="${go(dir(b.id, lang))}" style="--g:${b.bg};--k:${b.ink};--a:${b.accent}"><div class="w"><div class="t">${lockup(b)}<h2>${esc(all[lang].biz[b.id].h)}</h2><p>${esc(all[lang].biz[b.id].s)}</p><u>${esc(all[lang].ui.see ?? all[lang].ui.how)}</u></div>${scene(b.id, { a: b.accent, k: b.ink })}</div></a>`).join('')}</section></main>`;
+  const body = `<main><section class="hero hub"><div class="w band" style="padding-bottom:clamp(34px,5vw,72px)"><div class="t"><h1>${esc(u.hubh)}</h1><p>${esc(u.hubs)}</p></div>${HUB_PHOTOS}</div></section>${problemsStrip(lang, go)}<section class="strip" aria-label="${esc(u.pick)}">${businesses.map((b) => `<a href="${go(dir(b.id, lang))}" style="--g:${b.bg};--k:${b.ink};--a:${b.accent}"><div class="w"><div class="t">${lockup(b)}<h2>${esc(all[lang].biz[b.id].h)}</h2><p>${esc(all[lang].biz[b.id].s)}</p><u>${esc(all[lang].ui.see ?? all[lang].ui.how)}</u></div>${scene(b.id, { a: b.accent, k: b.ink })}</div></a>`).join('')}</section></main>`;
   return shell({ lang, title: `Homsaya: ${u.hubh}`, colours: HUB, body, go, id: '', all });
 }
 
@@ -95,7 +106,7 @@ export async function buildLocal(dist = path.join(root, 'dist'), { flat = false,
   }
   for (const lang of FULL) for (const b of BUSINESSES) write(`${b.id}/shop`, lang, (go) => shopPage(b, lang, all, go));
   for (const lang of FULL) write('problems', lang, (go) => problemsPage(BUSINESSES, lang, all, go));
-  fs.copyFileSync(path.join(src, 'style.css'), path.join(out, 'style.css'));
+  fs.writeFileSync(path.join(out, 'style.css'), fs.readFileSync(path.join(src, 'style.css'), 'utf8') + fs.readFileSync(path.join(root, 'content', 'shop', 'shop.css'), 'utf8'));
   const desk = fs.readFileSync(path.join(src, 'desk.html'), 'utf8');
   fs.writeFileSync(path.join(out, 'desk.html'), flat ? desk.replaceAll('/local/desk.js', './desk.js').replaceAll('href="/local"', 'href="./index.html"') : desk);
   await bundle('src/entries/local.js', path.join(out, 'local.js')); await bundle('src/entries/local-desk.js', path.join(out, 'desk.js')); await bundle('src/entries/local-shop.js', path.join(out, 'shop.js'));

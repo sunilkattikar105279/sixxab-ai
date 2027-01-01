@@ -135,6 +135,9 @@ test('each Pune problem says the same in every full language and keeps the adver
     const t = problems.text[l]; assert.deepEqual(Object.keys(t.items), ids, l); assert.deepEqual(Object.keys(t), Object.keys(problems.text.en));
     for (const id of ids) { const words = t.items[id].join(' '); assert.equal(t.items[id].length, 4); assert.deepEqual(checkAd(words), []); assert.deepEqual((words.match(/[\d,.]*\d/g) ?? []).sort(), (problems.text.en.items[id].join(' ').match(/[\d,.]*\d/g) ?? []).sort(), `${l} ${id} has the same figures`); }
   }
+  assert.deepEqual(Object.keys(problems.photos).sort(), [...ids].sort(), 'every problem has a photo');
+  for (const [url, , alt] of Object.values(problems.photos) as [string, string, string[]][]) { assert.match(url, /^https:\/\/images\.unsplash\.com\/photo-[\w-]+$/); assert.equal(alt.filter(Boolean).length, 3); }
+  for (const l of FULL) { const { ai } = problems.text[l]; assert.deepEqual(Object.keys(ai.items).sort(), [...ids].sort(), l); for (const w of Object.values(ai.items) as string[]) assert.deepEqual(checkAd(w), []); assert.ok(ai.note, 'says the photos are stock pictures and nothing is open'); }
   for (const id of Object.values(problems.services)) if (id) assert.ok(BUSINESSES.some((b) => b.id === id && !b.closed), `${id} is a service`);
 });
 test('the region migration adds one closed region and turns the guard back on', () => {

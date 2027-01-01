@@ -1,13 +1,12 @@
-// Builds SIXXAB Bazaar (sixxab.ai/bazaar). While content/bazaar/site.json says "public": false, only a closed page is
-// published, plus the sign-in page for the pilot's desks (/bazaar/desk), which holds no records: no app, no listings. To look at the working preview: node scripts/build-bazaar.mjs --preview, then
+// Builds SIXXAB Bazaar (sixxab.ai/bazaar). While content/bazaar/site.json says "public": false, the
+// landing page and the catalogue (scripts/sector-site.mjs, orders shut by the server) are published, plus the sign-in page for the pilot's desks (/bazaar/desk), which holds no records: no app, no listings. To look at the working preview: node scripts/build-bazaar.mjs --preview, then
 // node scripts/dev-server.mjs 4173 and open /bazaar (it rewrites dist/bazaar, so run it again without --preview before committing).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { closedPage } from './sector-closed.mjs';
+import { buildSectorSite } from './sector-site.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CLOSED = closedPage('bazaar');
 
 const DESK = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SIXXAB Bazaar desk</title><meta name="robots" content="noindex"><link rel="icon" href="/icons/favicon-32.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;700&display=swap">
@@ -35,7 +34,7 @@ export async function buildBazaar(dist = path.join(root, 'dist'), preview = fals
   fs.mkdirSync(path.join(out, 'desk'));
   fs.writeFileSync(path.join(out, 'desk', 'index.html'), DESK.replace('<!--css-->', () => css));
   await bundle('src/entries/bazaar-desk.js', 'desk/app.js');
-  if (mode === 'closed') { fs.writeFileSync(path.join(out, 'index.html'), CLOSED); return mode; }
+  if (mode === 'closed') { await buildSectorSite('bazaar', out); return mode; }
   if (mode === 'open' && fs.readFileSync(path.join(root, 'src/entries/bazaar.js'), 'utf8').includes('bazaar/sample.js')) throw new Error('The Bazaar app still loads sample.js, so it cannot go public. See docs/bazaar.md.');
   await bundle('src/entries/bazaar.js', 'app.js');
   for (const f of ['meta', 'brands', 'markets']) fs.copyFileSync(path.join(src, `${f}.json`), path.join(out, `${f}.json`));

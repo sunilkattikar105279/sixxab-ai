@@ -38,6 +38,7 @@ import * as care from '../routes/care.js';
 import * as agri from '../routes/agri.js';
 import * as sector from '../routes/sector.js';
 import * as bazaar from '../routes/bazaar.js';
+import * as shop from '../routes/shop.js';
 import * as local from '../routes/local.js';
 import * as helpdesk from '../routes/helpdesk.js';
 import * as finserv from '../routes/finserv.js';
@@ -45,7 +46,7 @@ import * as modernize from '../routes/modernize.js';
 import { json } from '../context.js';
 
 type Handler = (request: Request) => Promise<Response>;
-const ROUTES: Record<string, { GET?: Handler; POST?: Handler; OPTIONS?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, brandhub, brandstore, brandhouse, practice, signals, pulse, school, estates, agri, tech, campus, care, sector, bazaar, helpdesk, finserv, modernize, local };
+const ROUTES: Record<string, { GET?: Handler; POST?: Handler; OPTIONS?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, brandhub, brandstore, brandhouse, practice, signals, pulse, school, estates, agri, tech, campus, care, sector, shop, bazaar, helpdesk, finserv, modernize, local };
 
 function dispatch(method: 'GET' | 'POST' | 'OPTIONS'): Handler {
   return async (request) => {

@@ -3,7 +3,7 @@
 import { api, getSession, isEmail, sendEmailCode, sessionFromRedirect, signOut, verifyEmailCode } from '../lib/auth';
 import { AREAS, BUSINESSES, SLOTS, STAGES, business } from '../../core/local.js';
 import { CATALOG } from '../../core/local-catalog.js';
-import { SHOP } from './local-shop-words.js';
+import { SHOP } from './shop-words.js';
 import { SIZE, WORDS } from './local-desk-words.js';
 import { samplePortal } from './local-desk-preview.js';
 

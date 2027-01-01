@@ -7,7 +7,8 @@ import { isAdmin } from '../../core/automation.js';
 import { business } from '../../core/local.js';
 import { CATALOG } from '../../core/local-catalog.js';
 import { LocalError, actLocal, checkAsk, checkRequest, computeLocal, loadLocal, saveRequest, viewLocal, type LocalWho } from '../../core/local-desk.js';
-import { checkPay, closePages, payReady, startPay } from '../../core/local-pay.js';
+import { localBook } from '../../core/local-pay.js';
+import { PayError, checkPay, closePages, payReady, startPay } from '../../core/pay-page.js';
 import type { PayEnv } from '../../core/payments.js';
 import { LIMITS, SIGNED_IN_LIMITS, SectorError, takeEnquiry, type SectorStore } from '../../core/sector-kit.js';
 import type { Store } from '../../core/store.js';
@@ -55,9 +56,9 @@ export async function postLocal(deps: Deps, b: Body) {
       return { ok: true };
     }
     if (!who) throw new HttpError(401, 'Please sign in');
-    const env = deps.env ?? {}, pay = { store, home, who, kit, env, fetchImpl: deps.fetchImpl };
-    if (b.action === 'pay') { const r = await startPay(pay, b.id, deps.origin ?? ''); if ('url' in r) return { ok: true, url: r.url }; }
-    else if (b.action === 'pay_check') { const paid = await checkPay(pay, b.id); return { ok: true, paid, state: viewLocal(await loadLocal(store, home), who, await readiness(kit, env)) }; }
+    const env = deps.env ?? {}, book = localBook(store, home, kit, who), f = deps.fetchImpl;
+    if (b.action === 'pay') { const r = await startPay(book, who.userId, b.id, deps.origin ?? '', env, f); if ('url' in r) return { ok: true, url: r.url }; }
+    else if (b.action === 'pay_check') { const paid = await checkPay(book, who.userId, b.id, env, f); return { ok: true, paid, state: viewLocal(await loadLocal(store, home), who, await readiness(kit, env)) }; }
     else if (b.action === 'job' || b.action === 'partner') {
       const record = checkRequest(await loadLocal(store, home), who, b);
       const size = 'lines' in record && record.lines ? `, ${record.lines.map((l) => `${l.qty} x ${CATALOG[record.biz].find((i) => i.id === l.id)!.name[0]}`).join(', ')}` : 'size' in record ? `, size ${record.size}, ${record.slot.toLowerCase()}` : `, ${record.people} people`;
@@ -66,10 +67,10 @@ export async function postLocal(deps: Deps, b: Body) {
       await saveRequest(store, home, who, b.action, record, ref);
     } else {
       await actLocal(store, home, who, b);
-      if (b.action === 'stop') await closePages(pay, (j) => j.id === b.id);
-      if (b.action === 'open' && b.open !== true) await closePages(pay, (j) => j.biz === b.biz);
+      if (b.action === 'stop') await closePages(book, (j) => j.id === b.id, env, f);
+      if (b.action === 'open' && b.open !== true) await closePages(book, (j) => j.biz === b.biz, env, f);
     }
-  } catch (e) { if (e instanceof LocalError || e instanceof SectorError) throw new HttpError(e.status, e.message); throw e; }
+  } catch (e) { if (e instanceof LocalError || e instanceof PayError || e instanceof SectorError) throw new HttpError(e.status, e.message); throw e; }
   return { ok: true, state: viewLocal(await loadLocal(store, home), who, await readiness(kit, deps.env ?? {})) };
 }
 
