@@ -7,6 +7,7 @@ import { BILL_EVENTS, RATES, computeBills, indiaDay, loadBills, payState, viewBi
 import { AREAS, type BusinessId } from './local.js';
 import { CATALOG, MAX_LINES, priceLines } from './local-catalog.js';
 import type { LocalState } from './local-desk.js';
+import { OWN_TEAM } from './local-desk.js';
 import { BUDGET, DRAFT_LANGS, PACKS, pack, type BriefLine, type DraftLang, type Pack, type PackId, type Proof, type StepId } from './packs.js';
 import { SMB_KINDS, smbId } from './smb-packs.js';
 import { STAFF_EVENTS, loadStaff, viewStaff } from './staff.js';
@@ -318,7 +319,7 @@ export async function viewFlow(store: Store, home: string, local: LocalState, no
   return {
     ai: s.ai, today: indiaDay(now.getTime()), business: business ?? null, staff: business ? viewStaff(await loadStaff(store, home), indiaDay(now.getTime())) : null, bills: business ? viewBills(bills, s.cases, indiaDay(now.getTime())) : null, joined: s.joined, items: s.items, members: business ? [] : [...s.members].reverse(),
     cases: cases.filter(open).sort((a, b) => Number(b.late) - Number(a.late) || a.stepAt.localeCompare(b.stepAt)), finished: cases.filter((c) => !open(c)).reverse().slice(0, 30),
-    jobs: local.jobs.filter((j) => !linked.has(j.id) && j.stage !== 'done' && j.stage !== 'stopped' && !pack(j.biz)!.locked).map(({ id, biz, area, at: when }) => ({ id, biz, area, at: when })),
+    jobs: local.jobs.filter((j) => (!j.on || OWN_TEAM.includes(j.biz)) && !linked.has(j.id) && j.stage !== 'done' && j.stage !== 'stopped' && !pack(j.biz)!.locked).map(({ id, biz, area, at: when }) => ({ id, biz, area, at: when })),
     allStopped: s.stopped.includes('all'),
     packs: shown.map((p) => { const used = spentOn(spend, p), budget = budgetOf(s, p); return { id: p.id, name: p.name, locked: p.locked, stopped: s.stopped.includes(p.id), budget, used: Math.round(used * 1e4) / 1e4, warn: used >= budget * BUDGET.warn, blocked: packBlocked(s, p, spend, now.getTime()) }; }),
   };

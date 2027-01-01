@@ -6,7 +6,9 @@ import { CHECKS, CHECK_NAME, consentText } from '../../core/sector-words.js';
 import { BILL_ACTIONS, actBills, loadBills, viewBills } from '../../core/bills.js';
 import { STAFF_ACTIONS, actStaff } from '../../core/staff.js';
 import { actFlow, loadFlow, joinPilot, pilotOn, memberCode, prepareStep, startCase, viewFlow } from '../../core/workflow.js';
-import { actLocal, checkRequest, loadLocal, saveRequest, saveWant, viewLocal, viewWants } from '../../core/local-desk.js';
+import { actLocal, checkRequest, loadLocal, runAutopilot, saveRequest, saveWant, viewLocal, viewWants } from '../../core/local-desk.js';
+import { WINDOWS } from '../../core/fulfil.js';
+import { addressNote, withPeople } from '../../core/local-people.js';
 
 /** Stand-ins for what the agents write, so the preview needs no AI. */
 const DRAFTS = {
@@ -31,21 +33,20 @@ export async function samplePortal() {
   const contacts = [], region = { region: 'in', open: true, checks: Object.fromEntries(CHECKS.map((c) => [c, true])) };
   const ask = async (who, b) => {
     const record = checkRequest(await loadLocal(store, HOME), who, b), id = `sample-${++n}`;
-    contacts.unshift({ id, name: b.name || `Sample person ${n}`, phone: b.phone || '00000 00000', need: `${business(b.biz).name}, ${b.area}`, erased_at: null });
-    await saveRequest(store, HOME, who, b.action, record, id);
+    contacts.unshift({ id, name: b.name || `Sample person ${n}`, phone: b.phone || '00000 00000', need: `${business(b.biz).name}, ${b.area}${addressNote(b.address)}`, erased_at: null });
+    await saveRequest(store, HOME, who, b.action, record, id); await runAutopilot(store, HOME);
   };
-  const act = (who, b) => actLocal(store, HOME, who, b), jobs = async () => (await loadLocal(store, HOME)).jobs;
-  for (const biz of ['press', 'water', 'waste', 'career']) await act(PEOPLE.owner, { action: 'open', biz, open: true });
-  await ask(PEOPLE.partner, { action: 'partner', biz: 'press', area: 'Wakad', people: 6 });
-  await act(PEOPLE.owner, { action: 'partner_review', id: (await loadLocal(store, HOME)).partners[0].id, status: 'approved' });
-  await ask({ ...PEOPLE.partner, userId: 'sample-partner-2' }, { action: 'partner', biz: 'water', area: 'Pimple Saudagar', people: 3 });
-  await ask(PEOPLE.customer, { action: 'job', biz: 'press', area: 'Pimple Saudagar', size: 60, slot: 'Evening' });
-  await ask(PEOPLE.customer, { action: 'job', biz: 'water', area: 'Wakad', size: 240, slot: 'Weekend' });
-  await ask({ ...PEOPLE.customer, userId: 'sample-customer-2' }, { action: 'job', biz: 'waste', area: 'Hinjewadi', size: 320, slot: 'Morning' });
-  const [press, water] = await jobs();
-  await act(PEOPLE.owner, { action: 'stage', id: press.id, stage: 'visit' }); await act(PEOPLE.owner, { action: 'stage', id: press.id, stage: 'quoted', quote: 900 });
-  await act(PEOPLE.owner, { action: 'assign', id: press.id, partnerId: (await loadLocal(store, HOME)).partners[0].id }); await act(PEOPLE.owner, { action: 'stage', id: press.id, stage: 'active' });
-  await act(PEOPLE.owner, { action: 'stage', id: water.id, stage: 'visit' });
+  const act = async (who, b) => { await actLocal(store, HOME, who, b); await runAutopilot(store, HOME); }, state = () => loadLocal(store, HOME);
+  const days = [1, 2, 3].map((d) => new Date(Date.now() + 5.5 * 3_600_000 + d * 86_400_000).toISOString().slice(0, 10)), other = { ...PEOPLE.customer, userId: 'sample-customer-2' }, second = { ...PEOPLE.partner, userId: 'sample-partner-2' };
+  for (const biz of ['press', 'homewatch', 'water', 'career', 'maker']) await act(PEOPLE.owner, { action: 'open', biz, open: true });
+  for (const [who, biz, name, people] of [[PEOPLE.partner, 'press', 'Sample Press Shop', 6], [second, 'homewatch', 'Sample Visitor', 2]]) { await ask(who, { action: 'partner', biz, area: 'Wakad', areas: ['Wakad', 'Pimple Saudagar', 'Hinjewadi'], people, perDay: 12, name }); await act(PEOPLE.owner, { action: 'partner_review', id: (await state()).partners.at(-1).id, status: 'approved' }); }
+  await ask({ ...second, userId: 'sample-partner-3' }, { action: 'partner', biz: 'water', area: 'Pimple Saudagar', areas: ['Pimple Saudagar', 'Wakad'], people: 3, perDay: 2, name: 'Sample Tank Service' });
+  const order = async (who, biz, area, day, slot, lines, name) => { await ask(who, { action: 'job', biz, area, on: days[day], slot: WINDOWS[slot], address: 'Flat 402, Sample Heights', lines, name }); return (await state()).jobs.at(-1); };
+  const old = await order(PEOPLE.customer, 'press', 'Wakad', 0, 0, [{ id: 'everyday', qty: 20 }], 'Sample Customer'); // one finished, one booked, one being asked, one that needs the owner
+  for (const b of [{ action: 'take' }, { action: 'begin', code: old.code }, { action: 'finish' }, { action: 'cash' }]) await act(PEOPLE.partner, { ...b, id: old.id });
+  const next = await order(PEOPLE.customer, 'press', 'Wakad', 1, 0, [{ id: 'everyday', qty: 12 }, { id: 'saree', qty: 2 }], 'Sample Customer'); await act(PEOPLE.partner, { action: 'take', id: next.id });
+  await order(other, 'press', 'Pimple Saudagar', 2, 2, [{ id: 'blazer', qty: 3 }], 'Sample Neighbour'); await order(other, 'water', 'Wakad', 2, 1, [{ id: 'meter', qty: 1 }], 'Sample Society');
+  const seen = async () => { const s = await state(); return { ...await withPeople(viewLocal(s, me), s, async (ids) => contacts.filter((c) => ids.includes(c.id))), ...await viewWants(store, HOME, me) }; };
   await joinPilot(store, HOME, SHOP_ORG, { label: 'Sample business' }, { pack: 'own-salon', area: 'Wakad' }); await actFlow(store, HOME, PEOPLE.owner, { action: 'pilot', orgId: SHOP_ORG, on: true }, { jobs: [] });
   { // one finished sale, one on credit and one waiting for its invoice
     const who = { label: 'Sample business', business: { on: true, live: true } }, none = { jobs: [] }, step = (id, s, proof) => actFlow(store, SHOP_ORG, who, { action: 'approve', id, step: s, how: 'self', proof }, none), bill = async (b) => { const s = await loadFlow(store, SHOP_ORG); await actBills(store, SHOP_ORG, who.label, b, s.cases, s.items); };
@@ -62,7 +63,7 @@ export async function samplePortal() {
       if (b.action === 'erase') Object.assign(contacts.find((c) => c.id === b.id), { name: null, phone: null, need: null, erased_at: 'now' });
       else { Object.assign(region.checks, b.checks); region.open = (b.open ?? region.open) && Object.values(region.checks).every(Boolean); }
     },
-    flow: async () => seenFlow(), bills: async () => loadBills(store, SHOP_ORG),
+    flow: async () => (me === PEOPLE.owner || me === PEOPLE.business ? seenFlow() : null), bills: async () => loadBills(store, SHOP_ORG),
     flowPost: async (b) => {
       const own = me === PEOPLE.owner ? null : SHOP_ORG, at = own ?? HOME, local = own ? { jobs: [] } : await loadLocal(store, HOME), who = { label: me.label, ...(own ? { business: { on: await pilotOn(store, own), live: true } } : {}) };
       if (b.action === 'join') await joinPilot(store, HOME, SHOP_ORG, who, b);
@@ -73,7 +74,11 @@ export async function samplePortal() {
       else await actFlow(store, at, who, b, local);
       return { state: await seenFlow() };
     },
-    get: async () => ({ ...viewLocal(await loadLocal(store, HOME), me), ...await viewWants(store, HOME, me) }),
-    post: async (b) => { if (b.action === 'job' || b.action === 'partner') await ask(me, b); else if (b.action === 'want') await saveWant(store, HOME, me, b); else await act(me, b); return { state: { ...viewLocal(await loadLocal(store, HOME), me), ...await viewWants(store, HOME, me) } }; },
+    get: seen,
+    post: async (b) => {
+      if (b.action === 'ask') { await new Promise((r) => setTimeout(r, 700)); return { answer: { text: 'This is a sample answer. In the live app the AI assistant reads your orders and our rules, and answers in your language.', act: b.id ? 'move' : null } }; }
+      if (b.action === 'job' || b.action === 'partner') await ask(me, b); else if (b.action === 'want') await saveWant(store, HOME, me, b); else await act(me, b);
+      return { state: await seen() };
+    },
   };
 }

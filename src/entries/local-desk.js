@@ -1,5 +1,5 @@
-// The SIXXAB Local portal (sixxab.ai/local/desk): customers ask for services and follow them, partners take jobs, and SIXXAB runs
-// the board. Every rule is checked again by /api/local. In the private preview the same rules run on sample records in the browser.
+// The SIXXAB Local desk (sixxab.ai/local/desk): SIXXAB's launch checks, service switches and contact list. Customers and providers are
+// sent to the app, where orders run on the autopilot; orders from before it are finished here. Every rule is checked again by /api/local. In the private preview the same rules run on sample records in the browser.
 import { api, getSession, isEmail, sendEmailCode, sessionFromRedirect, signOut, verifyEmailCode } from '../lib/auth';
 import { AREAS, BUSINESSES, SLOTS, STAGES, business } from '../../core/local.js';
 import { CATALOG } from '../../core/local-catalog.js';
@@ -42,8 +42,8 @@ function boardJob(j) {
   const next = STAGES[STAGES.indexOf(j.stage) + 1], fit = S.board.partners.filter((p) => p.biz === j.biz && p.status === 'approved');
   return `<article class="job"><div>${head(j)}${contactLine(j.ref)}</div><div>${track(j)}<div class="row" style="margin-top:14px">${fit.length ? `<label>${t('who')}<select data-assign="${esc(j.id)}" id="w-${esc(j.id)}">${opts([['', t('choose')], ...fit.map((p) => [p.id, `${p.area}, ${p.people}`])], j.partnerId ?? '')}</select></label>` : ''}${next === 'quoted' ? `<label>${t('amount')}<input id="q-${esc(j.id)}" type="number" inputmode="numeric" min="1"${j.lines && j.lines.every((l) => l.price !== null) ? ` value="${j.lines.reduce((s, l) => s + l.price * l.qty, 0)}"` : ''}></label>` : ''}${btn('stage', j.id, `${t('next')} ${t(next)}`, 'pri')}${stopBtn(j)}</div></div></article>`;
 }
-const boardTab = () => { const { jobs, partners } = S.board, n = (f) => jobs.filter(f), wait = partners.filter((p) => p.status === 'pending');
-  return `<h1>${t('board')}</h1><div class="kpi"><div><b>${n((j) => j.stage === 'new').length}</b>${t('waiting')}</div><div><b>${n((j) => j.stage === 'active').length}</b>${t('running')}</div><div><b>${wait.length}</b>${t('partners')}</div><div><b>${inr(n((j) => j.stage === 'quoted').reduce((s, j) => s + (j.quote ?? 0), 0))}</b>${t('value')}</div></div>
+const boardTab = () => { const { partners } = S.board, jobs = S.board.jobs.filter((j) => !j.on), n = (f) => jobs.filter(f), wait = partners.filter((p) => p.status === 'pending');
+  return `<h1>${t('board')}</h1><p class="row"><a class="btn" href="/local/app">${t('toapp')}</a></p><div class="kpi"><div><b>${n((j) => j.stage === 'new').length}</b>${t('waiting')}</div><div><b>${n((j) => j.stage === 'active').length}</b>${t('running')}</div><div><b>${wait.length}</b>${t('partners')}</div><div><b>${inr(n((j) => j.stage === 'quoted').reduce((s, j) => s + (j.quote ?? 0), 0))}</b>${t('value')}</div></div>
 <p>${t('crm')} ${sample ? '' : `<a href="/app?tab=crm">${t('opencrm')}</a>`}</p>${jobs.map(boardJob).join('') || `<p>${t('nojobs')}</p>`}
 ${peopleList()}
 <h2 style="margin-top:36px">${t('people2')}</h2>${partners.map((p) => `<article class="job"><div><h3 translate="no">${esc(nameOf(p.biz))}</h3><p>${esc(p.area)}. ${t('people')}: ${p.people}</p></div><div class="row">${p.status === 'pending' ? btn('approved', p.id, t('approve'), 'pri') + btn('declined', p.id, t('decline')) : `<b>${t(p.status)}</b>`}</div></article>`).join('')}
@@ -63,7 +63,7 @@ async function send(b, said) { const r = sample ? await sample.post(b) : await a
 const person = () => ({ name: $('#f-name').value, phone: $('#f-phone').value, lang: LANGS[lang], consent: $('#f-ok').checked, parent: Boolean($('#f-parent')?.checked) });
 const FORMS = {
   async email() { const v = $('#l-email').value.trim(); if (!isEmail(v)) throw new Error(t('fail')); await sendEmailCode(v); codeFor = v; },
-  async code() { session = await verifyEmailCode(codeFor, $('#l-code').value.trim()); codeFor = ''; await load(); },
+  async code() { session = await verifyEmailCode(codeFor, $('#l-code').value.trim()); codeFor = ''; await load(); if (!S.admin) location.replace('/local/app'); else tab = 'board'; },
   async job() { await send({ action: 'job', biz, area: $('#f-area').value, size: $('#f-size').value, slot: $('#f-slot').value, ...person() }, t('sent')); tab = 'jobs'; },
   async partner() { await send({ action: 'partner', biz: $('#f-biz').value, area: $('#f-area').value, people: $('#f-people').value, ...person() }, t('sent')); },
 };
@@ -95,5 +95,6 @@ document.addEventListener('change', (e) => {
   if (LOCAL_PREVIEW) { sample = await samplePortal(); await load(); tab = 'jobs'; return draw(); }
   session = (await sessionFromRedirect()) ?? (await getSession());
   if (session) await load();
+  if (session && !S.admin) return location.replace('/local/app');
   draw();
 })().catch((e) => { $('#main').innerHTML = `<div class="w band"><h1>${t('fail')}</h1><p>${esc(e?.message)}</p></div>`; });

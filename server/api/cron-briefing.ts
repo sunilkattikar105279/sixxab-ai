@@ -20,6 +20,7 @@ import { isHealthcare, loadBusinessProfile } from '../../core/profile.js';
 import { feedMeta, sendApptMail, sendNurture } from '../appointments-send.js';
 import { publishDue, type PublishEnv } from '../../core/publishing.js';
 import { runMorning } from '../flow-run.js';
+import { sweepLocal } from '../routes/local.js';
 import { findHome } from '../routes/network.js';
 import { runAllCallbacks, type CallEnv } from '../../core/calls.js';
 
@@ -43,9 +44,12 @@ export const GET = handle(async (request) => {
   const businessName = async (orgId: string) => (await loadBusinessProfile(s, orgId))?.name?.trim() || 'our team';
   if (new URL(request.url).searchParams.get('only') === 'posts') {
     const calls = await runAllCallbacks(s, orgs, process.env as CallEnv, fetch, businessName, 60_000).catch((e) => { console.error('call-backs failed', e); return null; });
-    return json({ posts: await publishDue(s, orgs, env, { budgetMs: 280_000 - (Date.now() - started) }), calls });
+    // Homsaya orders whose provider did not answer in time go to the next one.
+    const home = await findHome(s), homsaya = home ? await sweepLocal(s, home, new URL(request.url).origin).catch((e) => { console.error('homsaya sweep failed', e); return null; }) : null;
+    return json({ homsaya, posts: await publishDue(s, orgs, env, { budgetMs: 280_000 - (Date.now() - started) }), calls });
   }
   const calls = await runAllCallbacks(s, orgs, process.env as CallEnv, fetch, businessName, 60_000).catch((e) => { console.error('call-backs failed', e); return null; });
+  { const home = await findHome(s); if (home) await sweepLocal(s, home, new URL(request.url).origin).catch((e) => { console.error('homsaya sweep failed', e); }); } // also here, in case the ten-minute job stops
   // Appointment reminders and the Meta feedback loop first: they are quick, and a reminder must not wait on the briefings.
   let reminders = 0, metaSent = 0, followUps = 0;
   for (const orgId of orgs) {

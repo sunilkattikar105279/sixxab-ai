@@ -205,7 +205,7 @@ export async function eraseContact(kit: SectorStore, sector: string, id: string,
   return { rows: left.length, crm };
 }
 /** One enquiry: checked here, saved only where the region is open (or as a sample), then a CRM lead in the sector's line. */
-export async function takeEnquiry(kit: SectorStore, crm: { store: Store; home: string | null }, input: Record<string, unknown>, now = Date.now(), limits = LIMITS): Promise<{ id: string; sample: boolean; crm: boolean }> {
+export async function takeEnquiry(kit: SectorStore, crm: { store: Store; home: string | null }, input: Record<string, unknown>, now = Date.now(), limits = LIMITS, /** `also`: more that the person agreed to, saved with the consent. `crmNeed`: what the CRM may hold in place of the full request. */ { also = '', crmNeed }: { also?: string; crmNeed?: string } = {}): Promise<{ id: string; sample: boolean; crm: boolean }> {
   const e = checkEnquiry(input);
   const region = (await kit.regions(e.sector)).find((r) => r.region === e.region);
   need(region, 'This platform does not cover that place yet');
@@ -214,11 +214,11 @@ export async function takeEnquiry(kit: SectorStore, crm: { store: Store; home: s
   const day = await kit.recentCount(e.sector, new Date(now - 86_400_000).toISOString());
   need(hour < limits.perHour && day < limits.perDay, 'We have had many requests just now. Please try again in an hour.', 429);
   const name = SECTORS.find((s) => s.id === e.sector)!.name;
-  const row = await kit.addContact(e, consentText(name, e.lang));
+  const row = await kit.addContact(e, [consentText(name, e.lang), also].filter(Boolean).join(' '));
   let linked = false;
   if (!e.sample && crm.home) {
     const { contactId } = await recordEnquiry(crm.store, crm.home, {
-      name: e.name, email: e.email, phone: e.phone, message: `${e.role.replace(/_/g, ' ')}: ${e.need}`, contactSource: 'website', what: `${name} site`,
+      name: e.name, email: e.email, phone: e.phone, message: `${e.role.replace(/_/g, ' ')}: ${crmNeed ?? e.need}`, contactSource: 'website', what: `${name} site`,
       leadSource: 'direct', paid: false, postId: '', formId: '', channel: 'form', ref: row.id, by: `${name} site`, niche: enquiryNiche(e),
     });
     await kit.linkCrm(row.id, contactId);

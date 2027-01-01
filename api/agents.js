@@ -4000,14 +4000,14 @@ function parseReceipt(text7) {
     return void 0;
   }
 }
-function webhookIntegrations(url2, secret, fetchImpl = fetch, business) {
+function webhookIntegrations(url2, secret, fetchImpl = fetch, business2) {
   return {
     async dispatch(action, payload) {
       if (!url2) return `${NOT_SENT_PREFIX} "${action}": automations are not connected for this business yet, so it was not sent.`;
       const res = await fetchImpl(url2, {
         method: "POST",
         headers: { "content-type": "application/json", ...secret ? { "x-sixxab-secret": secret } : {} },
-        body: JSON.stringify(business ? { action, payload, business } : { action, payload }),
+        body: JSON.stringify(business2 ? { action, payload, business: business2 } : { action, payload }),
         signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS)
       });
       const receipt = parseReceipt(await res.text().catch(() => ""));
@@ -5299,6 +5299,16 @@ function computeBills(events) {
     invoices: of("bill.invoice").map((e) => ({ ...detail(e).record, id: e.id, at: e.at, credit: credits.get(e.id) ?? null, payments: [...credits.has(e.id) ? [] : held.filter((a5) => a5.caseId === detail(e).record.caseId).map((a5) => ({ at: a5.at, amount: a5.amount, method: a5.method, advance: a5.code })), ...paid.filter((p) => detail(p).id === e.id).map((p) => ({ at: p.at, amount: detail(p).amount, method: detail(p).method }))] }))
   };
 }
+
+// core/fulfil.ts
+var MINUTE = 6e4;
+var HOUR2 = 60 * MINUTE;
+var DAY3 = 24 * HOUR2;
+var INDIA = 5.5 * HOUR2;
+var ANSWER_WAIT = 2 * DAY3;
+
+// core/payments.ts
+var enc = new TextEncoder();
 
 // core/workflow.ts
 async function agentsStopped(store2, orgId) {

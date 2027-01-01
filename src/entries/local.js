@@ -16,14 +16,16 @@ const say = (text, bad = false) => { const m = form.querySelector('.msg'); m.tex
 const consentLang = ['hi', 'mr'].includes(lang) ? lang : 'en';
 async function openForm() {
   if (LOCAL_PREVIEW) return;
+  $('[data-soon]').hidden = true; // nothing is said until we know
   const get = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(); return r.json(); };
   const [desk, sector] = await Promise.all([get('/api/local'), get('/api/sector?s=local')]);
+  $('[data-soon]').hidden = false;
   if (!desk.services.find((s) => s.id === b.id)?.open || !sector.regions.some((r) => r.open)) return;
   $('[data-consent]').textContent = sector.consent[consentLang]; $('[data-consent]').lang = consentLang;
   $('[data-soon]').hidden = true; $('[data-open]').hidden = false;
 }
 if (form) {
-  openForm().catch(() => { /* the page keeps saying "opens soon" */ });
+  openForm().catch(() => { $('[data-soon]').hidden = false; });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = form.querySelector('button');
@@ -38,3 +40,9 @@ if (form) {
     btn.disabled = false;
   });
 }
+// The home page marks the services that are really open right now.
+const cards = [...document.querySelectorAll('[data-svc]')];
+if (cards.length && !LOCAL_PREVIEW) Promise.all(['/api/local', '/api/sector?s=local'].map((u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error()))))).then(([desk, sector]) => {
+  if (!sector.regions.some((r) => r.open)) return;
+  for (const c of cards) { const em = c.querySelector('em'); if (em && desk.services.find((s) => s.id === c.dataset.svc)?.open) em.hidden = false; }
+}).catch(() => { /* the cards simply carry no mark */ });
