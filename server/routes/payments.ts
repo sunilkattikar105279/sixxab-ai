@@ -3,11 +3,12 @@
 // POST /api/payments?provider=paypal   (verified with PayPal's verify-webhook-signature API, PAYPAL_WEBHOOK_ID)
 // POST /api/payments?provider=razorpay (X-Razorpay-Signature header, RAZORPAY_WEBHOOK_SECRET)
 // Events handled: first payment, monthly renewals and cancellations of a marketing plan or a SIXXAB Brands plan, and
-// one-time SIXXAB School course payments (Stripe checkout.session.completed, Razorpay payment_link.paid, tagged kind=school).
+// Homsaya orders (Razorpay payment_link.paid, tagged kind=homsaya), and one-time SIXXAB School course payments (Stripe checkout.session.completed, Razorpay payment_link.paid, tagged kind=school).
 import { handlePaypalEvent, handleRazorpayEvent, handleStripeEvent, verifyPaypalWebhook, verifyRazorpaySignature, verifyStripeSignature, type PayEnv } from '../../core/payments.js';
 import { handle, HttpError, json, store } from '../context.js';
 import { RLF_COHORT_1 } from '../../core/school.js';
 import { recordRazorpay, recordStripe } from '../../core/school-pay.js';
+import { payEvent } from '../../core/local-pay.js';
 import { findHome } from './network.js';
 
 /** A SIXXAB School course payment (one-time, tagged kind=school): recorded on the cohort, not on a workspace plan. */
@@ -63,7 +64,9 @@ export const POST = handle(async (request) => {
     const secret = env.RAZORPAY_WEBHOOK_SECRET?.trim();
     if (!secret || !env.RAZORPAY_KEY_ID?.trim()) throw new HttpError(503, 'Razorpay is not connected');
     if (!(await verifyRazorpaySignature(raw, request.headers.get('x-razorpay-signature') ?? '', secret))) throw new HttpError(400, 'Signature check failed');
-    const school = await schoolEvent('razorpay', JSON.parse(raw), env);
+    const event = JSON.parse(raw) as Record<string, unknown>, order = await payEvent(store(), () => findHome(store()), env, event);
+    if (order) return json({ received: true, result: order });
+    const school = await schoolEvent('razorpay', event, env);
     if (school) return json({ received: true, result: school });
     const s = store();
     const result = await handleRazorpayEvent(s, env, JSON.parse(raw), await s.listOrgIds());

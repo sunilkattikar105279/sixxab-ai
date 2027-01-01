@@ -111,8 +111,8 @@ test('every language has the same words, and full pages match their calculators'
     assert.deepEqual(Object.keys(w.ui), Object.keys(FULL.includes(l) ? en.ui : w.ui));
   }
 });
-test('the build writes 159 pages out of search, with no inline script and no other site\'s claims', async () => {
-  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'local-')); assert.equal(await buildLocal(dist), 159);
+test('the build writes 195 pages out of search, with no inline script and no other site\'s claims', async () => {
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'local-')); assert.equal(await buildLocal(dist), 195);
   for (const l of LANGS) for (const id of ['', ...BUSINESSES.map((b) => b.id)]) {
     const html = fs.readFileSync(path.join(dist, 'local', id, l === 'en' ? '' : l, 'index.html'), 'utf8');
     assert.match(html, /name="robots" content="noindex"/); assert.match(html, new RegExp(`<html lang="${l}"`)); assert.doesNotMatch(html, /<script(?![^>]*src=)/); assert.doesNotMatch(html, /undefined|\bNaN\b/, `${l} ${id}`);

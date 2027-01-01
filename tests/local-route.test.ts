@@ -27,7 +27,7 @@ test('a landing page request needs consent, saves one erasable contact and makes
   const x = await setup(true), ask = { action: 'enquiry', biz: 'press', area: 'Wakad', ...person };
   await fails(x.post(null, { ...ask, consent: false }), 400, /consent/); await fails(x.post(null, { ...ask, biz: 'water' }), 409, /not open yet/); await fails(x.post(null, { ...ask, biz: 'care' }), 409, /licensed partner/);
   await x.post(null, ask);
-  const rows = await x.kit.contacts('local', 10); assert.equal(rows.length, 1); assert.equal(rows[0].need, 'Kadak Press, Wakad'); assert.ok(rows[0].crm_contact_id, 'linked to the CRM');
+  const rows = await x.kit.contacts('local', 10); assert.equal(rows.length, 1); assert.equal(rows[0].need, 'Homsaya Press, Wakad'); assert.ok(rows[0].crm_contact_id, 'linked to the CRM');
 });
 test('a portal job keeps only the contact row id, and strangers cannot act', async () => {
   const x = await setup(true); await x.post(asha, { action: 'job', biz: 'press', area: 'Wakad', size: 40, slot: 'Evening', ...person });

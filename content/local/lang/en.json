@@ -33,11 +33,12 @@
   "hours": "hours a month",
   "weeks": "weeks",
   "back": "Back to all services",
-  "foot": "Prices are proposals and may change before we open. SIXXAB Local is part of SIXXAB AI.",
+  "foot": "Prices are proposals and may change before we open. Homsaya is part of SIXXAB AI.",
   "email": "Email",
   "consentneed": "Please tick the box so we may contact you",
   "noform": "This service takes no requests here yet.",
-  "see": "See the service"
+  "see": "See the service",
+  "shop": "Catalogue and prices"
  },
  "biz": {
   "press": {
