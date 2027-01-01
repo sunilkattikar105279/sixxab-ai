@@ -77,8 +77,8 @@ export function computeLocal(events: AuditEvent[]): LocalState {
     const d = e.detail as Record<string, any>;
     if (e.action === 'local.open') open = d.open ? [...open.filter((b) => b !== d.biz), d.biz] : open.filter((b) => b !== d.biz);
     else if (e.action === 'local.job') jobs.set(d.record.id, { ...d.record, at: e.at, stage: 'new', partnerId: null, quote: null, offer: null, tried: [], turn: 0, step: null, misses: 0, agreed: false, doneAt: null, fee: 0, cash: null, stars: null, issue: null, flag: null, reports: 0, touched: false });
-    else if (e.action === 'local.stage') change(d.id, { stage: d.stage, ...(d.quote == null ? {} : { quote: d.quote }), ...(d.stage === 'done' ? { doneAt: e.at } : {}), ...(d.stage === 'quoted' ? { quotedAt: e.at } : {}), ...(d.byOwner ? { touched: true } : {}), ...(d.stage === 'done' || d.stage === 'stopped' ? { offer: null } : {}) });
-    else if (e.action === 'local.assign') change(d.id, { partnerId: d.partnerId, touched: true });
+    else if (e.action === 'local.stage') change(d.id, { stage: d.stage, ...(d.quote == null ? {} : { quote: d.quote }), ...(d.stage === 'done' ? { doneAt: e.at } : {}), ...(d.stage === 'quoted' ? { quotedAt: e.at } : {}), ...(d.byOwner ? { touched: true } : {}), ...(d.stage === 'active' || d.stage === 'done' || d.stage === 'stopped' ? { offer: null } : {}) });
+    else if (e.action === 'local.assign') change(d.id, { partnerId: d.partnerId, offer: null, touched: true }); // a choice by hand ends any open offer
     else if (e.action === 'local.auto') auto = { on: d.on, fee: d.fee };
     else if (FULFIL.has(e.action)) fulfil(e, d);
     else if (['local.pay_link', 'local.paid', 'local.refunded'].includes(e.action)) money(d.id, (j) => moneyEvent(j, e.action.slice('local.'.length), d, e.at));
@@ -252,11 +252,12 @@ export type LocalView = ReturnType<typeof viewLocal>;
 
 const AUTOPILOT = 'Homsaya autopilot';
 /** Does what the rules say until nothing is left to do. Each act is saved once, however many people load the app at that moment. Returns what it did. */
-export async function runAutopilot(store: Store, home: string, now = Date.now()): Promise<{ s: LocalState; did: Act[] }> {
-  const did: Act[] = [];
+export async function runAutopilot(store: Store, home: string, now = Date.now(), /** Filled as each act is saved, so a caller can still tell people when a later save fails. */ did: Act[] = []): Promise<{ s: LocalState; did: Act[] }> {
   for (let round = 0; ; round += 1) {
     const s = await loadLocal(store, home), todo = round < 8 ? settle(s, now, OWN_TEAM) : []; if (!todo.length) return { s, did };
+    const before = did.length;
     for (const a of todo.slice(0, 50)) if (await store.auditOnce({ id: await actId(home, a), orgId: home, at: nowIso(), actor: AUTOPILOT, action: a.action, taskId: null, detail: a.detail })) did.push(a);
+    if (did.length === before) return { s: await loadLocal(store, home), did }; // someone else is doing these, or has done them
   }
 }
 

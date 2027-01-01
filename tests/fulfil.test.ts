@@ -9,7 +9,7 @@ import type { Mail } from '../core/notify.js';
 import { SectorMemoryStore } from '../core/sector-kit.js';
 import { MemoryStore } from '../core/store.js';
 import type { ModelClient, ModelRequest } from '../core/types.js';
-import { postLocal } from '../server/routes/local.js';
+import { current, postLocal } from '../server/routes/local.js';
 
 const home = 'home', DAY = 86_400_000, who = (id: string, admin = false): LocalWho => ({ userId: `user-${id}`, label: `${id}@example.com`, admin });
 const cust = who('asha'), cust2 = who('ravi'), A = who('provA'), B = who('provB'), boss = who('boss', true), tomorrow = new Date(Date.now() + 5.5 * 3_600_000 + DAY).toISOString().slice(0, 10), later = new Date(Date.now() + 5.5 * 3_600_000 + 3 * DAY).toISOString().slice(0, 10);
@@ -139,4 +139,30 @@ test('a night order for the morning leaves time for a second provider, and a day
 });
 test('a late pass never removes a provider who has just said yes', async () => {
   const x = await world(), a = await x.join(A), j = await x.order(); await x.act(A, { action: 'take', id: j.id }); await x.store.audit({ id: 'stale', orgId: home, at: new Date().toISOString(), actor: 'x', action: 'local.pass', taskId: null, detail: { id: j.id, partnerId: a, why: 'late' } }); assert.equal((await x.state()).jobs[0].partnerId, a);
+});
+// ---------- visits keep orders moving when the timed job is late ----------
+/** Two days go by: the whole log moves back together, so it stays in order. */
+const expire = (store: MemoryStore) => { for (const e of store.auditLog) (e as { at: string }).at = new Date(Date.parse(e.at) - 2 * DAY).toISOString(); };
+const visit = (x: Awaited<ReturnType<typeof world>>) => current({ store: x.store, home, kit: x.kit, who: null, env: {}, origin: 'https://sixxab.ai', mail: async (m) => { x.mails.push(m); }, admins: ['boss@example.com'] });
+test('a visit by someone who is not signed in moves a waiting order to the next provider, once, and shows the visitor nothing about it', async () => {
+  const x = await world(), a = await x.join(A), b = await x.join(B); await x.order(); const first = (await x.state()).jobs[0].offer!.partnerId; expire(x.store); x.mails.length = 0;
+  const seen = await Promise.all(Array.from({ length: 12 }, () => visit(x))), next = (await x.state()).jobs[0];
+  assert.equal(next.offer!.partnerId, first === a ? b : a); assert.equal((await x.store.listAuditByActions(home, ['local.pass'])).length, 1); assert.equal(x.mails.length, 1, 'the next provider gets one email, not twelve');
+  for (const v of seen) { assert.deepEqual([v.jobs, v.work, v.asked, v.offers, v.board], [[], [], [], [], null]); assert.doesNotMatch(JSON.stringify(v), /Asha|9811111111|Sai Heights/); }
+});
+test('a visitor still gets the page when moving orders on fails, and a visit leaves orders alone when the autopilot is off', async () => {
+  const x = await world(); await x.join(A); await x.join(B); await x.order(); expire(x.store); const save = x.store.auditOnce.bind(x.store); x.store.auditOnce = async () => { throw new Error('database busy'); };
+  assert.equal((await visit(x)).services.find((s) => s.id === 'press')!.open, true); x.store.auditOnce = save;
+  await x.act(boss, { action: 'auto', on: false, fee: 0 }); const offers = async () => (await x.store.listAuditByActions(home, ['local.offer'])).length, n = await offers(); await visit(x); assert.equal(await offers(), n);
+});
+test('a provider chosen by hand ends the open offer, so no visit works on that order again', async () => {
+  const x = await world(), a = await x.join(A), j = await x.order(); assert.equal((await x.state()).jobs[0].offer!.partnerId, a);
+  await x.act(boss, { action: 'assign', id: j.id, partnerId: a }); expire(x.store); assert.deepEqual(settle(await x.state(), Date.now(), OWN_TEAM), []); const n = x.store.auditLog.length; await visit(x); assert.equal(x.store.auditLog.length, n);
+});
+test('when a save fails half way, the provider whose offer was saved is still told', async () => {
+  const x = await world(); await x.join(A); await x.join(B); await x.order(); expire(x.store); x.mails.length = 0;
+  const save = x.store.auditOnce.bind(x.store), load = x.store.listAuditByActions.bind(x.store); let offered = false, broke = false;
+  x.store.auditOnce = async (e) => { const ok = await save(e); if (e.action === 'local.offer') offered = true; return ok; };
+  x.store.listAuditByActions = async (...a: Parameters<typeof load>) => { if (offered && !broke) { broke = true; throw new Error('database busy'); } return load(...a); };
+  await visit(x); assert.equal(broke, true); assert.equal(x.mails.length, 1); await visit(x); assert.equal(x.mails.length, 1, 'and only once');
 });
