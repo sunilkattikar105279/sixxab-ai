@@ -39,7 +39,7 @@
     "api/approvals.js": { "maxDuration": 300 },
     "api/cron-briefing.js": { "maxDuration": 300 }
   },
-  "crons": [{ "path": "/api/cron-briefing", "schedule": "30 11 * * *" }],
+  "crons": [{ "path": "/api/cron-briefing", "schedule": "30 11 * * *" }, { "path": "/api/cron-briefing?only=local", "schedule": "30 0 * * *" }],
   "headers": [
     {
       "source": "/(.*)",

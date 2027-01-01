@@ -2,6 +2,8 @@
 import type { ModelClient, ModelRequest, ModelResponse, ModelTier } from './types.js';
 
 export interface AnthropicConfig {
+  /** Gives up on one call after this long. Left out, a call may take as long as it needs. */
+  timeoutMs?: number;
   apiKey: string;
   models?: Partial<Record<ModelTier, string>>;
   baseUrl?: string;
@@ -30,6 +32,7 @@ export class AnthropicClient implements ModelClient {
   async complete(req: ModelRequest): Promise<ModelResponse> {
     const res = await this.fetchImpl(`${this.baseUrl}/v1/messages`, {
       method: 'POST',
+      ...(this.cfg.timeoutMs ? { signal: AbortSignal.timeout(this.cfg.timeoutMs) } : {}),
       headers: {
         'content-type': 'application/json',
         'x-api-key': this.cfg.apiKey,

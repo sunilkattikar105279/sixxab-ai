@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { MemoryStore } from '../core/store.js';
 import { SectorMemoryStore, adminView, checkRegionChange, eraseContact, publicStatus } from '../core/sector-kit.js';
+import { loadFlow } from '../core/workflow.js';
 import { loadLocal, viewLocal, type LocalWho, viewWants } from '../core/local-desk.js';
 import { payReady } from '../core/pay-page.js';
 import { postLocal } from '../server/routes/local.js';
@@ -40,8 +41,10 @@ const server = http.createServer(async (q, r) => {
   }
   if (u.pathname === '/api/flow') {
     let b = ''; for await (const c of q) b += c; const who = person(q); if (!who) return out(401, { error: 'Please sign in again' });
-    const model = { async complete() { return { content: [{ type: 'text' as const, text: 'Hello [NAME], thank you for asking.' }], stopReason: 'end_turn' }; } }, org = who.admin ? undefined : `org-${who.userId}`, live = (await kit.regions('local')).some((r) => r.open);
+    const model = { async complete() { if (who.userId === 'nila') await new Promise((r) => setTimeout(r, 1_500)); return { content: [{ type: 'text' as const, text: 'Hello [NAME], thank you for asking.' }], stopReason: 'end_turn' }; } }, org = who.admin ? undefined : `org-${who.userId}`, live = (await kit.regions('local')).some((r) => r.open);
     const deps = { store, home: 'h', label: who.label, org, live, runtime: async () => ({ store, model, integrations: {} as never }) };
+    // Most people in this walk ask for each draft by hand; 'nila' leaves automatic drafts on, as a new business finds them.
+    if (q.method === 'POST' && who.userId !== 'nila' && (await loadFlow(store, org ?? 'h')).ai.auto) await postFlow(deps, { action: 'ai', auto: false, lang: 'en' });
     try { return out(200, q.method === 'GET' ? (u.searchParams.get('bills') === 'all' ? await allBills(deps) : await seenFlow(deps)) : await postFlow(deps, JSON.parse(b))); } catch (e) { return out((e as any).status ?? 500, { error: (e as Error).message }); }
   }
   const f = ['', '.html', '/index.html'].map((x) => `${dist}${u.pathname}${x}`).find((x) => fs.existsSync(x) && fs.statSync(x).isFile());
@@ -130,6 +133,14 @@ await pia.click('#nav [data-id=cases]'); await pia.click('[data-a=another]'); aw
 await pia.selectOption('[data-give]', '1'); await said(pia, /Saved/); for (let i = 1; i < 4; i++) { await pia.getByText(`Step ${i}/7`).waitFor(); await pia.click('[data-a=self]'); } await pia.getByText('Step 4/7').waitFor(); await pia.click('#nav [data-id=bills]'); await pia.click('[data-f=bill] summary'); await pia.fill('[name=adv]', '20000'); await pia.click('[data-a=advance]'); await pia.waitForFunction(() => /Advance held: ₹20,000/.test(document.querySelector('main')?.textContent ?? '')); await look(pia, 'app-advance');
 await pia.click('[data-a=paper]'); assert.match(await pia.innerText('.sheet'), /Receipt voucher[^]*RV\/\d{4}\/0001[^]*Paid by: UPI[^]*Advance received[^]*20,000\.00/); await pia.click('[data-a=unpaper]'); await pia.click('[data-f=bill] button.pri'); await pia.waitForFunction(() => /Still due: ₹59,000/.test(document.querySelector('[data-bill]')?.textContent ?? ''));
 await pia.click('#nav [data-id=cases]'); await pia.check('[data-proof]'); await pia.click('[data-a=self]'); await pia.getByText('Step 5/7').waitFor(); await pia.selectOption('#lang', 'mr'); await look(pia, 'app-biz-mr');
+// A salon with the AI working ahead: drafts arrive by themselves, in Marathi, without wiping what the owner is typing.
+const nila = await open('/local/app', 'nila'); await nila.waitForSelector('.svc a'); await nila.click('#nav [data-id=cases]'); await nila.selectOption('#j-pack', 'own-salon'); await nila.click('[data-f=join] button'); await nila.waitForSelector('[data-f=items]'); await bapp.reload(); await bapp.click('#nav [data-id=cases]'); await bapp.waitForSelector('[data-a=pilot].pri'); await bapp.click('[data-a=pilot].pri'); await said(bapp, /Saved/); await nila.reload(); await nila.waitForSelector('[data-f=mine]');
+await nila.click('#nav [data-id=ai]'); await nila.selectOption('[data-f=ai] [name=lang]', 'mr'); assert.equal(await nila.isChecked('[data-f=ai] [name=auto]'), true); await nila.click('[data-f=ai] button'); await said(nila, /Saved/); await look(nila, 'app-ai'); await nila.click('#nav [data-id=cases]');
+await nila.click('button[value=real]'); await nila.waitForSelector('[data-a=prepare][disabled]'); await nila.fill('#m-qty', '7'); await nila.waitForSelector('pre.draft[lang=mr]'); assert.equal(await nila.inputValue('#m-qty'), '7', 'typing survives a draft that arrives'); assert.match(await nila.innerText('.today'), /Draft ready to check/); await look(nila, 'app-today');
+await nila.click('.today [data-a=goto]'); await nila.click('[data-a=approve]'); await nila.getByText('Step 2/7').waitFor(); await nila.waitForSelector('pre.draft[lang=mr]');
+// The draft on screen is replaced from another device: approving the old one is refused, and nothing moves.
+{ const h = { authorization: 'Bearer nila', 'content-type': 'application/json' }, other = (b: object) => fetch(`${base}/api/flow`, { method: 'POST', headers: h, body: JSON.stringify(b) }), c = ((await (await fetch(`${base}/api/flow`, { headers: h })).json()) as { cases: { id: string; step: string; draft: { taskId: string } }[] }).cases[0]; await other({ action: 'back', id: c.id, step: c.step, taskId: c.draft.taskId, reason: 'tone' }); await other({ action: 'prepare', id: c.id, step: c.step }); }
+await nila.click('[data-a=approve]'); await said(nila, /draft has changed/); assert.match(await nila.innerText('.it h3'), /Step 2\/7/); await nila.click('[data-a=approve]'); await nila.getByText('Step 3/7').waitFor();
 await mapp.reload(); await mapp.click('#nav [data-id=cases]'); await mapp.waitForSelector('[data-f=join]'); assert.doesNotMatch(await mapp.innerText('main'), /Bridal/); await bapp.reload(); await bapp.waitForSelector('[data-a=pilot]'); assert.doesNotMatch(await bapp.innerText('main'), /Bridal|salma/, 'SIXXAB sees only the code');
 // Without a connection the installed app still opens, and says so instead of showing old orders.
 { const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), g = await c.newPage(); await g.goto(`${base}/local/app`); await g.evaluate(async () => { await navigator.serviceWorker.register('/local/app-sw.js', { scope: '/local/' }); await navigator.serviceWorker.ready; }); await g.waitForTimeout(400); await g.reload(); await c.setOffline(true); await g.goto(`${base}/local/app`); await g.waitForFunction(() => /You are offline/.test(document.body.textContent!)); const kept = await g.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)))).flat()); assert.ok(kept.length && kept.every((p) => !p.startsWith('/api/')), 'nothing personal is kept'); await c.close(); }

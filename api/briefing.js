@@ -345,7 +345,7 @@ async function overdueBills(store2, org, now = /* @__PURE__ */ new Date()) {
 }
 
 // core/workflow.ts
-var FLOW_EVENTS = ["flow.start", "flow.run", "flow.draft", "flow.fail", "flow.ok", "flow.back", "flow.stop", "flow.switch", "flow.budget", "flow.items", "flow.join", "flow.pilot"];
+var FLOW_EVENTS = ["flow.start", "flow.run", "flow.draft", "flow.fail", "flow.ok", "flow.back", "flow.stop", "flow.switch", "flow.budget", "flow.items", "flow.join", "flow.pilot", "flow.ai"];
 var RUN_MINUTES = 6;
 var MAX_LIVE = 2;
 var ticksFor = (p, step, state = "none") => step === "deliver" ? p.proof : step === "pay" && p.kind === "business" ? [state === "due" ? { id: "credit", label: "The customer will pay later. It is on the invoice" } : state === "part" ? { id: "part", label: "I have the advance. The rest comes later" } : { id: "money", label: "I have received the payment" }] : [];
@@ -368,7 +368,7 @@ var fresh = (step, at) => ({ step, stepAt: at, draft: null, back: [], fails: 0, 
 var live = (c, now) => c.runAt !== null && now - Date.parse(c.runAt) <= RUN_MINUTES * 6e4;
 function computeFlow(events) {
   const cases = /* @__PURE__ */ new Map(), jobs = /* @__PURE__ */ new Set(), members = /* @__PURE__ */ new Map();
-  let items = [], joined = null;
+  let items = [], joined = null, ai = { auto: true, lang: "en" };
   let stopped = [], budgets = {}, taskPack = {};
   for (const e of events) {
     const d = e.detail;
@@ -378,6 +378,10 @@ function computeFlow(events) {
     }
     if (e.action === "flow.budget") {
       budgets = { ...budgets, [d.pack]: d.usd };
+      continue;
+    }
+    if (e.action === "flow.ai") {
+      ai = { auto: d.auto, lang: d.lang };
       continue;
     }
     if (e.action === "flow.items") {
@@ -417,7 +421,7 @@ function computeFlow(events) {
     if (e.action === "flow.run") {
       if (!c.draft && !live(c, Date.parse(e.at)) && [...cases.values()].filter((x) => live(x, Date.parse(e.at))).length < MAX_LIVE) change({ runAt: e.at, runTask: d.taskId });
     } else if (e.action === "flow.draft") {
-      if (c.runTask === d.taskId) change({ draft: { text: d.text, agentId: d.agentId, taskId: d.taskId, at: e.at }, runAt: null });
+      if (c.runTask === d.taskId) change({ draft: { text: d.text, agentId: d.agentId, taskId: d.taskId, at: e.at, lang: d.lang ?? "en" }, runAt: null });
     } else if (e.action === "flow.fail") {
       if (!d.taskId || c.runTask === d.taskId) change({ fails: c.fails + 1, runAt: null, runTask: null });
     } else if (e.action === "flow.back") {
@@ -430,7 +434,7 @@ function computeFlow(events) {
       change({ ...fresh(next, e.at), proof: c.step === "deliver" ? proof : c.proof, done: [...c.done, { step: c.step, by: e.actor, at: e.at, how: d.how }] });
     }
   }
-  return { items, joined, members: [...members.values()], cases: [...cases.values()], stopped, budgets, taskPack };
+  return { ai, items, joined, members: [...members.values()], cases: [...cases.values()], stopped, budgets, taskPack };
 }
 var loadFlow = async (store2, home) => computeFlow(await store2.listAuditByActions(home, [...FLOW_EVENTS]));
 var HOUR_MS = 36e5;
@@ -510,6 +514,7 @@ var AnthropicClient = class {
   async complete(req) {
     const res = await this.fetchImpl(`${this.baseUrl}/v1/messages`, {
       method: "POST",
+      ...this.cfg.timeoutMs ? { signal: AbortSignal.timeout(this.cfg.timeoutMs) } : {},
       headers: {
         "content-type": "application/json",
         "x-api-key": this.cfg.apiKey,

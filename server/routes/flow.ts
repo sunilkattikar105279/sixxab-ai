@@ -3,17 +3,17 @@
 // GET  ?bills=all → every invoice of the caller's own business, for the accountant's file.
 // GET  → open cases (late ones first), jobs with no case yet, agents' budgets and stop switches.
 // POST → { action: 'start', jobId } or { action: 'start', pack, area, lines? } for a practice case; 'prepare' runs the step's agent;
-//        'approve' | 'back' | 'stop' move a case; 'switch' | 'budget' control the agents. A business: 'join', 'items' (its price list)
+//        'approve' | 'back' | 'stop' move a case; 'switch' | 'budget' | 'ai' control the agents ('ai': automatic drafts and their language; 'prepare' with auto: true obeys it). A business: 'join', 'items' (its price list)
 //        and 'start' with an item, then 'tax', 'invoice', 'paid', 'credit', 'advance' and 'refund' for its bills (core/bills.ts),
 //        'renew' for a membership and 'staff_*' for its people (core/staff.ts); an admin: 'pilot' lets a business in or pauses it. Nothing here sends, publishes or pays.
 import { BILL_ACTIONS, BillError, actBills, loadBills } from '../../core/bills.js';
 import { isAdmin } from '../../core/automation.js';
 import { LocalError, computeLocal, loadLocal } from '../../core/local-desk.js';
-import { stepGoal } from '../../core/packs.js';
-import { createTask, runTask, type RuntimeDeps } from '../../core/runtime.js';
+import type { RuntimeDeps } from '../../core/runtime.js';
 import { STAFF_ACTIONS, StaffError, actStaff } from '../../core/staff.js';
 import type { Store } from '../../core/store.js';
-import { FlowError, REASONS, actFlow, dayLimit, joinPilot, loadFlow, memberCode, pilotOn, packBlocked, packSpend, prepareStep, startCase, viewFlow, type FlowWho } from '../../core/workflow.js';
+import { FlowError, actFlow, dayLimit, joinPilot, loadFlow, memberCode, pilotOn, startCase, viewFlow, type FlowWho } from '../../core/workflow.js';
+import { draftStep } from '../flow-run.js';
 import { HttpError, depsFor, handle, json, readJson, requireUser } from '../context.js';
 import { claimHome, findHome } from './network.js';
 import { sectorStore } from './sector.js';
@@ -45,14 +45,7 @@ export async function postFlow(deps: FlowDeps, b: Body) {
     if (b.action === 'join') { if (!org) throw new FlowError('This is the SIXXAB workspace'); await joinPilot(store, deps.home, org, who, b); }
     else if (b.action === 'start') await startCase(store, home, who, b, local);
     else if (b.action === 'prepare') {
-      await prepareStep(store, home, who, b, deps.settleMs ?? 0, async (agentId, started, c, p) => {
-        const task = await createTask(store, home, agentId, stepGoal(p, c.step, c, c.back.map((r) => REASONS[r])));
-        await started(task.id);
-        const stopWhen = async () => { const s = await loadFlow(store, home); return packBlocked({ ...s, cases: [] }, p, await packSpend(store, home, s)); };
-        const { task: done } = await runTask({ ...(await runtime()), stopWhen }, task.id);
-        if (done.status !== 'done') throw new Error(done.output ?? 'The task did not finish');
-        return { taskId: task.id, text: done.output ?? '' };
-      });
+      await draftStep(store, home, who, b, runtime, deps.settleMs);
     } else if (BILL_ACTIONS.includes(String(b.action))) {
       if (!who.business?.on) throw new FlowError(org ? 'Your workspace is not switched on yet' : 'Invoices are for a small business in its own workspace', 409);
       const s = await loadFlow(store, home); await actBills(store, home, label, b, s.cases, s.items);

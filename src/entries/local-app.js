@@ -2,6 +2,7 @@
 // may see and do (/api/local, and /api/flow for the owner). No order, name or phone number is kept on the phone.
 import { api, getSession, isEmail, sendEmailCode, sessionFromRedirect, signOut, verifyEmailCode } from '../lib/auth';
 import { CREDIT_REASONS, DUE_DAYS, METHODS, RATES, billsCsv, missingForPrint } from '../../core/bills.js';
+import { todayRows } from '../../core/today.js';
 import { FOR, FOR_NAME, NEEDS, SERVES, needOf } from '../../core/household.js';
 import { AREAS, BUSINESSES, STAGES, business } from '../../core/local.js';
 import { CATALOG } from '../../core/local-catalog.js';
@@ -24,6 +25,11 @@ const EMPTY = { name: '', address: '', gstin: '', state: '' };
 let seller = { ...EMPTY }, buyer = { ...EMPTY };
 /** One set for each signed-in person, so the next one on this phone never sees it. */
 let names = {}, markDay = '', rows = 1, forWho = 'all', myArea = '';
+/** Cases the AI is drafting in the background, so the owner can keep working. */
+const drafting = new Set();
+/** Counts every change to the workflow records, so an answer that was asked for earlier never replaces a newer one. */
+let rev = 0;
+const setFlow = (x) => { F = x; rev += 1; };
 const staffKey = () => `${STAFF}-${session?.user?.id ?? 'sample'}`, keepNames = (x) => { names = x; try { localStorage.setItem(staffKey(), JSON.stringify(x)); } catch { /* storage can be blocked */ } }, personName = (p) => names[p.no] || `${t('person')} ${p.no}`;
 const sellerKey = () => `${SELLER}-${session?.user?.id ?? 'sample'}`, recallSeller = () => { try { seller = { ...EMPTY, ...JSON.parse(localStorage.getItem(sellerKey())) }; } catch { seller = { ...EMPTY }; } };
 const t = (k) => (APP[k] ?? SHOP[k] ?? WORDS[k])[lang], btn = (a, id, text, cls = '', more = '') => `<button type="button" data-a="${a}" data-id="${esc(id)}" class="${cls}"${more}>${text}</button>`;
@@ -60,9 +66,9 @@ const kindName = (id) => SMB_KINDS.find((k) => smbId(k.id) === id)?.name[lang], 
 const place = (c) => `#${c.no}, ${c.lines.length && c.lines[0].name ? esc(c.lines.map((l) => `${l.qty} × ${l.name}`).join(', ')) : esc(c.area)}${c.sample ? ` <span class="tag">${t('practice')}</span>` : ''}`;
 function caseCard(c) {
   const at = c.flow.indexOf(c.step), p = F.packs.find((x) => x.id === c.pack), held = c.jobId && c.step === 'pay' && !c.paid;
-  const tools = p.blocked ? `<p class="note">${esc(p.blocked)}.</p>` : c.byHand ? `<p class="note">${t('byhand')}</p>` : !c.draft ? btn('prepare', c.id, t(working === c.id || c.working ? 'preparing' : 'prepare'), 'pri', working === c.id || c.working ? ' disabled' : '') : '';
-  return `<article class="it" id="c-${esc(c.id)}"><div><div><h2>${esc(packName(c.pack))}</h2><p class="mut">${place(c)}</p></div>${c.late ? `<span class="bad">${t('late')}</span>` : ''}</div>${bars(at, c.flow.length)}<h3>${t('stepof')} ${at + 1}/${c.flow.length}: ${t(c.step)}</h3>${c.on || c.renews ? `<p>${c.on ? `${t('forday')}: <b>${day(c.on)}</b>` : ''}${c.on && c.renews ? '. ' : ''}${c.renews ? `${t('renews')}: <b>${day(c.renews)}</b>` : ''}</p>` : ''}${F.staff?.people.some((x) => x.on) ? `<label>${t('given')}<select data-give="${esc(c.id)}">${opts([['', t('choose')], ...F.staff.people.filter((x) => x.on || x.no === F.staff.jobs[c.id]).map((x) => [String(x.no), personName(x)])], String(F.staff.jobs[c.id] ?? ''))}</select></label>` : ''}
-${c.draft ? `<h3>${t('draft')}</h3><pre class="draft" lang="en">${esc(c.draft.text)}</pre><div class="row">${btn('copy', c.id, t('copy'))}</div>` : tools}
+  const tools = p.blocked ? `<p class="note">${esc(p.blocked)}.</p>` : c.byHand ? `<p class="note">${t('byhand')}</p>` : !c.draft ? btn('prepare', c.id, t(working === c.id || c.working || drafting.has(c.id) ? 'preparing' : 'prepare'), 'pri', working === c.id || c.working || drafting.has(c.id) ? ' disabled' : '') : '';
+  return `<article class="it" id="c-${esc(c.id)}" data-step="${c.step}" data-task="${esc(c.draft?.taskId ?? '')}"><div><div><h2>${esc(packName(c.pack))}</h2><p class="mut">${place(c)}</p></div>${c.late ? `<span class="bad">${t('late')}</span>` : ''}</div>${bars(at, c.flow.length)}<h3>${t('stepof')} ${at + 1}/${c.flow.length}: ${t(c.step)}</h3>${c.on || c.renews ? `<p>${c.on ? `${t('forday')}: <b>${day(c.on)}</b>` : ''}${c.on && c.renews ? '. ' : ''}${c.renews ? `${t('renews')}: <b>${day(c.renews)}</b>` : ''}</p>` : ''}${F.staff?.people.some((x) => x.on) ? `<label>${t('given')}<select data-give="${esc(c.id)}">${opts([['', t('choose')], ...F.staff.people.filter((x) => x.on || x.no === F.staff.jobs[c.id]).map((x) => [String(x.no), personName(x)])], String(F.staff.jobs[c.id] ?? ''))}</select></label>` : ''}
+${c.draft ? `<h3>${t('draft')}</h3><pre class="draft" lang="${esc(c.draft.lang)}">${esc(c.draft.text)}</pre><div class="row">${btn('copy', c.id, t('copy'))}</div>` : tools}
 ${c.needs.length ? `<fieldset style="border:0;padding:0;margin:0"><legend><b>${t(c.step === 'pay' ? 'tick' : 'proof')}</b></legend>${c.needs.map((x) => `<label class="ck"><input type="checkbox" data-proof="${esc(c.id)}" value="${x.id}"><span${APP[x.id] ? '' : ' lang="en"'}>${APP[x.id] ? t(x.id) : esc(x.label)}</span></label>`).join('')}</fieldset>` : ''}
 ${F.bills && c.step === 'pay' ? btn('tab', 'bills', t('bills')) : ''}
 ${held ? `<p class="note">${t('unpaid')}</p>` : c.draft ? `${btn('approve', c.id, t('approve'), 'pri')}<p class="mut">${t('nosend')}</p>` : btn('self', c.id, t('self'))}${c.step === 'repeat' && c.months && F.business ? btn('renew', c.id, t('renew'), 'pri') : ''}
@@ -70,15 +76,22 @@ ${c.draft ? `<div class="row"><label>${t('why')}<select id="b-${esc(c.id)}">${op
 }
 const joinForm = () => `<h1>${t('bizh')}</h1><p>${t('bizp')}</p><form data-f="join"><label>${t('kind')}<select id="j-pack">${opts(SMB_KINDS.map((k) => [smbId(k.id), k.name[lang]]))}</select></label><label>${t('area')}<select id="j-area">${opts(AREAS.map((a) => [a, a]), 'Wakad')}</select></label><button class="pri">${t('join')}</button></form>`;
 const priceList = () => `<form data-f="items"><h2>${t('list')}</h2><p class="mut">${t('listp')}</p>${[...F.items, { name: '', price: null }].map((x) => `<div class="price"><label>${t('itemname')}<input data-item maxlength="60" value="${esc(x.name)}"></label><label>${t('rupees')}<input data-price type="number" inputmode="numeric" min="0" value="${x.price ?? ''}"></label><label>${t('term')}<select data-months>${opts([['', t('once')], ...TERMS.map((m) => [String(m), t(`m${m}`)])], x.months ? String(x.months) : '')}</select></label>${F.bills.tax.status === 'regular' ? `<label>${t('hsn')}<input data-hsn inputmode="numeric" maxlength="8" value="${esc(x.hsn ?? '')}"></label><label>${t('rate')}<select data-rate>${opts([['', ''], ...RATES.map((r) => [String(r), String(r)])], x.rate === undefined ? '' : String(x.rate))}</select></label>` : ''}</div>`).join('')}<button>${t('save')}</button></form>`;
+const TODAY_WORD = { late: 'late', job: 'forday', renew: 'renews', draft: 'tocheck', money: 'overdue' };
+/** What needs the owner today. A case row jumps to its card; an unpaid invoice opens a reminder the owner sends. */
+function todayList() {
+  const rows = todayRows(F, F.today), shown = rows.slice(0, 12); if (!rows.length) return F.cases.length ? `<section class="today"><h2>${t('todayh')}</h2><p class="mut">${t('todaynone')}</p></section>` : '';
+  return `<section class="today"><h2>${t('todayh')}</h2>${shown.map((r) => { const c = F.cases.find((x) => x.id === r.id), i = r.kind === 'money' ? F.bills.invoices.find((x) => x.id === r.id) : null;
+    return `<div class="need"><span><b class="${r.kind === 'late' || r.kind === 'money' ? 'bad' : 'ok'}">${t(TODAY_WORD[r.kind])}${r.kind === 'renew' ? ` ${day(r.day)}` : ''}</b>${i ? `${esc(i.code)}: ${rs(i.owed)}` : `${place(c)}<small>${t(c.step)}${r.ready && r.kind !== 'draft' ? `. ${t('tocheck')}` : ''}</small>`}</span>${i ? `<a class="btn" href="${esc(remind(i))}" target="_blank" rel="noopener">${t('remindshort')}</a>` : btn('goto', r.id, t('openit'))}</div>`; }).join('')}${rows.length > shown.length ? `<p class="mut">${t('todaymore').replace('{n}', rows.length - shown.length)}</p>` : ''}</section>`;
+}
 const counts = () => `<div class="kpi"><div><b>${F.cases.filter((c) => c.draft).length}</b>${t('waiting')}</div><div><b${F.cases.some((c) => c.late) ? ' class="bad"' : ''}>${F.cases.filter((c) => c.late).length}</b>${t('late')}</div><div><b>${F.cases.length}</b>${t('openc')}</div></div>`;
 const finished = () => F.finished.map((c) => `<p class="mut"><b>${esc(packName(c.pack))}</b> ${place(c)}: ${t(c.step)}</p>`).join('');
 function bizTab() {
   if (!F.joined) return joinForm();
   const head = `<h1>${esc(kindName(F.joined.pack))}</h1>`;
   if (!F.business.on) return `${head}<div class="inst"><p>${t('mycode')}</p><h2 translate="no" style="letter-spacing:.08em">${esc(F.business.code)}</h2><p>${t('wait')}</p></div>${priceList()}`;
-  return `${head}${counts()}<form data-f="mine"><h2>${t('newcase')}</h2><p class="mut">${F.business.live ? t('newp') : t('onlypractice')}</p>${Array.from({ length: Math.min(rows, F.items.length) }, (_, n) => `<div class="price"><label>${t('itemname')}<select data-line id="m-item${n || ''}">${opts(F.items.map((x) => [x.id, `${x.name}${x.price === null ? '' : `, ${inr(x.price)}`}`]), F.items[n]?.id)}</select></label><label>${t('howmany')}<input data-qty id="m-qty${n || ''}" type="number" inputmode="numeric" min="1" max="10000" value="1" required></label></div>`).join('')}${rows < Math.min(10, F.items.length) ? btn('another', '', t('another'), 'quiet') : ''}<label>${t('onday')}<input id="m-on" type="date" min="${F.staff.today}"></label><div class="row">${F.business.live ? `<button class="pri" value="real">${t('real')}</button>` : ''}<button value="sample">${t('trynew')}</button></div></form>${F.cases.map(caseCard).join('')}${finished()}${priceList()}`;
+  return `${head}${todayList()}${counts()}<form data-f="mine"><h2>${t('newcase')}</h2><p class="mut">${F.business.live ? t('newp') : t('onlypractice')}</p>${Array.from({ length: Math.min(rows, F.items.length) }, (_, n) => `<div class="price"><label>${t('itemname')}<select data-line id="m-item${n || ''}">${opts(F.items.map((x) => [x.id, `${x.name}${x.price === null ? '' : `, ${inr(x.price)}`}`]), F.items[n]?.id)}</select></label><label>${t('howmany')}<input data-qty id="m-qty${n || ''}" type="number" inputmode="numeric" min="1" max="10000" value="1" required></label></div>`).join('')}${rows < Math.min(10, F.items.length) ? btn('another', '', t('another'), 'quiet') : ''}<label>${t('onday')}<input id="m-on" type="date" min="${F.staff.today}"></label><div class="row">${F.business.live ? `<button class="pri" value="real">${t('real')}</button>` : ''}<button value="sample">${t('trynew')}</button></div></form>${F.cases.map(caseCard).join('')}${finished()}${priceList()}`;
 }
-const casesTab = () => (F.business ? bizTab() : `<h1>${t('cases')}</h1>${counts()}
+const casesTab = () => (F.business ? bizTab() : `<h1>${t('cases')}</h1>${todayList()}${counts()}
 ${F.members.length ? `<h2>${t('members')}</h2>${F.members.map((m) => `<article class="it"><div><div><h3 translate="no">${esc(m.code)}</h3><p class="mut">${esc(kindName(m.pack))}, ${esc(m.area)}</p></div>${btn('pilot', `${m.orgId}:${m.on ? 'off' : 'on'}`, t(m.on ? 'pause' : 'letin'), m.on ? '' : 'pri')}</div></article>`).join('')}` : ''}
 ${F.jobs.length ? `<h2>${t('newjobs')}</h2>${F.jobs.map((j) => `<article class="it"><div><div><h3 translate="no">${esc(business(j.biz).name)}</h3><p class="mut">${esc(j.area)}</p></div>${btn('start', j.id, t('start'), 'pri')}</div></article>`).join('')}` : ''}
 ${F.cases.map(caseCard).join('') || `<h2>${t('nocases')}</h2><p class="mut">${t('nocasesp')}</p>`}
@@ -118,17 +131,22 @@ const staffTab = () => { const s = F.staff, on = s.people.filter((p) => p.on), d
   return `<h1>${t('staff')}</h1><p class="mut">${t('staffp')}</p>${on.length ? `<form data-f="day"><h2>${t('stafftoday')}</h2><label>${t('dayof')}<select id="s-day">${opts(Object.keys(s.days).map((x) => [x, day(x)]), d)}</select></label>${on.map((p) => `<label class="att"><span>${esc(personName(p))}<small>${t(`w_${p.work}`)}</small></span><select data-mark="${p.no}">${opts([...(marks[p.no] ? [] : [['', t('notmarked')]]), ...MARKS.map((m) => [m, t(m)])], marks[p.no] ?? '')}</select></label>`).join('')}<button class="pri">${t('saveday')}</button></form><h2>${t('thismonth')}</h2>` : `<h2>${t('nostaff')}</h2>`}
 ${s.people.map((p) => `<article class="it"><div><div><h3>${esc(personName(p))}</h3><p class="mut">${t(`w_${p.work}`)}${p.on ? '' : `. ${t('left')}`}</p></div>${btn('staffoff', `${p.no}:${p.on ? 'off' : 'on'}`, t(p.on ? 'left' : 'backagain'), 'quiet')}</div><p>${MARKS.map((m) => `${t(m)}: <b>${p.count[m]}</b>`).join(' &nbsp; ')}</p><label>${t('legal')}<input data-name="${p.no}" maxlength="40" autocomplete="off" value="${esc(names[p.no] ?? '')}"></label></article>`).join('')}
 ${s.people.length ? btn('monthfile', '', t('monthfile')) : ''}<form data-f="person"><h2>${t('addperson')}</h2><label>${t('legal')}<input id="s-name" maxlength="40" autocomplete="off"></label><label>${t('workkind')}<select id="s-work">${opts(WORK.map((x) => [x, t(`w_${x}`)]))}</select></label><button>${t('addperson')}</button></form>`; };
-const aiTab = () => `<h1>${t('aih')}</h1><p class="mut">${t('aip')}</p><div class="inst">${F.allStopped ? `<h2 class="bad">${t('alloff')}</h2>${btn('switch', 'all:on', t('startall'), 'pri')}` : `<p>${t('allp')}</p>${btn('switch', 'all:off', t(sure === 'all:off' ? 'sure' : 'stopall'))}`}</div>
+const aiTab = () => `<h1>${t('aih')}</h1><form data-f="ai"><h2>${t('autoh')}</h2><p class="mut">${t('autop')}</p><label class="ck"><input type="checkbox" name="auto"${F.ai.auto ? ' checked' : ''}><span>${t('autoon')}</span></label><label>${t('draftlang')}<select name="lang">${opts(LANGS.map((l, i) => [l, NAMES[i]]), F.ai.lang)}</select></label><button class="pri">${t('save')}</button></form><h2>${t('spendh')}</h2><p class="mut">${t('aip')}</p><div class="inst">${F.allStopped ? `<h2 class="bad">${t('alloff')}</h2>${btn('switch', 'all:on', t('startall'), 'pri')}` : `<p>${t('allp')}</p>${btn('switch', 'all:off', t(sure === 'all:off' ? 'sure' : 'stopall'))}`}</div>
 ${F.packs.map((p) => `<article class="it"><div><div><h2>${esc(packName(p.id))}</h2><p class="mut">$${p.used.toFixed(2)} ${t('used')} $${p.budget}${p.warn ? `. <span class="bad">${t('near')}</span>` : ''}</p>${p.locked ? `<p class="mut">${t('locked')}</p>` : ''}</div>${btn('switch', `${p.id}:${p.stopped ? 'on' : 'off'}`, t(p.stopped ? 'on' : 'stop'), p.stopped ? 'pri' : '')}</div>${F.business ? '' : `<div class="row"><label>${t('limit')}<input id="u-${p.id}" type="number" inputmode="numeric" min="1" max="100" value="${p.budget}"></label>${btn('budget', p.id, t('save'))}</div>`}</article>`).join('')}`;
 const meTab = () => `<h1>${t('account')}</h1><p translate="no">${esc(S.label ?? '')}</p><p class="mut">${t('deskp')}</p><div class="row"><a class="btn" href="/local/desk">${t('desk')}</a>${btn('out', '', t('out'))}</div>`;
 
 const signed = () => Boolean(session || sample);
+const shownTabs = () => ['home', ...(F?.business?.on && !S.jobs.length ? [] : ['orders']), ...(S?.work.length || S?.offers.length ? ['work'] : []), ...(F ? ['cases', ...(F.business?.on ? ['bills', 'staff'] : []), ...(!F.business || F.business.on ? ['ai'] : [])] : []), 'me'];
 function draw() {
   document.documentElement.lang = LANGS[lang];
-  const tabs = ['home', ...(F?.business?.on && !S.jobs.length ? [] : ['orders']), ...(S?.work.length || S?.offers.length ? ['work'] : []), ...(F ? ['cases', ...(F.business?.on ? ['bills', 'staff'] : []), ...(!F.business || F.business.on ? ['ai'] : [])] : []), 'me']; if (!tabs.includes(tab)) tab = 'home';
+  const tabs = shownTabs(); if (!tabs.includes(tab)) tab = 'home';
   const body = failed ? `<h1>${t('offline')}</h1>${btn('retry', '', t('retry'), 'pri')}` : tab === 'home' ? homeTab() : !signed() ? signIn() : { orders: ordersTab, work: workTab, cases: casesTab, bills: paper && F?.bills && docOf(paper) ? paperView : billsTab, staff: staffTab, ai: aiTab, me: meTab }[tab]();
   $('#app').innerHTML = `${sample ? `<div class="sample"><div class="w"><span>Preview with sample records. Nothing is sent or saved.</span><select id="role" aria-label="Look as">${opts([['business', 'Small business'], ['owner', 'SIXXAB owner'], ['customer', 'Customer'], ['partner', 'Partner']], role)}</select></div></div>` : ''}<header><div class="w"><a class="logo" href="/local/app" translate="no">${mark('homsaya')}Homsaya</a><select id="lang" aria-label="${t('lang')}">${opts(LANGS.map((l, i) => [l, NAMES[i]]), LANGS[lang])}</select></div></header><main class="w stack">${body}</main>`;
-  const todo = F && (!F.business || F.business.on) ? F.cases.filter((c) => c.draft || c.late).length + F.jobs.length : 0;
+  nav();
+}
+/** The tabs at the foot of the screen, with the number of cases that need the owner. */
+function nav() {
+  const tabs = shownTabs(), todo = F && (!F.business || F.business.on) ? F.cases.filter((c) => c.draft || c.late).length + F.jobs.length : 0;
   $('#nav').innerHTML = `<div class="w">${tabs.map((k) => `<button type="button" data-a="tab" data-id="${k}"${k === tab ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>${t(k === 'cases' && F.business ? 'biz' : k)}${k === 'cases' && todo ? `<i>${todo}</i>` : ''}</button>`).join('')}</div>`;
 }
 
@@ -137,16 +155,46 @@ const read = async (u) => { if (session) return api(u); const r = await fetch(u)
 async function load() {
   recallSeller(); try { names = JSON.parse(localStorage.getItem(staffKey())) ?? {}; } catch { names = {}; }
   if (sample) { [S, info, F] = [await sample.get(), sample.info(), await sample.flow()]; return; }
-  [S, info] = await Promise.all([read('/api/local'), read('/api/sector?s=local')]); F = session ? await api('/api/flow').catch(() => null) : null;
+  [S, info] = await Promise.all([read('/api/local'), read('/api/sector?s=local')]); setFlow(session ? await api('/api/flow').catch(() => null) : null);
 }
 const post = async (b) => { const r = sample ? await sample.post(b) : await api('/api/local', { method: 'POST', body: JSON.stringify(b) }); if (r.state) S = r.state; return r; };
-const flow = async (b) => { F = (sample ? await sample.flowPost(b) : await api('/api/flow', { method: 'POST', body: JSON.stringify(b) })).state; };
+const sendFlow = async (b) => (sample ? await sample.flowPost(b) : await api('/api/flow', { method: 'POST', body: JSON.stringify(b) })).state;
+/** What may put a case on a step that the AI should draft without being asked. */
+const MOVES = ['start', 'approve', 'back', 'renew'];
+const flow = async (b) => {
+  const was = new Map((F?.cases ?? []).map((c) => [c.id, `${c.step}${c.back.length}`])); setFlow(await sendFlow(b));
+  if (MOVES.includes(b.action)) for (const c of F.cases) if (c.auto && was.get(c.id) !== `${c.step}${c.back.length}`) draftSoon(c.id, c.step);
+};
+const idle = async () => { while (busy) await new Promise((r) => setTimeout(r, 200)); };
+/** Drafts one step in the background, then refreshes only what changed, so nothing the owner is typing is lost. */
+async function draftSoon(id, step) {
+  if (drafting.has(id)) return; drafting.add(id); const who = session ?? sample;
+  await sendFlow({ action: 'prepare', id, step, auto: true }).catch(() => undefined); // a stop switch or a used-up limit shows on the card itself
+  drafting.delete(id); await idle(); if ((session ?? sample) !== who) return;
+  let fresh = null, asked = -1;
+  for (let n = 0; n < 5 && asked !== rev; n += 1) { asked = rev; fresh = await (sample ? sample.flow() : api('/api/flow')).catch(() => null); await idle(); }
+  if (!fresh || asked !== rev || (session ?? sample) !== who) return;
+  setFlow(fresh); const c = caseOf(id); patch(`#c-${CSS.escape(id)}`, c ? caseCard(c) : ''); patch('.today', todayList()); patch('.kpi:not(.sums)', counts()); nav();
+  if (c?.draft && tab === 'cases') toast(t('draftready').replace('{no}', c.no));
+}
+/** Redraws one part of the page, keeping its ticks and choices. A part the owner is using is left alone. */
+function patch(where, html) {
+  const el = tab === 'cases' && document.querySelector(where); if (!el || el.contains(document.activeElement)) return;
+  const ticks = [...el.querySelectorAll('[data-proof]:checked')].map((x) => x.value), why = el.querySelector('select[id^="b-"]')?.value; el.outerHTML = html; const now = document.querySelector(where); if (!now) return;
+  for (const x of now.querySelectorAll('[data-proof]')) x.checked = ticks.includes(x.value); const s = now.querySelector('select[id^="b-"]'); if (s && why) s.value = why;
+}
 /** Hands a text file to the phone. */
 function save(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000); }
 const caseOf = (id) => F.cases.find((c) => c.id === id);
 /** True on the second tap of the same button. */
 const twice = (k) => { if (sure === k) { sure = ''; return true; } sure = k; return false; };
-async function move(action, id, more = {}) { const c = caseOf(id), proof = [...document.querySelectorAll(`[data-proof="${CSS.escape(id)}"]:checked`)].map((x) => x.value); await flow({ action, id, step: c.step, taskId: c.draft?.taskId, proof, ...more }); toast(t('saved')); }
+/** Sends the step and draft the owner is looking at, which the server checks, never a newer one that has just arrived. */
+async function move(action, id, more = {}) { const { step, task } = document.getElementById(`c-${id}`).dataset, proof = [...document.querySelectorAll(`[data-proof="${CSS.escape(id)}"]:checked`)].map((x) => x.value); 
+  try { await flow({ action, id, step, taskId: task || undefined, proof, ...more }); }
+  catch (e) { // refused because the case changed elsewhere: show it as it is now, and keep the ticks otherwise
+    await load().catch(() => undefined); const c = F && caseOf(id); if (!c || c.step !== step || (c.draft?.taskId ?? '') !== task) draw(); throw e;
+  }
+  toast(t('saved')); }
 const FORMS = {
   async email() { const v = $('#l-email').value.trim(); if (!isEmail(v)) throw new Error(t('fail')); await sendEmailCode(v); codeFor = v; },
   async code() { session = await verifyEmailCode(codeFor, $('#l-code').value.trim()); codeFor = ''; await load(); },
@@ -159,24 +207,26 @@ const FORMS = {
   async print() { const i = docOf(paper), lack = missingForPrint(i, seller, buyer); if (lack.length) throw new Error(t(`m_${lack[0]}`)); const was = document.title; document.title = (i.credit?.code ?? i.code).replaceAll('/', '-'); window.print(); document.title = was; return false; },
   async person() { const name = $('#s-name').value.trim(); await flow({ action: 'staff_add', work: $('#s-work').value }); if (name) keepNames({ ...names, [Math.max(...F.staff.people.map((p) => p.no))]: name }); toast(t('saved')); },
   async day() { const d = $('#s-day').value, marks = Object.fromEntries([...document.querySelectorAll('[data-mark]')].filter((x) => x.value).map((x) => [x.dataset.mark, x.value])); await flow({ action: 'staff_day', day: d, marks }); markDay = d; toast(t('saved')); },
+  async ai(e) { const d = new FormData(e.target); await flow({ action: 'ai', auto: d.has('auto'), lang: d.get('lang') }); toast(t('saved')); },
   async practice() { await flow({ action: 'start', pack: $('#p-pack').value, area: $('#p-area').value }); toast(t('saved')); },
 };
 const TAPS = {
   tab: (id) => { tab = id; sure = ''; paper = ''; buyer = { ...EMPTY }; scrollTo(0, 0); }, async retry() { await load(); failed = false; },
   async install() { if (!prompt) { how = true; return; } const p = prompt; prompt = null; await p.prompt(); },
-  async out() { forgetPhone(); names = {}; seller = { ...EMPTY }; buyer = { ...EMPTY }; paper = ''; await signOut(); session = null; F = null; tab = 'home'; if (!sample) await load(); },
+  async out() { forgetPhone(); names = {}; seller = { ...EMPTY }; buyer = { ...EMPTY }; paper = ''; await signOut(); session = null; setFlow(null); tab = 'home'; if (!sample) await load(); },
   async stop(id) { if (twice(id)) await post({ action: 'stop', id }); }, async finish(id) { await post({ action: 'finish', id }); toast(t('saved')); },
   async pay(id) { const r = await post({ action: 'pay', id }); if (r.url) { if (!PAGE.test(r.url)) throw new Error(t('fail')); location.assign(r.url); } },
   async check(id) { const r = await post({ action: 'pay_check', id }); toast(t(!r.paid ? 'waiting' : S.jobs.find((j) => j.id === id)?.paid?.mode === 'live' ? 'paid' : 'test')); },
   async start(id) { await flow({ action: 'start', jobId: id }); toast(t('saved')); },
-  async prepare(id) { working = id; draw(); try { await flow({ action: 'prepare', id, step: caseOf(id).step }); } catch (e) { await load().catch(() => {}); throw e; } finally { working = ''; } },
-  async copy(id) { await navigator.clipboard.writeText(caseOf(id).draft.text); toast(t('copied')); return false; },
+  async prepare(id) { working = id; draw(); try { await flow({ action: 'prepare', id, step: caseOf(id).step }); } catch (e) { await load().catch(() => {}); working = ''; draw(); throw e; } working = ''; },
+  async copy(id) { await navigator.clipboard.writeText(document.querySelector(`#c-${CSS.escape(id)} .draft`).textContent); toast(t('copied')); return false; },
   approve: (id) => move('approve', id, { how: 'draft' }), self: (id) => move('approve', id, { how: 'self' }),
   back: (id) => move('back', id, { reason: document.getElementById(`b-${id}`).value }), async stopcase(id) { if (twice(id)) await move('stop', id); },
   async switch(id) { const [scope, to] = id.split(':'); if (id === 'all:off' && !twice(id)) return; await flow({ action: 'switch', scope, on: to === 'on' }); toast(t('saved')); },
   async pilot(id) { const [orgId, to] = id.split(':'); await flow({ action: 'pilot', orgId, on: to === 'on' }); toast(t('saved')); },
   paper: (id) => { paper = id; buyer = { ...EMPTY, state: docOf(id).inter ? '' : 'Maharashtra (27)' }; scrollTo(0, 0); }, unpaper: () => { paper = ''; buyer = { ...EMPTY }; },
   async for(id) { forWho = id; },
+  goto(id) { document.getElementById(`c-${id}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return false; },
   async want(id) {
     myArea = $('#w-area').value; if (!S.label) { tab = 'me'; toast(t('wantin')); return; }
     await post({ action: 'want', need: id, area: myArea }); toast(t('wanted'));
@@ -193,7 +243,7 @@ const TAPS = {
 };
 let busy = false;
 /** Runs one tap at a time. A tap that returns false leaves the page as it is, so ticked boxes stay ticked. */
-async function run(work) { if (busy) return; busy = true; let keep = false; try { keep = (await work()) === false; } catch (e) { toast(navigator.onLine ? e?.message || t('fail') : t('offline')); keep = !working && !document.querySelector('[data-a=prepare][disabled]'); } busy = false; if (!keep) draw(); }
+async function run(work) { if (busy) return; busy = true; let keep = false; try { keep = (await work()) === false; } catch (e) { toast(navigator.onLine ? e?.message || t('fail') : t('offline')); keep = true; } busy = false; if (!keep) draw(); }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) run(() => TAPS[b.dataset.a](b.dataset.id)); });
 document.addEventListener('submit', (e) => { e.preventDefault(); run(() => FORMS[e.target.dataset.f](e)); });
 document.addEventListener('change', (e) => {
