@@ -283,7 +283,12 @@ var SMB_KINDS = [
   { id: "class", name: ["Coaching or hobby class", "\u0915\u094B\u091A\u093F\u0902\u0917 \u092F\u093E \u0939\u0949\u092C\u0940 \u0915\u094D\u0932\u093E\u0938", "\u0915\u094B\u091A\u093F\u0902\u0917 \u0915\u093F\u0902\u0935\u093E \u091B\u0902\u0926 \u0935\u0930\u094D\u0917"], does: "A coaching or hobby class that enrols learners and collects fees.", never: "Promise marks, a rank or admission, or write to a child. Messages go to the parent.", proof: [["attended", "Attendance is recorded"], ["parent", "For a child, the parent was told"]], sample: [["Monthly batch", 2e3], ["Trial class", 0]] },
   { id: "clinic", name: ["Clinic front office", "\u0915\u094D\u0932\u093F\u0928\u093F\u0915 \u0915\u093E \u092B\u094D\u0930\u0902\u091F \u0911\u092B\u093C\u093F\u0938", "\u0915\u094D\u0932\u093F\u0928\u093F\u0915\u091A\u0947 \u092B\u094D\u0930\u0902\u091F \u0911\u092B\u093F\u0938"], does: "The front office of a clinic: appointments, directions, timings and fee reminders only.", never: "Ask for, repeat or comment on symptoms, reports, medicines or illness. Anything about health goes to the clinic\u2019s staff at once.", proof: [["seen", "The appointment took place"], ["receipt", "The receipt was given"]], hours: { enquiry: 1, visit: 12 }, sample: [["Consultation", 500], ["Follow-up visit", 300]] },
   { id: "workshop", name: ["Small factory or workshop", "\u091B\u094B\u091F\u093E \u0915\u093E\u0930\u0916\u093E\u0928\u093E \u092F\u093E \u0935\u0930\u094D\u0915\u0936\u0949\u092A", "\u0932\u0918\u0941 \u0915\u093E\u0930\u0916\u093E\u0928\u093E \u0915\u093F\u0902\u0935\u093E \u0935\u0930\u094D\u0915\u0936\u0949\u092A"], does: "A small factory or workshop that quotes, makes and dispatches parts.", never: "Guess a price, a tolerance or a delivery date, or share one customer\u2019s drawing with another.", proof: [["checked", "Parts were inspected against the drawing"], ["sent", "The delivery note is signed"]], hours: { quote: 48, deliver: 240 }, sample: [["Turned part, each", 85], ["Tooling", null]] },
-  { id: "repair", name: ["Repair or home service", "\u092E\u0930\u092E\u094D\u092E\u0924 \u092F\u093E \u0918\u0930\u0947\u0932\u0942 \u0938\u0947\u0935\u093E", "\u0926\u0941\u0930\u0941\u0938\u094D\u0924\u0940 \u0915\u093F\u0902\u0935\u093E \u0918\u0930\u0917\u0941\u0924\u0940 \u0938\u0947\u0935\u093E"], does: "A repair or home-service business that visits, quotes and fixes.", never: "Say that gas, electrical or structural work is safe. A qualified person decides that.", proof: [["works", "The customer saw it working"], ["safe", "The technician signed the safety check"]], hours: { enquiry: 2 }, sample: [["Inspection visit", 250], ["Spare parts", null]] }
+  { id: "repair", name: ["Repair or home service", "\u092E\u0930\u092E\u094D\u092E\u0924 \u092F\u093E \u0918\u0930\u0947\u0932\u0942 \u0938\u0947\u0935\u093E", "\u0926\u0941\u0930\u0941\u0938\u094D\u0924\u0940 \u0915\u093F\u0902\u0935\u093E \u0918\u0930\u0917\u0941\u0924\u0940 \u0938\u0947\u0935\u093E"], does: "A repair or home-service business that visits, quotes and fixes.", never: "Say that gas, electrical or structural work is safe. A qualified person decides that.", proof: [["works", "The customer saw it working"], ["safe", "The technician signed the safety check"]], hours: { enquiry: 2 }, sample: [["Inspection visit", 250], ["Spare parts", null]] },
+  { id: "food", name: ["Restaurant, caf\xE9 or cloud kitchen", "\u0930\u0947\u0938\u094D\u0924\u0930\u093E\u0901, \u0915\u0948\u092B\u093C\u0947 \u092F\u093E \u0915\u094D\u0932\u093E\u0909\u0921 \u0915\u093F\u091A\u0928", "\u0930\u0947\u0938\u094D\u091F\u0949\u0930\u0902\u091F, \u0915\u0945\u092B\u0947 \u0915\u093F\u0902\u0935\u093E \u0915\u094D\u0932\u093E\u0909\u0921 \u0915\u093F\u091A\u0928"], does: "A restaurant, caf\xE9, bakery, tiffin service or cloud kitchen that takes, cooks and hands over orders.", never: "Say that food is free of an allergen, or safe for an illness. The kitchen answers that.", proof: [["packed", "Every item in the order was checked"], ["given", "The customer received the order"]], flow: ["enquiry", "pay", "deliver", "review"], hours: { enquiry: 1, pay: 1, deliver: 2, review: 24 }, sample: [["Veg thali", 180], ["Masala dosa", 90], ["Monthly tiffin", 3e3, 1]] },
+  { id: "gym", name: ["Gym, yoga or sports club", "\u091C\u093F\u092E, \u092F\u094B\u0917 \u092F\u093E \u0938\u094D\u092A\u094B\u0930\u094D\u091F\u094D\u0938 \u0915\u094D\u0932\u092C", "\u091C\u093F\u092E, \u092F\u094B\u0917 \u0915\u093F\u0902\u0935\u093E \u0938\u094D\u092A\u094B\u0930\u094D\u091F\u094D\u0938 \u0915\u094D\u0932\u092C"], does: "A gym, yoga studio or sports club that gives trials, sells memberships and renews them.", never: "Promise weight loss or a body result, comment on someone\u2019s body, or give a diet or health advice.", proof: [["joined", "The member has the timings and the rules"], ["first", "The first session took place"]], hours: { enquiry: 4, visit: 48, deliver: 168 }, sample: [["Monthly membership", 1500, 1], ["Yearly membership", 12e3, 12], ["Trial session", 200]] },
+  { id: "travel", name: ["Travel, taxi or transport", "\u092F\u093E\u0924\u094D\u0930\u093E, \u091F\u0948\u0915\u094D\u0938\u0940 \u092F\u093E \u091F\u094D\u0930\u093E\u0902\u0938\u092A\u094B\u0930\u094D\u091F", "\u092A\u094D\u0930\u0935\u093E\u0938, \u091F\u0945\u0915\u094D\u0938\u0940 \u0915\u093F\u0902\u0935\u093E \u0935\u093E\u0939\u0924\u0942\u0915"], does: "A travel agent, taxi, bus or goods transport business that quotes and runs trips.", never: "Promise a visa, a seat or an arrival time, or ask for passport or identity card numbers.", proof: [["papers", "Vehicle papers and driver licence were checked"], ["done", "The trip or delivery was completed"]], hours: { enquiry: 2, deliver: 24 }, sample: [["Airport drop", 1200], ["Full-day car", 3500], ["Group tour", null]] },
+  { id: "events", name: ["Events, catering or photography", "\u0907\u0935\u0947\u0902\u091F, \u0915\u0948\u091F\u0930\u093F\u0902\u0917 \u092F\u093E \u092B\u093C\u094B\u091F\u094B\u0917\u094D\u0930\u093E\u092B\u093C\u0940", "\u0907\u0935\u094D\u0939\u0947\u0902\u091F, \u0915\u0947\u091F\u0930\u093F\u0902\u0917 \u0915\u093F\u0902\u0935\u093E \u092B\u094B\u091F\u094B\u0917\u094D\u0930\u093E\u092B\u0940"], does: "An event planner, caterer, decorator or photographer that books a date, takes an advance and delivers on the day.", never: "Confirm a date that the owner has not checked, or share a customer\u2019s photos.", proof: [["setup", "The set-up was checked before the event"], ["handed", "The customer received everything agreed"]], hours: { enquiry: 4, visit: 72, quote: 48, deliver: 48 }, sample: [["Photography, one day", 25e3], ["Catering, a plate", 450], ["Decoration", null]] },
+  { id: "firm", name: ["Estate agent, CA or professional firm", "\u0930\u093F\u092F\u0932 \u090F\u0938\u094D\u091F\u0947\u091F \u090F\u091C\u0947\u0902\u091F, CA \u092F\u093E \u092A\u0947\u0936\u0947\u0935\u0930 \u092B\u093C\u0930\u094D\u092E", "\u0907\u0938\u094D\u091F\u0947\u091F \u090F\u091C\u0902\u091F, CA \u0915\u093F\u0902\u0935\u093E \u0935\u094D\u092F\u093E\u0935\u0938\u093E\u092F\u093F\u0915 \u092B\u0930\u094D\u092E"], does: "The front office of an estate agency, accountant, architect, designer, insurance or consulting firm: enquiries, meetings, document lists, fees and reminders.", never: "Give legal, tax, investment or insurance advice, promise a result, or ask for PAN, Aadhaar, bank or password details. The professional does that.", proof: [["papers", "The firm has every document on its list"], ["signed", "A qualified person checked and signed the work"]], hours: { enquiry: 4, visit: 72, quote: 72, pay: 168, deliver: 720 }, sample: [["First meeting", 1e3], ["Monthly retainer", 5e3, 1], ["Project fee", null]] }
 ];
 var smbId = (kind) => `own-${kind}`;
 
@@ -316,6 +321,7 @@ var OWN = {
 };
 var build = (own) => ({
   version: 1,
+  flow: own.flow ?? STEPS,
   does: own.does,
   never: own.never,
   proof: own.proof.map(([id, label5]) => ({ id, label: label5 })),
@@ -336,17 +342,20 @@ function nowIso() {
 }
 
 // core/bills.ts
-var BILL_EVENTS = ["bill.tax", "bill.invoice", "bill.paid", "bill.credit"];
+var BILL_EVENTS = ["bill.tax", "bill.invoice", "bill.paid", "bill.credit", "bill.advance", "bill.refund"];
 var DEFAULT_TAX = { status: "none", prefix: "INV", incl: true, days: 0 };
 var indiaDay = (at) => new Date(new Date(at).getTime() + 198e5).toISOString().slice(0, 10);
 var paidOn = (i) => i.payments.reduce((n, p) => n + p.amount, 0);
 var owed = (i) => i.credit ? 0 : Math.max(0, i.total - paidOn(i));
 function computeBills(events) {
   const of = (action) => events.filter((e) => e.action === action), detail = (e) => e.detail;
+  const refunds = new Map(of("bill.refund").reverse().map((e) => [detail(e).id, detail(e).refund]));
+  const advances = of("bill.advance").map((e) => ({ ...detail(e).record, id: e.id, at: e.at, refund: refunds.get(e.id) ?? null })), held = advances.filter((a5) => !a5.refund);
   const credits = new Map(of("bill.credit").reverse().map((e) => [detail(e).id, detail(e).credit])), paid = of("bill.paid");
   return {
+    advances,
     tax: of("bill.tax").at(-1)?.detail.tax ?? DEFAULT_TAX,
-    invoices: of("bill.invoice").map((e) => ({ ...detail(e).record, id: e.id, at: e.at, credit: credits.get(e.id) ?? null, payments: paid.filter((p) => detail(p).id === e.id).map((p) => ({ at: p.at, amount: detail(p).amount, method: detail(p).method })) }))
+    invoices: of("bill.invoice").map((e) => ({ ...detail(e).record, id: e.id, at: e.at, credit: credits.get(e.id) ?? null, payments: [...credits.has(e.id) ? [] : held.filter((a5) => a5.caseId === detail(e).record.caseId).map((a5) => ({ at: a5.at, amount: a5.amount, method: a5.method, advance: a5.code })), ...paid.filter((p) => detail(p).id === e.id).map((p) => ({ at: p.at, amount: detail(p).amount, method: detail(p).method }))] }))
   };
 }
 var loadBills = async (store2, org) => computeBills(await store2.listAuditByActions(org, [...BILL_EVENTS]));
@@ -358,9 +367,22 @@ async function overdueBills(store2, org, now = /* @__PURE__ */ new Date()) {
 var FLOW_EVENTS = ["flow.start", "flow.run", "flow.draft", "flow.fail", "flow.ok", "flow.back", "flow.stop", "flow.switch", "flow.budget", "flow.items", "flow.join", "flow.pilot"];
 var RUN_MINUTES = 6;
 var MAX_LIVE = 2;
-var ticksFor = (p, step, due = false) => step === "deliver" ? p.proof : step === "pay" && p.kind === "business" ? [due ? { id: "credit", label: "The customer will pay later. It is on the invoice" } : { id: "money", label: "I have received the payment" }] : [];
+var ticksFor = (p, step, state = "none") => step === "deliver" ? p.proof : step === "pay" && p.kind === "business" ? [state === "due" ? { id: "credit", label: "The customer will pay later. It is on the invoice" } : state === "part" ? { id: "part", label: "I have the advance. The rest comes later" } : { id: "money", label: "I have received the payment" }] : [];
 var memberCode = (orgId) => orgId.replace(/-/g, "").slice(0, 8).toUpperCase();
+var RENEW_DAYS = 7;
+var addMonths = (day, n) => {
+  const [y, m, d] = day.split("-").map(Number), last = new Date(Date.UTC(y, m - 1 + n + 1, 0));
+  return new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth(), Math.min(d, last.getUTCDate()))).toISOString().slice(0, 10);
+};
+var renewsOn = (c) => {
+  const paid = c.done.find((d) => d.step === "pay");
+  return c.months && paid ? addMonths(indiaDay(paid.at), c.months) : null;
+};
 var open = (c) => c.step !== "closed" && c.step !== "stopped";
+var flowOf = (c) => {
+  const f = pack(c.pack)?.flow ?? [];
+  return c.months && !f.includes("repeat") ? [...f, "repeat"] : f;
+};
 var fresh = (step, at) => ({ step, stepAt: at, draft: null, back: [], fails: 0, runAt: null, runTask: null });
 var live = (c, now) => c.runAt !== null && now - Date.parse(c.runAt) <= RUN_MINUTES * 6e4;
 function computeFlow(events) {
@@ -394,7 +416,12 @@ function computeFlow(events) {
     if (e.action === "flow.start") {
       if (cases.has(d.record.id) || d.record.jobId && jobs.has(d.record.jobId)) continue;
       if (d.record.jobId) jobs.add(d.record.jobId);
-      cases.set(d.record.id, { ...d.record, no: cases.size + 1, at: e.at, proof: [], done: [], ...fresh("enquiry", e.at) });
+      if (d.record.from) {
+        const old = cases.get(d.record.from);
+        if (old?.step !== "repeat") continue;
+        cases.set(old.id, { ...old, ...fresh("closed", e.at), done: [...old.done, { step: "repeat", by: e.actor, at: e.at, how: "self" }] });
+      }
+      cases.set(d.record.id, { ...d.record, no: cases.size + 1, at: e.at, proof: [], done: [], ...fresh(pack(d.record.pack)?.flow[0] ?? "enquiry", e.at) });
       continue;
     }
     if (e.action === "flow.run") taskPack = { ...taskPack, [d.taskId]: d.pack };
@@ -417,8 +444,8 @@ function computeFlow(events) {
     } else if (e.action === "flow.ok") {
       const p = pack(c.pack), proof = d.proof ?? [];
       if (d.how === "draft" && c.draft?.taskId !== d.taskId) continue;
-      if (![false, true].some((due) => ticksFor(p, c.step, due).every((x) => proof.includes(x.id)))) continue;
-      const next = STEPS[STEPS.indexOf(c.step) + 1] ?? "closed";
+      if (!["none", "due", "part"].some((x) => ticksFor(p, c.step, x).every((k) => proof.includes(k.id)))) continue;
+      const flow = flowOf(c), next = flow[flow.indexOf(c.step) + 1] ?? "closed";
       change({ ...fresh(next, e.at), proof: c.step === "deliver" ? proof : c.proof, done: [...c.done, { step: c.step, by: e.actor, at: e.at, how: d.how }] });
     }
   }
@@ -430,7 +457,15 @@ async function agentsStopped(store2, orgId) {
   return last?.detail.on === false;
 }
 var HOUR_MS = 36e5;
-var isLate = (c, now = Date.now()) => open(c) && now - Date.parse(c.stepAt) > pack(c.pack).steps[c.step].hours * HOUR_MS;
+var endOf = (day) => Date.parse(`${day}T23:59:59+05:30`);
+var dueAt = (c) => {
+  const ends = c.step === "repeat" ? renewsOn(c) : null;
+  if (ends) return endOf(ends) - RENEW_DAYS * 864e5;
+  const hours = Date.parse(c.stepAt) + pack(c.pack).steps[c.step].hours * HOUR_MS;
+  if (!c.on) return hours;
+  return c.step === "deliver" ? Math.max(endOf(c.on), Date.parse(c.stepAt)) : c.step === "review" ? Math.max(hours, endOf(c.on)) : Math.min(hours, endOf(c.on));
+};
+var isLate = (c, now = Date.now()) => open(c) && now > dueAt(c);
 var NO_BILLS = computeBills([]);
 async function lateCases(store2, home, now = /* @__PURE__ */ new Date()) {
   return (await loadFlow(store2, home)).cases.filter((c) => isLate(c, now.getTime())).map((c) => `Late: ${pack(c.pack).name}${c.sample ? " (practice case)" : ""}, ${c.step}, ${c.area}`);
@@ -1036,10 +1071,10 @@ function nextActions(q, now = Date.now()) {
       if (seq && i >= 0) {
         const st = seq.steps[i];
         const prevSent = i === 0 ? seq.at : seq.steps[i - 1].sentAt ?? seq.at;
-        const dueAt = Date.parse(prevSent) + (i === 0 ? 0 : Math.max(0, st.day - seq.steps[i - 1].day)) * DAY;
-        if (dueAt <= now) {
+        const dueAt2 = Date.parse(prevSent) + (i === 0 ? 0 : Math.max(0, st.day - seq.steps[i - 1].day)) * DAY;
+        if (dueAt2 <= now) {
           const to = st.channel === "email" ? c.email : st.channel === "linkedin" ? "LinkedIn" : c.phone;
-          add({ ...base, key: `${c.id}:step:${seq.id}:${i}`, rule: "send_step", kind: "send", stepIndex: i, draft: { channel: st.channel, subject: st.subject, text: st.text, to: to || "" }, title: `Send step ${i + 1} of ${seq.steps.length} to ${label(c)}`, why: `Day ${st.day} ${st.channel === "linkedin" ? "LinkedIn message" : st.channel}, drafted in your voice.`, priority: 10 - Math.min(5, (now - dueAt) / DAY) / 10, due: iso(dueAt) });
+          add({ ...base, key: `${c.id}:step:${seq.id}:${i}`, rule: "send_step", kind: "send", stepIndex: i, draft: { channel: st.channel, subject: st.subject, text: st.text, to: to || "" }, title: `Send step ${i + 1} of ${seq.steps.length} to ${label(c)}`, why: `Day ${st.day} ${st.channel === "linkedin" ? "LinkedIn message" : st.channel}, drafted in your voice.`, priority: 10 - Math.min(5, (now - dueAt2) / DAY) / 10, due: iso(dueAt2) });
         }
       } else if (c.stage === "contacted" && daysSince(c.lastTouch ?? c.createdAt, now) >= QUIET_DAYS) {
         add({ ...base, key: `${c.id}:quiet:${(c.lastTouch ?? c.createdAt).slice(0, 10)}`, rule: "quiet", kind: "agent", agentId: "follow-up-writer", title: `${label(c)} has gone quiet`, why: `No touch for ${Math.floor(daysSince(c.lastTouch ?? c.createdAt, now))} days. Draft a follow-up, or mark it lost.`, priority: 25 });

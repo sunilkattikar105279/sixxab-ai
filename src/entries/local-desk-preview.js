@@ -4,8 +4,9 @@ import { CATALOG } from '../../core/local-catalog.js';
 import { MemoryStore } from '../../core/store.js';
 import { CHECKS, CHECK_NAME, consentText } from '../../core/sector-words.js';
 import { BILL_ACTIONS, actBills, loadBills, viewBills } from '../../core/bills.js';
+import { STAFF_ACTIONS, actStaff } from '../../core/staff.js';
 import { actFlow, loadFlow, joinPilot, pilotOn, memberCode, prepareStep, startCase, viewFlow } from '../../core/workflow.js';
-import { actLocal, checkRequest, loadLocal, saveRequest, viewLocal } from '../../core/local-desk.js';
+import { actLocal, checkRequest, loadLocal, saveRequest, saveWant, viewLocal, viewWants } from '../../core/local-desk.js';
 
 /** Stand-ins for what the agents write, so the preview needs no AI. */
 const DRAFTS = {
@@ -63,11 +64,12 @@ export async function samplePortal() {
       if (b.action === 'join') await joinPilot(store, HOME, SHOP_ORG, who, b);
       else if (b.action === 'start') await startCase(store, at, who, b, local);
       else if (b.action === 'prepare') await prepareStep(store, at, who, b, 0, async (_agent, started, c, p) => { const taskId = `task-${++n}`; await started(taskId); await new Promise((r) => setTimeout(r, 700)); return { taskId, text: sampleDraft(c, p) }; });
+      else if (own && STAFF_ACTIONS.includes(b.action)) await actStaff(store, at, who.label, b, (await loadFlow(store, at)).cases.map((c) => c.id));
       else if (own && BILL_ACTIONS.includes(b.action)) { const s = await loadFlow(store, at); await actBills(store, at, who.label, b, s.cases, s.items); }
       else await actFlow(store, at, who, b, local);
       return { state: await seenFlow() };
     },
-    get: async () => viewLocal(await loadLocal(store, HOME), me),
-    post: async (b) => { if (b.action === 'job' || b.action === 'partner') await ask(me, b); else await act(me, b); return { state: viewLocal(await loadLocal(store, HOME), me) }; },
+    get: async () => ({ ...viewLocal(await loadLocal(store, HOME), me), ...await viewWants(store, HOME, me) }),
+    post: async (b) => { if (b.action === 'job' || b.action === 'partner') await ask(me, b); else if (b.action === 'want') await saveWant(store, HOME, me, b); else await act(me, b); return { state: { ...viewLocal(await loadLocal(store, HOME), me), ...await viewWants(store, HOME, me) } }; },
   };
 }

@@ -103,3 +103,24 @@ test('a long list keeps every unpaid invoice on the screen and every invoice in 
   const x = await shop(), i = await x.bill(await x.sale()), row = x.store.auditLog.find((e) => e.id === i.id)!; for (let n = 0; n < 260; n++) { x.store.auditLog.push({ ...row, id: `old-${n}` }, { ...row, id: `p-${n}`, action: 'bill.paid', detail: { id: `old-${n}`, amount: 11800, method: 'upi' } }); }
   const { state } = await x.sixxab({ action: 'switch', scope: 'water', on: true }); assert.equal(state.bills, null); const v = (await seenFlow({ store: x.store, home, org })).bills!; assert.ok(v.more); assert.ok(v.invoices.some((k) => k.id === i.id && k.owed > 0)); assert.ok(v.invoices.length <= 201); assert.equal((await allBills({ store: x.store, org })).invoices.length, 261); await assert.rejects(allBills({ store: x.store }));
 });
+
+test('an advance gets its own receipt number, counts on the invoice, and can be given back once', async () => {
+  const x = await shop(), id = await x.sale('i1', 10), y = yearOf(indiaDay(Date.now())), take = (amount: unknown) => x.me({ action: 'advance', id, amount, method: 'upi' });
+  for (const bad of [0, -1, 10.5, 'x', 1181]) await fails(take(bad), 400, /./); await take(500); await fails(take(700), 400, /whole bill/); await take(100);
+  const s = await loadBills(x.store, org); assert.deepEqual(s.advances.map((a) => a.code), [`RV/${y}/0001`, `RV/${y}/0002`]); assert.ok(s.advances.every((a) => Math.abs(a.taxable + a.cgst + a.sgst - a.amount) <= 2));
+  await fails(x.me({ action: 'approve', id, step: 'pay', how: 'self', proof: ['money'] }), 400, /rest comes later/); await x.me({ action: 'approve', id, step: 'pay', how: 'self', proof: ['part'] });
+  const i = await x.bill(id); assert.equal(i.owed, 118000 - 60000); assert.equal(i.payments.length, 2); await fails(x.me({ action: 'refund', id: s.advances[0].id }), 409, /on an invoice/); await fails(take(1), 409, /has an invoice/); await x.me({ action: 'paid', id: i.id, amount: 580, method: 'cash' });
+  await x.me({ action: 'credit', id: i.id, reason: 'cancelled' }); await x.me({ action: 'refund', id: s.advances[0].id }); await fails(x.me({ action: 'refund', id: s.advances[0].id }), 409, /already/); const again = await x.bill(id); assert.equal(again.owed, 118000 - 10000, 'the advance still held moves to the new invoice');
+  {
+    const { invoices, advances } = await allBills({ store: x.store, org }), rows = billsCsv(invoices as Invoice[], advances).trim().split('\r\n').slice(1).map((l) => l.match(/("([^"]|"")*"|[^,]*)(,|$)/g)!.map((v) => v.replace(/,$/, ''))), total = (n: number) => Math.round(rows.reduce((k, v) => k + Number(v[n] || 0), 0) * 100);
+    const live = (invoices as Invoice[]).filter((k) => !k.credit), cash = live.flatMap((k) => k.payments).reduce((k, p) => k + p.amount, 0); assert.ok(rows.some((v) => v[0] === 'Advance set against invoice'));
+    assert.equal(total(12), live.flatMap((k) => k.lines).reduce((k, l) => k + l.taxable, 0), 'tax value is counted once'); assert.equal(total(16), live.reduce((k, v) => k + v.total, 0)); assert.equal(total(17), cash + 58000, 'money is counted once, and the cancelled bill still shows what was paid on it');
+  }
+  const csv = billsCsv(...(Object.values(await allBills({ store: x.store, org })).slice(1) as [Invoice[], never])); assert.match(csv, /Receipt voucher \(advance\),RV/); assert.match(csv, /Refund voucher,RF\/\d{4}\/0001,.*-500/);
+});
+test('ten advances at once take ten different numbers or are refused, never the same one', async () => {
+  const x = await shop(), id = await x.sale('i1', 100); await Promise.allSettled(Array.from({ length: 10 }, () => x.me({ action: 'advance', id, amount: 10, method: 'upi' }))); const a = (await loadBills(x.store, org)).advances; assert.equal(new Set(a.map((v) => v.no)).size, a.length); assert.ok(a.length >= 1);
+});
+test('an advance larger than the final bill must be partly returned first', async () => {
+  const x = await shop(), id = await x.sale('i2'); await x.me({ action: 'advance', id, amount: 900, method: 'bank' }); await fails(x.me({ action: 'invoice', id, prices: { i2: 500 } }), 409, /more than this bill/); assert.equal((await x.bill(id, { prices: { i2: 900 } })).owed, 90000 * 0);
+});

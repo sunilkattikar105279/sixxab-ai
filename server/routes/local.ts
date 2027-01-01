@@ -6,7 +6,7 @@
 import { isAdmin } from '../../core/automation.js';
 import { business } from '../../core/local.js';
 import { CATALOG } from '../../core/local-catalog.js';
-import { LocalError, actLocal, checkAsk, checkRequest, computeLocal, loadLocal, saveRequest, viewLocal, type LocalWho } from '../../core/local-desk.js';
+import { LocalError, actLocal, saveWant, viewWants, checkAsk, checkRequest, computeLocal, loadLocal, saveRequest, viewLocal, type LocalWho } from '../../core/local-desk.js';
 import { localBook } from '../../core/local-pay.js';
 import { PayError, checkPay, closePages, payReady, startPay } from '../../core/pay-page.js';
 import type { PayEnv } from '../../core/payments.js';
@@ -40,7 +40,8 @@ const readiness = async (kit: SectorStore, env: PayEnv) => payReady(env, await k
 
 export const GET = handle(async (request) => {
   const { store, home, who } = await caller(request);
-  return json(viewLocal(home ? await loadLocal(store, home) : computeLocal([]), who, await readiness(sectorStore(), process.env as PayEnv)));
+  const view = viewLocal(home ? await loadLocal(store, home) : computeLocal([]), who, await readiness(sectorStore(), process.env as PayEnv));
+  return json({ ...view, ...(home ? await viewWants(store, home, who) : { wants: [], demand: null }) });
 });
 
 /** Everything a POST does, apart from finding out who is asking. Tests run this with stores in memory. */
@@ -57,8 +58,9 @@ export async function postLocal(deps: Deps, b: Body) {
     }
     if (!who) throw new HttpError(401, 'Please sign in');
     const env = deps.env ?? {}, book = localBook(store, home, kit, who), f = deps.fetchImpl;
-    if (b.action === 'pay') { const r = await startPay(book, who.userId, b.id, deps.origin ?? '', env, f); if ('url' in r) return { ok: true, url: r.url }; }
-    else if (b.action === 'pay_check') { const paid = await checkPay(book, who.userId, b.id, env, f); return { ok: true, paid, state: viewLocal(await loadLocal(store, home), who, await readiness(kit, env)) }; }
+    if (b.action === 'want') await saveWant(store, home, who, b);
+    else if (b.action === 'pay') { const r = await startPay(book, who.userId, b.id, deps.origin ?? '', env, f); if ('url' in r) return { ok: true, url: r.url }; }
+    else if (b.action === 'pay_check') { const paid = await checkPay(book, who.userId, b.id, env, f); return { ok: true, paid, state: { ...viewLocal(await loadLocal(store, home), who, await readiness(kit, env)), ...await viewWants(store, home, who) } }; }
     else if (b.action === 'job' || b.action === 'partner') {
       const record = checkRequest(await loadLocal(store, home), who, b);
       const size = 'lines' in record && record.lines ? `, ${record.lines.map((l) => `${l.qty} x ${CATALOG[record.biz].find((i) => i.id === l.id)!.name[0]}`).join(', ')}` : 'size' in record ? `, size ${record.size}, ${record.slot.toLowerCase()}` : `, ${record.people} people`;
@@ -71,7 +73,7 @@ export async function postLocal(deps: Deps, b: Body) {
       if (b.action === 'open' && b.open !== true) await closePages(book, (j) => j.biz === b.biz, env, f);
     }
   } catch (e) { if (e instanceof LocalError || e instanceof PayError || e instanceof SectorError) throw new HttpError(e.status, e.message); throw e; }
-  return { ok: true, state: viewLocal(await loadLocal(store, home), who, await readiness(kit, deps.env ?? {})) };
+  return { ok: true, state: { ...viewLocal(await loadLocal(store, home), who, await readiness(kit, deps.env ?? {})), ...await viewWants(store, home, who) } };
 }
 
 export const POST = handle(async (request) => {
