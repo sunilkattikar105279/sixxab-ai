@@ -32,6 +32,11 @@ Pages: `/local`, `/local/problems` (en, hi, mr; words, sources, stock photos and
 - A paid order that is stopped shows "Refund being arranged". Refund it in Razorpay, then note the `rfnd_` number on the board. The site never sends a refund.
 - Homsaya Help and Homsaya Care show their catalogue but take no order.
 
+## One app for the household (`core/household.ts`)
+The app's first screen is arranged by who a service is for: home, kids, women, men, parents, society, city, business. It shows the twelve Homsaya services, then seventeen everyday needs. Each need names the kind of local business that will serve it (the eleven kinds in `core/smb-packs.ts`). A need is not for sale yet. A signed-in person can say "I want this" for their area. Each person counts once for a need: the row's id is a one-way code made from the account and the need, and the row names no account. SIXXAB sees counts by need and area and brings in businesses where the count is highest. These rows are read apart from orders and payments. Nothing is sold, so this works before the launch checks; it takes no name, phone or message.
+
+Not built yet: booking a local business from the app, business profiles for customers, society groups, reviews.
+
 ## Erasing a person
 On the owner's board, "People who asked" lists every request, from the pages and the portal. Erasing one clears the CRM lead, then every row linked to it. If the CRM fails, nothing else changes and you can try again. People who share a phone or email share a lead, so they are erased together.
 

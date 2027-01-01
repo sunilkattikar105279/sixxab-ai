@@ -8,7 +8,9 @@ import { PACKS, STEPS, stepGoal } from '../core/packs.js';
 import { createTask, runTask } from '../core/runtime.js';
 import { MemoryStore } from '../core/store.js';
 import type { ModelClient, ModelRequest } from '../core/types.js';
-import { computeFlow, loadFlow, viewFlow } from '../core/workflow.js';
+import { actFlow, addMonths, computeFlow, isLate, loadFlow, viewFlow } from '../core/workflow.js';
+import { computeStaff, viewStaff } from '../core/staff.js';
+import { SMB_KINDS, smbId } from '../core/smb-packs.js';
 import { loadLocal, saveRequest } from '../core/local-desk.js';
 import { postFlow } from '../server/routes/flow.js';
 
@@ -150,4 +152,43 @@ test('item names cannot carry a phone number or an email, and the case agents ca
   const x = pilot(), a = x.as('aaaaaaaa-1'); await a({ action: 'join', pack: 'own-salon', area: 'Wakad' });
   for (const name of ['Joshi 98220 12345', 'asha@example.com trim']) await fails(a({ action: 'items', items: [{ name, price: 1 }] }), 400, /phone numbers and emails/);
   assert.ok(PACK_AGENTS.every((p) => isPackAgent(p.id) && !runnableAgents().some((r) => r.id === p.id)));
+});
+
+const joined = async (pack: string) => { const x = pilot(), a = x.as('aaaaaaaa-1'); await a({ action: 'join', pack, area: 'Wakad' }); await x.post({ action: 'pilot', orgId: 'aaaaaaaa-1', on: true }); return { ...x, a, flow: async () => loadFlow(x.store, 'aaaaaaaa-1') }; };
+test('all eleven kinds of business join, get a price list and finish a case by their own steps', async () => {
+  assert.equal(SMB_KINDS.length, 11);
+  for (const k of SMB_KINDS) { const x = await joined(smbId(k.id)), p = PACKS.find((v) => v.id === smbId(k.id))!; let c = (await x.a({ action: 'start', item: 'i1' })).state.cases[0]; for (const step of p.flow) { assert.equal(c.step, step, k.id); c = (await x.a({ action: 'approve', id: c.id, step, how: 'self', proof: step === 'pay' ? ['money'] : p.proof.map((v) => v.id) })).state.cases[0]; } assert.equal((await x.flow()).cases[0].step, 'closed', k.id); assert.ok(k.name.every(Boolean)); }
+});
+test('one order holds several items, each once', async () => {
+  const x = await joined('own-food'), { state } = await x.a({ action: 'start', lines: [{ item: 'i1', qty: 2 }, { item: 'i2', qty: 3 }] }); assert.deepEqual(state.cases[0].lines.map((l) => [l.name, l.qty]), [['Veg thali', 2], ['Masala dosa', 3]]); assert.deepEqual(state.cases[0].flow, ['enquiry', 'pay', 'deliver', 'review']);
+  await fails(x.a({ action: 'start', lines: [{ item: 'i1', qty: 1 }, { item: 'i1', qty: 1 }] }), 400, /once/); await fails(x.a({ action: 'start', lines: [] }), 400, /items/); await fails(x.a({ action: 'start', lines: [{ item: 'i1', qty: 0 }] }), 400, /how many/); await fails(x.a({ action: 'start', lines: [null] }), 400, /price list/);
+});
+test('a fixed day sets when the work is due, and a wrong day is refused', async () => {
+  const x = await joined('own-events'), today = new Date(Date.now() + 19_800_000).toISOString().slice(0, 10), on = addMonths(today, 1); for (const bad of ['2020-01-01', '2027-02-31x', 'soon', addMonths(today, 30)]) await fails(x.a({ action: 'start', on: bad }), 400, /day/);
+  const c = (await x.a({ action: 'start', on })).state.cases[0]; for (const s of ['enquiry', 'visit', 'quote', 'pay']) await x.a({ action: 'approve', id: c.id, step: s, how: 'self', proof: ['money'] }); const now = (await x.flow()).cases[0]; assert.equal(isLate(now, Date.parse(`${on}T20:00:00+05:30`)), false); assert.equal(isLate(now, Date.parse(`${on}T23:59:59+05:30`) + 1000), true);
+});
+test('a membership comes due a week before it ends, and renewing opens the next one', async () => {
+  const x = await joined('own-gym'), c = (await x.a({ action: 'start', item: 'i1' })).state.cases[0], proof = PACKS.find((p) => p.id === 'own-gym')!.proof.map((v) => v.id); await fails(x.a({ action: 'renew', id: c.id, step: 'enquiry' }), 409, /membership/);
+  for (const s of ['enquiry', 'visit', 'quote', 'pay', 'deliver', 'review']) await x.a({ action: 'approve', id: c.id, step: s, how: 'self', proof: s === 'pay' ? ['money'] : proof }); const v = await viewFlow(x.store, 'aaaaaaaa-1', { jobs: [] } as never, new Date(), { on: true, live: true, code: 'A' }), ends = v.cases[0].renews!; assert.equal(ends, addMonths(new Date(Date.now() + 19_800_000).toISOString().slice(0, 10), 1)); const due = Date.parse(`${ends}T23:59:59+05:30`) - 7 * 86_400_000; assert.equal(isLate(v.cases[0], due - 1000), false); assert.equal(isLate(v.cases[0], due + 1000), true);
+  const { state } = await x.a({ action: 'renew', id: c.id, step: 'repeat' }); assert.equal(state.cases.length, 1); assert.equal(state.cases[0].step, 'enquiry'); assert.equal(state.cases[0].months, 1); assert.equal(state.finished.length, 1);
+  assert.equal(addMonths('2027-01-31', 1), '2027-02-28'); assert.equal(addMonths('2027-12-15', 1), '2028-01-15');
+});
+test('attendance holds numbers only, can be fixed for a week, and stays inside one business', async () => {
+  const x = await joined('own-shop'), a = x.a, today = viewStaff(computeStaff([])).today; await fails(a({ action: 'staff_add', work: 'Asha' }), 400, /kind of work/); await a({ action: 'staff_add', work: 'sales', name: 'Asha Patil' }); await a({ action: 'staff_add', work: 'driver' });
+  const s = (await a({ action: 'staff_day', day: today, marks: { 1: 'present', 2: 'leave' } })).state.staff!; assert.deepEqual(s.people.map((p) => [p.no, p.count.present, p.count.leave]), [[1, 1, 0], [2, 0, 1]]); assert.equal((await a({ action: 'staff_day', day: today, marks: { 2: 'half' } })).state.staff!.people[1].count.half, 1, 'the last mark counts');
+  for (const day of ['2020-01-01', '2999-01-01', 'x']) await fails(a({ action: 'staff_day', day, marks: { 1: 'present' } }), 400, /last 6 days/); await fails(a({ action: 'staff_day', day: today, marks: { 1: 'ill' } }), 400, /Pick present/); await fails(a({ action: 'staff_day', day: today, marks: { 9: 'present' } }), 404, /not found/); await fails(a({ action: 'staff_day', day: today, marks: ['present'] }), 400, /at least one/);
+  const c = (await a({ action: 'start', item: 'i1' })).state.cases[0]; assert.equal((await a({ action: 'staff_assign', id: c.id, no: 1 })).state.staff!.jobs[c.id], 1); await a({ action: 'staff_off', no: 1, on: false }); await fails(a({ action: 'staff_assign', id: c.id, no: 1 }), 409, /left/); await fails(x.post({ action: 'staff_add', work: 'sales' }), 409, /own workspace/); assert.doesNotMatch(JSON.stringify(x.store.auditLog), /Asha/);
+});
+
+test('a renewal happens once, keeps only what runs for a term, and is not lost when the business is paused', async () => {
+  const x = await joined('own-food'), org = 'aaaaaaaa-1', who = (on: boolean) => ({ label: 'o', admin: false, business: { on, live: true, code: 'A' } }) as never;
+  await x.a({ action: 'items', items: [{ name: 'Tiffin', price: 3000, months: 1 }, { name: 'Sweet box', price: 200 }, { name: 'Year plan', price: 30000, months: 12 }] });
+  await fails(x.a({ action: 'start', lines: [{ item: 'i1', qty: 1 }, { item: 'i3', qty: 1 }] }), 400, /a case each/);
+  const c = (await x.a({ action: 'start', lines: [{ item: 'i1', qty: 1 }, { item: 'i2', qty: 2 }] })).state.cases[0], proof = PACKS.find((p) => p.id === 'own-food')!.proof.map((v) => v.id);
+  for (const s of ['enquiry', 'pay', 'deliver', 'review']) await x.a({ action: 'approve', id: c.id, step: s, how: 'self', proof: s === 'pay' ? ['money'] : proof });
+  assert.equal((await loadFlow(x.store, org)).cases[0].step, 'repeat');
+  const renew = (on: boolean) => actFlow(x.store, org, who(on), { action: 'renew', id: c.id, step: 'repeat' }, { jobs: [] } as never);
+  await assert.rejects(renew(false)); assert.equal((await loadFlow(x.store, org)).cases[0].step, 'repeat', 'nothing was lost');
+  const done = await Promise.allSettled([renew(true), renew(true)]); assert.ok(done.some((d) => d.status === 'fulfilled'));
+  const s = await loadFlow(x.store, org); assert.equal(s.cases.length, 2); assert.equal(s.cases[0].step, 'closed'); assert.deepEqual(s.cases[1].lines.map((l) => l.name), ['Tiffin']);
 });

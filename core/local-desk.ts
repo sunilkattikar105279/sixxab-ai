@@ -2,6 +2,8 @@
 // Records are audit events in the network home org, like SIXXAB Agri. audit_log is append-only, so a job holds no name, phone,
 // email or free text: contact details go to the erasable sector table and the job keeps only that row's id. Payment is in
 // core/local-pay.ts; this file only remembers that an order was paid or refunded.
+import { onceId } from './bills.js';
+import { NEEDS, countWants, needOf, type Want } from './household.js';
 import { AREAS, BUSINESSES, SLOTS, STAGES, business, type BusinessId, type Stage } from './local.js';
 import { basketTotal, priceLines, type OrderLine } from './local-catalog.js';
 import { moneyEvent, refundProblem, type PayOrder } from './pay-page.js';
@@ -137,3 +139,20 @@ export function viewLocal(s: LocalState, who: LocalWho | null, pay: { ready: boo
     board: who.admin ? { jobs: [...s.jobs].reverse(), partners: [...s.partners].reverse() } : null };
 }
 export type LocalView = ReturnType<typeof viewLocal>;
+
+// ---------- what people would like next ----------
+
+/** One row for each person and need. Its id is made from both, so asking twice, or a thousand times at once, still counts once. The row names no account. */
+const wantId = (home: string, who: LocalWho, n: string) => onceId(home, 'want', who.userId, n);
+/** Counts a wish for something no one serves yet. It is not an order: nothing is promised and no business is told who asked. */
+export async function saveWant(store: Store, home: string, who: LocalWho, b: Input): Promise<void> {
+  const n = needOf(b.need); need(n, 'Pick a service'); const area = pick(b.area, AREAS, 'Pick your area');
+  await store.auditOnce({ id: await wantId(home, who, n.id), orgId: home, at: nowIso(), actor: 'Homsaya household', action: 'local.want', taskId: null, detail: { need: n.id, area, summary: 'Asked for a new service' } });
+}
+/** The signed-in person's own wishes, and for SIXXAB the counts. Kept apart from orders, so wishes can never crowd them out. */
+export async function viewWants(store: Store, home: string, who: LocalWho | null): Promise<{ wants: { need: string; area: string }[]; demand: ReturnType<typeof countWants> | null }> {
+  if (!who) return { wants: [], demand: null };
+  const all = (await store.listAuditByActions(home, ['local.want'])).map((e): Want => ({ id: e.id, need: String(e.detail.need), area: String(e.detail.area) }));
+  const mine = new Set(await Promise.all(NEEDS.map((n) => wantId(home, who, n.id))));
+  return { wants: all.filter((w) => mine.has(w.id)).map((w) => ({ need: w.need, area: w.area })), demand: who.admin ? countWants(all) : null };
+}

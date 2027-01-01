@@ -4,12 +4,14 @@
 // GET  → open cases (late ones first), jobs with no case yet, agents' budgets and stop switches.
 // POST → { action: 'start', jobId } or { action: 'start', pack, area, lines? } for a practice case; 'prepare' runs the step's agent;
 //        'approve' | 'back' | 'stop' move a case; 'switch' | 'budget' control the agents. A business: 'join', 'items' (its price list)
-//        and 'start' with an item, then 'tax', 'invoice', 'paid' and 'credit' for its bills (core/bills.ts); an admin: 'pilot' lets a business in or pauses it. Nothing here sends, publishes or pays.
+//        and 'start' with an item, then 'tax', 'invoice', 'paid', 'credit', 'advance' and 'refund' for its bills (core/bills.ts),
+//        'renew' for a membership and 'staff_*' for its people (core/staff.ts); an admin: 'pilot' lets a business in or pauses it. Nothing here sends, publishes or pays.
 import { BILL_ACTIONS, BillError, actBills, loadBills } from '../../core/bills.js';
 import { isAdmin } from '../../core/automation.js';
 import { LocalError, computeLocal, loadLocal } from '../../core/local-desk.js';
 import { stepGoal } from '../../core/packs.js';
 import { createTask, runTask, type RuntimeDeps } from '../../core/runtime.js';
+import { STAFF_ACTIONS, StaffError, actStaff } from '../../core/staff.js';
 import type { Store } from '../../core/store.js';
 import { FlowError, REASONS, actFlow, dayLimit, joinPilot, loadFlow, memberCode, pilotOn, packBlocked, packSpend, prepareStep, startCase, viewFlow, type FlowWho } from '../../core/workflow.js';
 import { HttpError, depsFor, handle, json, readJson, requireUser } from '../context.js';
@@ -31,7 +33,8 @@ const NO_JOBS = computeLocal([]);
 /** Every invoice of a business, for its accountant's file. The screen holds only the newest and the unpaid. */
 export async function allBills({ store, org }: Pick<FlowDeps, 'store' | 'org'>) {
   if (!org) throw new HttpError(409, 'Invoices are for a small business in its own workspace');
-  return { ok: true, invoices: (await loadBills(store, org)).invoices };
+  const { invoices, advances } = await loadBills(store, org);
+  return { ok: true, invoices, advances };
 }
 /** Everything a POST does, apart from finding out who is asking. Tests run this with a store and a model in memory. */
 export async function postFlow(deps: FlowDeps, b: Body) {
@@ -53,8 +56,11 @@ export async function postFlow(deps: FlowDeps, b: Body) {
     } else if (BILL_ACTIONS.includes(String(b.action))) {
       if (!who.business?.on) throw new FlowError(org ? 'Your workspace is not switched on yet' : 'Invoices are for a small business in its own workspace', 409);
       const s = await loadFlow(store, home); await actBills(store, home, label, b, s.cases, s.items);
+    } else if (STAFF_ACTIONS.includes(String(b.action))) {
+      if (!who.business?.on) throw new FlowError(org ? 'Your workspace is not switched on yet' : 'Staff is for a small business in its own workspace', 409);
+      await actStaff(store, home, label, b, (await loadFlow(store, home)).cases.filter((c) => c.step !== 'closed' && c.step !== 'stopped').map((c) => c.id));
     } else await actFlow(store, home, who, b, local);
-  } catch (e) { if (e instanceof FlowError || e instanceof BillError || e instanceof LocalError) throw new HttpError(e.status, e.message); throw e; }
+  } catch (e) { if (e instanceof FlowError || e instanceof BillError || e instanceof StaffError || e instanceof LocalError) throw new HttpError(e.status, e.message); throw e; }
   return { ok: true, state: await seenFlow(deps) };
 }
 

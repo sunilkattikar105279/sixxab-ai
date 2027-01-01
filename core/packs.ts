@@ -20,6 +20,8 @@ export interface Pack {
   /** Set when only made-up cases may run, with the reason in plain words. */
   locked: string | null;
   does: string; never: string; steps: Record<StepId, Step>;
+  /** Its steps in order. Most use all seven. */
+  flow: readonly StepId[];
   /** Everything a person must tick before the work can close. */
   proof: Proof[];
   /** AI spending limit for a calendar month, in US dollars, until the owner sets another. */
@@ -42,7 +44,7 @@ const baseSteps: Record<StepId, Step> = {
 /** A business in the pilot starts with a smaller limit, because SIXXAB pays for its AI. */
 const BUSINESS_BUDGET_USD = 2;
 
-interface Own { does: string; never: string; proof: [string, string][]; hours?: Partial<Record<StepId, number>> }
+interface Own { does: string; never: string; flow?: StepId[]; proof: [string, string][]; hours?: Partial<Record<StepId, number>> }
 const OWN: Record<BusinessId, Own> = {
   press: { does: 'Collects, presses and returns clothes at housing societies.', never: 'Promise to remove stains or repair clothes.', proof: [['count-in', 'Pieces counted at pickup'], ['count-out', 'The same count at delivery']], hours: { deliver: 36 } },
   homsaya: { does: 'Arranges daily home help and a stand-in.', never: 'Recommend, rank or reject a helper, or ask about religion, caste, region or marital status.', proof: [['home-ok', 'The home confirmed the work'], ['helper-ok', 'The helper confirmed hours and pay']] },
@@ -59,7 +61,7 @@ const OWN: Record<BusinessId, Own> = {
 };
 
 const build = (own: Own) => ({
-  version: 1, does: own.does, never: own.never, proof: own.proof.map(([id, label]) => ({ id, label })),
+  version: 1, flow: own.flow ?? STEPS, does: own.does, never: own.never, proof: own.proof.map(([id, label]) => ({ id, label })),
   steps: Object.fromEntries(STEPS.map((s) => [s, { ...baseSteps[s], hours: own.hours?.[s] ?? baseSteps[s].hours }])) as Record<StepId, Step>,
 });
 export const PACKS: Pack[] = [
