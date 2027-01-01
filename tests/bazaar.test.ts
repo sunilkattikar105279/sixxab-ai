@@ -7,8 +7,8 @@ import { AGENTS, HOUSE, MODELS, SRC, checkAd, deskWork, duties, feeCheck, landed
 import { readSearch } from '../core/bazaar-search.js';
 import type { Model, Partner, Rec } from '../core/bazaar.js';
 
-// The closed page and the sign-in page for the pilot's desks. No listings, no sample app.
-const CLOSED_FILES = ['desk', path.join('desk', 'app.js'), path.join('desk', 'index.html'), 'index.html'];
+// The landing page, the catalogue and the sign-in page for the pilot's desks. No listings, no sample app.
+const CLOSED_FILES = ['desk', 'desk/app.js', 'desk/index.html', 'hi.html', 'index.html', 'mr.html', 'shop', 'shop.js', 'shop/hi.html', 'shop/index.html', 'shop/mr.html', 'site.css'].map((f) => path.normalize(f)).sort();
 const partner = (o: Partial<Partner>): Partner => ({ t: 'partner', id: 'p', at: 0, name: 'P', kind: 'Wholesaler', sells: true, group: 'Food', city: 'Pune', state: 'Maharashtra', stage: 'partner', checked: false, fee: 0, ...o });
 
 test('a company with foreign investment is stopped from selling its own stock to consumers, and only that case is stopped', () => {

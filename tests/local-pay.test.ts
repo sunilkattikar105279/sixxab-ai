@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BUSINESSES, checkAd } from '../core/local.js';
 import { CATALOG, basketTotal, priceLines } from '../core/local-catalog.js';
-import { payEvent, payReady } from '../core/local-pay.js';
+import { localBook } from '../core/local-pay.js';
+import { payEvent, payReady } from '../core/pay-page.js';
 import { loadLocal, viewLocal, type LocalWho } from '../core/local-desk.js';
 import { CHECKS, SectorMemoryStore } from '../core/sector-kit.js';
 import { MemoryStore } from '../core/store.js';
@@ -52,7 +53,7 @@ test('an order is quoted at its catalogue price, then paid once', async () => {
   const l = x.links.get('plink_1')!; assert.equal(l.amount, 30_000); assert.equal(l.reference_id, id); assert.equal(l.callback_url, `https://sixxab.ai/local/press/shop?order=${id}`); assert.doesNotMatch(JSON.stringify(l), /Asha|98000|example\.com/, 'no personal detail goes to Razorpay');
   assert.equal((await x.post(asha, { action: 'pay_check', id })).paid, false); assert.equal((await x.job()).paid, undefined);
   Object.assign(l, { status: 'paid', amount_paid: 30_000 }); const r = await x.post(asha, { action: 'pay_check', id }); assert.equal(r.paid, true); assert.equal(r.state.jobs[0].paid.mode, 'test');
-  assert.equal(await payEvent(x.store, async () => 'home', { event: 'payment_link.paid', payload: { payment_link: { entity: l } } }), 'recorded order payment');
+  assert.equal(await payEvent(async (k) => (k === 'homsaya' ? localBook(x.store, 'home', null) : undefined), { event: 'payment_link.paid', payload: { payment_link: { entity: l } } }), 'recorded order payment');
   assert.equal((await x.store.listAudit('home')).filter((e) => e.action === 'local.paid').length, 1, 'recorded once'); assert.ok(!('url' in await x.post(asha, { action: 'pay', id })));
 });
 test('payment stays shut unless Razorpay, India, the payment check and the service are all ready', async () => {
@@ -68,7 +69,7 @@ test('only the customer can pay for or look up an order', async () => {
 });
 test('a payment for another order, another amount or another currency is never recorded', async () => {
   const x = await setup(), id = await x.quoted(); await x.post(asha, { action: 'pay', id }); const l = x.links.get('plink_1')!, good = { ...l, status: 'paid', amount_paid: 30_000 };
-  const send = (e: L) => payEvent(x.store, async () => 'home', { event: 'payment_link.paid', payload: { payment_link: { entity: e } } });
+  const send = (e: L) => payEvent(async (k) => (k === 'homsaya' ? localBook(x.store, 'home', null) : undefined), { event: 'payment_link.paid', payload: { payment_link: { entity: e } } });
   for (const bad of [{ ...good, amount_paid: 100 }, { ...good, currency: 'USD' }, { ...good, id: 'plink_9' }, { ...good, notes: { kind: 'homsaya', jobId: 'other' } }, { ...good, status: 'created' }]) { assert.match((await send(bad))!, /^ignored|^not paid/); assert.equal((await x.job()).paid, undefined); }
   assert.equal(await send({ ...good, notes: { kind: 'school' } }), null, 'School payments are left to School');
   Object.assign(l, { status: 'paid', amount_paid: 100 }); await fails(x.post(asha, { action: 'pay_check', id }), 409, /does not match/);

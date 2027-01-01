@@ -3,12 +3,15 @@
 // POST /api/payments?provider=paypal   (verified with PayPal's verify-webhook-signature API, PAYPAL_WEBHOOK_ID)
 // POST /api/payments?provider=razorpay (X-Razorpay-Signature header, RAZORPAY_WEBHOOK_SECRET)
 // Events handled: first payment, monthly renewals and cancellations of a marketing plan or a SIXXAB Brands plan, and
-// Homsaya orders (Razorpay payment_link.paid, tagged kind=homsaya), and one-time SIXXAB School course payments (Stripe checkout.session.completed, Razorpay payment_link.paid, tagged kind=school).
+// Homsaya and sector catalogue orders (Razorpay payment_link.paid, tagged kind=homsaya or shop-<sector>), and one-time SIXXAB School course payments (Stripe checkout.session.completed, Razorpay payment_link.paid, tagged kind=school).
 import { handlePaypalEvent, handleRazorpayEvent, handleStripeEvent, verifyPaypalWebhook, verifyRazorpaySignature, verifyStripeSignature, type PayEnv } from '../../core/payments.js';
 import { handle, HttpError, json, store } from '../context.js';
 import { RLF_COHORT_1 } from '../../core/school.js';
 import { recordRazorpay, recordStripe } from '../../core/school-pay.js';
-import { payEvent } from '../../core/local-pay.js';
+import { HOMSAYA, localBook } from '../../core/local-pay.js';
+import { payEvent } from '../../core/pay-page.js';
+import { SECTOR_SHOPS } from '../../core/sector-catalog.js';
+import { SHOP_KIND, shopBook } from '../../core/sector-shop.js';
 import { findHome } from './network.js';
 
 /** A SIXXAB School course payment (one-time, tagged kind=school): recorded on the cohort, not on a workspace plan. */
@@ -35,6 +38,14 @@ async function schoolEvent(provider: 'stripe' | 'razorpay', event: Record<string
 }
 
 const MAX_BODY = 256_000;
+
+/** The order book a payment notice belongs to: undefined when it is not one of these, null when the home org is not set up. */
+export async function orderBook(kind: string) {
+  const sector = Object.keys(SECTOR_SHOPS).find((x) => SHOP_KIND(x) === kind);
+  if (kind !== HOMSAYA && !sector) return undefined;
+  const s = store(), home = await findHome(s);
+  return !home ? null : sector ? shopBook(s, home, sector, null) : localBook(s, home, null);
+}
 
 export const GET = handle(async () => json({ ok: true, accepts: 'POST from Stripe, PayPal or Razorpay' }));
 
@@ -64,7 +75,7 @@ export const POST = handle(async (request) => {
     const secret = env.RAZORPAY_WEBHOOK_SECRET?.trim();
     if (!secret || !env.RAZORPAY_KEY_ID?.trim()) throw new HttpError(503, 'Razorpay is not connected');
     if (!(await verifyRazorpaySignature(raw, request.headers.get('x-razorpay-signature') ?? '', secret))) throw new HttpError(400, 'Signature check failed');
-    const event = JSON.parse(raw) as Record<string, unknown>, order = await payEvent(store(), () => findHome(store()), event);
+    const event = JSON.parse(raw) as Record<string, unknown>, order = await payEvent(orderBook, event);
     if (order) return json({ received: true, result: order });
     const school = await schoolEvent('razorpay', event, env);
     if (school) return json({ received: true, result: school });

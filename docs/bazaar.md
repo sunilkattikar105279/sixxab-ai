@@ -1,6 +1,6 @@
 # SIXXAB Bazaar (sixxab.ai/bazaar)
 
-A retail and wholesale trade platform: a directory, buying requests with quotes compared on true cost, a stock and credit desk, checked shop campaigns and a wholesaler desk. India first. **Closed**: only a "not open yet" page is published.
+A retail and wholesale trade platform: a directory, buying requests with quotes compared on true cost, a stock and credit desk, checked shop campaigns and a wholesaler desk. India first. **Not open**: a landing page and a catalogue of six monthly plans are published in English, Hindi and Marathi. Nobody can order or pay yet.
 
 | Part | File |
 | --- | --- |
@@ -19,6 +19,15 @@ A retail and wholesale trade platform: a directory, buying requests with quotes 
 | Tests | `tests/bazaar.test.ts`, `tests/bazaar-desk.test.ts`, `tests/bazaar-approvals.test.ts`, `tests/bazaar-writer.test.ts`; database rules: `tests/bazaar-db.test.sql`, `tests/bazaar-approvals-db.test.sql` |
 
 See it: `node scripts/build-bazaar.mjs --preview`, `node scripts/dev-server.mjs 4173`, open `/bazaar`. Run `npm run build:bazaar` again before you commit.
+
+## Landing page, catalogue and payment
+- `/bazaar` and `/bazaar/shop` are built by `scripts/sector-site.mjs`. Words: `content/bazaar/landing.json`. Plans and prices: `core/sector-catalog.ts`. Orders: `core/sector-shop.ts` and `/api/shop?s=bazaar`. Payment: `core/pay-page.ts`, shared with Homsaya.
+- The prices come from the earlier draft in `src/entries/bazaar.js` and are proposals. An accountant must say whether GST is included.
+- A customer orders, SIXXAB confirms the amount on the board, the customer pays on Razorpay's page, SIXXAB sets up the desk. Plans do not renew by themselves.
+- To open: finish the six launch checks at `/bazaar/desk`, add the Razorpay keys in Vercel, then switch orders on in the board at `/bazaar/shop`. That order matters: opening India also lets real desks in.
+- These payments are for SIXXAB's own service. Money for goods still never passes through SIXXAB.
+
+To add another project: one entry in `core/sector-catalog.ts`, its roles in `core/sector-kit.ts`, a `landing.json`, and a call to `buildSectorSite`.
 
 ## The desks (/bazaar/desk)
 A shop posts a request. Sellers in the same trade quote once. The shop compares true cost and chooses. The seller confirms or declines. The shop marks it received. SIXXAB takes no payment and no share.

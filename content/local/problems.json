@@ -1,60 +1,350 @@
 {
-  "sources": {
-    "water": ["The Free Press Journal, October 2026", "https://www.freepressjournal.in/pune/pimpri-chinchwad-water-crisis-34-housing-societies-demand-audit-as-residents-depend-on-tankers-despite-full-pavana-dam"],
-    "sewage": ["Saudaghar, 2 July 2026", "https://www.saudaghar.com/news-details/minister-warns-pimpri-chinchwad-societies-fix-your-stp-or-lose-your-water-connection-in-two-weeks-"],
-    "waste": ["Daily News 24, 1 July 2026", "https://dailynews24tas.com/6111/"],
-    "power": ["Punekar News, 7 April 2026", "https://www.punekarnews.in/hinjawadi-power-outage-672-families-suffer-20-hour-blackout-residents-slam-msedcl/"],
-    "jobs": ["Pune Pulse, 22 April 2026", "https://www.mypunepulse.com/pune-government-to-set-up-it-study-cell-to-address-job-insecurity-layoffs-in-hinjawadi-it-sector/"],
-    "schools": ["RaySolute on CBSE circular Acad-15/2026", "https://www.raysolute.com/ai-education-grade-3-rollout-2026.html"],
-    "fraud": ["Punekar News, 28 December 2026", "https://www.punekarnews.in/promised-20-returns-cheated-senior-citizen-of-rs-2-41-crore-three-arrested-in-chandrapur/"],
-    "roads": ["Hinjewadi 360, 7 July 2026", "https://hinjewadi360.com/pune-rains-hinjewadi-it-park-flooded-employees-struggle-waterlogging/"]
-  },
-  "services": { "water": "water", "sewage": "", "waste": "waste", "power": "energy", "jobs": "career", "schools": "maker", "fraud": "", "roads": "" },
-  "text": {
-    "en": {
-      "link": "Eight Pune problems we are working on", "h": "Eight Pune problems, and what we can do about each",
-      "s": "Taken from news reports in 2026. For each one we say what software and a small team can do, and what only the city or an expert can fix.",
-      "do": "What we can do", "not": "What we cannot fix", "src": "Source", "idea": "An idea we are still testing", "note": "These services are not open yet. We are preparing small pilots and will ask societies, schools and businesses before anything starts.",
-      "items": {
-        "water": ["Tankers, even with a full dam", "At least 34 large housing societies in Pimpri-Chinchwad were still buying tanker water in October 2026.", "Log every tanker with a photo and time, compare it with the bill, and show the committee where money goes.", "We cannot add water to the city's supply."],
-        "sewage": ["Sewage plants that have stopped", "The state said 62 societies had plants that did not work, and 26 had lost their water connection by July 2026.", "Turn daily plant readings into an early warning and keep the papers ready for inspection.", "A qualified operator must run and repair the plant."],
-        "waste": ["New waste rules since April 2026", "About 1,125 places in the city may count as bulk waste generators. PCMC has been surveying them.", "Check floor area, water use and daily waste against the limits, then prepare the draft papers.", "PCMC decides who must register."],
-        "power": ["Long power cuts in Hinjewadi", "672 families in one Hinjewadi society were without power for over 20 hours in April 2026.", "Record each cut and its diesel cost, then compare solar and battery quotes side by side.", "MSEDCL must repair its own lines."],
-        "jobs": ["Worry about IT jobs", "In April 2026 the state planned a study cell on job insecurity and the problems freshers face around Hinjewadi.", "Check present skills, then practise on a real project with a mentor.", "We cannot promise a job or an interview."],
-        "schools": ["AI lessons from Class 3", "CBSE made computational thinking and AI compulsory for Classes 3 to 8 from the 2026-27 year.", "Bring ready class projects and practice for teachers, matched to the handbook.", "The school and its teachers stay in charge."],
-        "fraud": ["Online fraud against older people", "Police arrested three men in December 2026 after a senior citizen lost ₹2.41 crore in a share-trading fraud.", "Hold a free society talk and teach one habit: check with family before you pay.", "We cannot recover money. Call 1930 at once if you have been cheated."],
-        "roads": ["Flooded roads and underpasses", "Heavy rain in July 2026 put underpasses under water and delayed people on their way to the IT park.", "Group residents' photos by place and time so the right office gets one clear report.", "Drains and roads need public works."]
-      }
-    },
-    "hi": {
-      "link": "पुणे की आठ समस्याएँ जिन पर हम काम कर रहे हैं", "h": "पुणे की आठ समस्याएँ, और हर एक के लिए हम क्या कर सकते हैं",
-      "s": "ये 2026 की खबरों से ली गई हैं। हर समस्या के साथ हम बताते हैं कि सॉफ्टवेयर और छोटी टीम क्या कर सकती है, और क्या केवल शहर या विशेषज्ञ ठीक कर सकते हैं।",
-      "do": "हम क्या कर सकते हैं", "not": "हम क्या ठीक नहीं कर सकते", "src": "स्रोत", "idea": "यह विचार हम अभी परख रहे हैं", "note": "ये सेवाएँ अभी शुरू नहीं हुई हैं। हम छोटे पायलट की तैयारी कर रहे हैं और कुछ भी शुरू करने से पहले सोसाइटी, स्कूल और व्यवसाय से पूछेंगे।",
-      "items": {
-        "water": ["बाँध भरा, फिर भी टैंकर", "अक्टूबर 2026 में पिंपरी-चिंचवड की कम से कम 34 बड़ी सोसाइटियाँ टैंकर का पानी खरीद रही थीं।", "हर टैंकर की फोटो और समय दर्ज करना, बिल से मिलाना और समिति को खर्च दिखाना।", "हम शहर की आपूर्ति में पानी नहीं बढ़ा सकते।"],
-        "sewage": ["बंद पड़े सीवेज प्लांट", "राज्य ने बताया कि 62 सोसाइटियों के प्लांट बंद थे और जुलाई 2026 तक 26 का पानी कनेक्शन काटा गया था।", "प्लांट की रोज़ की रीडिंग से पहले ही चेतावनी देना और जाँच के कागज़ तैयार रखना।", "प्लांट चलाना और सुधारना योग्य ऑपरेटर का काम है।"],
-        "waste": ["अप्रैल 2026 से कचरे के नए नियम", "शहर की लगभग 1,125 जगहें बड़े कचरा उत्पादक मानी जा सकती हैं। PCMC इनका सर्वे कर रहा है।", "क्षेत्रफल, पानी और रोज़ के कचरे को सीमा से मिलाना, फिर कागज़ों का मसौदा बनाना।", "किसे पंजीकरण करना है, यह PCMC तय करता है।"],
-        "power": ["हिंजवड़ी में लंबी बिजली कटौती", "अप्रैल 2026 में हिंजवड़ी की एक सोसाइटी के 672 परिवार 20 घंटे से ज़्यादा बिना बिजली रहे।", "हर कटौती और डीज़ल का खर्च दर्ज करना, फिर सोलर और बैटरी के भाव साथ रखकर दिखाना।", "लाइन की मरम्मत MSEDCL को ही करनी होगी।"],
-        "jobs": ["आईटी नौकरी की चिंता", "अप्रैल 2026 में राज्य ने हिंजवड़ी में नौकरी की असुरक्षा और फ्रेशर्स की दिक्कतों पर अध्ययन कक्ष की योजना बनाई।", "अभी के कौशल जाँचना, फिर मार्गदर्शक के साथ असली प्रोजेक्ट पर अभ्यास।", "हम नौकरी या इंटरव्यू का वादा नहीं कर सकते।"],
-        "schools": ["कक्षा 3 से AI की पढ़ाई", "CBSE ने 2026-27 से कक्षा 3 से 8 तक कंप्यूटेशनल थिंकिंग और AI अनिवार्य किया है।", "पुस्तिका से मेल खाते तैयार प्रोजेक्ट और शिक्षकों के लिए अभ्यास।", "ज़िम्मेदारी स्कूल और शिक्षकों की ही रहती है।"],
-        "fraud": ["बुज़ुर्गों से ऑनलाइन ठगी", "एक वरिष्ठ नागरिक के ₹2.41 करोड़ शेयर ट्रेडिंग ठगी में गए। दिसंबर 2026 में पुलिस ने तीन लोगों को पकड़ा।", "सोसाइटी में मुफ्त बातचीत और एक आदत: पैसे भेजने से पहले परिवार से पूछें।", "हम पैसा वापस नहीं दिला सकते। ठगी हो तो तुरंत 1930 पर फोन करें।"],
-        "roads": ["पानी में डूबी सड़कें और अंडरपास", "जुलाई 2026 की भारी बारिश में अंडरपास डूबे और आईटी पार्क जाने वालों को देर हुई।", "लोगों की फोटो को जगह और समय से जोड़ना, ताकि सही दफ्तर को एक साफ रिपोर्ट मिले।", "नाली और सड़क का काम सरकारी विभागों को करना होगा।"]
-      }
-    },
-    "mr": {
-      "link": "पुण्यातील आठ समस्या, ज्यांवर आम्ही काम करत आहोत", "h": "पुण्यातील आठ समस्या, आणि प्रत्येकीसाठी आम्ही काय करू शकतो",
-      "s": "या 2026 मधील बातम्यांतून घेतल्या आहेत. प्रत्येक समस्येसोबत सॉफ्टवेअर आणि छोटी टीम काय करू शकते, आणि काय फक्त शहर किंवा तज्ज्ञच दुरुस्त करू शकतात, ते सांगतो.",
-      "do": "आम्ही काय करू शकतो", "not": "आम्ही काय दुरुस्त करू शकत नाही", "src": "स्रोत", "idea": "ही कल्पना आम्ही अजून तपासत आहोत", "note": "या सेवा अजून सुरू झालेल्या नाहीत. आम्ही छोट्या पायलटची तयारी करत आहोत आणि काहीही सुरू करण्याआधी सोसायटी, शाळा आणि व्यवसायांना विचारू.",
-      "items": {
-        "water": ["धरण भरले, तरी टँकर", "ऑक्टोबर 2026 मध्ये पिंपरी-चिंचवडमधील किमान 34 मोठ्या सोसायट्या टँकरचे पाणी विकत घेत होत्या.", "प्रत्येक टँकरचा फोटो आणि वेळ नोंदवणे, बिलाशी जुळवणे आणि समितीला खर्च दाखवणे.", "आम्ही शहराच्या पुरवठ्यात पाणी वाढवू शकत नाही."],
-        "sewage": ["बंद पडलेले सांडपाणी प्रकल्प", "राज्याने सांगितले की 62 सोसायट्यांचे प्रकल्प बंद होते आणि जुलै 2026 पर्यंत 26 सोसायट्यांची पाणी जोडणी तोडली होती.", "प्रकल्पाच्या रोजच्या नोंदींवरून आधीच इशारा देणे आणि तपासणीची कागदपत्रे तयार ठेवणे.", "प्रकल्प चालवणे आणि दुरुस्त करणे हे पात्र ऑपरेटरचे काम आहे."],
-        "waste": ["एप्रिल 2026 पासून कचऱ्याचे नवे नियम", "शहरातील सुमारे 1,125 ठिकाणे मोठे कचरा उत्पादक ठरू शकतात. PCMC त्यांचे सर्वेक्षण करत आहे.", "क्षेत्रफळ, पाणी आणि रोजचा कचरा मर्यादेशी तपासणे, मग कागदपत्रांचा मसुदा तयार करणे.", "कोणी नोंदणी करायची, हे PCMC ठरवते."],
-        "power": ["हिंजवडीत लांब वीजकपात", "एप्रिल 2026 मध्ये हिंजवडीतील एका सोसायटीतील 672 कुटुंबे 20 तासांपेक्षा जास्त वेळ विजेशिवाय होती.", "प्रत्येक वीजकपात आणि डिझेलचा खर्च नोंदवणे, मग सोलर आणि बॅटरीचे दर शेजारी ठेवून दाखवणे.", "वाहिन्यांची दुरुस्ती MSEDCL लाच करावी लागेल."],
-        "jobs": ["आयटी नोकऱ्यांची काळजी", "एप्रिल 2026 मध्ये राज्याने हिंजवडीतील नोकरीची असुरक्षितता आणि फ्रेशर्सच्या अडचणींसाठी अभ्यास कक्षाची योजना आखली.", "सध्याची कौशल्ये तपासणे, मग मार्गदर्शकासोबत खऱ्या प्रकल्पावर सराव.", "आम्ही नोकरी किंवा मुलाखतीचे वचन देऊ शकत नाही."],
-        "schools": ["इयत्ता 3 पासून AI चे धडे", "CBSE ने 2026-27 पासून इयत्ता 3 ते 8 साठी कॉम्प्युटेशनल थिंकिंग आणि AI अनिवार्य केले आहे.", "पुस्तिकेशी जुळणारे तयार प्रकल्प आणि शिक्षकांसाठी सराव.", "जबाबदारी शाळा आणि शिक्षकांकडेच राहते."],
-        "fraud": ["ज्येष्ठांची ऑनलाइन फसवणूक", "शेअर ट्रेडिंग फसवणुकीत एका ज्येष्ठ नागरिकाचे ₹2.41 कोटी गेले. डिसेंबर 2026 मध्ये पोलिसांनी तिघांना अटक केली.", "सोसायटीत मोफत चर्चा आणि एक सवय: पैसे पाठवण्याआधी घरच्यांना विचारा.", "आम्ही पैसे परत मिळवून देऊ शकत नाही. फसवणूक झाल्यास लगेच 1930 वर फोन करा."],
-        "roads": ["पाण्याखाली गेलेले रस्ते आणि अंडरपास", "जुलै 2026 च्या मुसळधार पावसात अंडरपास बुडाले आणि आयटी पार्कला जाणाऱ्यांना उशीर झाला.", "लोकांचे फोटो ठिकाण आणि वेळेनुसार एकत्र करणे, म्हणजे योग्य कार्यालयाला एक स्पष्ट अहवाल मिळेल.", "गटारे आणि रस्त्यांचे काम सरकारी विभागांनाच करावे लागेल."]
-      }
+ "sources": {
+  "water": [
+   "The Free Press Journal, October 2026",
+   "https://www.freepressjournal.in/pune/pimpri-chinchwad-water-crisis-34-housing-societies-demand-audit-as-residents-depend-on-tankers-despite-full-pavana-dam"
+  ],
+  "sewage": [
+   "Saudaghar, 2 July 2026",
+   "https://www.saudaghar.com/news-details/minister-warns-pimpri-chinchwad-societies-fix-your-stp-or-lose-your-water-connection-in-two-weeks-"
+  ],
+  "waste": [
+   "Daily News 24, 1 July 2026",
+   "https://dailynews24tas.com/6111/"
+  ],
+  "power": [
+   "Punekar News, 7 April 2026",
+   "https://www.punekarnews.in/hinjawadi-power-outage-672-families-suffer-20-hour-blackout-residents-slam-msedcl/"
+  ],
+  "jobs": [
+   "Pune Pulse, 22 April 2026",
+   "https://www.mypunepulse.com/pune-government-to-set-up-it-study-cell-to-address-job-insecurity-layoffs-in-hinjawadi-it-sector/"
+  ],
+  "schools": [
+   "RaySolute on CBSE circular Acad-15/2026",
+   "https://www.raysolute.com/ai-education-grade-3-rollout-2026.html"
+  ],
+  "fraud": [
+   "Punekar News, 28 December 2026",
+   "https://www.punekarnews.in/promised-20-returns-cheated-senior-citizen-of-rs-2-41-crore-three-arrested-in-chandrapur/"
+  ],
+  "roads": [
+   "Hinjewadi 360, 7 July 2026",
+   "https://hinjewadi360.com/pune-rains-hinjewadi-it-park-flooded-employees-struggle-waterlogging/"
+  ]
+ },
+ "services": {
+  "water": "water",
+  "sewage": "",
+  "waste": "waste",
+  "power": "energy",
+  "jobs": "career",
+  "schools": "maker",
+  "fraud": "",
+  "roads": ""
+ },
+ "text": {
+  "en": {
+   "link": "Eight Pune problems we are working on",
+   "h": "Eight Pune problems, and what we can do about each",
+   "s": "Taken from news reports in 2026. For each one we say what software and a small team can do, and what only the city or an expert can fix.",
+   "do": "What we can do",
+   "not": "What we cannot fix",
+   "src": "Source",
+   "idea": "An idea we are still testing",
+   "note": "These services are not open yet. We are preparing small pilots and will ask societies, schools and businesses before anything starts.",
+   "items": {
+    "water": [
+     "Tankers, even with a full dam",
+     "At least 34 large housing societies in Pimpri-Chinchwad were still buying tanker water in October 2026.",
+     "Log every tanker with a photo and time, compare it with the bill, and show the committee where money goes.",
+     "We cannot add water to the city's supply."
+    ],
+    "sewage": [
+     "Sewage plants that have stopped",
+     "The state said 62 societies had plants that did not work, and 26 had lost their water connection by July 2026.",
+     "Turn daily plant readings into an early warning and keep the papers ready for inspection.",
+     "A qualified operator must run and repair the plant."
+    ],
+    "waste": [
+     "New waste rules since April 2026",
+     "About 1,125 places in the city may count as bulk waste generators. PCMC has been surveying them.",
+     "Check floor area, water use and daily waste against the limits, then prepare the draft papers.",
+     "PCMC decides who must register."
+    ],
+    "power": [
+     "Long power cuts in Hinjewadi",
+     "672 families in one Hinjewadi society were without power for over 20 hours in April 2026.",
+     "Record each cut and its diesel cost, then compare solar and battery quotes side by side.",
+     "MSEDCL must repair its own lines."
+    ],
+    "jobs": [
+     "Worry about IT jobs",
+     "In April 2026 the state planned a study cell on job insecurity and the problems freshers face around Hinjewadi.",
+     "Check present skills, then practise on a real project with a mentor.",
+     "We cannot promise a job or an interview."
+    ],
+    "schools": [
+     "AI lessons from Class 3",
+     "CBSE made computational thinking and AI compulsory for Classes 3 to 8 from the 2026-27 year.",
+     "Bring ready class projects and practice for teachers, matched to the handbook.",
+     "The school and its teachers stay in charge."
+    ],
+    "fraud": [
+     "Online fraud against older people",
+     "Police arrested three men in December 2026 after a senior citizen lost ₹2.41 crore in a share-trading fraud.",
+     "Hold a free society talk and teach one habit: check with family before you pay.",
+     "We cannot recover money. Call 1930 at once if you have been cheated."
+    ],
+    "roads": [
+     "Flooded roads and underpasses",
+     "Heavy rain in July 2026 put underpasses under water and delayed people on their way to the IT park.",
+     "Group residents' photos by place and time so the right office gets one clear report.",
+     "Drains and roads need public works."
+    ]
+   },
+   "ai": {
+    "h": "Real Pune problems, and how AI helps",
+    "s": "Each problem comes from a 2026 news report. AI does the reading, sorting and reminding. A person checks before anyone acts.",
+    "label": "How AI helps",
+    "note": "Photos are stock pictures, not the places in the reports. These services are not open yet.",
+    "items": {
+     "water": "AI reads each tanker slip from a photo, matches it with the bill and flags trips that do not add up.",
+     "waste": "AI compares your floor area, water use and daily waste with the limits, then drafts the papers for your committee.",
+     "power": "AI turns meter photos and diesel bills into one record, then lines up solar and battery quotes on the same points.",
+     "sewage": "AI watches the daily readings and warns the committee when they drift, before an inspection finds it.",
+     "schools": "AI helps teachers prepare projects for their class. Children learn to test what AI says, with the teacher in charge.",
+     "jobs": "AI compares your skills with the work you want and sets practice tasks. A mentor reviews them with you.",
+     "roads": "AI groups residents' photos by place and time and drafts one clear report for the right office.",
+     "fraud": "AI turns public fraud alerts into short, plain messages in Marathi, Hindi and English for the society group."
     }
+   }
+  },
+  "hi": {
+   "link": "पुणे की आठ समस्याएँ जिन पर हम काम कर रहे हैं",
+   "h": "पुणे की आठ समस्याएँ, और हर एक के लिए हम क्या कर सकते हैं",
+   "s": "ये 2026 की खबरों से ली गई हैं। हर समस्या के साथ हम बताते हैं कि सॉफ्टवेयर और छोटी टीम क्या कर सकती है, और क्या केवल शहर या विशेषज्ञ ठीक कर सकते हैं।",
+   "do": "हम क्या कर सकते हैं",
+   "not": "हम क्या ठीक नहीं कर सकते",
+   "src": "स्रोत",
+   "idea": "यह विचार हम अभी परख रहे हैं",
+   "note": "ये सेवाएँ अभी शुरू नहीं हुई हैं। हम छोटे पायलट की तैयारी कर रहे हैं और कुछ भी शुरू करने से पहले सोसाइटी, स्कूल और व्यवसाय से पूछेंगे।",
+   "items": {
+    "water": [
+     "बाँध भरा, फिर भी टैंकर",
+     "अक्टूबर 2026 में पिंपरी-चिंचवड की कम से कम 34 बड़ी सोसाइटियाँ टैंकर का पानी खरीद रही थीं।",
+     "हर टैंकर की फोटो और समय दर्ज करना, बिल से मिलाना और समिति को खर्च दिखाना।",
+     "हम शहर की आपूर्ति में पानी नहीं बढ़ा सकते।"
+    ],
+    "sewage": [
+     "बंद पड़े सीवेज प्लांट",
+     "राज्य ने बताया कि 62 सोसाइटियों के प्लांट बंद थे और जुलाई 2026 तक 26 का पानी कनेक्शन काटा गया था।",
+     "प्लांट की रोज़ की रीडिंग से पहले ही चेतावनी देना और जाँच के कागज़ तैयार रखना।",
+     "प्लांट चलाना और सुधारना योग्य ऑपरेटर का काम है।"
+    ],
+    "waste": [
+     "अप्रैल 2026 से कचरे के नए नियम",
+     "शहर की लगभग 1,125 जगहें बड़े कचरा उत्पादक मानी जा सकती हैं। PCMC इनका सर्वे कर रहा है।",
+     "क्षेत्रफल, पानी और रोज़ के कचरे को सीमा से मिलाना, फिर कागज़ों का मसौदा बनाना।",
+     "किसे पंजीकरण करना है, यह PCMC तय करता है।"
+    ],
+    "power": [
+     "हिंजवड़ी में लंबी बिजली कटौती",
+     "अप्रैल 2026 में हिंजवड़ी की एक सोसाइटी के 672 परिवार 20 घंटे से ज़्यादा बिना बिजली रहे।",
+     "हर कटौती और डीज़ल का खर्च दर्ज करना, फिर सोलर और बैटरी के भाव साथ रखकर दिखाना।",
+     "लाइन की मरम्मत MSEDCL को ही करनी होगी।"
+    ],
+    "jobs": [
+     "आईटी नौकरी की चिंता",
+     "अप्रैल 2026 में राज्य ने हिंजवड़ी में नौकरी की असुरक्षा और फ्रेशर्स की दिक्कतों पर अध्ययन कक्ष की योजना बनाई।",
+     "अभी के कौशल जाँचना, फिर मार्गदर्शक के साथ असली प्रोजेक्ट पर अभ्यास।",
+     "हम नौकरी या इंटरव्यू का वादा नहीं कर सकते।"
+    ],
+    "schools": [
+     "कक्षा 3 से AI की पढ़ाई",
+     "CBSE ने 2026-27 से कक्षा 3 से 8 तक कंप्यूटेशनल थिंकिंग और AI अनिवार्य किया है।",
+     "पुस्तिका से मेल खाते तैयार प्रोजेक्ट और शिक्षकों के लिए अभ्यास।",
+     "ज़िम्मेदारी स्कूल और शिक्षकों की ही रहती है।"
+    ],
+    "fraud": [
+     "बुज़ुर्गों से ऑनलाइन ठगी",
+     "एक वरिष्ठ नागरिक के ₹2.41 करोड़ शेयर ट्रेडिंग ठगी में गए। दिसंबर 2026 में पुलिस ने तीन लोगों को पकड़ा।",
+     "सोसाइटी में मुफ्त बातचीत और एक आदत: पैसे भेजने से पहले परिवार से पूछें।",
+     "हम पैसा वापस नहीं दिला सकते। ठगी हो तो तुरंत 1930 पर फोन करें।"
+    ],
+    "roads": [
+     "पानी में डूबी सड़कें और अंडरपास",
+     "जुलाई 2026 की भारी बारिश में अंडरपास डूबे और आईटी पार्क जाने वालों को देर हुई।",
+     "लोगों की फोटो को जगह और समय से जोड़ना, ताकि सही दफ्तर को एक साफ रिपोर्ट मिले।",
+     "नाली और सड़क का काम सरकारी विभागों को करना होगा।"
+    ]
+   },
+   "ai": {
+    "h": "पुणे की असली समस्याएँ, और AI कैसे मदद करता है",
+    "s": "हर समस्या 2026 की खबर से ली गई है। AI पढ़ता है, छाँटता है और याद दिलाता है। कोई कदम उठाने से पहले व्यक्ति जाँचता है।",
+    "label": "AI कैसे मदद करता है",
+    "note": "तस्वीरें स्टॉक फोटो हैं, खबरों वाली जगहों की नहीं। ये सेवाएँ अभी शुरू नहीं हुई हैं।",
+    "items": {
+     "water": "AI हर टैंकर की पर्ची फोटो से पढ़ता है, बिल से मिलाता है और जो फेरे मेल नहीं खाते उन्हें दिखाता है।",
+     "waste": "AI आपके क्षेत्रफल, पानी और रोज़ के कचरे को सीमा से मिलाता है, फिर समिति के लिए कागज़ों का मसौदा बनाता है।",
+     "power": "AI मीटर की फोटो और डीज़ल के बिल से एक रिकॉर्ड बनाता है, फिर सोलर और बैटरी के भाव एक जैसे बिंदुओं पर रखता है।",
+     "sewage": "AI रोज़ की रीडिंग पर नज़र रखता है और बदलाव दिखते ही समिति को बताता है, जाँच से पहले।",
+     "schools": "AI शिक्षकों को कक्षा के प्रोजेक्ट तैयार करने में मदद करता है। बच्चे AI की बात परखना सीखते हैं, शिक्षक की देखरेख में।",
+     "jobs": "AI आपके कौशल को आपके मनचाहे काम से मिलाता है और अभ्यास देता है। मार्गदर्शक उसे आपके साथ देखता है।",
+     "roads": "AI लोगों की फोटो को जगह और समय से जोड़ता है और सही दफ्तर के लिए एक साफ रिपोर्ट का मसौदा बनाता है।",
+     "fraud": "AI ठगी की सार्वजनिक चेतावनियों को सोसाइटी समूह के लिए मराठी, हिन्दी और अंग्रेज़ी में छोटे, आसान संदेशों में बदलता है।"
+    }
+   }
+  },
+  "mr": {
+   "link": "पुण्यातील आठ समस्या, ज्यांवर आम्ही काम करत आहोत",
+   "h": "पुण्यातील आठ समस्या, आणि प्रत्येकीसाठी आम्ही काय करू शकतो",
+   "s": "या 2026 मधील बातम्यांतून घेतल्या आहेत. प्रत्येक समस्येसोबत सॉफ्टवेअर आणि छोटी टीम काय करू शकते, आणि काय फक्त शहर किंवा तज्ज्ञच दुरुस्त करू शकतात, ते सांगतो.",
+   "do": "आम्ही काय करू शकतो",
+   "not": "आम्ही काय दुरुस्त करू शकत नाही",
+   "src": "स्रोत",
+   "idea": "ही कल्पना आम्ही अजून तपासत आहोत",
+   "note": "या सेवा अजून सुरू झालेल्या नाहीत. आम्ही छोट्या पायलटची तयारी करत आहोत आणि काहीही सुरू करण्याआधी सोसायटी, शाळा आणि व्यवसायांना विचारू.",
+   "items": {
+    "water": [
+     "धरण भरले, तरी टँकर",
+     "ऑक्टोबर 2026 मध्ये पिंपरी-चिंचवडमधील किमान 34 मोठ्या सोसायट्या टँकरचे पाणी विकत घेत होत्या.",
+     "प्रत्येक टँकरचा फोटो आणि वेळ नोंदवणे, बिलाशी जुळवणे आणि समितीला खर्च दाखवणे.",
+     "आम्ही शहराच्या पुरवठ्यात पाणी वाढवू शकत नाही."
+    ],
+    "sewage": [
+     "बंद पडलेले सांडपाणी प्रकल्प",
+     "राज्याने सांगितले की 62 सोसायट्यांचे प्रकल्प बंद होते आणि जुलै 2026 पर्यंत 26 सोसायट्यांची पाणी जोडणी तोडली होती.",
+     "प्रकल्पाच्या रोजच्या नोंदींवरून आधीच इशारा देणे आणि तपासणीची कागदपत्रे तयार ठेवणे.",
+     "प्रकल्प चालवणे आणि दुरुस्त करणे हे पात्र ऑपरेटरचे काम आहे."
+    ],
+    "waste": [
+     "एप्रिल 2026 पासून कचऱ्याचे नवे नियम",
+     "शहरातील सुमारे 1,125 ठिकाणे मोठे कचरा उत्पादक ठरू शकतात. PCMC त्यांचे सर्वेक्षण करत आहे.",
+     "क्षेत्रफळ, पाणी आणि रोजचा कचरा मर्यादेशी तपासणे, मग कागदपत्रांचा मसुदा तयार करणे.",
+     "कोणी नोंदणी करायची, हे PCMC ठरवते."
+    ],
+    "power": [
+     "हिंजवडीत लांब वीजकपात",
+     "एप्रिल 2026 मध्ये हिंजवडीतील एका सोसायटीतील 672 कुटुंबे 20 तासांपेक्षा जास्त वेळ विजेशिवाय होती.",
+     "प्रत्येक वीजकपात आणि डिझेलचा खर्च नोंदवणे, मग सोलर आणि बॅटरीचे दर शेजारी ठेवून दाखवणे.",
+     "वाहिन्यांची दुरुस्ती MSEDCL लाच करावी लागेल."
+    ],
+    "jobs": [
+     "आयटी नोकऱ्यांची काळजी",
+     "एप्रिल 2026 मध्ये राज्याने हिंजवडीतील नोकरीची असुरक्षितता आणि फ्रेशर्सच्या अडचणींसाठी अभ्यास कक्षाची योजना आखली.",
+     "सध्याची कौशल्ये तपासणे, मग मार्गदर्शकासोबत खऱ्या प्रकल्पावर सराव.",
+     "आम्ही नोकरी किंवा मुलाखतीचे वचन देऊ शकत नाही."
+    ],
+    "schools": [
+     "इयत्ता 3 पासून AI चे धडे",
+     "CBSE ने 2026-27 पासून इयत्ता 3 ते 8 साठी कॉम्प्युटेशनल थिंकिंग आणि AI अनिवार्य केले आहे.",
+     "पुस्तिकेशी जुळणारे तयार प्रकल्प आणि शिक्षकांसाठी सराव.",
+     "जबाबदारी शाळा आणि शिक्षकांकडेच राहते."
+    ],
+    "fraud": [
+     "ज्येष्ठांची ऑनलाइन फसवणूक",
+     "शेअर ट्रेडिंग फसवणुकीत एका ज्येष्ठ नागरिकाचे ₹2.41 कोटी गेले. डिसेंबर 2026 मध्ये पोलिसांनी तिघांना अटक केली.",
+     "सोसायटीत मोफत चर्चा आणि एक सवय: पैसे पाठवण्याआधी घरच्यांना विचारा.",
+     "आम्ही पैसे परत मिळवून देऊ शकत नाही. फसवणूक झाल्यास लगेच 1930 वर फोन करा."
+    ],
+    "roads": [
+     "पाण्याखाली गेलेले रस्ते आणि अंडरपास",
+     "जुलै 2026 च्या मुसळधार पावसात अंडरपास बुडाले आणि आयटी पार्कला जाणाऱ्यांना उशीर झाला.",
+     "लोकांचे फोटो ठिकाण आणि वेळेनुसार एकत्र करणे, म्हणजे योग्य कार्यालयाला एक स्पष्ट अहवाल मिळेल.",
+     "गटारे आणि रस्त्यांचे काम सरकारी विभागांनाच करावे लागेल."
+    ]
+   },
+   "ai": {
+    "h": "पुण्यातील खऱ्या समस्या, आणि AI कशी मदत करते",
+    "s": "प्रत्येक समस्या 2026 मधील बातमीतून घेतली आहे. AI वाचते, वर्गवारी करते आणि आठवण देते. कोणतीही कृती करण्याआधी व्यक्ती तपासते.",
+    "label": "AI कशी मदत करते",
+    "note": "छायाचित्रे स्टॉक फोटो आहेत, बातम्यांतील ठिकाणांची नाहीत. या सेवा अजून सुरू झालेल्या नाहीत.",
+    "items": {
+     "water": "AI प्रत्येक टँकरची पावती फोटोतून वाचते, बिलाशी जुळवते आणि न जुळणाऱ्या फेऱ्या दाखवते.",
+     "waste": "AI तुमचे क्षेत्रफळ, पाणी आणि रोजचा कचरा मर्यादेशी तपासते, मग समितीसाठी कागदपत्रांचा मसुदा तयार करते.",
+     "power": "AI मीटरचे फोटो आणि डिझेलच्या बिलांतून एक नोंद तयार करते, मग सोलर आणि बॅटरीचे दर समान मुद्द्यांवर मांडते.",
+     "sewage": "AI रोजच्या नोंदींवर लक्ष ठेवते आणि बदल दिसताच समितीला कळवते, तपासणीच्या आधी.",
+     "schools": "AI शिक्षकांना वर्गाचे प्रकल्प तयार करायला मदत करते. मुले AI चे म्हणणे तपासायला शिकतात, शिक्षकांच्या देखरेखीखाली.",
+     "jobs": "AI तुमची कौशल्ये हव्या त्या कामाशी जुळवते आणि सराव देते. मार्गदर्शक तो तुमच्यासोबत तपासतो.",
+     "roads": "AI लोकांचे फोटो ठिकाण आणि वेळेनुसार एकत्र करते आणि योग्य कार्यालयासाठी एका स्पष्ट अहवालाचा मसुदा तयार करते.",
+     "fraud": "AI फसवणुकीचे सार्वजनिक इशारे सोसायटीच्या गटासाठी मराठी, हिंदी आणि इंग्रजीत छोट्या, सोप्या संदेशांत बदलते."
+    }
+   }
   }
+ },
+ "photos": {
+  "water": [
+   "https://images.unsplash.com/photo-1715966416462-9b7feb01e1ec",
+   "right",
+   [
+    "A water tanker pulled by a tractor on a wet city road",
+    "गीली सड़क पर ट्रैक्टर से खिंचता पानी का टैंकर",
+    "ओल्या रस्त्यावर ट्रॅक्टरला जोडलेला पाण्याचा टँकर"
+   ]
+  ],
+  "waste": [
+   "https://images.unsplash.com/photo-1762805544399-7cdf748371e0",
+   "entropy",
+   [
+    "A small garbage truck loaded with waste",
+    "कचरे से भरी छोटी कचरा गाड़ी",
+    "कचऱ्याने भरलेली छोटी कचरा गाडी"
+   ]
+  ],
+  "power": [
+   "https://images.unsplash.com/photo-1718733227397-2f9cdeee44be",
+   "entropy",
+   [
+    "Power lines above city buildings at dusk",
+    "शाम को शहर की इमारतों के ऊपर बिजली की लाइनें",
+    "संध्याकाळी शहरातील इमारतींवरून जाणाऱ्या वीजवाहिन्या"
+   ]
+  ],
+  "sewage": [
+   "https://images.unsplash.com/photo-1622322977767-2c71d1787205",
+   "entropy",
+   [
+    "A round sewage treatment tank seen from above",
+    "ऊपर से दिखता गोल सीवेज टैंक",
+    "वरून दिसणारी गोल सांडपाणी टाकी"
+   ]
+  ],
+  "schools": [
+   "https://images.unsplash.com/photo-1555664424-778a1e5e1b48",
+   "entropy",
+   [
+    "Sensors, motors and a small computer board for class projects",
+    "कक्षा परियोजना के सेंसर, मोटर और छोटा कंप्यूटर बोर्ड",
+    "वर्ग प्रकल्पासाठी सेन्सर, मोटर आणि छोटा संगणक बोर्ड"
+   ]
+  ],
+  "jobs": [
+   "https://images.unsplash.com/photo-1683535161123-585f7b10080d",
+   "entropy",
+   [
+    "A woman making notes beside her laptop",
+    "लैपटॉप के पास नोट्स लिखती महिला",
+    "लॅपटॉपजवळ नोंदी करणारी महिला"
+   ]
+  ],
+  "roads": [
+   "https://images.unsplash.com/photo-1702658508411-6b53c12ac0e2",
+   "entropy",
+   [
+    "A bus driving through a flooded road",
+    "पानी भरी सड़क से गुज़रती बस",
+    "पाणी साचलेल्या रस्त्यावरून जाणारी बस"
+   ]
+  ],
+  "fraud": [
+   "https://images.unsplash.com/photo-1598285721150-ba05782126c3",
+   "entropy",
+   [
+    "Hands of an older person using a phone",
+    "फ़ोन चलाते बुज़ुर्ग हाथ",
+    "फोन वापरणारे वयस्कर हात"
+   ]
+  ]
+ }
 }

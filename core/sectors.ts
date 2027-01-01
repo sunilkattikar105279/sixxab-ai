@@ -29,7 +29,7 @@ export type StepId = (typeof STANDARD)[number]['id'];
 export type StepState = 'done' | 'part' | 'todo';
 export interface StepStatus { state: StepState; note?: string }
 
-/** What a visitor sees today. open = pages work but stay out of search; closed = a "not open yet" page; demo = sample pages. */
+/** What a visitor sees today. open = pages work but stay out of search; closed = a "not open yet" page; demo = sample pages, or a catalogue you can look at but not order from. */
 export type SectorStage = 'open' | 'closed' | 'demo';
 
 /**
@@ -164,17 +164,17 @@ export const SECTORS: Sector[] = [
     sixS: { startup: 'Adviser desk with checked adverts', struggle: 'Listed in the loan comparison by yearly cost, paid by the lender', scale: 'Small-bank desk with branch search', success: 'Vendor quotes and campaigns across branches', significance: 'Several states, with registered partners for insurance', sixxab: 'Agents draft adverts, replies and reports, staff approve' },
   },
   {
-    id: 'bazaar', line: 'SIXXAB Bazaar', name: 'SIXXAB Bazaar', path: '/bazaar', stage: 'closed',
+    id: 'bazaar', line: 'SIXXAB Bazaar', name: 'SIXXAB Bazaar', path: '/bazaar', stage: 'demo',
     pitch: 'Retail and wholesale trade: buying requests with quotes on true cost, stock and credit desks, fixed monthly fees',
     events: ['bazaar.'],
     steps: {
-      master: done, site: closedSite, rules: done, server: { state: 'part', note: 'Signed-in desks at /bazaar/desk (/api/bazaar) with the rules in Postgres, and drafts that wait for a named person (migrations 0006 and 0008); samples only until its migration runs and the region opens.' }, erasable: noErase,
+      master: done, site: { state: 'done', note: 'Landing page and catalogue in English, Hindi and Marathi, out of search.' }, rules: done, server: { state: 'part', note: 'Signed-in desks at /bazaar/desk (/api/bazaar) with the rules in Postgres, and drafts that wait for a named person (migrations 0006 and 0008); samples only until its migration runs and the region opens.' }, erasable: noErase,
       agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
       dashboards: { state: 'part', note: 'Shop, seller and admin desks run on the server; stock, credit and campaign screens still use sample records.' },
       growth: growthDone,
       languages: { state: 'part', note: 'Closed page in Hindi and Marathi; the app screens are in English.' },
       design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
-      shop: { state: 'todo', note: 'Not built. Fixed monthly fees fit this pattern. Payments between shops and sellers need a payment partner that pays sellers out.' },
+      shop: { state: 'part', note: 'Landing page, catalogue, orders and payment are built for six monthly plans. Prices wait on the owner, payment waits on the Razorpay keys and the launch checks. Payments between shops and sellers stay out.' },
     },
 
     climbers: 'Shops, wholesalers, distributors and brands',

@@ -1,4 +1,4 @@
-// Words of each service's own portal: key → [English, Hindi, Marathi]. Written by Claude; a native speaker still has to read them.
+// Words of the shared catalogue page: key → [English, Hindi, Marathi]. Written by Claude; a native speaker still has to read them.
 export const SHOP = {
   catalogue: ['Catalogue', 'सूची', 'यादी'], orders: ['My orders', 'मेरे ऑर्डर', 'माझ्या ऑर्डर'], choose: ['Choose what you need', 'अपनी ज़रूरत चुनें', 'तुम्हाला हवे ते निवडा'],
   each: { piece: ['a piece', 'प्रति कपड़ा', 'प्रति कपडा'], flat: ['a flat, each month', 'प्रति फ्लैट, हर महीने', 'प्रति फ्लॅट, दर महिन्याला'], month: ['a month', 'प्रति माह', 'दर महिन्याला'], check: ['a check', 'प्रति जाँच', 'प्रति तपासणी'], seat: ['a seat', 'प्रति सीट', 'प्रति जागा'], project: ['a project', 'प्रति परियोजना', 'प्रति प्रकल्प'], visit: ['a visit', 'प्रति विज़िट', 'प्रति भेट'], session: ['a session', 'प्रति सत्र', 'प्रति सत्र'], day: ['a day', 'प्रति दिन', 'प्रति दिवस'] },
@@ -11,4 +11,24 @@ export const SHOP = {
   pay: ['Pay', 'भुगतान करें', 'पैसे भरा'], payhow: ['UPI, card or netbanking, on a secure Razorpay page', 'UPI, कार्ड या नेटबैंकिंग, Razorpay के सुरक्षित पेज पर', 'UPI, कार्ड किंवा नेटबँकिंग, Razorpay च्या सुरक्षित पानावर'], paynot: ['Payment is not open yet. Nothing has been charged.', 'भुगतान अभी शुरू नहीं हुआ है। कुछ नहीं लिया गया।', 'पैसे भरणे अजून सुरू नाही. काहीही घेतलेले नाही.'],
   paid: ['Paid', 'भुगतान हुआ', 'पैसे भरले'], test: ['Test payment. No money moved', 'परीक्षण भुगतान। कोई पैसा नहीं गया', 'चाचणी पेमेंट. पैसे गेले नाहीत'], waiting: ['We have not received the payment yet. If you paid, check again in a minute.', 'भुगतान अभी नहीं मिला। अगर आपने भुगतान किया है, तो एक मिनट बाद फिर देखें।', 'पेमेंट अजून मिळाले नाही. पैसे भरले असल्यास एका मिनिटाने पुन्हा पाहा.'],
   refund: ['Refund being arranged', 'पैसे वापसी की तैयारी', 'पैसे परत करण्याची तयारी'], refunded: ['Refunded', 'पैसे वापस', 'पैसे परत केले'], again: ['Check payment', 'भुगतान जाँचें', 'पेमेंट तपासा'],
+  // Sign-in and order form
+  out: ['Sign out', 'साइन-आउट', 'साइन-आउट'],
+  code: ['Code from the email', 'ईमेल में आया कोड', 'ईमेलमधील कोड'],
+  go: ['Sign in', 'साइन-इन', 'साइन-इन'],
+  email: ['Email', 'ईमेल', 'ईमेल'],
+  sendcode: ['Email me a code', 'मुझे कोड भेजें', 'मला कोड पाठवा'],
+  fail: ['That did not work. Please try again.', 'यह नहीं हुआ। फिर कोशिश करें।', 'हे झाले नाही. पुन्हा प्रयत्न करा.'],
+  name: ['Your name', 'आपका नाम', 'तुमचे नाव'],
+  phone: ['Phone', 'फ़ोन', 'फोन'],
+  stopped: ['Stopped', 'रोका गया', 'थांबवले'],
+  confirm: ['Tap again to stop it', 'रोकने के लिए फिर दबाएँ', 'थांबवण्यासाठी पुन्हा दाबा'],
+  stop: ['Stop this request', 'अनुरोध रोकें', 'विनंती थांबवा'],
+  saved: ['Saved', 'सहेजा गया', 'जतन झाले'],
+  // Sector projects: the board and the steps of an order
+  amount: ['Amount in rupees', 'राशि, रुपये में', 'रक्कम, रुपयांत'], moveto: ['Move to', 'आगे बढ़ाएँ', 'पुढे न्या'], refundno: ['Refund number from Razorpay', 'Razorpay का रिफंड नंबर', 'Razorpay चा रिफंड क्रमांक'], refundsave: ['Note the refund', 'रिफंड दर्ज करें', 'रिफंड नोंदवा'],
+  erase: ['Erase this person', 'इस व्यक्ति की जानकारी मिटाएँ', 'या व्यक्तीची माहिती पुसा'], eraseok: ['Tap again to erase', 'मिटाने के लिए फिर दबाएँ', 'पुसण्यासाठी पुन्हा दाबा'], erased: ['Contact details erased', 'संपर्क जानकारी मिटा दी गई', 'संपर्क माहिती पुसली'],
+  takes: ['Orders are switched on. They open to customers once every India launch check is done.', 'ऑर्डर चालू हैं। भारत की सभी लॉन्च जाँच पूरी होने पर ग्राहकों के लिए खुलेंगे।', 'ऑर्डर सुरू आहेत. भारताच्या सर्व लाँच तपासण्या पूर्ण झाल्यावर ग्राहकांसाठी खुल्या होतील.'],
+  notakes: ['Orders are switched off.', 'ऑर्डर बंद हैं।', 'ऑर्डर बंद आहेत.'], openit: ['Switch orders on', 'ऑर्डर चालू करें', 'ऑर्डर सुरू करा'], shutit: ['Switch orders off', 'ऑर्डर बंद करें', 'ऑर्डर बंद करा'], checks: ['Launch checks', 'लॉन्च जाँच', 'लाँच तपासण्या'],
+  board: ['SIXXAB board', 'SIXXAB बोर्ड', 'SIXXAB बोर्ड'], kind: ['Kind of business', 'व्यापार का प्रकार', 'व्यवसायाचा प्रकार'],
+  s_new: ['Ordered', 'ऑर्डर किया', 'ऑर्डर केली'], s_confirmed: ['Price confirmed', 'कीमत पक्की', 'किंमत पक्की'], s_active: ['Running', 'चालू', 'सुरू'], s_done: ['Finished', 'पूर्ण', 'पूर्ण'],
 };

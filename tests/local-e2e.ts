@@ -9,7 +9,7 @@ import { chromium } from 'playwright';
 import { MemoryStore } from '../core/store.js';
 import { SectorMemoryStore, adminView, checkRegionChange, eraseContact, publicStatus } from '../core/sector-kit.js';
 import { loadLocal, viewLocal, type LocalWho } from '../core/local-desk.js';
-import { payReady } from '../core/local-pay.js';
+import { payReady } from '../core/pay-page.js';
 import { postLocal } from '../server/routes/local.js';
 // @ts-expect-error plain JS build helper
 import { LANGS, buildLocal } from '../scripts/build-local.mjs';
