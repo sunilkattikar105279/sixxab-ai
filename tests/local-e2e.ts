@@ -47,7 +47,7 @@ type Page = Awaited<ReturnType<typeof open>>;
 const look = async (g: Page, n: string) => { await g.waitForTimeout(150); const wide = await g.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(wide <= 0, `${n} is ${wide}px too wide`); if (shots) { fs.mkdirSync(shots, { recursive: true }); await g.screenshot({ path: `${shots}/${n}.png`, fullPage: true }); } };
 const said = (g: Page, re: RegExp) => g.waitForFunction((s) => new RegExp(s).test(document.querySelector('#toast')!.textContent!), re.source, { timeout: 5000 });
 
-for (const l of LANGS) for (const id of ['', 'press', 'water', 'waste', 'homewatch', 'career', 'frontdesk', 'office', 'factory', 'energy', 'maker', 'care']) { const g = await open(['/local', id, l === 'en' ? '' : l].filter(Boolean).join('/')); await look(g, `page-${id || 'home'}-${l}`); if (id !== 'care' && id) assert.ok(await g.isHidden('[data-open]'), 'shut form'); await g.context().close(); }
+for (const l of LANGS) for (const id of ['', 'press', 'homsaya', 'water', 'waste', 'homewatch', 'career', 'frontdesk', 'office', 'factory', 'energy', 'maker', 'care']) { const g = await open(['/local', id, l === 'en' ? '' : l].filter(Boolean).join('/')); await look(g, `page-${id || 'home'}-${l}`); if (id !== 'care' && id) assert.ok(await g.isHidden('[data-open]'), 'shut form'); await g.context().close(); }
 const water = await open('/local/water'); assert.equal(await water.innerText('#out'), '₹2,34,000'); await water.fill('#n-tankers', '10'); assert.equal(await water.innerText('#out'), '₹3,90,000');
 await water.click('summary'); await water.click('.langs a[lang=mr]'); await water.waitForURL(/\/local\/water\/mr/); assert.match(await water.innerText('h1'), /टँकर/);
 
