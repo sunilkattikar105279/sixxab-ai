@@ -155,3 +155,14 @@ test('a visitor still gets the page when moving orders on fails, and a visit lea
   assert.equal((await visit(x)).services.find((s) => s.id === 'press')!.open, true); x.store.auditOnce = save;
   await x.act(boss, { action: 'auto', on: false, fee: 0 }); const offers = async () => (await x.store.listAuditByActions(home, ['local.offer'])).length, n = await offers(); await visit(x); assert.equal(await offers(), n);
 });
+test('a provider chosen by hand ends the open offer, so no visit works on that order again', async () => {
+  const x = await world(), a = await x.join(A), j = await x.order(); assert.equal((await x.state()).jobs[0].offer!.partnerId, a);
+  await x.act(boss, { action: 'assign', id: j.id, partnerId: a }); expire(x.store); assert.deepEqual(settle(await x.state(), Date.now(), OWN_TEAM), []); const n = x.store.auditLog.length; await visit(x); assert.equal(x.store.auditLog.length, n);
+});
+test('when a save fails half way, the provider whose offer was saved is still told', async () => {
+  const x = await world(); await x.join(A); await x.join(B); await x.order(); expire(x.store); x.mails.length = 0;
+  const save = x.store.auditOnce.bind(x.store), load = x.store.listAuditByActions.bind(x.store); let offered = false, broke = false;
+  x.store.auditOnce = async (e) => { const ok = await save(e); if (e.action === 'local.offer') offered = true; return ok; };
+  x.store.listAuditByActions = async (...a: Parameters<typeof load>) => { if (offered && !broke) { broke = true; throw new Error('database busy'); } return load(...a); };
+  await visit(x); assert.equal(broke, true); assert.equal(x.mails.length, 1); await visit(x); assert.equal(x.mails.length, 1, 'and only once');
+});

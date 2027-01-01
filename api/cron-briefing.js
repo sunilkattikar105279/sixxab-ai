@@ -1953,8 +1953,8 @@ function computeLocal(events) {
     const d = e.detail;
     if (e.action === "local.open") open2 = d.open ? [...open2.filter((b) => b !== d.biz), d.biz] : open2.filter((b) => b !== d.biz);
     else if (e.action === "local.job") jobs.set(d.record.id, { ...d.record, at: e.at, stage: "new", partnerId: null, quote: null, offer: null, tried: [], turn: 0, step: null, misses: 0, agreed: false, doneAt: null, fee: 0, cash: null, stars: null, issue: null, flag: null, reports: 0, touched: false });
-    else if (e.action === "local.stage") change(d.id, { stage: d.stage, ...d.quote == null ? {} : { quote: d.quote }, ...d.stage === "done" ? { doneAt: e.at } : {}, ...d.stage === "quoted" ? { quotedAt: e.at } : {}, ...d.byOwner ? { touched: true } : {}, ...d.stage === "done" || d.stage === "stopped" ? { offer: null } : {} });
-    else if (e.action === "local.assign") change(d.id, { partnerId: d.partnerId, touched: true });
+    else if (e.action === "local.stage") change(d.id, { stage: d.stage, ...d.quote == null ? {} : { quote: d.quote }, ...d.stage === "done" ? { doneAt: e.at } : {}, ...d.stage === "quoted" ? { quotedAt: e.at } : {}, ...d.byOwner ? { touched: true } : {}, ...d.stage === "active" || d.stage === "done" || d.stage === "stopped" ? { offer: null } : {} });
+    else if (e.action === "local.assign") change(d.id, { partnerId: d.partnerId, offer: null, touched: true });
     else if (e.action === "local.auto") auto = { on: d.on, fee: d.fee };
     else if (FULFIL.has(e.action)) fulfil(e, d);
     else if (["local.pay_link", "local.paid", "local.refunded"].includes(e.action)) money3(d.id, (j) => moneyEvent(j, e.action.slice("local.".length), d, e.at));
@@ -2236,12 +2236,13 @@ function viewLocal(s, who, pay = { ready: false, mode: null }) {
   };
 }
 var AUTOPILOT = "Homsaya autopilot";
-async function runAutopilot(store2, home, now = Date.now()) {
-  const did = [];
+async function runAutopilot(store2, home, now = Date.now(), did = []) {
   for (let round2 = 0; ; round2 += 1) {
     const s = await loadLocal(store2, home), todo = round2 < 8 ? settle(s, now, OWN_TEAM) : [];
     if (!todo.length) return { s, did };
+    const before = did.length;
     for (const a5 of todo.slice(0, 50)) if (await store2.auditOnce({ id: await actId(home, a5), orgId: home, at: nowIso(), actor: AUTOPILOT, action: a5.action, taskId: null, detail: a5.detail })) did.push(a5);
+    if (did.length === before) return { s: await loadLocal(store2, home), did };
   }
 }
 var wantId = (home, who, n) => onceId(home, "want", who.userId, n);
@@ -12174,10 +12175,14 @@ async function contact({ store: store2, home, kit, who }, b, area, role2, extra 
 }
 var readiness = async (kit, env2) => payReady(env2, await kit.regions("local").catch(() => []));
 async function current(deps) {
-  const { store: store2, home, who, kit } = deps, { s, did } = who ? await runAutopilot(store2, home) : await runAutopilot(store2, home).catch(async (e) => {
-    console.error("homsaya visit sweep failed", e instanceof Error ? e.message : "unknown");
-    return { s: await loadLocal(store2, home), did: [] };
-  });
+  const { store: store2, home, who, kit } = deps, did = [];
+  let s;
+  try {
+    ({ s } = await runAutopilot(store2, home, Date.now(), did));
+  } catch (e) {
+    console.error("homsaya sweep failed", e instanceof Error ? e.message : "unknown");
+    s = await loadLocal(store2, home);
+  }
   await announce(deps, s, did);
   const view = viewLocal(s, who, await readiness(kit, deps.env ?? {}));
   return { ...who ? await withPeople(view, s, (ids) => kit.contactsById(ids)).catch(() => view) : view, ...await viewWants(store2, home, who) };
@@ -12222,8 +12227,12 @@ var production = (store2, home, who, origin) => ({
   }
 });
 async function sweepLocal(store2, home, origin) {
-  const deps = production(store2, home, { userId: "autopilot", label: "autopilot", admin: false }, origin), { s, did } = await runAutopilot(store2, home);
-  await announce(deps, s, did);
+  const deps = production(store2, home, { userId: "autopilot", label: "autopilot", admin: false }, origin), did = [];
+  try {
+    await runAutopilot(store2, home, Date.now(), did);
+  } finally {
+    if (did.length) await announce(deps, await loadLocal(store2, home), did);
+  }
   return did.length;
 }
 var GET3 = handle(async (request) => {

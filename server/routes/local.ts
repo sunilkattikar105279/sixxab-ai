@@ -52,8 +52,11 @@ const readiness = async (kit: SectorStore, env: PayEnv) => payReady(env, await k
 
 /** Runs the rules, tells people what changed, and returns what this person may see. Any visit does this, signed in or not, because the timed job can be hours late. A visitor still gets the page if it fails. */
 export async function current(deps: Deps) {
-  const { store, home, who, kit } = deps, { s, did } = who ? await runAutopilot(store, home) : await runAutopilot(store, home).catch(async (e) => { console.error('homsaya visit sweep failed', e instanceof Error ? e.message : 'unknown'); return { s: await loadLocal(store, home), did: [] as Act[] }; });
-  await announce(deps, s, did);
+  const { store, home, who, kit } = deps, did: Act[] = []; let s: LocalState;
+  try { ({ s } = await runAutopilot(store, home, Date.now(), did)); } catch (e) {
+    console.error('homsaya sweep failed', e instanceof Error ? e.message : 'unknown'); s = await loadLocal(store, home);
+  }
+  await announce(deps, s, did); // also what was saved before a failure, or its provider would never hear of it
   const view = viewLocal(s, who, await readiness(kit, deps.env ?? {}));
   return { ...(who ? await withPeople(view, s, (ids) => kit.contactsById(ids)).catch(() => view) : view), ...(await viewWants(store, home, who)) };
 }
@@ -81,8 +84,9 @@ const production = (store: Store, home: string, who: LocalWho | null, origin: st
 });
 /** The timed check (every ten minutes, and each morning): moves on from providers who did not answer, even when nobody has the app open. */
 export async function sweepLocal(store: Store, home: string, origin: string): Promise<number> {
-  const deps = production(store, home, { userId: 'autopilot', label: 'autopilot', admin: false }, origin), { s, did } = await runAutopilot(store, home);
-  await announce(deps, s, did); return did.length;
+  const deps = production(store, home, { userId: 'autopilot', label: 'autopilot', admin: false }, origin), did: Act[] = [];
+  try { await runAutopilot(store, home, Date.now(), did); } finally { if (did.length) await announce(deps, await loadLocal(store, home), did); }
+  return did.length;
 }
 
 export const GET = handle(async (request) => {
