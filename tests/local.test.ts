@@ -19,7 +19,7 @@ test('each calculator gives the sum we checked by hand', () => {
   const sum = (id: string, v: Record<string, unknown> = {}) => calculate(business(id)!, v);
   assert.equal(sum('press', { pieces: 40 }), 600); assert.equal(sum('press', { pieces: 35 }), 630);
   assert.equal(sum('water', { tankers: 6, rate: 1300 }), 234_000);
-  assert.equal(sum('haatbhar'), 5_799, '2 hours, 26 days, ₹100, and our ₹599'); assert.equal(sum('haatbhar', { hours: 1, days: 26, pay: 10 }), 2_419, 'pay never drops below ₹70 an hour');
+  assert.equal(sum('homsaya'), 5_799, '2 hours, 26 days, ₹100, and our ₹599'); assert.equal(sum('homsaya', { hours: 1, days: 26, pay: 10 }), 2_419, 'pay never drops below ₹70 an hour');
   assert.equal(sum('homewatch', { rent: 30_000 }), 18_000); assert.equal(sum('homewatch', { rent: 9_000 }), 0, 'never a negative saving');
   assert.equal(sum('career', { hours: 7 }), 7); assert.equal(sum('frontdesk', { missed: 5, booked: 20, bill: 800 }), 20_800);
   assert.equal(sum('office', { flats: 200 }), 50); assert.equal(sum('factory', { quotes: 40, minutes: 45 }), 30);
@@ -49,14 +49,14 @@ test('nothing can be asked for until a service is open, and care can never open 
 });
 test('home help stays locked, for customers and partners, until the code is changed on legal advice', async () => {
   const s = new MemoryStore();
-  await refuses(actLocal(s, HOME, owner, { action: 'open', biz: 'haatbhar', open: true }), /placement agency registration/, 409);
-  await refuses(ask(s, asha, { ...job, biz: 'haatbhar', size: 2 }), /placement agency registration/, 409);
-  await refuses(ask(s, ravi, { action: 'partner', biz: 'haatbhar', area: 'Wakad', people: 4 }), /placement agency registration/, 409);
+  await refuses(actLocal(s, HOME, owner, { action: 'open', biz: 'homsaya', open: true }), /placement agency registration/, 409);
+  await refuses(ask(s, asha, { ...job, biz: 'homsaya', size: 2 }), /placement agency registration/, 409);
+  await refuses(ask(s, ravi, { action: 'partner', biz: 'homsaya', area: 'Wakad', people: 4 }), /placement agency registration/, 409);
 });
-test('Haatbhar says the same in each full language and makes no promise we cannot keep', () => {
-  const brand = JSON.parse(fs.readFileSync('content/local/haatbhar.json', 'utf8')); assert.deepEqual(Object.keys(brand), FULL);
+test('Homsaya says the same in each full language and makes no promise we cannot keep', () => {
+  const brand = JSON.parse(fs.readFileSync('content/local/homsaya.json', 'utf8')); assert.deepEqual(Object.keys(brand), FULL);
   for (const l of FULL) {
-    const t = brand[l]; assert.deepEqual([t.kinds[1].length, t.home[1].length, t.helper[1].length, t.ask[1].length], [4, 4, 4, 3], l);
+    const t = brand[l]; assert.deepEqual([t.kinds[1].length, t.home[1].length, t.helper[1].length, t.ask[1].length], [4, 4, 4, 4], l);
     assert.match(t.helper[1][1], /₹70/); assert.deepEqual(checkAd(JSON.stringify(t)), []);
   }
 });
@@ -116,7 +116,7 @@ test('the build writes 159 pages out of search, with no inline script and no oth
   for (const l of LANGS) for (const id of ['', ...BUSINESSES.map((b) => b.id)]) {
     const html = fs.readFileSync(path.join(dist, 'local', id, l === 'en' ? '' : l, 'index.html'), 'utf8');
     assert.match(html, /name="robots" content="noindex"/); assert.match(html, new RegExp(`<html lang="${l}"`)); assert.doesNotMatch(html, /<script(?![^>]*src=)/); assert.doesNotMatch(html, /undefined|\bNaN\b/, `${l} ${id}`);
-    if (id === 'care' || id === 'haatbhar') assert.doesNotMatch(html, /<form/, `${id} collects nothing`);
+    if (id === 'care' || id === 'homsaya') assert.doesNotMatch(html, /<form/, `${id} collects nothing`);
     for (const [, href] of html.matchAll(/href="(\/local[^"#]*)"/g)) { const f = path.join(dist, href); assert.ok([f, `${f}.html`, path.join(f, 'index.html')].some((x) => fs.existsSync(x) && fs.statSync(x).isFile()), `${href} exists`); }
   }
   for (const l of FULL) {

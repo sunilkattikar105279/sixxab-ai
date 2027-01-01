@@ -1,6 +1,6 @@
 // SIXXAB Local rules: the neighbourhood businesses that start in west Pune, what each one costs, the sums on each page and who
 // may ask for what. No page code here, so the browser, the server and the build all use the same numbers.
-export type BusinessId = 'press' | 'haatbhar' | 'water' | 'waste' | 'homewatch' | 'career' | 'frontdesk' | 'office' | 'factory' | 'energy' | 'maker' | 'care';
+export type BusinessId = 'press' | 'homsaya' | 'water' | 'waste' | 'homewatch' | 'career' | 'frontdesk' | 'office' | 'factory' | 'energy' | 'maker' | 'care';
 /** What a page's calculator shows: rupees, hours, weeks, or a yes/no about a rule. */
 export type Unit = 'inr' | 'hours' | 'weeks' | 'rule';
 export interface Field { id: string; value: number; min: number; max: number; step?: number }
@@ -19,7 +19,7 @@ export interface LocalBusiness {
 
 const HOURS_IN_COURSE = 48, DAYS_IN_MONTH = 30, WORK_DAYS = 26;
 const PRESS_PLAN_PIECES = 40, PRESS_PLAN = 15, PRESS_SINGLE = 18;
-/** Haatbhar: our monthly fee, and the lowest hourly pay we will arrange. The state's unskilled rate for Pune worked out to about ₹68 an hour in July to December 2026. */
+/** Homsaya: our monthly fee, and the lowest hourly pay we will arrange. The state's unskilled rate for Pune worked out to about ₹68 an hour in July to December 2026. */
 const HELP_FEE = 599, HELP_PAY_MIN = 70, HELP_PAY = 100;
 const WATER_FLAT_FEE = 25, OFFICE_FEE = 10_000, WATCH_FEE = 1_500, MANAGER_SHARE = 0.1;
 const SOLAR_PER_KW = 18_000, SOLAR_MAX_KW = 500, SOLAR_KW_PER_HOME = 3;
@@ -30,7 +30,7 @@ const field = (id: string, value: number, min: number, max: number, step = 1): F
 export const BUSINESSES: LocalBusiness[] = [
   { id: 'press', name: 'Kadak Press', bg: '#e6eff8', ink: '#0b2545', accent: '#1d5fa8', price: PRESS_PLAN, per: 'piece', buyer: 'home',
     calculator: { fields: [field('pieces', 40, 15, 400, 5)], unit: 'inr', sum: (v) => v.pieces * (v.pieces >= PRESS_PLAN_PIECES ? PRESS_PLAN : PRESS_SINGLE) } },
-  { id: 'haatbhar', name: 'Haatbhar', bg: '#e3f2f1', ink: '#0b2545', accent: '#0d6b73', price: HELP_FEE, per: 'month', buyer: 'home',
+  { id: 'homsaya', name: 'Homsaya', bg: '#e3f2f1', ink: '#0b2545', accent: '#0d6b73', price: HELP_FEE, per: 'month', buyer: 'home',
     calculator: { fields: [field('hours', 2, 1, 8), field('days', 26, 4, 26), field('pay', HELP_PAY, HELP_PAY_MIN, 500, 5)], unit: 'inr', sum: (v) => v.hours * v.days * v.pay + HELP_FEE },
     closed: 'Home help stays shut until a lawyer confirms the Maharashtra placement agency registration. Remove this line only with that advice in hand.' },
   { id: 'water', name: 'Water Desk', bg: '#dff1f8', ink: '#0b2545', accent: '#0a6890', price: WATER_FLAT_FEE, per: 'flat', buyer: 'society',

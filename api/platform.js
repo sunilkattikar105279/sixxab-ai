@@ -35391,8 +35391,8 @@ var BUSINESSES = [
     calculator: { fields: [field2("pieces", 40, 15, 400, 5)], unit: "inr", sum: (v) => v.pieces * (v.pieces >= PRESS_PLAN_PIECES ? PRESS_PLAN : PRESS_SINGLE) }
   },
   {
-    id: "haatbhar",
-    name: "Haatbhar",
+    id: "homsaya",
+    name: "Homsaya",
     bg: "#e3f2f1",
     ink: "#0b2545",
     accent: "#0d6b73",
