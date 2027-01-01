@@ -3,10 +3,10 @@
   "hubh": "One app for your home, family, society and city",
   "hubs": "Twelve services to start, with local businesses to follow. Starting in Pimple Saudagar, Wakad and Hinjewadi. Pick a problem and see the price first.",
   "how": "How it works",
-  "s1": "Tell us your area and what you need",
-  "s2": "We call or visit, then give a written price",
-  "s3": "Work starts only after you say yes",
-  "form": "Ask for this service",
+  "s1": "Pick what you need and see the price",
+  "s2": "Give your address, a day and a time",
+  "s3": "A provider accepts and comes. You pay after the work",
+  "form": "Ask us to call you",
   "name": "Your name",
   "phone": "Phone",
   "area": "Your area",
@@ -38,7 +38,7 @@
   "consentneed": "Please tick the box so we may contact you",
   "noform": "This service takes no requests here yet.",
   "see": "See the service",
-  "shop": "Catalogue and prices"
+  "shop": "See prices and order"
  },
  "biz": {
   "press": {

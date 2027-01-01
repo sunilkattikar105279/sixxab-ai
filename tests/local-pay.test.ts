@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BUSINESSES, checkAd } from '../core/local.js';
+import { WINDOWS } from '../core/fulfil.js';
 import { CATALOG, basketTotal, priceLines } from '../core/local-catalog.js';
 import { localBook } from '../core/local-pay.js';
 import { payEvent, payReady } from '../core/pay-page.js';
@@ -26,9 +27,9 @@ async function setup(checks: Record<string, boolean> = {}) {
     return new Response(JSON.stringify(links.get(id)));
   }) as typeof fetch;
   const post = (who: LocalWho | null, b: L, e: L = env) => postLocal({ store, home: 'home', kit, who, env: e, origin: 'https://sixxab.ai', fetchImpl }, b) as Promise<L>;
-  await post(owner, { action: 'open', biz: 'press', open: true });
-  const job = async () => (await loadLocal(store, 'home')).jobs[0];
-  const order = async () => { await post(asha, { action: 'job', biz: 'press', area: 'Wakad', slot: 'Evening', lines, ...person }); const j = await job(); await post(owner, { action: 'stage', id: j.id, stage: 'visit' }); return j.id; };
+  await post(owner, { action: 'open', biz: 'press', open: true }); await post(owner, { action: 'auto', on: false, fee: 0 }); // these tests move each step by hand
+  const tomorrow = new Date(Date.now() + 5.5 * 3_600_000 + 86_400_000).toISOString().slice(0, 10), job = async () => (await loadLocal(store, 'home')).jobs[0];
+  const order = async () => { await post(asha, { action: 'job', biz: 'press', area: 'Wakad', slot: WINDOWS[2], on: tomorrow, address: 'Flat 402, Sai Heights, Wakad', lines, ...person }); const j = await job(); await post(owner, { action: 'stage', id: j.id, stage: 'visit' }); return j.id; };
   const quoted = async () => { const id = await order(); await post(owner, { action: 'stage', id, stage: 'quoted' }); return id; };
   return { store, kit, links, calls, post, job, order, quoted };
 }
@@ -50,7 +51,7 @@ test('an order is quoted at its catalogue price, then paid once', async () => {
   const x = await setup(), id = await x.order(); await fails(x.post(asha, { action: 'pay', id }), 409, /confirmed the price/); assert.equal(x.calls.length, 0);
   await x.post(owner, { action: 'stage', id, stage: 'quoted' }); assert.equal((await x.job()).quote, 300);
   assert.equal((await x.post(asha, { action: 'pay', id })).url, 'https://rzp.io/i/abc'); await x.post(asha, { action: 'pay', id }); assert.equal(x.links.size, 1, 'the second tap opens the same page');
-  const l = x.links.get('plink_1')!; assert.equal(l.amount, 30_000); assert.equal(l.reference_id, id); assert.equal(l.callback_url, `https://sixxab.ai/local/press/shop?order=${id}`); assert.doesNotMatch(JSON.stringify(l), /Asha|98000|example\.com/, 'no personal detail goes to Razorpay');
+  const l = x.links.get('plink_1')!; assert.equal(l.amount, 30_000); assert.equal(l.reference_id, id); assert.equal(l.callback_url, `https://sixxab.ai/local/app?order=${id}`); assert.doesNotMatch(JSON.stringify(l), /Asha|98000|example\.com/, 'no personal detail goes to Razorpay');
   assert.equal((await x.post(asha, { action: 'pay_check', id })).paid, false); assert.equal((await x.job()).paid, undefined);
   Object.assign(l, { status: 'paid', amount_paid: 30_000 }); const r = await x.post(asha, { action: 'pay_check', id }); assert.equal(r.paid, true); assert.equal(r.state.jobs[0].paid.mode, 'test');
   assert.equal(await payEvent(async (k) => (k === 'homsaya' ? localBook(x.store, 'home', null) : undefined), { event: 'payment_link.paid', payload: { payment_link: { entity: l } } }), 'recorded order payment');

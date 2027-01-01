@@ -344,207 +344,12 @@ async function overdueBills(store2, org, now = /* @__PURE__ */ new Date()) {
   return (await loadBills(store2, org)).invoices.filter((i) => i.series === "real" && owed(i) > 0 && i.dueOn < indiaDay(now.getTime())).map((i) => `Overdue: ${i.code}, \u20B9${(owed(i) / 100).toLocaleString("en-IN")} since ${i.dueOn}`);
 }
 
-// core/workflow.ts
-var FLOW_EVENTS = ["flow.start", "flow.run", "flow.draft", "flow.fail", "flow.ok", "flow.back", "flow.stop", "flow.switch", "flow.budget", "flow.items", "flow.join", "flow.pilot", "flow.ai"];
-var RUN_MINUTES = 6;
-var MAX_LIVE = 2;
-var ticksFor = (p, step, state = "none") => step === "deliver" ? p.proof : step === "pay" && p.kind === "business" ? [state === "due" ? { id: "credit", label: "The customer will pay later. It is on the invoice" } : state === "part" ? { id: "part", label: "I have the advance. The rest comes later" } : { id: "money", label: "I have received the payment" }] : [];
-var memberCode = (orgId) => orgId.replace(/-/g, "").slice(0, 8).toUpperCase();
-var RENEW_DAYS = 7;
-var addMonths = (day, n) => {
-  const [y, m, d] = day.split("-").map(Number), last = new Date(Date.UTC(y, m - 1 + n + 1, 0));
-  return new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth(), Math.min(d, last.getUTCDate()))).toISOString().slice(0, 10);
-};
-var renewsOn = (c) => {
-  const paid = c.done.find((d) => d.step === "pay");
-  return c.months && paid ? addMonths(indiaDay(paid.at), c.months) : null;
-};
-var open = (c) => c.step !== "closed" && c.step !== "stopped";
-var flowOf = (c) => {
-  const f = pack(c.pack)?.flow ?? [];
-  return c.months && !f.includes("repeat") ? [...f, "repeat"] : f;
-};
-var fresh = (step, at) => ({ step, stepAt: at, draft: null, back: [], fails: 0, runAt: null, runTask: null });
-var live = (c, now) => c.runAt !== null && now - Date.parse(c.runAt) <= RUN_MINUTES * 6e4;
-function computeFlow(events) {
-  const cases = /* @__PURE__ */ new Map(), jobs = /* @__PURE__ */ new Set(), members = /* @__PURE__ */ new Map();
-  let items = [], joined = null, ai = { auto: true, lang: "en" };
-  let stopped = [], budgets = {}, taskPack = {};
-  for (const e of events) {
-    const d = e.detail;
-    if (e.action === "flow.switch") {
-      stopped = d.on ? stopped.filter((s) => s !== d.scope) : [...stopped.filter((s) => s !== d.scope), d.scope];
-      continue;
-    }
-    if (e.action === "flow.budget") {
-      budgets = { ...budgets, [d.pack]: d.usd };
-      continue;
-    }
-    if (e.action === "flow.ai") {
-      ai = { auto: d.auto, lang: d.lang };
-      continue;
-    }
-    if (e.action === "flow.items") {
-      items = d.items;
-      continue;
-    }
-    if (e.action === "flow.join") {
-      if (d.orgId) members.set(d.orgId, { orgId: d.orgId, code: memberCode(d.orgId), pack: d.pack, area: d.area, at: e.at, on: members.get(d.orgId)?.on ?? false });
-      else joined = { pack: d.pack, area: d.area };
-      continue;
-    }
-    if (e.action === "flow.pilot") {
-      const m = members.get(d.orgId);
-      if (m) members.set(d.orgId, { ...m, on: d.on });
-      continue;
-    }
-    if (e.action === "flow.start") {
-      if (cases.has(d.record.id) || d.record.jobId && jobs.has(d.record.jobId)) continue;
-      if (d.record.jobId) jobs.add(d.record.jobId);
-      if (d.record.from) {
-        const old = cases.get(d.record.from);
-        if (old?.step !== "repeat") continue;
-        cases.set(old.id, { ...old, ...fresh("closed", e.at), done: [...old.done, { step: "repeat", by: e.actor, at: e.at, how: "self" }] });
-      }
-      cases.set(d.record.id, { ...d.record, no: cases.size + 1, at: e.at, proof: [], done: [], ...fresh(pack(d.record.pack)?.flow[0] ?? "enquiry", e.at) });
-      continue;
-    }
-    if (e.action === "flow.run") taskPack = { ...taskPack, [d.taskId]: d.pack };
-    const c = cases.get(d.id);
-    if (!c || !open(c)) continue;
-    if (e.action === "flow.stop") {
-      cases.set(c.id, { ...c, ...fresh("stopped", e.at) });
-      continue;
-    }
-    if (d.step !== c.step) continue;
-    const change = (x) => cases.set(c.id, { ...c, ...x });
-    if (e.action === "flow.run") {
-      if (!c.draft && !live(c, Date.parse(e.at)) && [...cases.values()].filter((x) => live(x, Date.parse(e.at))).length < MAX_LIVE) change({ runAt: e.at, runTask: d.taskId });
-    } else if (e.action === "flow.draft") {
-      if (c.runTask === d.taskId) change({ draft: { text: d.text, agentId: d.agentId, taskId: d.taskId, at: e.at, lang: d.lang ?? "en" }, runAt: null });
-    } else if (e.action === "flow.fail") {
-      if (!d.taskId || c.runTask === d.taskId) change({ fails: c.fails + 1, runAt: null, runTask: null });
-    } else if (e.action === "flow.back") {
-      if (c.draft?.taskId === d.taskId) change({ draft: null, back: [...c.back, d.reason] });
-    } else if (e.action === "flow.ok") {
-      const p = pack(c.pack), proof = d.proof ?? [];
-      if (d.how === "draft" && c.draft?.taskId !== d.taskId) continue;
-      if (!["none", "due", "part"].some((x) => ticksFor(p, c.step, x).every((k) => proof.includes(k.id)))) continue;
-      const flow = flowOf(c), next = flow[flow.indexOf(c.step) + 1] ?? "closed";
-      change({ ...fresh(next, e.at), proof: c.step === "deliver" ? proof : c.proof, done: [...c.done, { step: c.step, by: e.actor, at: e.at, how: d.how }] });
-    }
-  }
-  return { ai, items, joined, members: [...members.values()], cases: [...cases.values()], stopped, budgets, taskPack };
-}
-var loadFlow = async (store2, home) => computeFlow(await store2.listAuditByActions(home, [...FLOW_EVENTS]));
-var HOUR_MS = 36e5;
-var endOf = (day) => Date.parse(`${day}T23:59:59+05:30`);
-var dueAt = (c) => {
-  const ends = c.step === "repeat" ? renewsOn(c) : null;
-  if (ends) return endOf(ends) - RENEW_DAYS * 864e5;
-  const hours = Date.parse(c.stepAt) + pack(c.pack).steps[c.step].hours * HOUR_MS;
-  if (!c.on) return hours;
-  return c.step === "deliver" ? Math.max(endOf(c.on), Date.parse(c.stepAt)) : c.step === "review" ? Math.max(hours, endOf(c.on)) : Math.min(hours, endOf(c.on));
-};
-var isLate = (c, now = Date.now()) => open(c) && now > dueAt(c);
-var NO_BILLS = computeBills([]);
-async function lateCases(store2, home, now = /* @__PURE__ */ new Date()) {
-  return (await loadFlow(store2, home)).cases.filter((c) => isLate(c, now.getTime())).map((c) => `Late: ${pack(c.pack).name}${c.sample ? " (practice case)" : ""}, ${c.step}, ${c.area}`);
-}
-
-// core/briefing.ts
-async function buildBriefing(store2, orgId, now = /* @__PURE__ */ new Date(), model) {
-  const since = new Date(now.getTime() - 24 * 3600 * 1e3).toISOString();
-  const [events, pending, feedback, types] = await Promise.all([
-    store2.listAudit(orgId, since),
-    store2.listApprovals(orgId, "pending"),
-    store2.listFeedback(orgId),
-    store2.getTaskTypes(orgId)
-  ]);
-  const shipped = events.filter((e) => e.action === "tool.executed").map((e) => String(e.detail.summary ?? e.detail.tool ?? "action"));
-  const needsYou = pending.map((a) => `${a.kind === "draft" ? "Draft to review" : "Approve"}: ${a.summary}`);
-  for (const tt of types) {
-    const p = proposePromotion(tt, feedback);
-    if (p) needsYou.push(`Autonomy upgrade ready: "${tt.label}" from L${p.from} to L${p.to} (${p.because})`);
-  }
-  needsYou.push(...await lateCases(store2, orgId, now), ...await overdueBills(store2, orgId, now));
-  const recent = feedback.filter((f) => f.at >= since);
-  const learned = [
-    ...recent.filter((f) => f.outcome === "rejected" && f.reason).map((f) => `Rejected ${f.taskType}: ${f.reason}`),
-    ...recent.some((f) => f.outcome === "approved_with_edits") ? [`${recent.filter((f) => f.outcome === "approved_with_edits").length} edited approval(s) saved as examples`] : [],
-    ...events.filter((e) => e.action === "autonomy.demoted").map((e) => `Moved ${String(e.detail.taskType)} back to approval after a rejection`)
-  ];
-  let summary = `${shipped.length} action(s) done, ${needsYou.length} waiting on you, ${learned.length} lesson(s) learned.`;
-  if (model && (shipped.length || needsYou.length || learned.length)) {
-    try {
-      const resp = await model.complete({
-        tier: "router",
-        system: "Write a two-sentence morning briefing for a busy founder. Plain words, no greeting.",
-        messages: [{ role: "user", content: JSON.stringify({ shipped, needsYou, learned }) }],
-        maxTokens: 300
-      });
-      const text7 = resp.content.filter((b) => b.type === "text").map((b) => b.text).join(" ").trim();
-      if (text7) summary = text7;
-    } catch {
-    }
-  }
-  const briefing = { orgId, date: now.toISOString().slice(0, 10), shipped, needsYou, learned, summary };
-  await store2.saveBriefing(briefing);
-  return briefing;
-}
-
-// core/model.ts
-var DEFAULT_MODELS = {
-  router: "claude-haiku-5-5",
-  worker: "claude-sonnet-5-5",
-  planner: "claude-opus-5-5"
-};
-var AnthropicClient = class {
-  constructor(cfg) {
-    this.cfg = cfg;
-    if (!cfg.apiKey) throw new Error("ANTHROPIC_API_KEY is not set");
-    this.models = { ...DEFAULT_MODELS, ...cfg.models ?? {} };
-    this.baseUrl = cfg.baseUrl ?? "https://api.anthropic.com";
-    this.fetchImpl = cfg.fetchImpl ?? fetch;
-  }
-  cfg;
-  models;
-  baseUrl;
-  fetchImpl;
-  async complete(req) {
-    const res = await this.fetchImpl(`${this.baseUrl}/v1/messages`, {
-      method: "POST",
-      ...this.cfg.timeoutMs ? { signal: AbortSignal.timeout(this.cfg.timeoutMs) } : {},
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": this.cfg.apiKey,
-        "anthropic-version": "2023-06-01"
-      },
-      body: JSON.stringify({
-        model: this.models[req.tier],
-        max_tokens: req.maxTokens ?? 2048,
-        system: req.system,
-        messages: req.messages,
-        ...req.tools && req.tools.length ? { tools: req.tools } : {}
-      })
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      throw new Error(`Claude API ${res.status}: ${body.slice(0, 300)}`);
-    }
-    const json2 = await res.json();
-    const searches = Number(json2.usage?.server_tool_use?.web_search_requests ?? 0);
-    const usage = json2.usage ? { inputTokens: Number(json2.usage.input_tokens ?? 0), outputTokens: Number(json2.usage.output_tokens ?? 0), ...searches ? { webSearches: searches } : {} } : void 0;
-    return { content: json2.content, stopReason: json2.stop_reason, model: json2.model ?? this.models[req.tier], usage };
-  }
-};
-function modelsFromEnv(env2) {
-  const out = {};
-  if (env2.SIXXAB_MODEL_ROUTER) out.router = env2.SIXXAB_MODEL_ROUTER;
-  if (env2.SIXXAB_MODEL_WORKER) out.worker = env2.SIXXAB_MODEL_WORKER;
-  if (env2.SIXXAB_MODEL_PLANNER) out.planner = env2.SIXXAB_MODEL_PLANNER;
-  return out;
-}
+// core/fulfil.ts
+var MINUTE = 6e4;
+var HOUR = 60 * MINUTE;
+var DAY = 24 * HOUR;
+var INDIA = 5.5 * HOUR;
+var ANSWER_WAIT = 2 * DAY;
 
 // core/gtm.ts
 var MEDDIC = [
@@ -982,8 +787,8 @@ function computeFlowOrg(events) {
   }
   return out;
 }
-var DAY = 864e5;
-var daysSince = (iso, now) => iso ? (now - Date.parse(iso)) / DAY : Infinity;
+var DAY2 = 864e5;
+var daysSince = (iso, now) => iso ? (now - Date.parse(iso)) / DAY2 : Infinity;
 var ranBy = (c, agentName, sinceIso) => c.history.some((h) => h.by === agentName && (!sinceIso || h.at >= sinceIso));
 var label = (c) => c.company || c.name;
 var first = (c) => c.name.split(" ")[0] || "there";
@@ -1024,7 +829,7 @@ function nextActions(q, now = Date.now()) {
   if (pending) add({ key: "prospects", rule: "prospects", stage: "find", kind: "open", title: `Review ${pending} new prospect${pending === 1 ? "" : "s"}`, why: "The Prospect Generator found them on public pages. Tick the ones to add to New lead.", priority: 18, count: pending });
   const icp = q.icps[0];
   const lastFind = q.lastProspectSearch ? Date.parse(q.lastProspectSearch) : NaN;
-  if (icp && !pending && !(now - lastFind < FIND_EVERY_DAYS * DAY)) {
+  if (icp && !pending && !(now - lastFind < FIND_EVERY_DAYS * DAY2)) {
     const newLeads = q.contacts.filter((c) => c.stage === "lead").length;
     add({
       key: `find:${icp.id}`,
@@ -1034,13 +839,13 @@ function nextActions(q, now = Date.now()) {
       agentId: "lead-finder",
       icp: { id: icp.id, name: icp.name },
       title: `Find ${FIND_COUNT} new prospects for ${icp.name}`,
-      why: `${Number.isNaN(lastFind) ? "No prospect search yet." : `Last search ${Math.floor((now - lastFind) / DAY)} days ago.`} The Prospect Generator searches public pages for businesses that fit, skipping ones already in the CRM. Nothing is added until you tick them. Uses a few web searches.`,
+      why: `${Number.isNaN(lastFind) ? "No prospect search yet." : `Last search ${Math.floor((now - lastFind) / DAY2)} days ago.`} The Prospect Generator searches public pages for businesses that fit, skipping ones already in the CRM. Nothing is added until you tick them. Uses a few web searches.`,
       priority: newLeads < 5 ? 19 : 45
     });
   }
   const waiting = q.contacts.filter((c) => flowStageOf(c, now) === "research").length;
   const lastImport = q.contacts.reduce((t, c) => c.researchReport?.importKey ? Math.max(t, Date.parse(c.researchReport.at) || 0) : t, 0);
-  if (waiting && now - lastImport >= RESEARCH_IMPORT_EVERY_DAYS * DAY) {
+  if (waiting && now - lastImport >= RESEARCH_IMPORT_EVERY_DAYS * DAY2) {
     add({
       key: "research_import",
       rule: "research_import",
@@ -1104,10 +909,10 @@ function nextActions(q, now = Date.now()) {
       if (seq && i >= 0) {
         const st = seq.steps[i];
         const prevSent = i === 0 ? seq.at : seq.steps[i - 1].sentAt ?? seq.at;
-        const dueAt2 = Date.parse(prevSent) + (i === 0 ? 0 : Math.max(0, st.day - seq.steps[i - 1].day)) * DAY;
+        const dueAt2 = Date.parse(prevSent) + (i === 0 ? 0 : Math.max(0, st.day - seq.steps[i - 1].day)) * DAY2;
         if (dueAt2 <= now) {
           const to = st.channel === "email" ? c.email : st.channel === "linkedin" ? "LinkedIn" : c.phone;
-          add({ ...base, key: `${c.id}:step:${seq.id}:${i}`, rule: "send_step", kind: "send", stepIndex: i, draft: { channel: st.channel, subject: st.subject, text: st.text, to: to || "" }, title: `Send step ${i + 1} of ${seq.steps.length} to ${label(c)}`, why: `Day ${st.day} ${st.channel === "linkedin" ? "LinkedIn message" : st.channel}, drafted in your voice.`, priority: 10 - Math.min(5, (now - dueAt2) / DAY) / 10, due: iso(dueAt2) });
+          add({ ...base, key: `${c.id}:step:${seq.id}:${i}`, rule: "send_step", kind: "send", stepIndex: i, draft: { channel: st.channel, subject: st.subject, text: st.text, to: to || "" }, title: `Send step ${i + 1} of ${seq.steps.length} to ${label(c)}`, why: `Day ${st.day} ${st.channel === "linkedin" ? "LinkedIn message" : st.channel}, drafted in your voice.`, priority: 10 - Math.min(5, (now - dueAt2) / DAY2) / 10, due: iso(dueAt2) });
         }
       } else if (c.stage === "contacted" && daysSince(c.lastTouch ?? c.createdAt, now) >= QUIET_DAYS) {
         add({ ...base, key: `${c.id}:quiet:${(c.lastTouch ?? c.createdAt).slice(0, 10)}`, rule: "quiet", kind: "agent", agentId: "follow-up-writer", title: `${label(c)} has gone quiet`, why: `No touch for ${Math.floor(daysSince(c.lastTouch ?? c.createdAt, now))} days. Draft a follow-up, or mark it lost.`, priority: 25 });
@@ -1127,7 +932,7 @@ function nextActions(q, now = Date.now()) {
         if (o.welcome && !wasSent(cf, "welcome", o.id)) add({ ...base, key: `${c.id}:welcome:${o.id}`, rule: "welcome", kind: "send", msg: "welcome", ref: o.id, draft: { channel: "email", subject: o.welcome.subject, text: o.welcome.text, to: c.email }, title: `Send the welcome email to ${label(c)}`, why: "First impression after the yes. Drafted from the deal record.", priority: 12 });
         const won = Date.parse(cf.wonAt ?? o.at);
         const n = o.steps.findIndex((s) => !s.doneAt && s.owner !== "customer");
-        if (n >= 0 && won + o.steps[n].day * DAY <= now) add({ ...base, key: `${c.id}:ostep:${o.id}:${n}`, rule: "onboard_task", kind: "task", stepIndex: n, ref: o.id, title: o.steps[n].title, why: `Onboarding day ${o.steps[n].day} for ${label(c)}${o.steps[n].owner === "agent" ? " (an agent can draft it; you confirm)" : ""}.`, priority: 20, due: iso(won + o.steps[n].day * DAY) });
+        if (n >= 0 && won + o.steps[n].day * DAY2 <= now) add({ ...base, key: `${c.id}:ostep:${o.id}:${n}`, rule: "onboard_task", kind: "task", stepIndex: n, ref: o.id, title: o.steps[n].title, why: `Onboarding day ${o.steps[n].day} for ${label(c)}${o.steps[n].owner === "agent" ? " (an agent can draft it; you confirm)" : ""}.`, priority: 20, due: iso(won + o.steps[n].day * DAY2) });
       }
       const r = cf.review;
       const reviewDue = r ? daysSince(r.at, now) >= REVIEW_EVERY_DAYS : !!o && o.steps.every((s) => s.doneAt) || daysSince(cf.wonAt, now) >= 21;
@@ -1135,7 +940,7 @@ function nextActions(q, now = Date.now()) {
       if (r) {
         if (r.checkIn && !wasSent(cf, "checkin", r.id)) add({ ...base, key: `${c.id}:checkin:${r.id}`, rule: "checkin", kind: "send", msg: "checkin", ref: r.id, draft: { channel: "email", subject: r.checkIn.subject, text: r.checkIn.text, to: c.email }, title: `Check in with ${label(c)}`, why: `Health ${r.health} (${r.band.replace("_", " ")}). ${r.risks ? `Risk: ${r.risks.slice(0, 120)}` : "Keep the relationship warm."}`, priority: r.band === "at_risk" ? 11 : 14 });
         if (r.renewalDate) {
-          const until = (Date.parse(r.renewalDate) - now) / DAY;
+          const until = (Date.parse(r.renewalDate) - now) / DAY2;
           if (until >= -7 && until <= RENEWAL_WINDOW_DAYS) add({ ...base, key: `${c.id}:renewal:${r.renewalDate}`, rule: "renewal", kind: "open", title: `${label(c)} renews ${until < 0 ? "now" : `in ${Math.ceil(until)} days`}`, why: r.renewalPlan || "Plan the renewal conversation before the date.", priority: 17, due: new Date(Date.parse(r.renewalDate)).toISOString() });
         }
         if (r.referral && !wasSent(cf, "referral", r.id)) add({ ...base, key: `${c.id}:referral:${r.id}`, rule: "referral", kind: "send", msg: "referral", ref: r.id, draft: { channel: "email", subject: r.referral.subject, text: r.referral.text, to: c.email }, title: `Ask ${label(c)} for a referral`, why: `Health ${r.health}: a happy customer is the best source of the next one.${r.upsell.length ? ` Upsell idea: ${r.upsell[0].slice(0, 100)}` : ""}`, priority: 30 });
@@ -1334,6 +1139,594 @@ function followUpGoal(list2) {
   if (!list2.length) return "";
   return `Draft a short, personal follow-up email to each contact below and queue each with send_message (channel "email"). Mention where we left off, offer one clear next step, and keep it under 120 words. Each email waits for the owner's approval.
 ${list2.map((c) => `- ${c.name}${c.company ? ` (${c.company})` : ""} <${c.email}>, stage ${c.stage}${c.nextStep ? `, next step: ${c.nextStep}` : ""}${c.notes ? `, notes: ${c.notes.slice(0, 200)}` : ""}`).join("\n")}`;
+}
+
+// core/marketing.ts
+var MARKETING_PLANS = [
+  {
+    id: "starter",
+    name: "Starter",
+    priceUsd: 79,
+    priceInr: 2999,
+    for: "Owners who run it themselves",
+    images: 20,
+    videos: 4,
+    credits: 100,
+    checkout: true,
+    includes: ["Assessment and 30-day plan", "20 image ads and 4 short videos a month", "Organic posting on your linked pages", "Leads into your CRM"]
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    priceUsd: 249,
+    priceInr: 9999,
+    for: "Small businesses that want paid ads managed",
+    images: 40,
+    videos: 8,
+    credits: 200,
+    checkout: true,
+    includes: ["Everything in Starter", "Ads managed in your own Meta and Google accounts", "40 image ads and 8 short videos a month", "Drafted replies to every lead", "Weekly report"]
+  },
+  {
+    id: "agency",
+    name: "Agency",
+    priceUsd: 999,
+    priceInr: 39999,
+    for: "Owners who want it done for them",
+    images: 80,
+    videos: 16,
+    credits: 400,
+    checkout: true,
+    includes: ["Everything in Growth", "A SIXXAB person reviews every creative", "A landing page and a WhatsApp lead line", "Monthly strategy call", "Up to 3 locations, 80 images and 16 videos a month"]
+  },
+  {
+    id: "scale",
+    name: "Scale",
+    priceUsd: 5e3,
+    priceInr: 25e4,
+    for: "Larger and multi-location businesses",
+    images: 0,
+    videos: 0,
+    credits: 0,
+    checkout: false,
+    includes: ["The 12-month small business plan with the full agent company", "Set up with you on a call"]
+  }
+];
+var getMarketingPlan = (id) => MARKETING_PLANS.find((p) => p.id === id);
+var REPEAT_RATES = ["Once", "A few times a year", "Monthly or more", "Not sure"];
+var REPLY_SPEEDS = ["Within 5 minutes", "Within an hour", "Same day", "Next day or later", "Not sure"];
+var PIXEL_ANSWERS = ["Yes", "No", "Not sure"];
+var ASSET_ANSWERS = ["Logo, photos and videos", "Logo and photos", "Logo only", "Nothing yet"];
+var ASSESSMENT_SECTIONS = [
+  {
+    title: "Business",
+    questions: [
+      { key: "name", label: "Business name", kind: "text" },
+      { key: "industry", label: "Industry", kind: "text" },
+      { key: "location", label: "Location and service area", kind: "text", hint: "e.g. Dallas, TX and 20 miles around" },
+      { key: "founded", label: "Year started", kind: "number" },
+      { key: "team", label: "Team size", kind: "text" }
+    ]
+  },
+  {
+    title: "Offer",
+    questions: [
+      { key: "services", label: "Top 3 services or products, with the price of each", kind: "long" },
+      { key: "averageSale", label: "Average first sale", kind: "number", hint: "In your currency, e.g. 450" },
+      { key: "repeatRate", label: "How often customers buy again", kind: "choice", options: REPEAT_RATES }
+    ]
+  },
+  {
+    title: "Customers",
+    questions: [
+      { key: "bestCustomer", label: "Your best customer", kind: "long", hint: "Who they are and why they choose you" },
+      { key: "sources", label: "Where customers come from today", kind: "text" },
+      { key: "closeRate", label: "Out of 10 people who ask, how many buy?", kind: "number", hint: "0 to 10" },
+      { key: "seasons", label: "Busy and slow months", kind: "text" }
+    ]
+  },
+  {
+    title: "Goals",
+    questions: [
+      { key: "leadsWanted", label: "New leads wanted a month", kind: "number" },
+      { key: "revenueGoal", label: "Monthly revenue goal", kind: "number" },
+      { key: "adBudget", label: "Monthly ad budget", kind: "number", hint: "Paid to Meta or Google directly, not to SIXXAB" },
+      { key: "startDate", label: "When to start", kind: "text" }
+    ]
+  },
+  {
+    title: "Marketing today",
+    questions: [
+      { key: "website", label: "Website", kind: "text" },
+      { key: "booking", label: "Booking or buy link", kind: "text" },
+      { key: "googleProfile", label: "Google Business Profile link", kind: "text" },
+      { key: "social", label: "Social pages", kind: "long", hint: "One link per line" },
+      { key: "reviews", label: "Number of Google reviews", kind: "number" },
+      { key: "pixel", label: "Is a Meta pixel or Google tag on your website?", kind: "choice", options: PIXEL_ANSWERS },
+      { key: "adsToday", label: "Ad spend and results today", kind: "text", hint: "e.g. $300 a month on Facebook, about 10 leads" },
+      { key: "replySpeed", label: "How fast new leads get a reply", kind: "choice", options: REPLY_SPEEDS }
+    ]
+  },
+  {
+    title: "Assets and limits",
+    questions: [
+      { key: "assets", label: "Photos, videos and logo you have", kind: "choice", options: ASSET_ANSWERS },
+      { key: "voice", label: "Brand voice", kind: "text" },
+      { key: "avoid", label: "Claims to avoid", kind: "long", hint: "Medical, legal or financial ad rules, or anything you never say" },
+      { key: "approver", label: "Who approves ads before they go out", kind: "text" }
+    ]
+  }
+];
+var QUESTIONS = ASSESSMENT_SECTIONS.flatMap((s) => s.questions);
+var firstNumber = (s) => {
+  const m = (s ?? "").replace(/,/g, "").match(/\d+(\.\d+)?/);
+  return m ? m[0] : "";
+};
+function prefillAnswers(p) {
+  if (!p) return {};
+  const out = {
+    name: p.name ?? "",
+    industry: p.industry ?? "",
+    location: [p.location, p.markets].filter(Boolean).join("; "),
+    founded: p.founded ?? "",
+    team: p.team ?? "",
+    services: [p.offer, p.pricing].filter(Boolean).join("\n"),
+    bestCustomer: p.customers ?? "",
+    sources: p.sources ?? "",
+    revenueGoal: firstNumber(p.revenueGoal),
+    adBudget: firstNumber(p.budget),
+    website: p.links ?? "",
+    googleProfile: p.googleProfile ?? "",
+    social: [p.instagram, p.facebook, p.linkedin].filter(Boolean).join("\n"),
+    voice: p.voice ?? ""
+  };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
+}
+var num2 = (a, k) => {
+  const n = Number(a[k]);
+  return a[k] !== void 0 && a[k] !== "" && Number.isFinite(n) ? n : null;
+};
+var CHECK_ITEMS = ["website", "booking", "google", "social", "reviews", "pixel"];
+var CHECKS = [
+  { key: "website", item: "website", label: "Website", weight: 15, fix: "Add a website, even one page, so ads have somewhere to send people", earn: (a) => a.website ? 1 : 0 },
+  { key: "google", item: "google", label: "Google Business Profile", weight: 15, fix: "Claim your Google Business Profile so local searches find you", earn: (a) => a.googleProfile ? 1 : 0 },
+  { key: "booking", item: "booking", label: "Booking or buy link", weight: 10, fix: "Add a booking or buy link so a lead can act at once", earn: (a) => a.booking ? 1 : 0 },
+  { key: "social", item: "social", label: "Social pages", weight: 10, fix: "Open an Instagram or Facebook page for posts and ads", earn: (a) => a.social ? 1 : 0 },
+  { key: "reviews", item: "reviews", label: "Reviews", weight: 10, fix: "Ask happy customers for Google reviews; 10 or more makes ads convert better", earn: (a) => {
+    const n = num2(a, "reviews") ?? 0;
+    return n >= 10 ? 1 : n > 0 ? 0.5 : 0;
+  } },
+  { key: "pixel", item: "pixel", label: "Tracking pixel", weight: 10, fix: "Install the Meta pixel or Google tag so ads can be measured", earn: (a) => a.pixel === "Yes" ? 1 : 0 },
+  { key: "offer", label: "Clear offer and price", weight: 10, fix: "Name your top services with a price and your average first sale", earn: (a) => a.services && (num2(a, "averageSale") ?? 0) > 0 ? 1 : a.services ? 0.5 : 0 },
+  { key: "customer", label: "Best customer described", weight: 5, fix: "Describe your best customer so ads target the right people", earn: (a) => a.bestCustomer ? 1 : 0 },
+  { key: "budget", label: "Ad budget set", weight: 5, fix: "Set a monthly ad budget, even a small one", earn: (a) => (num2(a, "adBudget") ?? 0) > 0 ? 1 : 0 },
+  { key: "assets", label: "Photos and logo", weight: 5, fix: "Gather a logo and a few real photos for the ads", earn: (a) => a.assets === "Logo, photos and videos" ? 1 : a.assets === "Logo and photos" ? 0.8 : a.assets === "Logo only" ? 0.4 : 0 },
+  { key: "reply", label: "Fast replies to leads", weight: 5, fix: "Reply to new leads within 5 minutes; the Speed-to-Lead agent can draft them", earn: (a) => a.replySpeed === "Within 5 minutes" ? 1 : a.replySpeed === "Within an hour" ? 0.6 : 0 }
+];
+function scoreReadiness(a, validation) {
+  const checks = CHECKS.map((c) => {
+    const v = c.item ? validation?.checks.find((x) => x.item === c.item) : void 0;
+    let earned = c.earn(a);
+    let confirmed = null;
+    if (v?.status === "found") {
+      earned = c.key === "reviews" ? Math.max(earned, 0.5) : 1;
+      confirmed = true;
+    }
+    if (v?.status === "missing") {
+      earned = 0;
+      confirmed = false;
+    }
+    return { key: c.key, label: c.label, weight: c.weight, earned: Math.round(earned * c.weight * 10) / 10, fix: c.fix, confirmed };
+  });
+  const score = Math.round(checks.reduce((s, c) => s + c.earned, 0));
+  const gaps = checks.filter((c) => c.earned < c.weight).sort((x, y) => y.weight - y.earned - (x.weight - x.earned)).map((c) => c.fix);
+  return { score, checks, gaps };
+}
+var toUsd = (amount, currency, inrPerUsd = 85) => currency === "INR" ? amount / inrPerUsd : amount;
+function recommendPlan(a, currency = "USD", inrPerUsd = 85) {
+  const budget = toUsd(num2(a, "adBudget") ?? 0, currency, inrPerUsd);
+  if (budget >= 1e4) return { planId: "scale", reason: "Your ad budget is large enough for the full agent company, set up with you on a call." };
+  if (budget >= 2500) return { planId: "agency", reason: "At this budget a person reviewing every creative and a landing page pay for themselves." };
+  if (budget >= 500) return { planId: "growth", reason: "Your budget is enough for paid ads, so the Ads Manager runs them in your own accounts." };
+  const under = currency === "INR" ? `\u20B9${Math.round(500 * inrPerUsd).toLocaleString("en-IN")}` : "$500";
+  return { planId: "starter", reason: budget > 0 ? `Under ${under} a month of ads works best as steady organic posts plus small boosts.` : "With no ad budget yet, start with organic posts and the leads they bring." };
+}
+function costPerLead(a) {
+  const sale = num2(a, "averageSale");
+  const given = num2(a, "closeRate");
+  const closeRate = given !== null ? given / 10 : 0.2;
+  const assumedClose = given === null;
+  const ceiling = sale && sale > 0 && closeRate > 0 ? Math.max(1, Math.round(sale * closeRate * 0.3)) : null;
+  const budget = num2(a, "adBudget") ?? 0;
+  const wanted = num2(a, "leadsWanted");
+  const affordable = ceiling && budget > 0 ? Math.floor(budget / ceiling) : null;
+  const leadsTarget = wanted ?? affordable;
+  let budgetNote = "";
+  if (ceiling && wanted && budget > 0 && wanted * ceiling > budget) budgetNote = `Your budget buys about ${affordable} leads at that ceiling; raise the budget or lower the goal to ${affordable}.`;
+  else if (ceiling && wanted && budget === 0) budgetNote = `${wanted} leads a month at up to ${ceiling} each needs about ${wanted * ceiling} of ads, or organic posts alone.`;
+  const formula = ceiling ? `${sale} average sale \xD7 ${Math.round(closeRate * 100)}% who buy${assumedClose ? " (assumed)" : ""} \xD7 30%` : "Add your average first sale to work this out";
+  return { ceiling, closeRate, assumedClose, leadsTarget, budgetNote, formula };
+}
+var B2B = ["Professional services", "Technology or software"];
+function pickChannels(a) {
+  const s = `${a.social ?? ""} ${a.sources ?? ""}`.toLowerCase();
+  const out = [];
+  if (/instagram|facebook|meta/.test(s) || !s.trim()) out.push("Instagram and Facebook");
+  if (/linkedin/.test(s) || B2B.includes(a.industry ?? "")) out.push("LinkedIn");
+  if (/tiktok/.test(s)) out.push("TikTok");
+  if (/youtube/.test(s)) out.push("YouTube Shorts");
+  if (a.googleProfile) out.push("Google Business Profile posts");
+  if (!out.includes("Instagram and Facebook") && out.length < 2) out.unshift("Instagram and Facebook");
+  return out.slice(0, 4);
+}
+function draftThirtyDayPlan(a, planId, currency = "USD") {
+  const plan = getMarketingPlan(planId);
+  const channels = pickChannels(a);
+  const r = scoreReadiness(a);
+  const cpl = costPerLead(a);
+  const budget = num2(a, "adBudget") ?? 0;
+  const images = plan.images || 40;
+  const videos = plan.videos || 8;
+  const money2 = (n) => `${currency === "INR" ? "\u20B9" : "$"}${Math.round(n).toLocaleString("en-US")}`;
+  const paid = planId !== "starter" && budget > 0;
+  const weeks = [
+    { week: 1, focus: "Set up", actions: [
+      ...r.gaps.slice(0, 2),
+      `Link ${channels.join(", ")} so posts can go out after your approval`,
+      "Confirm the offer, the prices to show and the claims to avoid"
+    ] },
+    { week: 2, focus: "First creatives", actions: [
+      `Make ${Math.ceil(images / 4)} image ads and ${Math.ceil(videos / 4)} short videos from your top offer`,
+      `Post ${channels.length > 1 ? "daily across" : "daily on"} ${channels.join(" and ")}, each post approved by you`,
+      "Every lead and comment lands in your CRM with a drafted reply"
+    ] },
+    { week: 3, focus: paid ? "Launch ads" : "Grow reach", actions: paid ? [
+      `Start ads at about ${money2(budget / 4)} a week on ${channels[0]}, created paused until you approve`,
+      cpl.ceiling ? `Pause any ad above ${money2(cpl.ceiling)} a lead` : "Pause any ad whose leads cost more than your average sale allows",
+      "Test 3 hooks and keep the 2 that bring the cheapest leads"
+    ] : [
+      "Post daily and reply to every comment within an hour",
+      "Boost the best organic post with a small budget if it brings leads",
+      "Ask your last 10 customers for a Google review"
+    ] },
+    { week: 4, focus: "Review and double down", actions: [
+      "Keep the 2 best creatives and replace the rest",
+      `Report: leads${cpl.leadsTarget ? ` against the goal of ${cpl.leadsTarget}` : ""}, cost per lead, calls booked and sales`,
+      "Plan next month's creatives from what worked"
+    ] }
+  ];
+  const kpis = [
+    cpl.leadsTarget ? `${cpl.leadsTarget} new leads a month` : "New leads a month",
+    cpl.ceiling ? `Cost per lead at or under ${money2(cpl.ceiling)}` : "Cost per lead",
+    "First reply to every lead within 5 minutes"
+  ];
+  return { planId, channels, weeks: weeks.map((w) => ({ ...w, actions: w.actions.filter(Boolean).slice(0, 4) })), kpis };
+}
+var MARKETING_EVENTS = ["marketing.assessment", "marketing.validation", "marketing.plan", "marketing.payment", "marketing.subscription"];
+var text4 = (v, max = 600) => typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" ? String(v) : "";
+var httpsOrEmpty = (v) => {
+  const s = text4(v, 500);
+  return /^https:\/\/\S+$/i.test(s) ? s : "";
+};
+async function saveValidation(store2, orgId, input, by) {
+  const raw = Array.isArray(input.checks) ? input.checks : [];
+  const checks = [];
+  for (const c of raw.slice(0, 12)) {
+    if (!c || typeof c !== "object") continue;
+    const r = c;
+    const item2 = r.item;
+    const status = r.status;
+    if (!CHECK_ITEMS.includes(item2) || !["found", "missing", "unclear"].includes(status) || checks.some((x) => x.item === item2)) continue;
+    const source = httpsOrEmpty(r.source);
+    checks.push({ item: item2, status: status === "found" && !source ? "unclear" : status, note: text4(r.note, 300), source });
+  }
+  if (!checks.length) throw new Error("Give at least one check: item (website, booking, google, social, reviews or pixel), status (found, missing or unclear), note and source.");
+  const summary = text4(input.summary, 1200);
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "marketing.validation", taskId: null, detail: { checks, summary, summaryLine: `${checks.filter((c) => c.status === "found").length} of ${checks.length} confirmed online` } });
+  return `Saved the online check: ${checks.map((c) => `${c.item} ${c.status}`).join(", ")}. The owner sees it on the Marketing tab.`;
+}
+async function saveTailoredPlan(store2, orgId, input, by) {
+  const list2 = (v, n, max = 200) => Array.isArray(v) ? v.map((x) => text4(x, max)).filter(Boolean).slice(0, n) : [];
+  const weeks = (Array.isArray(input.weeks) ? input.weeks : []).slice(0, 5).map((w, i) => {
+    const r = w && typeof w === "object" ? w : {};
+    return { week: Number(r.week) || i + 1, focus: text4(r.focus, 80), actions: list2(r.actions, 6, 240) };
+  }).filter((w) => w.focus && w.actions.length);
+  const summary = text4(input.summary, 1500);
+  if (!summary || weeks.length < 4) throw new Error("A 30-day plan needs a summary and four weeks, each with a focus and actions.");
+  const plan = { summary, channels: list2(input.channels, 6, 60), weeks, kpis: list2(input.kpis, 6) };
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "marketing.plan", taskId: null, detail: { plan, summary: "CMO agent saved a tailored 30-day marketing plan" } });
+  return "Saved the tailored 30-day plan. The owner sees it on the Marketing tab; nothing was posted or spent.";
+}
+function computeMarketing(events, profile, inrPerUsd = 85) {
+  const currency = profile?.currency === "INR" ? "INR" : "USD";
+  let saved = null;
+  let validation = null;
+  let tailored = null;
+  const payments = [];
+  const cancelled = /* @__PURE__ */ new Set();
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === "marketing.assessment") saved = { answers: d.answers, at: e.at };
+    if (e.action === "marketing.validation") validation = { checks: d.checks, summary: String(d.summary ?? ""), at: e.at, by: e.actor };
+    if (e.action === "marketing.plan") tailored = { ...d.plan, at: e.at, by: e.actor };
+    if (e.action === "marketing.payment") payments.push({ ...d, at: e.at });
+    if (e.action === "marketing.subscription" && d.status === "cancelled") cancelled.add(`${d.provider}:${d.subscriptionId}`);
+  }
+  const answers = { ...prefillAnswers(profile), ...saved?.answers ?? {} };
+  const readiness = scoreReadiness(answers, validation);
+  const recommended = recommendPlan(answers, currency, inrPerUsd);
+  const last = payments.at(-1);
+  let subscription = null;
+  if (last) {
+    const first2 = payments.find((p) => p.subscriptionId === last.subscriptionId && p.provider === last.provider) ?? last;
+    const plan = getMarketingPlan(last.planId);
+    subscription = {
+      planId: last.planId,
+      planName: plan?.name ?? last.planId,
+      provider: last.provider,
+      subscriptionId: last.subscriptionId,
+      mode: last.mode,
+      status: cancelled.has(`${last.provider}:${last.subscriptionId}`) ? "cancelled" : "active",
+      startedAt: first2.at,
+      lastPaidAt: last.at,
+      amount: last.amount,
+      currency: last.currency
+    };
+  }
+  return {
+    currency,
+    answers,
+    savedAt: saved?.at ?? null,
+    answered: QUESTIONS.filter((q) => answers[q.key]).length,
+    total: QUESTIONS.length,
+    readiness,
+    recommended,
+    cpl: costPerLead(answers),
+    plan30: draftThirtyDayPlan(answers, subscription?.planId ?? recommended.planId, currency),
+    validation,
+    tailored,
+    subscription,
+    payments: payments.slice().reverse()
+  };
+}
+async function loadMarketing(store2, orgId, profile, inrPerUsd = 85) {
+  return computeMarketing(await store2.listAuditByActions(orgId, MARKETING_EVENTS), profile, inrPerUsd);
+}
+
+// core/brandplans.ts
+var BRAND_TIER_FEATURES = {
+  free: { name: "Free", includes: [
+    "Brand Co-founder chat, 15 questions a day",
+    "Maker shortlist from the Supplier Scout and your own supplier list",
+    "Workspace with the six-stage tracker and 18 brand agents",
+    "Store builder: draft and preview up to 10 products"
+  ] },
+  store: { name: "Store", includes: [
+    "Everything in Free",
+    "Publish your store at brands.sixxab.ai/s/your-brand",
+    "Up to 50 products in your catalog",
+    "WhatsApp orders with a UPI pay link",
+    "Orders list with status tracking",
+    "Brand Co-founder chat, 50 questions a day"
+  ] },
+  pro: { name: "Pro", includes: [
+    "Everything in Store",
+    "Up to 200 products in your catalog",
+    "Brand Co-founder chat, 200 questions a day",
+    "Your store without the SIXXAB Brands badge",
+    "Download your orders as a spreadsheet (CSV)"
+  ] }
+};
+var BRAND_PLANS = [
+  { id: "brand-store", name: "Store", tier: "store", period: "monthly", priceInr: 100, perMonthInr: 100, priceUsd: 0, stage: "Startup", checkout: true, includes: BRAND_TIER_FEATURES.store.includes },
+  { id: "brand-store-yearly", name: "Store", tier: "store", period: "yearly", priceInr: 960, perMonthInr: 80, priceUsd: 0, stage: "Startup", checkout: true, includes: BRAND_TIER_FEATURES.store.includes },
+  { id: "brand-pro", name: "Pro", tier: "pro", period: "monthly", priceInr: 499, perMonthInr: 499, priceUsd: 0, stage: "Struggle to Scale", checkout: true, includes: BRAND_TIER_FEATURES.pro.includes },
+  { id: "brand-pro-yearly", name: "Pro", tier: "pro", period: "yearly", priceInr: 4788, perMonthInr: 399, priceUsd: 0, stage: "Struggle to Scale", checkout: true, includes: BRAND_TIER_FEATURES.pro.includes }
+];
+
+// core/payments.ts
+var enc = new TextEncoder();
+
+// core/workflow.ts
+var FLOW_EVENTS = ["flow.start", "flow.run", "flow.draft", "flow.fail", "flow.ok", "flow.back", "flow.stop", "flow.switch", "flow.budget", "flow.items", "flow.join", "flow.pilot", "flow.ai"];
+var RUN_MINUTES = 6;
+var MAX_LIVE = 2;
+var ticksFor = (p, step, state = "none") => step === "deliver" ? p.proof : step === "pay" && p.kind === "business" ? [state === "due" ? { id: "credit", label: "The customer will pay later. It is on the invoice" } : state === "part" ? { id: "part", label: "I have the advance. The rest comes later" } : { id: "money", label: "I have received the payment" }] : [];
+var memberCode = (orgId) => orgId.replace(/-/g, "").slice(0, 8).toUpperCase();
+var RENEW_DAYS = 7;
+var addMonths = (day, n) => {
+  const [y, m, d] = day.split("-").map(Number), last = new Date(Date.UTC(y, m - 1 + n + 1, 0));
+  return new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth(), Math.min(d, last.getUTCDate()))).toISOString().slice(0, 10);
+};
+var renewsOn = (c) => {
+  const paid = c.done.find((d) => d.step === "pay");
+  return c.months && paid ? addMonths(indiaDay(paid.at), c.months) : null;
+};
+var open = (c) => c.step !== "closed" && c.step !== "stopped";
+var flowOf = (c) => {
+  const f = pack(c.pack)?.flow ?? [];
+  return c.months && !f.includes("repeat") ? [...f, "repeat"] : f;
+};
+var fresh = (step, at) => ({ step, stepAt: at, draft: null, back: [], fails: 0, runAt: null, runTask: null });
+var live = (c, now) => c.runAt !== null && now - Date.parse(c.runAt) <= RUN_MINUTES * 6e4;
+function computeFlow(events) {
+  const cases = /* @__PURE__ */ new Map(), jobs = /* @__PURE__ */ new Set(), members = /* @__PURE__ */ new Map();
+  let items = [], joined = null, ai = { auto: true, lang: "en" };
+  let stopped = [], budgets = {}, taskPack = {};
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === "flow.switch") {
+      stopped = d.on ? stopped.filter((s) => s !== d.scope) : [...stopped.filter((s) => s !== d.scope), d.scope];
+      continue;
+    }
+    if (e.action === "flow.budget") {
+      budgets = { ...budgets, [d.pack]: d.usd };
+      continue;
+    }
+    if (e.action === "flow.ai") {
+      ai = { auto: d.auto, lang: d.lang };
+      continue;
+    }
+    if (e.action === "flow.items") {
+      items = d.items;
+      continue;
+    }
+    if (e.action === "flow.join") {
+      if (d.orgId) members.set(d.orgId, { orgId: d.orgId, code: memberCode(d.orgId), pack: d.pack, area: d.area, at: e.at, on: members.get(d.orgId)?.on ?? false });
+      else joined = { pack: d.pack, area: d.area };
+      continue;
+    }
+    if (e.action === "flow.pilot") {
+      const m = members.get(d.orgId);
+      if (m) members.set(d.orgId, { ...m, on: d.on });
+      continue;
+    }
+    if (e.action === "flow.start") {
+      if (cases.has(d.record.id) || d.record.jobId && jobs.has(d.record.jobId)) continue;
+      if (d.record.jobId) jobs.add(d.record.jobId);
+      if (d.record.from) {
+        const old = cases.get(d.record.from);
+        if (old?.step !== "repeat") continue;
+        cases.set(old.id, { ...old, ...fresh("closed", e.at), done: [...old.done, { step: "repeat", by: e.actor, at: e.at, how: "self" }] });
+      }
+      cases.set(d.record.id, { ...d.record, no: cases.size + 1, at: e.at, proof: [], done: [], ...fresh(pack(d.record.pack)?.flow[0] ?? "enquiry", e.at) });
+      continue;
+    }
+    if (e.action === "flow.run") taskPack = { ...taskPack, [d.taskId]: d.pack };
+    const c = cases.get(d.id);
+    if (!c || !open(c)) continue;
+    if (e.action === "flow.stop") {
+      cases.set(c.id, { ...c, ...fresh("stopped", e.at) });
+      continue;
+    }
+    if (d.step !== c.step) continue;
+    const change = (x) => cases.set(c.id, { ...c, ...x });
+    if (e.action === "flow.run") {
+      if (!c.draft && !live(c, Date.parse(e.at)) && [...cases.values()].filter((x) => live(x, Date.parse(e.at))).length < MAX_LIVE) change({ runAt: e.at, runTask: d.taskId });
+    } else if (e.action === "flow.draft") {
+      if (c.runTask === d.taskId) change({ draft: { text: d.text, agentId: d.agentId, taskId: d.taskId, at: e.at, lang: d.lang ?? "en" }, runAt: null });
+    } else if (e.action === "flow.fail") {
+      if (!d.taskId || c.runTask === d.taskId) change({ fails: c.fails + 1, runAt: null, runTask: null });
+    } else if (e.action === "flow.back") {
+      if (c.draft?.taskId === d.taskId) change({ draft: null, back: [...c.back, d.reason] });
+    } else if (e.action === "flow.ok") {
+      const p = pack(c.pack), proof = d.proof ?? [];
+      if (d.how === "draft" && c.draft?.taskId !== d.taskId) continue;
+      if (!["none", "due", "part"].some((x) => ticksFor(p, c.step, x).every((k) => proof.includes(k.id)))) continue;
+      const flow = flowOf(c), next = flow[flow.indexOf(c.step) + 1] ?? "closed";
+      change({ ...fresh(next, e.at), proof: c.step === "deliver" ? proof : c.proof, done: [...c.done, { step: c.step, by: e.actor, at: e.at, how: d.how }] });
+    }
+  }
+  return { ai, items, joined, members: [...members.values()], cases: [...cases.values()], stopped, budgets, taskPack };
+}
+var loadFlow = async (store2, home) => computeFlow(await store2.listAuditByActions(home, [...FLOW_EVENTS]));
+var HOUR_MS = 36e5;
+var endOf = (day) => Date.parse(`${day}T23:59:59+05:30`);
+var dueAt = (c) => {
+  const ends = c.step === "repeat" ? renewsOn(c) : null;
+  if (ends) return endOf(ends) - RENEW_DAYS * 864e5;
+  const hours = Date.parse(c.stepAt) + pack(c.pack).steps[c.step].hours * HOUR_MS;
+  if (!c.on) return hours;
+  return c.step === "deliver" ? Math.max(endOf(c.on), Date.parse(c.stepAt)) : c.step === "review" ? Math.max(hours, endOf(c.on)) : Math.min(hours, endOf(c.on));
+};
+var isLate = (c, now = Date.now()) => open(c) && now > dueAt(c);
+var NO_BILLS = computeBills([]);
+async function lateCases(store2, home, now = /* @__PURE__ */ new Date()) {
+  return (await loadFlow(store2, home)).cases.filter((c) => isLate(c, now.getTime())).map((c) => `Late: ${pack(c.pack).name}${c.sample ? " (practice case)" : ""}, ${c.step}, ${c.area}`);
+}
+
+// core/briefing.ts
+async function buildBriefing(store2, orgId, now = /* @__PURE__ */ new Date(), model) {
+  const since = new Date(now.getTime() - 24 * 3600 * 1e3).toISOString();
+  const [events, pending, feedback, types] = await Promise.all([
+    store2.listAudit(orgId, since),
+    store2.listApprovals(orgId, "pending"),
+    store2.listFeedback(orgId),
+    store2.getTaskTypes(orgId)
+  ]);
+  const shipped = events.filter((e) => e.action === "tool.executed").map((e) => String(e.detail.summary ?? e.detail.tool ?? "action"));
+  const needsYou = pending.map((a) => `${a.kind === "draft" ? "Draft to review" : "Approve"}: ${a.summary}`);
+  for (const tt of types) {
+    const p = proposePromotion(tt, feedback);
+    if (p) needsYou.push(`Autonomy upgrade ready: "${tt.label}" from L${p.from} to L${p.to} (${p.because})`);
+  }
+  needsYou.push(...await lateCases(store2, orgId, now), ...await overdueBills(store2, orgId, now));
+  const recent = feedback.filter((f) => f.at >= since);
+  const learned = [
+    ...recent.filter((f) => f.outcome === "rejected" && f.reason).map((f) => `Rejected ${f.taskType}: ${f.reason}`),
+    ...recent.some((f) => f.outcome === "approved_with_edits") ? [`${recent.filter((f) => f.outcome === "approved_with_edits").length} edited approval(s) saved as examples`] : [],
+    ...events.filter((e) => e.action === "autonomy.demoted").map((e) => `Moved ${String(e.detail.taskType)} back to approval after a rejection`)
+  ];
+  let summary = `${shipped.length} action(s) done, ${needsYou.length} waiting on you, ${learned.length} lesson(s) learned.`;
+  if (model && (shipped.length || needsYou.length || learned.length)) {
+    try {
+      const resp = await model.complete({
+        tier: "router",
+        system: "Write a two-sentence morning briefing for a busy founder. Plain words, no greeting.",
+        messages: [{ role: "user", content: JSON.stringify({ shipped, needsYou, learned }) }],
+        maxTokens: 300
+      });
+      const text7 = resp.content.filter((b) => b.type === "text").map((b) => b.text).join(" ").trim();
+      if (text7) summary = text7;
+    } catch {
+    }
+  }
+  const briefing = { orgId, date: now.toISOString().slice(0, 10), shipped, needsYou, learned, summary };
+  await store2.saveBriefing(briefing);
+  return briefing;
+}
+
+// core/model.ts
+var DEFAULT_MODELS = {
+  router: "claude-haiku-5-5",
+  worker: "claude-sonnet-5-5",
+  planner: "claude-opus-5-5"
+};
+var AnthropicClient = class {
+  constructor(cfg) {
+    this.cfg = cfg;
+    if (!cfg.apiKey) throw new Error("ANTHROPIC_API_KEY is not set");
+    this.models = { ...DEFAULT_MODELS, ...cfg.models ?? {} };
+    this.baseUrl = cfg.baseUrl ?? "https://api.anthropic.com";
+    this.fetchImpl = cfg.fetchImpl ?? fetch;
+  }
+  cfg;
+  models;
+  baseUrl;
+  fetchImpl;
+  async complete(req) {
+    const res = await this.fetchImpl(`${this.baseUrl}/v1/messages`, {
+      method: "POST",
+      ...this.cfg.timeoutMs ? { signal: AbortSignal.timeout(this.cfg.timeoutMs) } : {},
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": this.cfg.apiKey,
+        "anthropic-version": "2023-06-01"
+      },
+      body: JSON.stringify({
+        model: this.models[req.tier],
+        max_tokens: req.maxTokens ?? 2048,
+        system: req.system,
+        messages: req.messages,
+        ...req.tools && req.tools.length ? { tools: req.tools } : {}
+      })
+    });
+    if (!res.ok) {
+      const body = await res.text();
+      throw new Error(`Claude API ${res.status}: ${body.slice(0, 300)}`);
+    }
+    const json2 = await res.json();
+    const searches = Number(json2.usage?.server_tool_use?.web_search_requests ?? 0);
+    const usage = json2.usage ? { inputTokens: Number(json2.usage.input_tokens ?? 0), outputTokens: Number(json2.usage.output_tokens ?? 0), ...searches ? { webSearches: searches } : {} } : void 0;
+    return { content: json2.content, stopReason: json2.stop_reason, model: json2.model ?? this.models[req.tier], usage };
+  }
+};
+function modelsFromEnv(env2) {
+  const out = {};
+  if (env2.SIXXAB_MODEL_ROUTER) out.router = env2.SIXXAB_MODEL_ROUTER;
+  if (env2.SIXXAB_MODEL_WORKER) out.worker = env2.SIXXAB_MODEL_WORKER;
+  if (env2.SIXXAB_MODEL_PLANNER) out.planner = env2.SIXXAB_MODEL_PLANNER;
+  return out;
 }
 
 // core/business-line.ts
@@ -2268,7 +2661,7 @@ async function saveProposal(store2, orgId, contactId4, input, by) {
 
 // core/research-tools.ts
 var str3 = { type: "string" };
-var num2 = { type: "number" };
+var num3 = { type: "number" };
 var url = { type: "string", description: "The public page address (https://...)" };
 var contactId3 = { type: "string", description: "The deal id from read_crm" };
 var RESEARCH_TOOLS = {
@@ -2307,8 +2700,8 @@ var RESEARCH_TOOLS = {
           subject: str3,
           summary: str3,
           opportunities: { type: "array", maxItems: 6, items: { type: "object", properties: { title: str3, what: str3, benefit: str3 }, required: ["title"] } },
-          benefits: { type: "array", minItems: 1, maxItems: 8, items: { type: "object", properties: { label: str3, monthly: num2, basis: str3 }, required: ["label", "monthly", "basis"] } },
-          costs: { type: "array", maxItems: 6, items: { type: "object", properties: { label: str3, monthly: num2, oneTime: num2, basis: str3 }, required: ["label"] } },
+          benefits: { type: "array", minItems: 1, maxItems: 8, items: { type: "object", properties: { label: str3, monthly: num3, basis: str3 }, required: ["label", "monthly", "basis"] } },
+          costs: { type: "array", maxItems: 6, items: { type: "object", properties: { label: str3, monthly: num3, oneTime: num3, basis: str3 }, required: ["label"] } },
           currency: { type: "string", enum: [...CURRENCIES] },
           plan: str3,
           nextStep: str3,
@@ -2321,358 +2714,6 @@ var RESEARCH_TOOLS = {
     execute: (i, ctx) => saveProposal(ctx.store, ctx.orgId, i.contactId, i, ctx.agent.name)
   }
 };
-
-// core/marketing.ts
-var MARKETING_PLANS = [
-  {
-    id: "starter",
-    name: "Starter",
-    priceUsd: 79,
-    priceInr: 2999,
-    for: "Owners who run it themselves",
-    images: 20,
-    videos: 4,
-    credits: 100,
-    checkout: true,
-    includes: ["Assessment and 30-day plan", "20 image ads and 4 short videos a month", "Organic posting on your linked pages", "Leads into your CRM"]
-  },
-  {
-    id: "growth",
-    name: "Growth",
-    priceUsd: 249,
-    priceInr: 9999,
-    for: "Small businesses that want paid ads managed",
-    images: 40,
-    videos: 8,
-    credits: 200,
-    checkout: true,
-    includes: ["Everything in Starter", "Ads managed in your own Meta and Google accounts", "40 image ads and 8 short videos a month", "Drafted replies to every lead", "Weekly report"]
-  },
-  {
-    id: "agency",
-    name: "Agency",
-    priceUsd: 999,
-    priceInr: 39999,
-    for: "Owners who want it done for them",
-    images: 80,
-    videos: 16,
-    credits: 400,
-    checkout: true,
-    includes: ["Everything in Growth", "A SIXXAB person reviews every creative", "A landing page and a WhatsApp lead line", "Monthly strategy call", "Up to 3 locations, 80 images and 16 videos a month"]
-  },
-  {
-    id: "scale",
-    name: "Scale",
-    priceUsd: 5e3,
-    priceInr: 25e4,
-    for: "Larger and multi-location businesses",
-    images: 0,
-    videos: 0,
-    credits: 0,
-    checkout: false,
-    includes: ["The 12-month small business plan with the full agent company", "Set up with you on a call"]
-  }
-];
-var getMarketingPlan = (id) => MARKETING_PLANS.find((p) => p.id === id);
-var REPEAT_RATES = ["Once", "A few times a year", "Monthly or more", "Not sure"];
-var REPLY_SPEEDS = ["Within 5 minutes", "Within an hour", "Same day", "Next day or later", "Not sure"];
-var PIXEL_ANSWERS = ["Yes", "No", "Not sure"];
-var ASSET_ANSWERS = ["Logo, photos and videos", "Logo and photos", "Logo only", "Nothing yet"];
-var ASSESSMENT_SECTIONS = [
-  {
-    title: "Business",
-    questions: [
-      { key: "name", label: "Business name", kind: "text" },
-      { key: "industry", label: "Industry", kind: "text" },
-      { key: "location", label: "Location and service area", kind: "text", hint: "e.g. Dallas, TX and 20 miles around" },
-      { key: "founded", label: "Year started", kind: "number" },
-      { key: "team", label: "Team size", kind: "text" }
-    ]
-  },
-  {
-    title: "Offer",
-    questions: [
-      { key: "services", label: "Top 3 services or products, with the price of each", kind: "long" },
-      { key: "averageSale", label: "Average first sale", kind: "number", hint: "In your currency, e.g. 450" },
-      { key: "repeatRate", label: "How often customers buy again", kind: "choice", options: REPEAT_RATES }
-    ]
-  },
-  {
-    title: "Customers",
-    questions: [
-      { key: "bestCustomer", label: "Your best customer", kind: "long", hint: "Who they are and why they choose you" },
-      { key: "sources", label: "Where customers come from today", kind: "text" },
-      { key: "closeRate", label: "Out of 10 people who ask, how many buy?", kind: "number", hint: "0 to 10" },
-      { key: "seasons", label: "Busy and slow months", kind: "text" }
-    ]
-  },
-  {
-    title: "Goals",
-    questions: [
-      { key: "leadsWanted", label: "New leads wanted a month", kind: "number" },
-      { key: "revenueGoal", label: "Monthly revenue goal", kind: "number" },
-      { key: "adBudget", label: "Monthly ad budget", kind: "number", hint: "Paid to Meta or Google directly, not to SIXXAB" },
-      { key: "startDate", label: "When to start", kind: "text" }
-    ]
-  },
-  {
-    title: "Marketing today",
-    questions: [
-      { key: "website", label: "Website", kind: "text" },
-      { key: "booking", label: "Booking or buy link", kind: "text" },
-      { key: "googleProfile", label: "Google Business Profile link", kind: "text" },
-      { key: "social", label: "Social pages", kind: "long", hint: "One link per line" },
-      { key: "reviews", label: "Number of Google reviews", kind: "number" },
-      { key: "pixel", label: "Is a Meta pixel or Google tag on your website?", kind: "choice", options: PIXEL_ANSWERS },
-      { key: "adsToday", label: "Ad spend and results today", kind: "text", hint: "e.g. $300 a month on Facebook, about 10 leads" },
-      { key: "replySpeed", label: "How fast new leads get a reply", kind: "choice", options: REPLY_SPEEDS }
-    ]
-  },
-  {
-    title: "Assets and limits",
-    questions: [
-      { key: "assets", label: "Photos, videos and logo you have", kind: "choice", options: ASSET_ANSWERS },
-      { key: "voice", label: "Brand voice", kind: "text" },
-      { key: "avoid", label: "Claims to avoid", kind: "long", hint: "Medical, legal or financial ad rules, or anything you never say" },
-      { key: "approver", label: "Who approves ads before they go out", kind: "text" }
-    ]
-  }
-];
-var QUESTIONS = ASSESSMENT_SECTIONS.flatMap((s) => s.questions);
-var firstNumber = (s) => {
-  const m = (s ?? "").replace(/,/g, "").match(/\d+(\.\d+)?/);
-  return m ? m[0] : "";
-};
-function prefillAnswers(p) {
-  if (!p) return {};
-  const out = {
-    name: p.name ?? "",
-    industry: p.industry ?? "",
-    location: [p.location, p.markets].filter(Boolean).join("; "),
-    founded: p.founded ?? "",
-    team: p.team ?? "",
-    services: [p.offer, p.pricing].filter(Boolean).join("\n"),
-    bestCustomer: p.customers ?? "",
-    sources: p.sources ?? "",
-    revenueGoal: firstNumber(p.revenueGoal),
-    adBudget: firstNumber(p.budget),
-    website: p.links ?? "",
-    googleProfile: p.googleProfile ?? "",
-    social: [p.instagram, p.facebook, p.linkedin].filter(Boolean).join("\n"),
-    voice: p.voice ?? ""
-  };
-  return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
-}
-var num3 = (a, k) => {
-  const n = Number(a[k]);
-  return a[k] !== void 0 && a[k] !== "" && Number.isFinite(n) ? n : null;
-};
-var CHECK_ITEMS = ["website", "booking", "google", "social", "reviews", "pixel"];
-var CHECKS = [
-  { key: "website", item: "website", label: "Website", weight: 15, fix: "Add a website, even one page, so ads have somewhere to send people", earn: (a) => a.website ? 1 : 0 },
-  { key: "google", item: "google", label: "Google Business Profile", weight: 15, fix: "Claim your Google Business Profile so local searches find you", earn: (a) => a.googleProfile ? 1 : 0 },
-  { key: "booking", item: "booking", label: "Booking or buy link", weight: 10, fix: "Add a booking or buy link so a lead can act at once", earn: (a) => a.booking ? 1 : 0 },
-  { key: "social", item: "social", label: "Social pages", weight: 10, fix: "Open an Instagram or Facebook page for posts and ads", earn: (a) => a.social ? 1 : 0 },
-  { key: "reviews", item: "reviews", label: "Reviews", weight: 10, fix: "Ask happy customers for Google reviews; 10 or more makes ads convert better", earn: (a) => {
-    const n = num3(a, "reviews") ?? 0;
-    return n >= 10 ? 1 : n > 0 ? 0.5 : 0;
-  } },
-  { key: "pixel", item: "pixel", label: "Tracking pixel", weight: 10, fix: "Install the Meta pixel or Google tag so ads can be measured", earn: (a) => a.pixel === "Yes" ? 1 : 0 },
-  { key: "offer", label: "Clear offer and price", weight: 10, fix: "Name your top services with a price and your average first sale", earn: (a) => a.services && (num3(a, "averageSale") ?? 0) > 0 ? 1 : a.services ? 0.5 : 0 },
-  { key: "customer", label: "Best customer described", weight: 5, fix: "Describe your best customer so ads target the right people", earn: (a) => a.bestCustomer ? 1 : 0 },
-  { key: "budget", label: "Ad budget set", weight: 5, fix: "Set a monthly ad budget, even a small one", earn: (a) => (num3(a, "adBudget") ?? 0) > 0 ? 1 : 0 },
-  { key: "assets", label: "Photos and logo", weight: 5, fix: "Gather a logo and a few real photos for the ads", earn: (a) => a.assets === "Logo, photos and videos" ? 1 : a.assets === "Logo and photos" ? 0.8 : a.assets === "Logo only" ? 0.4 : 0 },
-  { key: "reply", label: "Fast replies to leads", weight: 5, fix: "Reply to new leads within 5 minutes; the Speed-to-Lead agent can draft them", earn: (a) => a.replySpeed === "Within 5 minutes" ? 1 : a.replySpeed === "Within an hour" ? 0.6 : 0 }
-];
-function scoreReadiness(a, validation) {
-  const checks = CHECKS.map((c) => {
-    const v = c.item ? validation?.checks.find((x) => x.item === c.item) : void 0;
-    let earned = c.earn(a);
-    let confirmed = null;
-    if (v?.status === "found") {
-      earned = c.key === "reviews" ? Math.max(earned, 0.5) : 1;
-      confirmed = true;
-    }
-    if (v?.status === "missing") {
-      earned = 0;
-      confirmed = false;
-    }
-    return { key: c.key, label: c.label, weight: c.weight, earned: Math.round(earned * c.weight * 10) / 10, fix: c.fix, confirmed };
-  });
-  const score = Math.round(checks.reduce((s, c) => s + c.earned, 0));
-  const gaps = checks.filter((c) => c.earned < c.weight).sort((x, y) => y.weight - y.earned - (x.weight - x.earned)).map((c) => c.fix);
-  return { score, checks, gaps };
-}
-var toUsd = (amount, currency, inrPerUsd = 85) => currency === "INR" ? amount / inrPerUsd : amount;
-function recommendPlan(a, currency = "USD", inrPerUsd = 85) {
-  const budget = toUsd(num3(a, "adBudget") ?? 0, currency, inrPerUsd);
-  if (budget >= 1e4) return { planId: "scale", reason: "Your ad budget is large enough for the full agent company, set up with you on a call." };
-  if (budget >= 2500) return { planId: "agency", reason: "At this budget a person reviewing every creative and a landing page pay for themselves." };
-  if (budget >= 500) return { planId: "growth", reason: "Your budget is enough for paid ads, so the Ads Manager runs them in your own accounts." };
-  const under = currency === "INR" ? `\u20B9${Math.round(500 * inrPerUsd).toLocaleString("en-IN")}` : "$500";
-  return { planId: "starter", reason: budget > 0 ? `Under ${under} a month of ads works best as steady organic posts plus small boosts.` : "With no ad budget yet, start with organic posts and the leads they bring." };
-}
-function costPerLead(a) {
-  const sale = num3(a, "averageSale");
-  const given = num3(a, "closeRate");
-  const closeRate = given !== null ? given / 10 : 0.2;
-  const assumedClose = given === null;
-  const ceiling = sale && sale > 0 && closeRate > 0 ? Math.max(1, Math.round(sale * closeRate * 0.3)) : null;
-  const budget = num3(a, "adBudget") ?? 0;
-  const wanted = num3(a, "leadsWanted");
-  const affordable = ceiling && budget > 0 ? Math.floor(budget / ceiling) : null;
-  const leadsTarget = wanted ?? affordable;
-  let budgetNote = "";
-  if (ceiling && wanted && budget > 0 && wanted * ceiling > budget) budgetNote = `Your budget buys about ${affordable} leads at that ceiling; raise the budget or lower the goal to ${affordable}.`;
-  else if (ceiling && wanted && budget === 0) budgetNote = `${wanted} leads a month at up to ${ceiling} each needs about ${wanted * ceiling} of ads, or organic posts alone.`;
-  const formula = ceiling ? `${sale} average sale \xD7 ${Math.round(closeRate * 100)}% who buy${assumedClose ? " (assumed)" : ""} \xD7 30%` : "Add your average first sale to work this out";
-  return { ceiling, closeRate, assumedClose, leadsTarget, budgetNote, formula };
-}
-var B2B = ["Professional services", "Technology or software"];
-function pickChannels(a) {
-  const s = `${a.social ?? ""} ${a.sources ?? ""}`.toLowerCase();
-  const out = [];
-  if (/instagram|facebook|meta/.test(s) || !s.trim()) out.push("Instagram and Facebook");
-  if (/linkedin/.test(s) || B2B.includes(a.industry ?? "")) out.push("LinkedIn");
-  if (/tiktok/.test(s)) out.push("TikTok");
-  if (/youtube/.test(s)) out.push("YouTube Shorts");
-  if (a.googleProfile) out.push("Google Business Profile posts");
-  if (!out.includes("Instagram and Facebook") && out.length < 2) out.unshift("Instagram and Facebook");
-  return out.slice(0, 4);
-}
-function draftThirtyDayPlan(a, planId, currency = "USD") {
-  const plan = getMarketingPlan(planId);
-  const channels = pickChannels(a);
-  const r = scoreReadiness(a);
-  const cpl = costPerLead(a);
-  const budget = num3(a, "adBudget") ?? 0;
-  const images = plan.images || 40;
-  const videos = plan.videos || 8;
-  const money2 = (n) => `${currency === "INR" ? "\u20B9" : "$"}${Math.round(n).toLocaleString("en-US")}`;
-  const paid = planId !== "starter" && budget > 0;
-  const weeks = [
-    { week: 1, focus: "Set up", actions: [
-      ...r.gaps.slice(0, 2),
-      `Link ${channels.join(", ")} so posts can go out after your approval`,
-      "Confirm the offer, the prices to show and the claims to avoid"
-    ] },
-    { week: 2, focus: "First creatives", actions: [
-      `Make ${Math.ceil(images / 4)} image ads and ${Math.ceil(videos / 4)} short videos from your top offer`,
-      `Post ${channels.length > 1 ? "daily across" : "daily on"} ${channels.join(" and ")}, each post approved by you`,
-      "Every lead and comment lands in your CRM with a drafted reply"
-    ] },
-    { week: 3, focus: paid ? "Launch ads" : "Grow reach", actions: paid ? [
-      `Start ads at about ${money2(budget / 4)} a week on ${channels[0]}, created paused until you approve`,
-      cpl.ceiling ? `Pause any ad above ${money2(cpl.ceiling)} a lead` : "Pause any ad whose leads cost more than your average sale allows",
-      "Test 3 hooks and keep the 2 that bring the cheapest leads"
-    ] : [
-      "Post daily and reply to every comment within an hour",
-      "Boost the best organic post with a small budget if it brings leads",
-      "Ask your last 10 customers for a Google review"
-    ] },
-    { week: 4, focus: "Review and double down", actions: [
-      "Keep the 2 best creatives and replace the rest",
-      `Report: leads${cpl.leadsTarget ? ` against the goal of ${cpl.leadsTarget}` : ""}, cost per lead, calls booked and sales`,
-      "Plan next month's creatives from what worked"
-    ] }
-  ];
-  const kpis = [
-    cpl.leadsTarget ? `${cpl.leadsTarget} new leads a month` : "New leads a month",
-    cpl.ceiling ? `Cost per lead at or under ${money2(cpl.ceiling)}` : "Cost per lead",
-    "First reply to every lead within 5 minutes"
-  ];
-  return { planId, channels, weeks: weeks.map((w) => ({ ...w, actions: w.actions.filter(Boolean).slice(0, 4) })), kpis };
-}
-var MARKETING_EVENTS = ["marketing.assessment", "marketing.validation", "marketing.plan", "marketing.payment", "marketing.subscription"];
-var text4 = (v, max = 600) => typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" ? String(v) : "";
-var httpsOrEmpty = (v) => {
-  const s = text4(v, 500);
-  return /^https:\/\/\S+$/i.test(s) ? s : "";
-};
-async function saveValidation(store2, orgId, input, by) {
-  const raw = Array.isArray(input.checks) ? input.checks : [];
-  const checks = [];
-  for (const c of raw.slice(0, 12)) {
-    if (!c || typeof c !== "object") continue;
-    const r = c;
-    const item2 = r.item;
-    const status = r.status;
-    if (!CHECK_ITEMS.includes(item2) || !["found", "missing", "unclear"].includes(status) || checks.some((x) => x.item === item2)) continue;
-    const source = httpsOrEmpty(r.source);
-    checks.push({ item: item2, status: status === "found" && !source ? "unclear" : status, note: text4(r.note, 300), source });
-  }
-  if (!checks.length) throw new Error("Give at least one check: item (website, booking, google, social, reviews or pixel), status (found, missing or unclear), note and source.");
-  const summary = text4(input.summary, 1200);
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "marketing.validation", taskId: null, detail: { checks, summary, summaryLine: `${checks.filter((c) => c.status === "found").length} of ${checks.length} confirmed online` } });
-  return `Saved the online check: ${checks.map((c) => `${c.item} ${c.status}`).join(", ")}. The owner sees it on the Marketing tab.`;
-}
-async function saveTailoredPlan(store2, orgId, input, by) {
-  const list2 = (v, n, max = 200) => Array.isArray(v) ? v.map((x) => text4(x, max)).filter(Boolean).slice(0, n) : [];
-  const weeks = (Array.isArray(input.weeks) ? input.weeks : []).slice(0, 5).map((w, i) => {
-    const r = w && typeof w === "object" ? w : {};
-    return { week: Number(r.week) || i + 1, focus: text4(r.focus, 80), actions: list2(r.actions, 6, 240) };
-  }).filter((w) => w.focus && w.actions.length);
-  const summary = text4(input.summary, 1500);
-  if (!summary || weeks.length < 4) throw new Error("A 30-day plan needs a summary and four weeks, each with a focus and actions.");
-  const plan = { summary, channels: list2(input.channels, 6, 60), weeks, kpis: list2(input.kpis, 6) };
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "marketing.plan", taskId: null, detail: { plan, summary: "CMO agent saved a tailored 30-day marketing plan" } });
-  return "Saved the tailored 30-day plan. The owner sees it on the Marketing tab; nothing was posted or spent.";
-}
-function computeMarketing(events, profile, inrPerUsd = 85) {
-  const currency = profile?.currency === "INR" ? "INR" : "USD";
-  let saved = null;
-  let validation = null;
-  let tailored = null;
-  const payments = [];
-  const cancelled = /* @__PURE__ */ new Set();
-  for (const e of events) {
-    const d = e.detail;
-    if (e.action === "marketing.assessment") saved = { answers: d.answers, at: e.at };
-    if (e.action === "marketing.validation") validation = { checks: d.checks, summary: String(d.summary ?? ""), at: e.at, by: e.actor };
-    if (e.action === "marketing.plan") tailored = { ...d.plan, at: e.at, by: e.actor };
-    if (e.action === "marketing.payment") payments.push({ ...d, at: e.at });
-    if (e.action === "marketing.subscription" && d.status === "cancelled") cancelled.add(`${d.provider}:${d.subscriptionId}`);
-  }
-  const answers = { ...prefillAnswers(profile), ...saved?.answers ?? {} };
-  const readiness = scoreReadiness(answers, validation);
-  const recommended = recommendPlan(answers, currency, inrPerUsd);
-  const last = payments.at(-1);
-  let subscription = null;
-  if (last) {
-    const first2 = payments.find((p) => p.subscriptionId === last.subscriptionId && p.provider === last.provider) ?? last;
-    const plan = getMarketingPlan(last.planId);
-    subscription = {
-      planId: last.planId,
-      planName: plan?.name ?? last.planId,
-      provider: last.provider,
-      subscriptionId: last.subscriptionId,
-      mode: last.mode,
-      status: cancelled.has(`${last.provider}:${last.subscriptionId}`) ? "cancelled" : "active",
-      startedAt: first2.at,
-      lastPaidAt: last.at,
-      amount: last.amount,
-      currency: last.currency
-    };
-  }
-  return {
-    currency,
-    answers,
-    savedAt: saved?.at ?? null,
-    answered: QUESTIONS.filter((q) => answers[q.key]).length,
-    total: QUESTIONS.length,
-    readiness,
-    recommended,
-    cpl: costPerLead(answers),
-    plan30: draftThirtyDayPlan(answers, subscription?.planId ?? recommended.planId, currency),
-    validation,
-    tailored,
-    subscription,
-    payments: payments.slice().reverse()
-  };
-}
-async function loadMarketing(store2, orgId, profile, inrPerUsd = 85) {
-  return computeMarketing(await store2.listAuditByActions(orgId, MARKETING_EVENTS), profile, inrPerUsd);
-}
 
 // core/creatives.ts
 var CREATIVE_FORMATS = ["4:5", "1:1", "9:16", "16:9"];
@@ -3203,7 +3244,7 @@ var MARKETING_TOOLS = {
     summarize: () => "Save the paid ads plan",
     execute: async (i, ctx) => {
       const [m, creatives] = await Promise.all([loadMarketing(ctx.store, ctx.orgId, null), loadCreatives(ctx.store, ctx.orgId, null)]);
-      return saveAdsPlan(ctx.store, ctx.orgId, i, creatives.creatives.filter((c) => c.status === "approved"), num3(m.answers, "adBudget") ?? 0, ctx.agent.name);
+      return saveAdsPlan(ctx.store, ctx.orgId, i, creatives.creatives.filter((c) => c.status === "approved"), num2(m.answers, "adBudget") ?? 0, ctx.agent.name);
     }
   }
 };

@@ -15,11 +15,13 @@ import { APP } from './local-app-words.js';
 import { WORDS } from './local-desk-words.js';
 import { SHOP } from './shop-words.js';
 import { samplePortal } from './local-desk-preview.js';
+import { platform } from './local-platform.js';
+import { PLAT } from './local-platform-words.js';
 
 const $ = (q) => document.querySelector(q), esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), inr = (n) => `₹${n.toLocaleString('en-IN')}`;
 const LANGS = ['en', 'hi', 'mr'], NAMES = ['English', 'हिन्दी', 'मराठी'], KEY = 'sixxab-local-lang', REASONS = ['fact', 'price', 'tone', 'long', 'missing'], PAGE = /^https:\/\/(rzp\.io|([a-z0-9-]+\.)?razorpay\.com)\//;
 const recall = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
-let lang = Math.max(0, LANGS.indexOf(recall())), S = null, info = null, F = null, session = null, sample = null, role = 'business', tab = 'home', codeFor = '', sure = '', failed = false, prompt = null, how = false, working = '', paper = '';
+let lang = Math.max(0, LANGS.indexOf(recall())), S = null, info = null, F = null, session = null, sample = null, role = LOCAL_PREVIEW ? 'customer' : 'business', tab = 'home', codeFor = '', sure = '', failed = false, prompt = null, how = false, working = '', paper = '';
 /** The owner's own details for the invoice stay on this phone. The customer's are held in this tab until the invoice is closed. */
 const EMPTY = { name: '', address: '', gstin: '', state: '' };
 let seller = { ...EMPTY }, buyer = { ...EMPTY };
@@ -32,11 +34,12 @@ let rev = 0;
 const setFlow = (x) => { F = x; rev += 1; };
 const staffKey = () => `${STAFF}-${session?.user?.id ?? 'sample'}`, keepNames = (x) => { names = x; try { localStorage.setItem(staffKey(), JSON.stringify(x)); } catch { /* storage can be blocked */ } }, personName = (p) => names[p.no] || `${t('person')} ${p.no}`;
 const sellerKey = () => `${SELLER}-${session?.user?.id ?? 'sample'}`, recallSeller = () => { try { seller = { ...EMPTY, ...JSON.parse(localStorage.getItem(sellerKey())) }; } catch { seller = { ...EMPTY }; } };
-const t = (k) => (APP[k] ?? SHOP[k] ?? WORDS[k])[lang], btn = (a, id, text, cls = '', more = '') => `<button type="button" data-a="${a}" data-id="${esc(id)}" class="${cls}"${more}>${text}</button>`;
+const t = (k) => (APP[k] ?? PLAT[k] ?? SHOP[k] ?? WORDS[k])[lang], btn = (a, id, text, cls = '', more = '') => `<button type="button" data-a="${a}" data-id="${esc(id)}" class="${cls}"${more}>${text}</button>`;
 const opts = (a, v) => a.map(([k, x]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
 const toast = (x) => { $('#toast').textContent = x; clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast').textContent = ''; }, 5000); };
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, apple = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const ICON = { home: 'M4 11 12 4l8 7v9H4z', orders: 'M6 4h12v16H6zM9 9h6M9 13h6', work: 'M4 8h16v11H4zM9 8V5h6v3', cases: 'M5 12l4 4L19 6', bills: 'M7 4h10M7 9h10M7 4c8 0 8 9 0 9l8 7', staff: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c1-4 3-5 6-5s5 1 6 5M16 6a3 3 0 0 1 0 5M18 14c2 1 3 2 3 5', ai: 'M12 4v6M12 14v6M4 12h6M14 12h6', me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c1-4 4-5 7-5s6 1 7 5' };
+ICON.control = 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6';
 const isOpen = (id) => Boolean(S?.services.find((s) => s.id === id)?.open && info?.regions.some((r) => r.open));
 
 const fits = (who) => forWho === 'all' || who.includes(forWho), areaNow = () => myArea || S?.wants?.[0]?.area || AREAS[0];
@@ -46,10 +49,11 @@ function needsList() {
   return list.length ? `<section class="needs"><h2>${t('needh')}</h2><p class="mut">${t('needp')}</p><label>${t('area')}<select id="w-area">${opts(AREAS.map((a) => [a, a]), areaNow())}</select></label>${list.map((n) => `<div class="need"><span>${esc(n.name[lang])}</span>${mine.has(n.id) ? `<span class="tag" data-asked="${n.id}">${t('asked')}</span>` : btn('want', n.id, t('askfor'), '', ` aria-label="${esc(`${t('askfor')}: ${n.name[lang]}`)}"`)}</div>`).join('')}</section>` : '';
 }
 const demand = () => (S?.demand ? `<section class="needs"><h2>${t('demandh')}</h2>${S.demand.length ? S.demand.slice(0, 20).map((w) => `<div class="need"><span>${esc(needOf(w.need)?.name[lang] ?? w.need)}<small>${esc(w.area)}</small></span><b>${w.people}</b></div>`).join('') : `<p class="mut">${t('nodemand')}</p>`}</section>` : '');
-const homeTab = () => `<h1>${t('hello')}</h1>${BUSINESSES.some((b) => isOpen(b.id)) ? '' : `<p class="mut">${t('shut')}</p>`}
+const homeTab = () => P.shopView() || `<h1>${t('hello')}</h1>${!S || BUSINESSES.some((b) => isOpen(b.id)) ? '' : `<p class="mut">${t('shut')}</p>`}
 <div class="chips" role="group" aria-label="${t('forwho')}">${[['all', t('everything')], ...FOR.map((w) => [w, FOR_NAME[w][lang]])].map(([w, x]) => `<button type="button" data-a="for" data-id="${w}" aria-pressed="${w === forWho}">${esc(x)}</button>`).join('')}</div>
-<div class="svc">${BUSINESSES.filter((b) => fits(SERVES[b.id])).map((b) => `<a href="/local/${b.id}/shop${lang ? `/${LANGS[lang]}` : ''}" style="background:${b.bg};--a:${b.accent}">${mark(b.id === 'homsaya' ? 'help' : b.id)}<b translate="no">${esc(b.name)}</b><span>${esc(APP_HEADS[LANGS[lang]][b.id])}</span><span class="mut">${isOpen(b.id) ? t('open') : t('soon')}</span></a>`).join('')}</div>${needsList()}${demand()}
+<div class="svc">${BUSINESSES.filter((b) => fits(SERVES[b.id])).sort((a, b) => isOpen(b.id) - isOpen(a.id)).map((b) => `<button type="button" data-a="svc" data-id="${b.id}" style="background:${b.bg};--a:${b.accent}">${mark(b.id === 'homsaya' ? 'help' : b.id)}<b translate="no">${esc(b.name)}</b><span>${esc(APP_HEADS[LANGS[lang]][b.id])}</span><span class="mut">${!S ? '&nbsp;' : isOpen(b.id) ? t('open') : t('soon')}</span></button>`).join('')}</div>${needsList()}${demand()}
 ${installed() ? '' : `<div class="inst"><h2>${t('install')}</h2><p>${how ? t(apple ? 'ios' : 'other') : t('installp')}</p>${how ? '' : btn('install', '', t('installgo'), 'pri')}</div>`}
+${!S || S.offers?.length ? '' : P.earn()}
 ${session && !F ? '' : F && !F.business ? '' : F?.business?.on ? '' : `<div class="inst"><h2>${t('bizh')}</h2><p>${t('bizp')}</p>${btn('tab', session || sample ? 'cases' : 'me', t('bizgo'))}</div>`}`;
 const signIn = () => `<h1>${t('signin')}</h1><p class="mut">${t('signinp')}</p><form data-f="${codeFor ? 'code' : 'email'}">${codeFor ? `<label>${t('code')}<input id="l-code" inputmode="numeric" autocomplete="one-time-code" required></label><button class="pri">${t('go')}</button>` : `<label>${t('email')}<input id="l-email" type="email" autocomplete="email" required></label><button class="pri">${t('sendcode')}</button>`}</form>`;
 const bars = (n, all) => `<div class="prog" aria-hidden="true">${Array.from({ length: all }, (_, i) => `<s class="${i <= n ? 'on' : ''}"></s>`).join('')}</div>`;
@@ -59,8 +63,14 @@ function money(j) {
   if (!j.quote || j.stage === 'stopped') return '';
   return S.pay.ready && isOpen(j.biz) ? `<div class="row">${btn('pay', j.id, `${SHOP.pay[lang]} ${inr(j.quote)}`, 'pri')}${btn('check', j.id, t('again'))}</div>` : `<p class="mut">${inr(j.quote)}. ${t('paynot')}</p>`;
 }
-const ordersTab = () => (!S.jobs.length ? `<h1>${SHOP.none[lang]}</h1>${btn('tab', 'home', t('browse'), 'pri')}` : `<h1>${t('orders')}</h1>${S.jobs.map((j) => `<article class="it">${jobHead(j)}${money(j)}${j.stage === 'done' || j.stage === 'stopped' ? '' : `<div>${btn('stop', j.id, sure === j.id ? t('confirm') : WORDS.stop[lang], 'quiet')}</div>`}</article>`).join('')}`);
-const workTab = () => `<h1>${t('work')}</h1>${S.work.length ? S.work.map((j) => `<article class="it">${jobHead(j)}${j.stage === 'active' ? btn('finish', j.id, t('finish'), 'pri') : ''}</article>`).join('') : `<p class="mut">${t('nowork')}</p>`}`;
+const oldOrder = (j) => `<article class="it">${jobHead(j)}${money(j)}${j.stage === 'done' || j.stage === 'stopped' ? '' : `<div>${btn('stop', j.id, sure === j.id ? t('confirm') : WORDS.stop[lang], 'quiet')}</div>`}</article>`;
+/** Orders with a day run on the autopilot; ones from before it keep their old card. */
+const ordersTab = () => (!S.jobs.length ? `<h1>${SHOP.none[lang]}</h1>${btn('tab', 'home', t('browse'), 'pri')}` : `<h1>${t('orders')}</h1>${P.orders(S.jobs.filter((j) => j.on))}${S.jobs.filter((j) => !j.on).map(oldOrder).join('')}`);
+const oldWork = (j) => `<article class="it">${jobHead(j)}${j.stage === 'active' ? btn('finish', j.id, t('finish'), 'pri') : ''}</article>`;
+const P = platform({
+  get lang() { return lang; }, get S() { return S; }, get info() { return info; }, get signed() { return signed(); }, signIn: () => signIn(), post: (b) => post(b), t: (k) => t(k), btn, esc, inr, opts, toast, isOpen, money: (j) => money(j), oldWork: (j) => oldWork(j),
+  each: (u) => SHOP.each[u][lang], head: (id) => APP_HEADS[LANGS[lang]][id], twice: (k) => twice(k), armed: (k) => sure === k, saved: () => toast(t('saved')), go: (k) => { tab = k; sure = ''; scrollTo(0, 0); },
+});
 
 const kindName = (id) => SMB_KINDS.find((k) => smbId(k.id) === id)?.name[lang], packName = (id) => kindName(id) ?? business(id)?.name ?? id;
 const place = (c) => `#${c.no}, ${c.lines.length && c.lines[0].name ? esc(c.lines.map((l) => `${l.qty} × ${l.name}`).join(', ')) : esc(c.area)}${c.sample ? ` <span class="tag">${t('practice')}</span>` : ''}`;
@@ -133,21 +143,21 @@ ${s.people.map((p) => `<article class="it"><div><div><h3>${esc(personName(p))}</
 ${s.people.length ? btn('monthfile', '', t('monthfile')) : ''}<form data-f="person"><h2>${t('addperson')}</h2><label>${t('legal')}<input id="s-name" maxlength="40" autocomplete="off"></label><label>${t('workkind')}<select id="s-work">${opts(WORK.map((x) => [x, t(`w_${x}`)]))}</select></label><button>${t('addperson')}</button></form>`; };
 const aiTab = () => `<h1>${t('aih')}</h1><form data-f="ai"><h2>${t('autoh')}</h2><p class="mut">${t('autop')}</p><label class="ck"><input type="checkbox" name="auto"${F.ai.auto ? ' checked' : ''}><span>${t('autoon')}</span></label><label>${t('draftlang')}<select name="lang">${opts(LANGS.map((l, i) => [l, NAMES[i]]), F.ai.lang)}</select></label><button class="pri">${t('save')}</button></form><h2>${t('spendh')}</h2><p class="mut">${t('aip')}</p><div class="inst">${F.allStopped ? `<h2 class="bad">${t('alloff')}</h2>${btn('switch', 'all:on', t('startall'), 'pri')}` : `<p>${t('allp')}</p>${btn('switch', 'all:off', t(sure === 'all:off' ? 'sure' : 'stopall'))}`}</div>
 ${F.packs.map((p) => `<article class="it"><div><div><h2>${esc(packName(p.id))}</h2><p class="mut">$${p.used.toFixed(2)} ${t('used')} $${p.budget}${p.warn ? `. <span class="bad">${t('near')}</span>` : ''}</p>${p.locked ? `<p class="mut">${t('locked')}</p>` : ''}</div>${btn('switch', `${p.id}:${p.stopped ? 'on' : 'off'}`, t(p.stopped ? 'on' : 'stop'), p.stopped ? 'pri' : '')}</div>${F.business ? '' : `<div class="row"><label>${t('limit')}<input id="u-${p.id}" type="number" inputmode="numeric" min="1" max="100" value="${p.budget}"></label>${btn('budget', p.id, t('save'))}</div>`}</article>`).join('')}`;
-const meTab = () => `<h1>${t('account')}</h1><p translate="no">${esc(S.label ?? '')}</p><p class="mut">${t('deskp')}</p><div class="row"><a class="btn" href="/local/desk">${t('desk')}</a>${btn('out', '', t('out'))}</div>`;
+const meTab = () => `<h1>${t('account')}</h1><p translate="no">${esc(S.label ?? '')}</p>${S.admin ? `<p class="mut">${t('deskp')}</p>` : ''}${P.helpCard()}${S.admin ? `<a class="btn" href="/local/desk">${t('desk')}</a>` : ''}${S.offers.length ? '' : P.earn()}<div class="row">${btn('out', '', t('out'))}</div>`;
 
 const signed = () => Boolean(session || sample);
-const shownTabs = () => ['home', ...(F?.business?.on && !S.jobs.length ? [] : ['orders']), ...(S?.work.length || S?.offers.length ? ['work'] : []), ...(F ? ['cases', ...(F.business?.on ? ['bills', 'staff'] : []), ...(!F.business || F.business.on ? ['ai'] : [])] : []), 'me'];
+const shownTabs = () => ['home', ...(S?.board ? ['control'] : []), ...(S && (F?.business?.on || S.board) && !S.jobs.length ? [] : ['orders']), ...(S?.work.length || S?.offers.length || tab === 'work' ? ['work'] : []), ...(F ? ['cases', ...(F.business?.on ? ['bills', 'staff'] : []), ...(!F.business || F.business.on ? ['ai'] : [])] : []), 'me'];
 function draw() {
   document.documentElement.lang = LANGS[lang];
   const tabs = shownTabs(); if (!tabs.includes(tab)) tab = 'home';
-  const body = failed ? `<h1>${t('offline')}</h1>${btn('retry', '', t('retry'), 'pri')}` : tab === 'home' ? homeTab() : !signed() ? signIn() : { orders: ordersTab, work: workTab, cases: casesTab, bills: paper && F?.bills && docOf(paper) ? paperView : billsTab, staff: staffTab, ai: aiTab, me: meTab }[tab]();
+  const body = failed ? `<h1>${t('offline')}</h1>${btn('retry', '', t('retry'), 'pri')}` : tab === 'home' ? homeTab() : !signed() ? signIn() : !S ? `<p class="mut" role="status">${t('loading')}</p>` : { orders: ordersTab, work: P.workView, control: P.controlView, cases: casesTab, bills: paper && F?.bills && docOf(paper) ? paperView : billsTab, staff: staffTab, ai: aiTab, me: meTab }[tab]();
   $('#app').innerHTML = `${sample ? `<div class="sample"><div class="w"><span>Preview with sample records. Nothing is sent or saved.</span><select id="role" aria-label="Look as">${opts([['business', 'Small business'], ['owner', 'SIXXAB owner'], ['customer', 'Customer'], ['partner', 'Partner']], role)}</select></div></div>` : ''}<header><div class="w"><a class="logo" href="/local/app" translate="no">${mark('homsaya')}Homsaya</a><select id="lang" aria-label="${t('lang')}">${opts(LANGS.map((l, i) => [l, NAMES[i]]), LANGS[lang])}</select></div></header><main class="w stack">${body}</main>`;
   nav();
 }
 /** The tabs at the foot of the screen, with the number of cases that need the owner. */
 function nav() {
-  const tabs = shownTabs(), todo = F && (!F.business || F.business.on) ? F.cases.filter((c) => c.draft || c.late).length + F.jobs.length : 0;
-  $('#nav').innerHTML = `<div class="w">${tabs.map((k) => `<button type="button" data-a="tab" data-id="${k}"${k === tab ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>${t(k === 'cases' && F.business ? 'biz' : k)}${k === 'cases' && todo ? `<i>${todo}</i>` : ''}</button>`).join('')}</div>`;
+  const tabs = shownTabs(), dot = { control: S?.board?.attention.length, work: S?.asked?.length, orders: S?.jobs.filter((j) => j.needsYes).length }, todo = F && (!F.business || F.business.on) ? F.cases.filter((c) => c.draft || c.late).length + F.jobs.length : 0;
+  $('#nav').innerHTML = `<div class="w">${tabs.map((k) => `<button type="button" data-a="tab" data-id="${k}"${k === tab ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>${t(k === 'cases' && F.business ? 'biz' : k)}${k === 'cases' && todo ? `<i>${todo}</i>` : dot[k] ? `<i>${dot[k]}</i>` : ''}</button>`).join('')}</div>`;
 }
 
 /** Visitors browse without an account, so only a signed-in person's calls carry a token. */
@@ -196,6 +206,7 @@ async function move(action, id, more = {}) { const { step, task } = document.get
   }
   toast(t('saved')); }
 const FORMS = {
+  ...P.forms,
   async email() { const v = $('#l-email').value.trim(); if (!isEmail(v)) throw new Error(t('fail')); await sendEmailCode(v); codeFor = v; },
   async code() { session = await verifyEmailCode(codeFor, $('#l-code').value.trim()); codeFor = ''; await load(); },
   async join() { await flow({ action: 'join', pack: $('#j-pack').value, area: $('#j-area').value }); toast(t('saved')); scrollTo(0, 0); },
@@ -211,9 +222,10 @@ const FORMS = {
   async practice() { await flow({ action: 'start', pack: $('#p-pack').value, area: $('#p-area').value }); toast(t('saved')); },
 };
 const TAPS = {
-  tab: (id) => { tab = id; sure = ''; paper = ''; buyer = { ...EMPTY }; scrollTo(0, 0); }, async retry() { await load(); failed = false; },
+  ...P.taps,
+  tab: (id) => { P.close(); tab = id; sure = ''; paper = ''; buyer = { ...EMPTY }; scrollTo(0, 0); }, async retry() { await load(); failed = false; },
   async install() { if (!prompt) { how = true; return; } const p = prompt; prompt = null; await p.prompt(); },
-  async out() { forgetPhone(); names = {}; seller = { ...EMPTY }; buyer = { ...EMPTY }; paper = ''; await signOut(); session = null; setFlow(null); tab = 'home'; if (!sample) await load(); },
+  async out() { forgetPhone(); P.forget(); names = {}; seller = { ...EMPTY }; buyer = { ...EMPTY }; paper = ''; await signOut(); session = null; setFlow(null); tab = 'home'; if (!sample) await load(); },
   async stop(id) { if (twice(id)) await post({ action: 'stop', id }); }, async finish(id) { await post({ action: 'finish', id }); toast(t('saved')); },
   async pay(id) { const r = await post({ action: 'pay', id }); if (r.url) { if (!PAGE.test(r.url)) throw new Error(t('fail')); location.assign(r.url); } },
   async check(id) { const r = await post({ action: 'pay_check', id }); toast(t(!r.paid ? 'waiting' : S.jobs.find((j) => j.id === id)?.paid?.mode === 'live' ? 'paid' : 'test')); },
@@ -247,11 +259,12 @@ async function run(work) { if (busy) return; busy = true; let keep = false; try 
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) run(() => TAPS[b.dataset.a](b.dataset.id)); });
 document.addEventListener('submit', (e) => { e.preventDefault(); run(() => FORMS[e.target.dataset.f](e)); });
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'lang') { lang = LANGS.indexOf(e.target.value); try { localStorage.setItem(KEY, e.target.value); } catch { /* storage can be blocked */ } draw(); }
+  if (P.change(e)) { draw(); return; }
+  if (e.target.id === 'lang') { P.keepTyped(); lang = LANGS.indexOf(e.target.value); try { localStorage.setItem(KEY, e.target.value); } catch { /* storage can be blocked */ } draw(); }
   if (e.target.id === 's-day') { markDay = e.target.value; draw(); }
   if (e.target.dataset.name) keepNames({ ...names, [e.target.dataset.name]: e.target.value.trim() });
   if (e.target.dataset.give && e.target.value) run(async () => { await flow({ action: 'staff_assign', id: e.target.dataset.give, no: Number(e.target.value) }); toast(t('saved')); });
-  if (e.target.id === 'role') run(async () => { role = e.target.value; sample.as(role); await load(); tab = { business: 'cases', owner: 'cases', customer: 'orders', partner: 'work' }[role]; });
+  if (e.target.id === 'role') run(async () => { role = e.target.value; sample.as(role); await load(); tab = { business: 'cases', owner: 'control', customer: 'home', partner: 'work' }[role]; });
 });
 document.addEventListener('input', (e) => {
   const d = e.target.dataset, k = d.seller ?? d.buyer; if (!k || !paper) return;
@@ -259,10 +272,22 @@ document.addEventListener('input', (e) => {
   if (d.seller) { seller = { ...seller, [k]: v }; try { localStorage.setItem(sellerKey(), JSON.stringify(seller)); } catch { /* storage can be blocked */ } } else buyer = { ...buyer, [k]: v };
   $('#sheet').innerHTML = sheet(docOf(paper));
 });
+/** Looks again when the person comes back to the app, and every minute while an order or offer is moving, unless they are typing. */
+async function refresh() {
+  const moving = S && (S.asked?.length || S.jobs.some((j) => j.on && j.stage !== 'done' && j.stage !== 'stopped') || S.offers?.some((p) => p.status === 'approved')), typing = document.activeElement?.matches('input,select,textarea') || [...document.querySelectorAll('main form :is(input,textarea)')].some((x) => x.type !== 'checkbox' && x.value !== x.defaultValue);
+  if (!session || sample || busy || document.hidden || !moving || typing || !['orders', 'work', 'control'].includes(tab)) return;
+  const was = JSON.stringify(S), fresh = await read('/api/local').catch(() => null); if (fresh && !busy && JSON.stringify(S) === was && JSON.stringify(fresh) !== was) { S = fresh; draw(); }
+}
+document.addEventListener('visibilitychange', refresh); setInterval(refresh, 60_000);
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; }); addEventListener('appinstalled', () => { prompt = null; draw(); });
 (async () => {
-  if (LOCAL_PREVIEW) { sample = await samplePortal(); sample.as(role); await load(); tab = 'cases'; return draw(); }
+  if (LOCAL_PREVIEW) { sample = await samplePortal(); sample.as(role); await load(); return draw(); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/local/app-sw.js', { scope: '/local/' }).catch(() => undefined);
   draw();
-  session = (await sessionFromRedirect()) ?? (await getSession()); await load(); if (F && (!F.business || F.joined)) tab = 'cases'; draw();
+  const want = new URLSearchParams(location.search); P.open(want.get('buy')); if (want.has('buy')) draw();
+  session = (await sessionFromRedirect()) ?? (await getSession()); await load();
+  // A business owner opens on today's cases, the SIXXAB owner on Control, a provider on work. A link from the web catalogue or a payment wins.
+  if (['orders', 'work'].includes(want.get('tab')) || want.get('order')) tab = want.get('order') ? 'orders' : want.get('tab'); else if (!want.has('buy')) tab = S.board ? 'control' : F?.joined ? 'cases' : S.asked?.length || S.work.length ? 'work' : 'home';
+  if (location.search) history.replaceState(null, '', location.pathname); draw();
+  if (session && want.get('order')) { await TAPS.check(want.get('order')); draw(); }
 })().catch(() => { failed = true; draw(); });

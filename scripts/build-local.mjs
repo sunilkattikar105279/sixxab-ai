@@ -23,7 +23,7 @@ const inr = (n) => `₹${n.toLocaleString('en-IN')}`;
 const dir = (id, lang) => [id, lang === 'en' ? '' : lang].filter(Boolean).join('/');
 const linker = (flat, from) => (to) => {
   if (!flat) return `/local${to ? `/${to}` : ''}`;
-  const up = from ? '../'.repeat(from.split('/').length) : './', file = /\.\w+$/.test(to) ? to : to === 'desk' ? 'desk.html' : `${to ? `${to}/` : ''}index.html`;
+  const up = from ? '../'.repeat(from.split('/').length) : './', file = /\.\w+$/.test(to) ? to : to === 'desk' || to === 'app' ? `${to}.html` : `${to ? `${to}/` : ''}index.html`;
   return up + file;
 };
 
@@ -32,9 +32,9 @@ function shell({ lang, title, colours, body, go, id, all, attrs = '', langs = LA
   return `<!doctype html>
 <html lang="${lang}"${lang === 'ur' ? ' dir="rtl"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><meta name="robots" content="noindex"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${q(head, '700;800')}&${q(text, '400;600;700')}&display=swap"><link rel="stylesheet" href="${go('style.css')}"></head>
 <body style="--g:${colours.bg};--k:${colours.ink};--a:${colours.accent};--head:'${head}';--body:'${text}'"${attrs}>
-<header class="top"><div class="w"><a class="logo" href="${go(dir('', lang))}" translate="no">${mark('homsaya')}Homsaya</a><a href="${go('desk')}">${esc(all[lang].ui.portal ?? all.en.ui.portal)}</a><details><summary>${esc(u.draft)}</summary><nav class="langs" aria-label="Language">${langs.map((l) => `<a href="${go(dir(id, l))}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="true"' : ''}>${esc(all[l].ui.draft)}</a>`).join('')}</nav></details></div></header>
+<header class="top"><div class="w"><a class="logo" href="${go(dir('', lang))}" translate="no">${mark('homsaya')}Homsaya</a><a href="${go('app')}">${esc(all[lang].ui.portal ?? all.en.ui.portal)}</a><details><summary>${esc(u.draft)}</summary><nav class="langs" aria-label="Language">${langs.map((l) => `<a href="${go(dir(id, l))}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="true"' : ''}>${esc(all[l].ui.draft)}</a>`).join('')}</nav></details></div></header>
 ${body}
-<footer><div class="w band"><nav><a href="${go(dir('', lang))}">${esc(u.all)}</a><a href="${go('desk')}">${esc(u.portal ?? all.en.ui.portal)}</a><a href="https://sixxab.ai/">SIXXAB AI</a></nav><p>${esc(u.foot ?? all.en.ui.foot)}</p></div></footer><script type="module" src="${go(script)}"></script></body></html>`;
+<footer><div class="w band"><nav><a href="${go(dir('', lang))}">${esc(u.all)}</a><a href="${go('app')}">${esc(u.portal ?? all.en.ui.portal)}</a><a href="https://sixxab.ai/">SIXXAB AI</a></nav><p>${esc(u.foot ?? all.en.ui.foot)}</p></div></footer><script type="module" src="${go(script)}"></script></body></html>`;
 }
 const steps = (u) => `<section class="how"><div class="w band"><h2>${esc(u.how)}</h2><ol>${[u.s1, u.s2, u.s3].map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div></section>`;
 
@@ -56,7 +56,7 @@ function form(b, u, areas, lang) {
 }
 function servicePage(b, lang, all, go, areas) {
   const t = all[lang].biz[b.id], u = { ...all.en.ui, ...all[lang].ui }, full = FULL.includes(lang), per = u[`per${b.per}`];
-  const body = `<main><section class="hero ${LAYOUT[b.id]}"><div class="w"><div class="t">${lockup(b, b.id === 'homsaya' ? (homsaya[lang] ?? homsaya.en).line : '')}<h1>${esc(t.h)}</h1><p>${esc(t.s)}</p><div class="acts">${b.closed ? '' : `<a class="btn" href="#ask">${esc(u.form)}</a>`}<a class="btn line" href="${go(dir(`${b.id}/shop`, full ? lang : 'en'))}">${esc(u.shop)}</a></div></div>${scene(b.id, { a: b.accent, k: b.ink })}</div></section>
+  const body = `<main><section class="hero ${LAYOUT[b.id]}"><div class="w"><div class="t">${lockup(b, b.id === 'homsaya' ? (homsaya[lang] ?? homsaya.en).line : '')}<h1>${esc(t.h)}</h1><p>${esc(t.s)}</p><div class="acts"><a class="btn" href="${go(dir(`${b.id}/shop`, full ? lang : 'en'))}">${esc(u.shop)}</a>${b.closed ? '' : `<a class="btn line" href="#ask">${esc(u.form)}</a>`}</div></div>${scene(b.id, { a: b.accent, k: b.ink })}</div></section>
 ${full ? sums(b, t, u) : ''}${b.id === 'homsaya' && full ? brandSections(homsaya[lang]) : ''}${full && b.id !== 'homsaya' ? `<section><div class="w band get"><h2>${esc(u.get)}</h2>${t.o.map((o) => `<p>${esc(o)}</p>`).join('')}</div></section>` : ''}
 ${steps(u)}<section id="ask"><div class="w band${full ? ' ask' : ''}">${full ? `<div class="price"><h2>${esc(u.price)}</h2><b>${inr(b.price)}</b><p>${esc(per)}</p></div>` : ''}${form(b, u, areas, lang)}</div></section></main>`;
   return shell({ lang, title: `${b.name}: ${t.h}`, colours: b, body, go, id: b.id, all, attrs: ` data-biz="${b.id}" data-thanks="${esc(u.thanks)}" data-need="${esc(all[lang].ui.consentneed ?? all.en.ui.consentneed)}" data-yes="${esc(u.yes)}" data-no="${esc(u.no)}" data-hours="${esc(u.hours)}" data-weeks="${esc(u.weeks)}"` });

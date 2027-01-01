@@ -12,9 +12,9 @@ export function localBook(store: Store, home: string, kit: Pick<SectorStore, 're
   return {
     kind: HOMSAYA,
     orders: async () => (await loadLocal(store, home)).jobs,
-    open: async (j) => !business(j.biz)!.closed && (await loadLocal(store, home)).open.includes(j.biz) && Boolean((await kit?.regions('local'))?.some((r) => r.open && r.checks.pay)),
+    open: async (j) => j.cash === null && !business(j.biz)!.closed && (await loadLocal(store, home)).open.includes(j.biz) && Boolean((await kit?.regions('local'))?.some((r) => r.open && r.checks.pay)),
     title: (j) => business(j.biz)!.name,
-    back: (j) => `/local/${j.biz}/shop`,
+    back: () => '/local/app',
     save: (what, detail, byProvider) => writer(store, home, byProvider ? PROVIDER : who)(`local.${what}`, detail),
   };
 }

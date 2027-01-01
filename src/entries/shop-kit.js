@@ -14,6 +14,7 @@ export const btn = (a, id, text, cls = '', more = '') => `<button type="button" 
 /**
  * c.items, c.key (basket name), c.get and c.status and c.post (addresses), c.isOpen(S, info), c.orders(S), c.stages and c.stage(id),
  * c.fields(t) and c.body() for the order form, c.about(order) for a line of detail, and c.board for what SIXXAB admins see.
+ * c.app, when given, is where ordering and following happen instead of on this page: { checkout: address, orders: address }.
  */
 export function shop(c) {
 const ITEMS = c.items, KEY = c.key;
@@ -28,7 +29,7 @@ const toast = (x) => { $('#toast').textContent = x; clearTimeout(toast.t); toast
 
 const card = (i) => { const q = basket[i.id] ?? 0;
   return `<article class="item"><div><h2>${esc(i.name[lang])}</h2><p>${esc(i.about[lang])}</p></div><div class="buy"><p class="cost">${i.price === null ? t('later') : `<b>${inr(i.price)}</b> ${SHOP.each[i.unit][lang]}`}</p>${q ? `<div class="qty">${btn('less', i.id, '−', '', ` aria-label="${t('less')}: ${esc(i.name[lang])}"`)}<input type="number" inputmode="numeric" min="0" max="${i.max}" value="${q}" data-q="${i.id}" aria-label="${t('count')}: ${esc(i.name[lang])}">${btn('more', i.id, '+', '', ` aria-label="${t('more')}: ${esc(i.name[lang])}"${q >= i.max ? ' disabled' : ''}`)}</div>` : btn('more', i.id, t('add'), 'pri', ` aria-label="${t('add')}: ${esc(i.name[lang])}"`)}</div></article>`; };
-const catalogue = () => `${isOpen() ? '' : `<p class="soon">${t('shut')}</p>`}<div class="items">${ITEMS.map(card).join('')}</div>`;
+const catalogue = () => `${isOpen() || !S || !info ? '' : `<p class="soon">${t('shut')}</p>`}<div class="items">${ITEMS.map(card).join('')}</div>`;
 const bar = () => (!lines().length || checkout || tab !== 'catalogue' ? '' : `<div class="bar"><div class="w"><p><span>${t('total')}</span> <b>${sum(lines())}</b></p>${isOpen() ? btn('checkout', '', t('next'), 'pri') : ''}</div></div>`);
 const list = (x) => `<ul class="lines">${x.map((l) => `<li><span>${l.qty} × ${esc(nameOf(l.id))}</span><span>${l.price === null ? t('later') : inr(l.price * l.qty)}</span></li>`).join('')}</ul>`;
 const signIn = () => `<h1>${t('signin')}</h1><p>${t('signinp')}</p><form data-f="${codeFor ? 'code' : 'email'}">${codeFor ? `<label>${t('code')}<input id="l-code" inputmode="numeric" autocomplete="one-time-code" required></label><button class="pri">${t('go')}</button>` : `<label>${t('email')}<input id="l-email" type="email" autocomplete="email" required></label><button class="pri">${t('sendcode')}</button>`}</form>`;
@@ -44,7 +45,7 @@ const orders = () => { if (!session) return signIn(); const mine = c.orders(S);
 
 function draw() {
   if (checkout && (!lines().length || !isOpen())) checkout = false;
-  $('#shop').innerHTML = `<div class="w"><nav class="tabs">${['catalogue', 'orders', ...(c.board && S?.admin ? ['board'] : [])].map((k) => `<button type="button" data-a="tab" data-id="${k}" aria-pressed="${k === tab}">${t(k)}</button>`).join('')}${session ? btn('out', '', t('out'), 'end') : ''}</nav></div><div class="w band">${tab === 'board' && S?.admin ? c.board.html(S, { list, money, track, sure }) : tab === 'orders' ? orders() : checkout ? checkoutForm() : catalogue()}</div>${bar()}`;
+  $('#shop').innerHTML = `<div class="w"><nav class="tabs">${['catalogue', 'orders', ...(c.board && S?.admin ? ['board'] : [])].map((k) => `<button type="button" data-a="tab" data-id="${k}" aria-pressed="${k === tab}">${t(k)}</button>`).join('')}${session && !c.app ? btn('out', '', t('out'), 'end') : ''}</nav></div><div class="w band">${tab === 'board' && S?.admin ? c.board.html(S, { list, money, track, sure }) : tab === 'orders' ? orders() : checkout ? checkoutForm() : catalogue()}</div>${bar()}`;
 }
 /** Visitors browse without an account, so only a signed-in person's calls carry a token. */
 const read = async (u) => { if (session) return api(u); const r = await fetch(u); if (!r.ok) throw new Error(t('fail')); return r.json(); };
@@ -60,7 +61,7 @@ const FORMS = {
   },
 };
 const TAPS = {
-  tab: (id) => { tab = id; checkout = false; }, more: (id) => set(id, (basket[id] ?? 0) + 1), less: (id) => set(id, (basket[id] ?? 0) - 1), checkout: () => { checkout = true; }, back: () => { checkout = false; },
+  tab: (id) => { if (c.app && id === 'orders') { location.assign(c.app.orders); return; } tab = id; checkout = false; }, more: (id) => set(id, (basket[id] ?? 0) + 1), less: (id) => set(id, (basket[id] ?? 0) - 1), checkout: () => { if (c.app) location.assign(c.app.checkout); else checkout = true; }, back: () => { checkout = false; },
   async out() { forgetPhone(); await signOut(); session = null; await load(); },
   async stop(id) { if (sure !== id) { sure = id; return; } sure = ''; S = (await post({ action: 'stop', id })).state; },
   async pay(id) { const r = await post({ action: 'pay', id }); if (r.url) { if (!PAGE.test(r.url)) throw new Error(t('fail')); location.assign(r.url); } else S = r.state; },
