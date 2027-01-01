@@ -54,7 +54,8 @@ test('a seller sees requests in their own trade and never a rival, a rival price
   await quote(seller, D.seller, id); await quote(rival, D.rival, id, { price: 99.5, freight: 777 });
   const v = await see(s, seller);
   assert.equal(v.needs[0].quotes.length, 1); assert.equal(v.needs[0].buyer, 'A shop');
-  assert.doesNotMatch(JSON.stringify(v), /Test Kirana|Seller Two|99\.5|777|shop@x|rival@x/);
+  // \b777\b(?!Z): the rival's freight, but not a clock time that happens to end in .777Z
+  assert.doesNotMatch(JSON.stringify(v), /Test Kirana|Seller Two|99\.5|\b777\b(?!Z)|shop@x|rival@x/);
   assert.ok(!('desk_id' in v.needs[0]) && !('win' in v.needs[0]));
   assert.deepEqual((await see(s, shop)).needs[0].quotes.map((q) => [q.name, q.price, q.freight]).sort(), [['Seller One', 118, 0], ['Seller Two', 99.5, 777]]);
 });
