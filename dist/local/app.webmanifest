@@ -1,0 +1,30 @@
+{
+  "id": "/local/app",
+  "name": "Homsaya",
+  "short_name": "Homsaya",
+  "description": "Home and society services: see prices, order and follow the work.",
+  "start_url": "/local/app",
+  "scope": "/local",
+  "display": "standalone",
+  "background_color": "#faf9f7",
+  "theme_color": "#faf9f7",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/local/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/local/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/local/icon-mask.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

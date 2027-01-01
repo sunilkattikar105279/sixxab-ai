@@ -2,7 +2,7 @@
 // vercel.json rewrites /api/me, /api/admin, /api/governance, /api/billing, /api/raise, /api/crm, /api/support, /api/accounts,
 // /api/marketing, /api/payments (provider webhooks), /api/inbound (calls, WhatsApp and email from the attendant) and /api/network
 // (the CxO Network), /api/appointments (qualified appointments) and /api/calls (calling: consent, do not call, AI call-backs,
-// JustCall), /api/pulse (the admins' live dashboard), /api/school (SIXXAB School cohorts), /api/estates (SIXXAB Estates), /api/agri (SIXXAB Agri price desk), /api/care (SIXXAB Health desks), /api/finserv (SIXXAB Finserv adviser desk), /api/tech (SIXXAB Tech), /api/campus (SIXXAB Campus desk), /api/sector (the shared sector back end), /api/bazaar (SIXXAB Bazaar desks), /api/local (SIXXAB Local jobs and partners), /api/helpdesk (Zabby, the support chat on every portal), /api/modernize (SIXXAB Modernize Rewrite Studio drafts) here with
+// JustCall), /api/pulse (the admins' live dashboard), /api/school (SIXXAB School cohorts), /api/estates (SIXXAB Estates), /api/agri (SIXXAB Agri price desk), /api/care (SIXXAB Health desks), /api/finserv (SIXXAB Finserv adviser desk), /api/tech (SIXXAB Tech), /api/campus (SIXXAB Campus desk), /api/sector (the shared sector back end), /api/bazaar (SIXXAB Bazaar desks), /api/local (SIXXAB Local jobs and partners), /api/flow (the workflow for every business pack), /api/helpdesk (Zabby, the support chat on every portal), /api/modernize (SIXXAB Modernize Rewrite Studio drafts) here with
 // ?route=<name>, the public lead forms /l/<id> with ?route=leads, and the qualification funnels /q/<id> and
 // /appointments/book (sixxab.ai's own Book a call) with ?route=funnel.
 // Each route module keeps its own auth checks (requireUser / requireAdmin).
@@ -40,13 +40,14 @@ import * as sector from '../routes/sector.js';
 import * as bazaar from '../routes/bazaar.js';
 import * as shop from '../routes/shop.js';
 import * as local from '../routes/local.js';
+import * as flow from '../routes/flow.js';
 import * as helpdesk from '../routes/helpdesk.js';
 import * as finserv from '../routes/finserv.js';
 import * as modernize from '../routes/modernize.js';
 import { json } from '../context.js';
 
 type Handler = (request: Request) => Promise<Response>;
-const ROUTES: Record<string, { GET?: Handler; POST?: Handler; OPTIONS?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, brandhub, brandstore, brandhouse, practice, signals, pulse, school, estates, agri, tech, campus, care, sector, shop, bazaar, helpdesk, finserv, modernize, local };
+const ROUTES: Record<string, { GET?: Handler; POST?: Handler; OPTIONS?: Handler }> = { admin, billing, governance, me, raise, crm, support, accounts, marketing, payments, leads, inbound, network, appointments, funnel, calls, brandchat, brandplans, brandhub, brandstore, brandhouse, practice, signals, pulse, school, estates, agri, tech, campus, care, sector, shop, bazaar, helpdesk, finserv, modernize, local, flow };
 
 function dispatch(method: 'GET' | 'POST' | 'OPTIONS'): Handler {
   return async (request) => {

@@ -1,6 +1,7 @@
 // Role cards for the always-on platform core and the first launch agents.
 // Every other agent on the SIXXAB Agent Map is added the same way: one role card, no new runtime code.
 import { ESTATE_AGENTS } from './estates-agents.js';
+import { PACK_AGENTS } from './pack-agents.js';
 import { SECTOR_AGENTS } from './sector-agents.js';
 import type { RoleCard } from './types.js';
 
@@ -662,6 +663,7 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
   },
   // ---- SIXXAB Estates (sixxab.ai/estates): property agencies in Maharashtra ----
   ...ESTATE_AGENTS,
+  ...PACK_AGENTS,
   // Sector platforms (core/sectors.ts): Tech, Health, Agri, Finserv, Bazaar and Campus teams, drafts only.
   ...SECTOR_AGENTS,
 ];
@@ -673,9 +675,9 @@ export function getAgent(id: string): RoleCard | undefined {
 /** The agents built for SIXXAB Brands (brands.sixxab.ai). */
 export const BRAND_AGENTS: RoleCard[] = AGENTS.filter((a) => a.product === 'brands');
 
-/** Agents the founder's planner may hand work to. The sector desk teams (Tech, Health, Agri, Finserv, Bazaar, Campus) run from
+/** Agents the founder's planner may hand work to. The sector desk teams (Tech, Health, Agri, Finserv, Bazaar, Campus) and the case agents run from
  * their own platforms, so they stay off the planner's roster and do not lengthen every plan. */
-const DESK_PRODUCTS = new Set(['tech', 'health', 'agri', 'finserv', 'bazaar', 'campus']);
+const DESK_PRODUCTS = new Set(['tech', 'health', 'agri', 'finserv', 'bazaar', 'campus', 'local']);
 export function runnableAgents(): RoleCard[] {
   return AGENTS.filter((a) => a.usesModel && a.id !== 'morning-briefing' && a.id !== 'founder-orchestrator' && !DESK_PRODUCTS.has(a.product ?? ''));
 }

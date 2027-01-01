@@ -260,7 +260,7 @@ fs.writeFileSync(path.join(dist, 'sw.js'), `// SIXXAB AI service worker: offline
 const CACHE = 'sixxab-${version}';
 const PRECACHE = ${JSON.stringify(precache)};
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('sixxab-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
@@ -320,7 +320,8 @@ fs.writeFileSync(path.join(dist, 'llms.txt'), fs.readFileSync('content/llms.txt'
   // A stable address for the other SIXXAB sites (school, library, money), which load it from https://sixxab.ai/helpdesk.js.
   fs.writeFileSync(path.join(dist, 'helpdesk.js'), widget);
   const tag = `<script src="${file}" defer></script>`;
-  const skip = new Set([path.join(dist, 'brands', 'shop', 'index.html')]);
+  // The Homsaya app has its own bar along the bottom, where the chat button would sit.
+  const skip = new Set([path.join(dist, 'brands', 'shop', 'index.html'), path.join(dist, 'local', 'app.html')]);
   const walkHtml = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkHtml(path.join(dir, e.name)) : e.name.endsWith('.html') ? [path.join(dir, e.name)] : []));
   let n = 0;
   for (const f of walkHtml(dist)) {

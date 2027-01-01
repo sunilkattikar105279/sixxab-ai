@@ -11,6 +11,7 @@ import { SectorMemoryStore, adminView, checkRegionChange, eraseContact, publicSt
 import { loadLocal, viewLocal, type LocalWho } from '../core/local-desk.js';
 import { payReady } from '../core/pay-page.js';
 import { postLocal } from '../server/routes/local.js';
+import { postFlow, seenFlow } from '../server/routes/flow.js';
 // @ts-expect-error plain JS build helper
 import { LANGS, buildLocal } from '../scripts/build-local.mjs';
 
@@ -19,7 +20,7 @@ const store = new MemoryStore(), kit = new SectorMemoryStore(), dist = fs.mkdtem
 const env = { RAZORPAY_KEY_ID: 'rzp_test_abcdefghijkl', RAZORPAY_KEY_SECRET: 's'.repeat(24), RAZORPAY_WEBHOOK_SECRET: 'w'.repeat(24) }; let link: any;
 const razorpay = (async (u: string, i: RequestInit = {}) => { if (i.method === 'POST' || i.body) link = { ...JSON.parse(String(i.body)), id: 'plink_1', short_url: 'https://rzp.io/i/test', status: 'created' }; return new Response(JSON.stringify(link)); }) as typeof fetch;
 const H = Object.fromEntries(JSON.parse(fs.readFileSync('vercel.json', 'utf8')).headers.find((h: any) => h.source === '/(.*)').headers.map((h: any) => [h.key, h.value]));
-const TYPE: Record<string, string> = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html; charset=utf-8' };
+const TYPE: Record<string, string> = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 const person = (r: http.IncomingMessage): LocalWho | null => { const t = /^Bearer (\w+)/.exec(r.headers.authorization ?? '')?.[1]; return t ? { userId: t, label: `${t}@example.com`, admin: t === 'boss' } : null; };
 const server = http.createServer(async (q, r) => {
   const u = new URL(q.url!, 'http://x'), send = (c: number, t: string, b: string | Buffer) => { r.writeHead(c, { ...H, 'content-type': t }); r.end(b); }, out = (c: number, b: unknown) => send(c, 'application/json', JSON.stringify(b));
@@ -36,6 +37,12 @@ const server = http.createServer(async (q, r) => {
     let b = ''; for await (const c of q) b += c; const who = person(q);
     if (q.method === 'GET') return out(200, viewLocal(await loadLocal(store, 'h'), who, payReady(env, await kit.regions('local'))));
     try { return out(200, await postLocal({ store, kit, home: 'h', who, env, origin: base, fetchImpl: razorpay }, JSON.parse(b))); } catch (e) { return out((e as any).status ?? 500, { error: (e as Error).message }); }
+  }
+  if (u.pathname === '/api/flow') {
+    let b = ''; for await (const c of q) b += c; const who = person(q); if (!who) return out(401, { error: 'Please sign in again' });
+    const model = { async complete() { return { content: [{ type: 'text' as const, text: 'Hello [NAME], thank you for asking.' }], stopReason: 'end_turn' }; } }, org = who.admin ? undefined : `org-${who.userId}`, live = (await kit.regions('local')).some((r) => r.open);
+    const deps = { store, home: 'h', label: who.label, org, live, runtime: async () => ({ store, model, integrations: {} as never }) };
+    try { return out(200, q.method === 'GET' ? await seenFlow(deps) : await postFlow(deps, JSON.parse(b))); } catch (e) { return out((e as any).status ?? 500, { error: (e as Error).message }); }
   }
   const f = ['', '.html', '/index.html'].map((x) => `${dist}${u.pathname}${x}`).find((x) => fs.existsSync(x) && fs.statSync(x).isFile());
   return f ? send(200, TYPE[path.extname(f)] ?? 'text/plain', fs.readFileSync(f)) : send(404, 'text/plain', '');
@@ -80,4 +87,26 @@ await asha.reload(); await asha.selectOption('#lang', 'mr'); await asha.click('[
 await boss.reload(); await boss.click('[data-id=board]'); assert.match(await boss.innerText('main'), /Asha <img src=x>/, 'names are shown as text'); assert.equal(await boss.locator('main img').count(), 0); await look(boss, 'desk-people');
 for (let n = await boss.locator('[data-a=erase]').count(); n > 0; n = await boss.locator('[data-a=erase]').count()) { await boss.locator('[data-a=erase]').first().click(); await boss.getByText('Tap again to erase').click(); await boss.waitForFunction((x) => document.querySelectorAll('[data-a=erase]').length < x, n); }
 assert.doesNotMatch(await boss.innerText('main'), /Asha|98000/); assert.ok(kit.rows.every((r) => !r.name && !r.phone));
+// The app: a visitor sees prices, a customer sees only their own orders, and the owner takes a practice case through all seven steps.
+for (const l of ['en', 'hi', 'mr']) { const g = await open('/local/app'); await g.waitForSelector('.svc a'); await g.selectOption('#lang', l); await look(g, `app-home-${l}`); assert.equal(await g.locator('.svc a').count(), 12); assert.equal(await g.locator('#nav [data-id=cases]').count(), 0); await g.click('#nav [data-id=orders]'); await g.waitForSelector('#l-email'); await g.context().close(); }
+const mapp = await open('/local/app', 'meera'); await mapp.waitForSelector('.svc a'); await mapp.click('#nav [data-id=orders]'); await mapp.waitForSelector('.it'); assert.equal(await mapp.locator('#nav [data-id=ai]').count(), 0, 'a customer has no owner screens'); await look(mapp, 'app-orders');
+const bapp = await open('/local/app', 'boss'); await bapp.waitForSelector('[data-f=practice]'); await look(bapp, 'app-cases-start'); await bapp.click('[data-f=practice] button'); await bapp.waitForSelector('[data-a=prepare]');
+for (const s of ['Enquiry', 'Visit or call', 'Quote', 'Payment', 'Do the work', 'Feedback', 'Next service']) {
+  await bapp.waitForFunction((x) => [...document.querySelectorAll('.it h3')].some((h) => h.textContent!.endsWith(x)), s); await bapp.click('[data-a=prepare]'); await bapp.waitForSelector('.draft');
+  if (s === 'Do the work') { await bapp.click('[data-a=approve]'); await said(bapp, /Tick every proof/); for (const x of await bapp.locator('[data-proof]').all()) await x.check(); await look(bapp, 'app-proof'); }
+  await bapp.click('[data-a=approve]');
+}
+await bapp.waitForFunction(() => /Front Desk[^]*Finished/.test(document.querySelector('main')!.textContent!)); await bapp.click('#nav [data-id=ai]'); await bapp.click('[data-id="all:off"]'); await bapp.click('[data-id="all:off"]'); await bapp.waitForSelector('[data-id="all:on"]'); await look(bapp, 'app-ai');
+await bapp.click('#nav [data-id=cases]'); await bapp.click('[data-f=practice] button'); await bapp.waitForFunction(() => /All agents are stopped/.test(document.querySelector('main')!.textContent!)); assert.equal(await bapp.locator('[data-a=prepare]').count(), 0);
+// A salon owner joins, is let in by SIXXAB, sets a price list and serves a customer. The money is ticked by hand, and nobody else sees it.
+await bapp.click('#nav [data-id=ai]'); await bapp.click('[data-id="all:on"]'); await said(bapp, /Saved/);
+const salon = await open('/local/app', 'salma'); await salon.waitForSelector('.svc a'); await salon.click('#nav [data-id=cases]'); await look(salon, 'app-join'); await salon.selectOption('#j-pack', 'own-salon'); await salon.click('[data-f=join] button'); await salon.waitForSelector('[data-f=items]'); await look(salon, 'app-wait'); assert.equal(await salon.locator('[data-f=mine]').count(), 0);
+await bapp.reload(); await bapp.waitForSelector('[data-a=pilot]'); await look(bapp, 'app-members'); await bapp.click('[data-a=pilot]'); await said(bapp, /Saved/); await salon.reload(); await salon.waitForSelector('[data-f=mine]');
+await salon.locator('[data-item]').last().fill('Bridal <b>make-up</b>'); await salon.locator('[data-price]').last().fill('15000'); await salon.click('[data-f=items] button'); await said(salon, /Saved/); await salon.selectOption('#m-item', { index: 2 }); await salon.click('button[value=sample]'); await salon.waitForSelector('[data-a=prepare]'); assert.match(await salon.innerText('.it'), /#1, 1 × Bridal <b>make-up<\/b>/);
+for (let i = 0; i < 3; i++) { await salon.waitForFunction((n) => document.querySelector('.it h3')!.textContent!.includes(`${n}/7`), i + 1); await salon.click('[data-a=self]'); }
+await salon.waitForFunction(() => document.querySelector('.it h3')!.textContent!.includes('4/7')); await salon.click('[data-a=self]'); await said(salon, /payment has arrived/); await salon.check('[data-proof]'); await look(salon, 'app-biz'); await salon.click('[data-a=self]'); await salon.waitForFunction(() => document.querySelector('.it h3')!.textContent!.includes('5/7'));
+await mapp.reload(); await mapp.click('#nav [data-id=cases]'); await mapp.waitForSelector('[data-f=join]'); assert.doesNotMatch(await mapp.innerText('main'), /Bridal/); await bapp.reload(); await bapp.waitForSelector('[data-a=pilot]'); assert.doesNotMatch(await bapp.innerText('main'), /Bridal|salma/, 'SIXXAB sees only the code');
+// Without a connection the installed app still opens, and says so instead of showing old orders.
+{ const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), g = await c.newPage(); await g.goto(`${base}/local/app`); await g.evaluate(async () => { await navigator.serviceWorker.register('/local/app-sw.js', { scope: '/local/' }); await navigator.serviceWorker.ready; }); await g.waitForTimeout(400); await g.reload(); await c.setOffline(true); await g.goto(`${base}/local/app`); await g.waitForFunction(() => /You are offline/.test(document.body.textContent!)); const kept = await g.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)))).flat()); assert.ok(kept.length && kept.every((p) => !p.startsWith('/api/')), 'nothing personal is kept'); await c.close(); }
+
 assert.deepEqual(errors, []); await browser.close(); server.close(); fs.rmSync(dist, { recursive: true }); console.log('Homsaya walk passed');

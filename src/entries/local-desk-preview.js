@@ -1,10 +1,24 @@
 // Sample records for the private preview of the portal. Everything stays in this browser tab; nothing is sent or saved.
 import { business } from '../../core/local.js';
+import { CATALOG } from '../../core/local-catalog.js';
 import { MemoryStore } from '../../core/store.js';
 import { CHECKS, CHECK_NAME, consentText } from '../../core/sector-words.js';
+import { actFlow, joinPilot, pilotOn, memberCode, prepareStep, startCase, viewFlow } from '../../core/workflow.js';
 import { actLocal, checkRequest, loadLocal, saveRequest, viewLocal } from '../../core/local-desk.js';
 
-const HOME = 'home', PEOPLE = { customer: { userId: 'sample-customer', label: 'Sample customer', admin: false }, partner: { userId: 'sample-partner', label: 'Sample partner', admin: false }, owner: { userId: 'sample-owner', label: 'Sample owner', admin: true } };
+/** Stand-ins for what the agents write, so the preview needs no AI. */
+const DRAFTS = {
+  enquiry: 'Hello [NAME], thank you for asking about {name} in {area}.\n\nTo plan this well, which day suits you, and is there anything we should know before we come?\n\nYou pay nothing until you have seen and agreed the price.',
+  visit: 'Times to offer: [CHECK] morning, [CHECK] evening or [CHECK] weekend.\n\nAsk: what goes wrong today, who decides, and when it must start.\nLook at: the place, the papers and anything unsafe.',
+  quote: 'Hello [NAME], here is your quote for {name}.\n\n{lines}\n\nThis is the price from our list. Reply yes and we will send a payment link, or tell us what to change.',
+  pay: 'Hello [NAME], your quote is agreed. Please pay here: [PAYMENT LINK]\n\n{lines}\n\nYou can pay by UPI, card or netbanking. We never ask for a PIN or an OTP.',
+  deliver: '1. Confirm the day and the address with the customer.\n2. Do the work as quoted.\n3. Show the customer the result.\n4. Record: {proof}.',
+  review: 'Hello [NAME], the work is finished. Did anything go wrong, or could anything be better? Please tell us honestly. A person reads every reply.',
+  repeat: 'Hello [NAME], would you like us to come again next month? The price stays as on our list. No reply is needed if you do not.',
+};
+const sampleDraft = (c, p) => DRAFTS[c.step].replace('{name}', p.kind === 'business' ? c.lines[0].name.toLowerCase() : p.name).replace('{area}', c.area).replace('{lines}', c.lines.map((l) => `${l.qty} x ${l.name ?? CATALOG[p.id].find((i) => i.id === l.id).name[0]}: ${l.price === null ? '[PRICE]' : `₹${(l.price * l.qty).toLocaleString('en-IN')}`}`).join('\n') || '[PRICE]').replace('{proof}', p.proof.map((x) => x.label.toLowerCase()).join('; '));
+const HOME = 'home', PEOPLE = { customer: { userId: 'sample-customer', label: 'Sample customer', admin: false }, partner: { userId: 'sample-partner', label: 'Sample partner', admin: false }, owner: { userId: 'sample-owner', label: 'Sample owner', admin: true }, business: { userId: 'sample-business', label: 'Sample business', admin: false } };
+const SHOP_ORG = 'a1b2c3d4-0000-4000-8000-000000000001';
 export async function samplePortal() {
   const store = new MemoryStore();
   let me = PEOPLE.customer, n = 0;
@@ -26,13 +40,24 @@ export async function samplePortal() {
   await act(PEOPLE.owner, { action: 'stage', id: press.id, stage: 'visit' }); await act(PEOPLE.owner, { action: 'stage', id: press.id, stage: 'quoted', quote: 900 });
   await act(PEOPLE.owner, { action: 'assign', id: press.id, partnerId: (await loadLocal(store, HOME)).partners[0].id }); await act(PEOPLE.owner, { action: 'stage', id: press.id, stage: 'active' });
   await act(PEOPLE.owner, { action: 'stage', id: water.id, stage: 'visit' });
+  await joinPilot(store, HOME, SHOP_ORG, { label: 'Sample business' }, { pack: 'own-salon', area: 'Wakad' }); await actFlow(store, HOME, PEOPLE.owner, { action: 'pilot', orgId: SHOP_ORG, on: true }, { jobs: [] });
+  const seenFlow = async () => (me === PEOPLE.owner ? viewFlow(store, HOME, await loadLocal(store, HOME)) : viewFlow(store, SHOP_ORG, { jobs: [] }, new Date(), { on: await pilotOn(store, SHOP_ORG), live: true, code: memberCode(SHOP_ORG) }));
   return {
-    roles: Object.keys(PEOPLE), as: (k) => { me = PEOPLE[k]; },
+    roles: ['customer', 'partner', 'owner'], as: (k) => { me = PEOPLE[k]; },
     info: () => ({ regions: [region], consent: Object.fromEntries(['en', 'hi', 'mr'].map((l) => [l, consentText('Homsaya by SIXXAB', l)])) }),
     people: () => ({ regions: [region], checkNames: CHECK_NAME, contacts }),
     kit: (b) => {
       if (b.action === 'erase') Object.assign(contacts.find((c) => c.id === b.id), { name: null, phone: null, need: null, erased_at: 'now' });
       else { Object.assign(region.checks, b.checks); region.open = (b.open ?? region.open) && Object.values(region.checks).every(Boolean); }
+    },
+    flow: async () => seenFlow(),
+    flowPost: async (b) => {
+      const own = me === PEOPLE.owner ? null : SHOP_ORG, at = own ?? HOME, local = own ? { jobs: [] } : await loadLocal(store, HOME), who = { label: me.label, ...(own ? { business: { on: await pilotOn(store, own), live: true } } : {}) };
+      if (b.action === 'join') await joinPilot(store, HOME, SHOP_ORG, who, b);
+      else if (b.action === 'start') await startCase(store, at, who, b, local);
+      else if (b.action === 'prepare') await prepareStep(store, at, who, b, 0, async (_agent, started, c, p) => { const taskId = `task-${++n}`; await started(taskId); await new Promise((r) => setTimeout(r, 700)); return { taskId, text: sampleDraft(c, p) }; });
+      else await actFlow(store, at, who, b, local);
+      return { state: await seenFlow() };
     },
     get: async () => viewLocal(await loadLocal(store, HOME), me),
     post: async (b) => { if (b.action === 'job' || b.action === 'partner') await ask(me, b); else await act(me, b); return { state: viewLocal(await loadLocal(store, HOME), me) }; },

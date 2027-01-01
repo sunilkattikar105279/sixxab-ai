@@ -1,5 +1,6 @@
 // POST /api/agents  { goal, agentId? }  → runs the Founder Orchestrator (or one agent) for the signed-in user's company.
 // GET  /api/agents  → the agent roster, the company's autonomy levels and progress toward the next level.
+import { isPackAgent } from '../../core/pack-agents.js';
 import { AGENTS, getAgent } from '../../core/agents.js';
 import { planGoal, settleParent } from '../../core/orchestrator.js';
 import { createTask, runTask } from '../../core/runtime.js';
@@ -35,6 +36,7 @@ export const POST = handle(async (request) => {
   if (body.taskId) {
     const task = await store.getTask(body.taskId);
     if (!task || task.orgId !== orgId) throw new HttpError(404, 'Step not found');
+    if (isPackAgent(task.agentId)) throw new HttpError(400, 'This agent works only inside a case');
     if (task.status !== 'planned') throw new HttpError(409, 'This step has already run');
     const run = await runTask(d, task.id);
     if (task.parentTaskId) await settleParent(d, task.parentTaskId);
@@ -52,7 +54,7 @@ export const POST = handle(async (request) => {
 
   if (body.agentId) {
     const agent = getAgent(body.agentId);
-    if (!agent || !agent.usesModel || agent.layer === 'core') throw new HttpError(400, 'Unknown agent');
+    if (!agent || !agent.usesModel || agent.layer === 'core' || isPackAgent(agent.id)) throw new HttpError(400, 'Unknown agent');
     const task = await createTask(store, orgId, agent.id, goal);
     const run = await runTask(d, task.id);
     // CRM Sync: a run started from a deal leaves a line in that deal's history.
