@@ -335,11 +335,38 @@ function nowIso() {
   return (/* @__PURE__ */ new Date()).toISOString();
 }
 
+// core/bills.ts
+var BILL_EVENTS = ["bill.tax", "bill.invoice", "bill.paid", "bill.credit"];
+var DEFAULT_TAX = { status: "none", prefix: "INV", incl: true, days: 0 };
+var indiaDay = (at) => new Date(new Date(at).getTime() + 198e5).toISOString().slice(0, 10);
+var paidOn = (i) => i.payments.reduce((n, p) => n + p.amount, 0);
+var owed = (i) => i.credit ? 0 : i.total - paidOn(i);
+function computeBills(events) {
+  let tax = DEFAULT_TAX;
+  const invoices = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === "bill.tax") tax = d.tax;
+    else if (e.action === "bill.invoice") invoices.set(e.id, { ...d.record, id: e.id, at: e.at, payments: [], credit: null });
+    else {
+      const i = invoices.get(d.id);
+      if (!i) continue;
+      if (e.action === "bill.paid" && !i.credit && d.amount <= owed(i)) invoices.set(i.id, { ...i, payments: [...i.payments, { at: e.at, amount: d.amount, method: d.method }] });
+      else if (e.action === "bill.credit" && !i.credit) invoices.set(i.id, { ...i, credit: d.credit });
+    }
+  }
+  return { tax, invoices: [...invoices.values()] };
+}
+var loadBills = async (store2, org) => computeBills(await store2.listAuditByActions(org, [...BILL_EVENTS]));
+async function overdueBills(store2, org, now = /* @__PURE__ */ new Date()) {
+  return (await loadBills(store2, org)).invoices.filter((i) => i.series === "real" && owed(i) > 0 && i.dueOn < indiaDay(now.getTime())).map((i) => `Overdue: ${i.code}, \u20B9${(owed(i) / 100).toLocaleString("en-IN")} since ${i.dueOn}`);
+}
+
 // core/workflow.ts
 var FLOW_EVENTS = ["flow.start", "flow.run", "flow.draft", "flow.fail", "flow.ok", "flow.back", "flow.stop", "flow.switch", "flow.budget", "flow.items", "flow.join", "flow.pilot"];
 var RUN_MINUTES = 6;
 var MAX_LIVE = 2;
-var ticksFor = (p, step) => step === "deliver" ? p.proof : step === "pay" && p.kind === "business" ? [{ id: "money", label: "I have received the payment" }] : [];
+var ticksFor = (p, step, due = false) => step === "deliver" ? p.proof : step === "pay" && p.kind === "business" ? [due ? { id: "credit", label: "The customer will pay later. It is on the invoice" } : { id: "money", label: "I have received the payment" }] : [];
 var memberCode = (orgId) => orgId.replace(/-/g, "").slice(0, 8).toUpperCase();
 var open = (c) => c.step !== "closed" && c.step !== "stopped";
 var fresh = (step, at) => ({ step, stepAt: at, draft: null, back: [], fails: 0, runAt: null, runTask: null });
@@ -398,7 +425,7 @@ function computeFlow(events) {
     } else if (e.action === "flow.ok") {
       const p = pack(c.pack), proof = d.proof ?? [];
       if (d.how === "draft" && c.draft?.taskId !== d.taskId) continue;
-      if (!ticksFor(p, c.step).every((x) => proof.includes(x.id))) continue;
+      if (![false, true].some((due) => ticksFor(p, c.step, due).every((x) => proof.includes(x.id)))) continue;
       const next = STEPS[STEPS.indexOf(c.step) + 1] ?? "closed";
       change({ ...fresh(next, e.at), proof: c.step === "deliver" ? proof : c.proof, done: [...c.done, { step: c.step, by: e.actor, at: e.at, how: d.how }] });
     }
@@ -412,6 +439,7 @@ async function agentsStopped(store2, orgId) {
 }
 var HOUR_MS = 36e5;
 var isLate = (c, now = Date.now()) => open(c) && now - Date.parse(c.stepAt) > pack(c.pack).steps[c.step].hours * HOUR_MS;
+var NO_BILLS = computeBills([]);
 async function lateCases(store2, home, now = /* @__PURE__ */ new Date()) {
   return (await loadFlow(store2, home)).cases.filter((c) => isLate(c, now.getTime())).map((c) => `Late: ${pack(c.pack).name}${c.sample ? " (practice case)" : ""}, ${c.step}, ${c.area}`);
 }
@@ -431,7 +459,7 @@ async function buildBriefing(store2, orgId, now = /* @__PURE__ */ new Date(), mo
     const p = proposePromotion(tt, feedback);
     if (p) needsYou.push(`Autonomy upgrade ready: "${tt.label}" from L${p.from} to L${p.to} (${p.because})`);
   }
-  needsYou.push(...await lateCases(store2, orgId, now));
+  needsYou.push(...await lateCases(store2, orgId, now), ...await overdueBills(store2, orgId, now));
   const recent = feedback.filter((f) => f.at >= since);
   const learned = [
     ...recent.filter((f) => f.outcome === "rejected" && f.reason).map((f) => `Rejected ${f.taskType}: ${f.reason}`),
@@ -6456,6 +6484,16 @@ var SupabaseStore = class _SupabaseStore {
   }
   async audit(e) {
     await this.req("audit_log", { method: "POST", body: JSON.stringify(toRow(e)), headers: { prefer: "return=minimal" } });
+  }
+  /** The primary key refuses a second row with the same id, so two requests at once cannot both win. */
+  async auditOnce(e) {
+    try {
+      await this.audit(e);
+      return true;
+    } catch (err) {
+      if (err instanceof Error && /^Supabase 409 /.test(err.message) && /23505|duplicate key/.test(err.message)) return false;
+      throw err;
+    }
   }
   async auditMany(events) {
     for (let i = 0; i < events.length; i += 100) {

@@ -3,7 +3,8 @@ import { business } from '../../core/local.js';
 import { CATALOG } from '../../core/local-catalog.js';
 import { MemoryStore } from '../../core/store.js';
 import { CHECKS, CHECK_NAME, consentText } from '../../core/sector-words.js';
-import { actFlow, joinPilot, pilotOn, memberCode, prepareStep, startCase, viewFlow } from '../../core/workflow.js';
+import { BILL_ACTIONS, actBills, loadBills, viewBills } from '../../core/bills.js';
+import { actFlow, loadFlow, joinPilot, pilotOn, memberCode, prepareStep, startCase, viewFlow } from '../../core/workflow.js';
 import { actLocal, checkRequest, loadLocal, saveRequest, viewLocal } from '../../core/local-desk.js';
 
 /** Stand-ins for what the agents write, so the preview needs no AI. */
@@ -41,6 +42,12 @@ export async function samplePortal() {
   await act(PEOPLE.owner, { action: 'assign', id: press.id, partnerId: (await loadLocal(store, HOME)).partners[0].id }); await act(PEOPLE.owner, { action: 'stage', id: press.id, stage: 'active' });
   await act(PEOPLE.owner, { action: 'stage', id: water.id, stage: 'visit' });
   await joinPilot(store, HOME, SHOP_ORG, { label: 'Sample business' }, { pack: 'own-salon', area: 'Wakad' }); await actFlow(store, HOME, PEOPLE.owner, { action: 'pilot', orgId: SHOP_ORG, on: true }, { jobs: [] });
+  { // one finished sale, one on credit and one waiting for its invoice
+    const who = { label: 'Sample business', business: { on: true, live: true } }, none = { jobs: [] }, step = (id, s, proof) => actFlow(store, SHOP_ORG, who, { action: 'approve', id, step: s, how: 'self', proof }, none), bill = async (b) => { const s = await loadFlow(store, SHOP_ORG); await actBills(store, SHOP_ORG, who.label, b, s.cases, s.items); };
+    await bill({ action: 'tax', status: 'none', prefix: 'SAL', incl: true, days: 7 });
+    for (const [item, qty] of [['i1', 2], ['i2', 1], ['i2', 2]]) { const c = await startCase(store, SHOP_ORG, who, { item, qty }, none); for (const s of ['enquiry', 'visit', 'quote']) await step(c.id, s); if (item === 'i1' || qty === 1) await bill({ action: 'invoice', id: c.id }); }
+    const first = viewBills(await loadBills(store, SHOP_ORG), []).invoices.at(-1); await bill({ action: 'paid', id: first.id, amount: 600, method: 'upi' });
+  }
   const seenFlow = async () => (me === PEOPLE.owner ? viewFlow(store, HOME, await loadLocal(store, HOME)) : viewFlow(store, SHOP_ORG, { jobs: [] }, new Date(), { on: await pilotOn(store, SHOP_ORG), live: true, code: memberCode(SHOP_ORG) }));
   return {
     roles: ['customer', 'partner', 'owner'], as: (k) => { me = PEOPLE[k]; },
@@ -56,6 +63,7 @@ export async function samplePortal() {
       if (b.action === 'join') await joinPilot(store, HOME, SHOP_ORG, who, b);
       else if (b.action === 'start') await startCase(store, at, who, b, local);
       else if (b.action === 'prepare') await prepareStep(store, at, who, b, 0, async (_agent, started, c, p) => { const taskId = `task-${++n}`; await started(taskId); await new Promise((r) => setTimeout(r, 700)); return { taskId, text: sampleDraft(c, p) }; });
+      else if (own && BILL_ACTIONS.includes(b.action)) { const s = await loadFlow(store, at); await actBills(store, at, who.label, b, s.cases, s.items); }
       else await actFlow(store, at, who, b, local);
       return { state: await seenFlow() };
     },

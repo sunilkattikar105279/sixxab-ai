@@ -14,7 +14,11 @@ One engine (`core/workflow.ts`) takes a customer case through seven steps: enqui
 - Stop switches: one pack, or every agent in the workspace (checked before each model call in `core/runtime.ts`). Budget: $5 a month for a Homsaya pack, $2 for a small business; at the limit only people can continue.
 - No customer name, phone, email or message enters the engine, the log or the model. Cases are matched by number.
 
-**Not built yet:** sending on WhatsApp, photo proof, staff and attendance, invoices and GST, websites, phone alerts.
+**Invoices and payments due** (`core/bills.ts`, small businesses only). One invoice for each case once its quote is agreed, or after a credit note. Numbers run in order for each financial year (India time) and cannot repeat: the number decides the log row's id, and the database takes an id once. Nothing is edited; a credit note cancels the whole invoice. GST is worked out only for a registered business, from the rate and HSN/SAC code the owner set on each item. Composition and unregistered businesses charge none. The customer's name, address and GSTIN, and the owner's own, stay on the phone: the PDF is the record. Practice invoices have their own numbers and are left out of the accountant's file. Rules followed: CGST Rules 46 (tax invoice), 46A, 49 (bill of supply), 53 (credit note). An accountant still has to check the layout before real use.
+
+Not covered: part credit notes, e-invoice (IRN) and e-way bills, reverse charge, cess, exports, advance receipts, refunds of money already paid.
+
+**Not built yet:** sending on WhatsApp, photo proof, staff and attendance, websites, phone alerts.
 
 **API** `/api/flow` (`server/routes/flow.ts`). **App** `/local/app` (`src/entries/local-app.js`, `content/local/app.html`, `app-sw.js`): installs from the browser, in English, Hindi and Marathi. Offline it opens its empty shell only. Icons: `scripts/local-icons.mjs`.
 

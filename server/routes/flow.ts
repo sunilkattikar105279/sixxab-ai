@@ -3,7 +3,8 @@
 // GET  → open cases (late ones first), jobs with no case yet, agents' budgets and stop switches.
 // POST → { action: 'start', jobId } or { action: 'start', pack, area, lines? } for a practice case; 'prepare' runs the step's agent;
 //        'approve' | 'back' | 'stop' move a case; 'switch' | 'budget' control the agents. A business: 'join', 'items' (its price list)
-//        and 'start' with an item; an admin: 'pilot' lets a business in or pauses it. Nothing here sends, publishes or pays.
+//        and 'start' with an item, then 'tax', 'invoice', 'paid' and 'credit' for its bills (core/bills.ts); an admin: 'pilot' lets a business in or pauses it. Nothing here sends, publishes or pays.
+import { BILL_ACTIONS, BillError, actBills } from '../../core/bills.js';
 import { isAdmin } from '../../core/automation.js';
 import { LocalError, computeLocal, loadLocal } from '../../core/local-desk.js';
 import { stepGoal } from '../../core/packs.js';
@@ -43,8 +44,11 @@ export async function postFlow(deps: FlowDeps, b: Body) {
         if (done.status !== 'done') throw new Error(done.output ?? 'The task did not finish');
         return { taskId: task.id, text: done.output ?? '' };
       });
+    } else if (BILL_ACTIONS.includes(String(b.action))) {
+      if (!who.business?.on) throw new FlowError(org ? 'Your workspace is not switched on yet' : 'Invoices are for a small business in its own workspace', 409);
+      const s = await loadFlow(store, home); await actBills(store, home, label, b, s.cases, s.items);
     } else await actFlow(store, home, who, b, local);
-  } catch (e) { if (e instanceof FlowError || e instanceof LocalError) throw new HttpError(e.status, e.message); throw e; }
+  } catch (e) { if (e instanceof FlowError || e instanceof BillError || e instanceof LocalError) throw new HttpError(e.status, e.message); throw e; }
   return { ok: true, state: await seenFlow(deps) };
 }
 

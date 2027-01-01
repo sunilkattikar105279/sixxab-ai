@@ -5280,11 +5280,33 @@ var PACKS = [
   ...SMB_KINDS.map((k) => ({ ...build(k), id: smbId(k.id), name: k.name[0], kind: "business", locked: null, budgetUsd: BUSINESS_BUDGET_USD }))
 ];
 
+// core/bills.ts
+var DEFAULT_TAX = { status: "none", prefix: "INV", incl: true, days: 0 };
+var paidOn = (i) => i.payments.reduce((n, p) => n + p.amount, 0);
+var owed = (i) => i.credit ? 0 : i.total - paidOn(i);
+function computeBills(events) {
+  let tax = DEFAULT_TAX;
+  const invoices = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === "bill.tax") tax = d.tax;
+    else if (e.action === "bill.invoice") invoices.set(e.id, { ...d.record, id: e.id, at: e.at, payments: [], credit: null });
+    else {
+      const i = invoices.get(d.id);
+      if (!i) continue;
+      if (e.action === "bill.paid" && !i.credit && d.amount <= owed(i)) invoices.set(i.id, { ...i, payments: [...i.payments, { at: e.at, amount: d.amount, method: d.method }] });
+      else if (e.action === "bill.credit" && !i.credit) invoices.set(i.id, { ...i, credit: d.credit });
+    }
+  }
+  return { tax, invoices: [...invoices.values()] };
+}
+
 // core/workflow.ts
 async function agentsStopped(store2, orgId) {
   const last = (await store2.listAuditByActions(orgId, ["flow.switch"])).filter((e) => e.detail.scope === "all").pop();
   return last?.detail.on === false;
 }
+var NO_BILLS = computeBills([]);
 
 // core/runtime.ts
 async function audit(store2, orgId, actor, action, taskId, detail = {}) {
@@ -5777,6 +5799,16 @@ var SupabaseStore = class _SupabaseStore {
   }
   async audit(e) {
     await this.req("audit_log", { method: "POST", body: JSON.stringify(toRow(e)), headers: { prefer: "return=minimal" } });
+  }
+  /** The primary key refuses a second row with the same id, so two requests at once cannot both win. */
+  async auditOnce(e) {
+    try {
+      await this.audit(e);
+      return true;
+    } catch (err) {
+      if (err instanceof Error && /^Supabase 409 /.test(err.message) && /23505|duplicate key/.test(err.message)) return false;
+      throw err;
+    }
   }
   async auditMany(events) {
     for (let i = 0; i < events.length; i += 100) {

@@ -3,6 +3,7 @@
 // Cases are audit events, folded in order. The fold itself refuses a wrong step, so two clicks at once, a late event or a repeated
 // one can never skip an approval. Events hold no customer name, phone, email or message.
 // The only words a person types are a business's own item names.
+import { BILL_EVENTS, RATES, computeBills, indiaDay, invoiceFor, loadBills, owed, viewBills, type BillState } from './bills.js';
 import { AREAS, type BusinessId } from './local.js';
 import { CATALOG, priceLines } from './local-catalog.js';
 import type { LocalState } from './local-desk.js';
@@ -30,14 +31,17 @@ export interface FlowCase {
   step: StepId | 'closed' | 'stopped'; stepAt: string; draft: Draft | null; back: Reason[]; fails: number; runAt: string | null; /** The one task allowed to write this step's draft. */ runTask: string | null; proof: string[];
   done: { step: StepId; by: string; at: string; how: 'draft' | 'self' }[];
 }
-export interface Item { id: string; name: string; price: number | null }
+/** `hsn` is the HSN or SAC code and `rate` the GST rate; only a GST-registered business needs them. */
+export interface Item { id: string; name: string; price: number | null; hsn?: string; rate?: number }
 /** A small business that asked to join, as SIXXAB's own log knows it: no name or email, only its workspace and a short code. */
 export interface Member { orgId: string; code: string; pack: PackId; area: string; at: string; on: boolean }
 export interface FlowState { items: Item[]; joined: { pack: PackId; area: string } | null; members: Member[]; cases: FlowCase[]; stopped: string[]; budgets: Partial<Record<PackId, number>>; taskPack: Record<string, PackId> }
 
-/** What a person must tick before a step can close. A small business is paid directly, so its owner confirms the money arrived. */
-export const ticksFor = (p: Pack, step: StepId): Proof[] => (step === 'deliver' ? p.proof : step === 'pay' && p.kind === 'business' ? [{ id: 'money', label: 'I have received the payment' }] : []);
+/** What a person must tick before a step can close. A small business is paid directly, so its owner confirms the money arrived,
+ *  or, when an invoice still has money due (`due`), that it will be paid later. */
+export const ticksFor = (p: Pack, step: StepId, due = false): Proof[] => (step === 'deliver' ? p.proof : step === 'pay' && p.kind === 'business' ? [due ? { id: 'credit', label: 'The customer will pay later. It is on the invoice' } : { id: 'money', label: 'I have received the payment' }] : []);
 export const memberCode = (orgId: string) => orgId.replace(/-/g, '').slice(0, 8).toUpperCase();
+const owes = (b: BillState, c: FlowCase) => { const i = invoiceFor(b, c.id); return Boolean(i && owed(i) > 0); };
 const open = (c: FlowCase) => c.step !== 'closed' && c.step !== 'stopped';
 const fresh = (step: FlowCase['step'], at: string): Partial<FlowCase> => ({ step, stepAt: at, draft: null, back: [], fails: 0, runAt: null, runTask: null });
 const live = (c: FlowCase, now: number) => c.runAt !== null && now - Date.parse(c.runAt) <= RUN_MINUTES * 60_000;
@@ -71,7 +75,7 @@ export function computeFlow(events: AuditEvent[]): FlowState {
     else if (e.action === 'flow.ok') {
       const p = pack(c.pack)!, proof: string[] = d.proof ?? [];
       if (d.how === 'draft' && c.draft?.taskId !== d.taskId) continue; // approved a draft that is no longer the current one
-      if (!ticksFor(p, c.step as StepId).every((x) => proof.includes(x.id))) continue;
+      if (![false, true].some((due) => ticksFor(p, c.step as StepId, due).every((x) => proof.includes(x.id)))) continue;
       const next = STEPS[STEPS.indexOf(c.step as StepId) + 1] ?? 'closed';
       change({ ...fresh(next, e.at), proof: c.step === 'deliver' ? proof : c.proof, done: [...c.done, { step: c.step as StepId, by: e.actor, at: e.at, how: d.how }] });
     }
@@ -138,7 +142,7 @@ export async function startCase(store: Store, home: string, who: FlowWho, b: Inp
     need(b.sample === true || who.business.live, 'Only practice cases are open until our launch checks are done', 409);
     const qty = Number(b.qty ?? 1), item = s.items.find((i) => i.id === b.item) ?? (b.item === undefined ? s.items[0] : undefined);
     need(item, 'Add a price list first, then pick an item'); need(Number.isInteger(qty) && qty >= 1 && qty <= 10_000, 'Add how many');
-    return begin(store, home, who, s, { id: newId(), pack: p.id, sample: b.sample === true, jobId: null, area: s.joined.area, lines: [{ ...item, qty }] });
+    return begin(store, home, who, s, { id: newId(), pack: p.id, sample: b.sample === true, jobId: null, area: s.joined.area, lines: [{ id: item.id, name: item.name, price: item.price, qty }] });
   }
   const p = pack(b.pack); need(p && mine(who, p), 'Pick a service');
   const area = AREAS.find((a) => a === b.area); need(area, 'Pick an area');
@@ -185,12 +189,12 @@ const ACTS: Record<string, (x: { store: Store; home: string; who: FlowWho; b: In
   async approve({ store, home, who, b, s, local }) {
     const c = at(s, b), p = pack(c.pack)!, self = b.how === 'self';
     need(self || (c.draft && b.taskId === c.draft.taskId), 'The draft has changed. Please read it again.', 409);
-    const asks = ticksFor(p, c.step), proof = Array.isArray(b.proof) ? asks.filter((x) => (b.proof as unknown[]).includes(x.id)).map((x) => x.id) : [];
+    const due = owes(await loadBills(store, home), c), asks = ticksFor(p, c.step, due), proof = Array.isArray(b.proof) ? asks.filter((x) => (b.proof as unknown[]).includes(x.id)).map((x) => x.id) : [];
     if (c.jobId) {
       const j = local.jobs.find((x) => x.id === c.jobId); need(j && j.stage !== 'stopped', 'The customer’s job was stopped', 409);
       need(c.step !== 'pay' || (j.paid && !j.refunded), 'The payment has not arrived yet', 409);
     }
-    need(proof.length === asks.length, c.step === 'pay' ? 'Tick the box once the payment has arrived' : 'Tick every proof first. Work cannot close without it.');
+    need(proof.length === asks.length, c.step === 'pay' ? (due ? 'The invoice still has money due. Note the payment there, or tick that it will be paid later' : 'Tick the box once the payment has arrived') : 'Tick every proof first. Work cannot close without it.');
     await write(store, home, who.label, 'flow.ok', { id: c.id, step: c.step, how: self ? 'self' : 'draft', ...(self ? {} : { taskId: c.draft!.taskId }), ...(asks.length ? { proof } : {}), summary: `${p.name}: ${c.step} approved` });
   },
   async back({ store, home, who, b, s }) {
@@ -217,7 +221,9 @@ const ACTS: Record<string, (x: { store: Store; home: string; who: FlowWho; b: In
     const items = (b.items as Input[]).map((x, i): Item => {
       const name = String(x?.name ?? '').replace(/\s+/g, ' ').trim(), blank = x?.price === null || x?.price === undefined || x?.price === '', price = blank ? null : Number(x.price);
       need(name.length >= 2 && name.length <= 60, 'Each item needs a name of 2 to 60 letters'); need(!/@|(?:\d[ -]?){7}/.test(name), 'Leave phone numbers and emails out of item names'); need(price === null || (Number.isInteger(price) && price >= 0 && price <= 10_000_000), `Check the price of ${name}`);
-      return { id: `i${i + 1}`, name, price };
+      const hsn = String(x.hsn ?? '').replace(/\s/g, ''), rate = x.rate === null || x.rate === undefined || x.rate === '' ? undefined : Number(x.rate);
+      need(!hsn || /^(\d{4}|\d{6}|\d{8})$/.test(hsn), `The HSN or SAC code of ${name} needs 4, 6 or 8 digits`); need(rate === undefined || (RATES as readonly number[]).includes(rate), `Pick a GST rate for ${name}`);
+      return { id: `i${i + 1}`, name, price, ...(hsn ? { hsn } : {}), ...(rate === undefined ? {} : { rate }) };
     });
     await write(store, home, who.label, 'flow.items', { items, summary: `Price list saved: ${items.length} items` });
   },
@@ -245,7 +251,7 @@ const dayAgo = () => new Date(Date.now() - 86_400_000).toISOString();
 export const pilotOn = async (store: Store, orgId: string): Promise<boolean> => (await store.listAuditByActions(orgId, ['flow.pilot'])).at(-1)?.detail.on === true;
 /** A workspace may not fill its log: every change by a small business counts towards a daily limit. */
 export async function dayLimit(store: Store, orgId: string): Promise<void> {
-  need((await store.listAuditByActions(orgId, [...FLOW_EVENTS], dayAgo())).length < DAY_LIMIT, 'You have reached today’s limit. Try again tomorrow.', 429);
+  need((await store.listAuditByActions(orgId, [...FLOW_EVENTS, ...BILL_EVENTS], dayAgo())).length < DAY_LIMIT, 'You have reached today’s limit. Try again tomorrow.', 429);
 }
 export async function actFlow(store: Store, home: string, who: FlowWho, b: Input, local: LocalState): Promise<void> {
   const name = String(b.action); need(Object.prototype.hasOwnProperty.call(ACTS, name), 'Unknown action');
@@ -256,11 +262,12 @@ export async function actFlow(store: Store, home: string, who: FlowWho, b: Input
 
 const HOUR_MS = 3_600_000;
 export const isLate = (c: FlowCase, now = Date.now()): boolean => open(c) && now - Date.parse(c.stepAt) > pack(c.pack)!.steps[c.step as StepId].hours * HOUR_MS;
+const NO_BILLS = computeBills([]);
 export async function viewFlow(store: Store, home: string, local: LocalState, now = new Date(), business?: { on: boolean; live: boolean; code: string }) {
-  const s = await loadFlow(store, home), spend = await packSpend(store, home, s, now), linked = new Set(s.cases.map((c) => c.jobId));
-  const shown = PACKS.filter((p) => (business ? p.id === s.joined?.pack : p.kind === 'homsaya')), cases = s.cases.map((c) => ({ ...c, needs: open(c) ? ticksFor(pack(c.pack)!, c.step as StepId) : [], late: isLate(c, now.getTime()), working: live(c, now.getTime()), byHand: c.fails >= MAX_FAILS, paid: Boolean(local.jobs.find((j) => j.id === c.jobId)?.paid) }));
+  const s = await loadFlow(store, home), spend = await packSpend(store, home, s, now), bills = business ? await loadBills(store, home) : NO_BILLS, linked = new Set(s.cases.map((c) => c.jobId));
+  const shown = PACKS.filter((p) => (business ? p.id === s.joined?.pack : p.kind === 'homsaya')), cases = s.cases.map((c) => ({ ...c, needs: open(c) ? ticksFor(pack(c.pack)!, c.step as StepId, owes(bills, c)) : [], late: isLate(c, now.getTime()), working: live(c, now.getTime()), byHand: c.fails >= MAX_FAILS, paid: Boolean(local.jobs.find((j) => j.id === c.jobId)?.paid) }));
   return {
-    business: business ?? null, joined: s.joined, items: s.items, members: business ? [] : [...s.members].reverse(),
+    business: business ?? null, bills: business ? viewBills(bills, s.cases, indiaDay(now.getTime())) : null, joined: s.joined, items: s.items, members: business ? [] : [...s.members].reverse(),
     cases: cases.filter(open).sort((a, b) => Number(b.late) - Number(a.late) || a.stepAt.localeCompare(b.stepAt)), finished: cases.filter((c) => !open(c)).reverse().slice(0, 30),
     jobs: local.jobs.filter((j) => !linked.has(j.id) && j.stage !== 'done' && j.stage !== 'stopped' && !pack(j.biz)!.locked).map(({ id, biz, area, at: when }) => ({ id, biz, area, at: when })),
     allStopped: s.stopped.includes('all'),
