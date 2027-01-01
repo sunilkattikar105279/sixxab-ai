@@ -1,4 +1,4 @@
-// SIXXAB Local rules: the neighbourhood businesses that start in west Pune, what each one costs, the sums on each page and who
+// Homsaya (the SIXXAB Local services) rules: the neighbourhood businesses that start in west Pune, what each one costs, the sums on each page and who
 // may ask for what. No page code here, so the browser, the server and the build all use the same numbers.
 export type BusinessId = 'press' | 'homsaya' | 'water' | 'waste' | 'homewatch' | 'career' | 'frontdesk' | 'office' | 'factory' | 'energy' | 'maker' | 'care';
 /** What a page's calculator shows: rupees, hours, weeks, or a yes/no about a rule. */
@@ -28,31 +28,31 @@ export const WASTE_LIMITS = { area: 20_000, water: 40_000, waste: 100 } as const
 const field = (id: string, value: number, min: number, max: number, step = 1): Field => ({ id, value, min, max, step });
 
 export const BUSINESSES: LocalBusiness[] = [
-  { id: 'press', name: 'Kadak Press', bg: '#e6eff8', ink: '#0b2545', accent: '#1d5fa8', price: PRESS_PLAN, per: 'piece', buyer: 'home',
+  { id: 'press', name: 'Homsaya Press', bg: '#e6eff8', ink: '#0b2545', accent: '#1d5fa8', price: PRESS_PLAN, per: 'piece', buyer: 'home',
     calculator: { fields: [field('pieces', 40, 15, 400, 5)], unit: 'inr', sum: (v) => v.pieces * (v.pieces >= PRESS_PLAN_PIECES ? PRESS_PLAN : PRESS_SINGLE) } },
-  { id: 'homsaya', name: 'Homsaya', bg: '#e3f2f1', ink: '#0b2545', accent: '#0d6b73', price: HELP_FEE, per: 'month', buyer: 'home',
+  { id: 'homsaya', name: 'Homsaya Help', bg: '#e3f2f1', ink: '#0b2545', accent: '#0d6b73', price: HELP_FEE, per: 'month', buyer: 'home',
     calculator: { fields: [field('hours', 2, 1, 8), field('days', 26, 4, 26), field('pay', HELP_PAY, HELP_PAY_MIN, 500, 5)], unit: 'inr', sum: (v) => v.hours * v.days * v.pay + HELP_FEE },
     closed: 'Home help stays shut until a lawyer confirms the Maharashtra placement agency registration. Remove this line only with that advice in hand.' },
-  { id: 'water', name: 'Water Desk', bg: '#dff1f8', ink: '#0b2545', accent: '#0a6890', price: WATER_FLAT_FEE, per: 'flat', buyer: 'society',
+  { id: 'water', name: 'Homsaya Water', bg: '#dff1f8', ink: '#0b2545', accent: '#0a6890', price: WATER_FLAT_FEE, per: 'flat', buyer: 'society',
     calculator: { fields: [field('tankers', 6, 0, 60), field('rate', 1300, 300, 6000, 50)], unit: 'inr', sum: (v) => v.tankers * v.rate * DAYS_IN_MONTH } },
-  { id: 'waste', name: 'Waste Desk', bg: '#e1f2ea', ink: '#0b2545', accent: '#0f766e', price: 2_500, per: 'check', buyer: 'society',
+  { id: 'waste', name: 'Homsaya Waste', bg: '#e1f2ea', ink: '#0b2545', accent: '#0f766e', price: 2_500, per: 'check', buyer: 'society',
     calculator: { fields: [field('area', 18000, 500, 500000, 500), field('water', 45000, 0, 2000000, 1000), field('waste', 90, 0, 5000, 5)], unit: 'rule',
       sum: (v) => (v.area >= WASTE_LIMITS.area || v.water >= WASTE_LIMITS.water || v.waste >= WASTE_LIMITS.waste ? 1 : 0) } },
-  { id: 'homewatch', name: 'Home Watch', bg: '#eceff8', ink: '#0b2545', accent: '#1e4e8c', price: WATCH_FEE, per: 'month', buyer: 'person',
+  { id: 'homewatch', name: 'Homsaya Watch', bg: '#eceff8', ink: '#0b2545', accent: '#1e4e8c', price: WATCH_FEE, per: 'month', buyer: 'person',
     calculator: { fields: [field('rent', 30000, 5000, 300000, 1000)], unit: 'inr', sum: (v) => Math.max(0, Math.round(v.rent * MANAGER_SHARE - WATCH_FEE) * 12) } },
-  { id: 'career', name: 'Career Switch', bg: '#e8ebf8', ink: '#0b2545', accent: '#3b4ca8', price: 499, per: 'seat', buyer: 'person',
+  { id: 'career', name: 'Homsaya Skills', bg: '#e8ebf8', ink: '#0b2545', accent: '#3b4ca8', price: 499, per: 'seat', buyer: 'person',
     calculator: { fields: [field('hours', 6, 1, 40)], unit: 'weeks', sum: (v) => Math.ceil(HOURS_IN_COURSE / v.hours) } },
-  { id: 'frontdesk', name: 'Front Desk', bg: '#e2f3f1', ink: '#0b2545', accent: '#0f766e', price: 8_000, per: 'month', buyer: 'business',
+  { id: 'frontdesk', name: 'Homsaya Front Desk', bg: '#e2f3f1', ink: '#0b2545', accent: '#0f766e', price: 8_000, per: 'month', buyer: 'business',
     calculator: { fields: [field('missed', 5, 0, 200), field('booked', 20, 0, 100, 5), field('bill', 800, 50, 50000, 50)], unit: 'inr', sum: (v) => Math.round((v.missed * v.booked * v.bill * WORK_DAYS) / 100) } },
-  { id: 'office', name: 'Society Office', bg: '#edf2f6', ink: '#0b2545', accent: '#245a86', price: OFFICE_FEE, per: 'month', buyer: 'society',
+  { id: 'office', name: 'Homsaya Office', bg: '#edf2f6', ink: '#0b2545', accent: '#245a86', price: OFFICE_FEE, per: 'month', buyer: 'society',
     calculator: { fields: [field('flats', 200, 10, 5000, 10)], unit: 'inr', sum: (v) => Math.round(OFFICE_FEE / v.flats) } },
-  { id: 'factory', name: 'Quote Desk', bg: '#e2ecf0', ink: '#0b2545', accent: '#0b5e77', price: 15_000, per: 'month', buyer: 'business',
+  { id: 'factory', name: 'Homsaya Quotes', bg: '#e2ecf0', ink: '#0b2545', accent: '#0b5e77', price: 15_000, per: 'month', buyer: 'business',
     calculator: { fields: [field('quotes', 40, 1, 2000), field('minutes', 45, 5, 600, 5)], unit: 'hours', sum: (v) => Math.round((v.quotes * v.minutes) / 60) } },
-  { id: 'energy', name: 'Society Energy', bg: '#dff2f6', ink: '#0b2545', accent: '#0e6f8a', price: 40_000, per: 'project', buyer: 'society',
+  { id: 'energy', name: 'Homsaya Energy', bg: '#dff2f6', ink: '#0b2545', accent: '#0e6f8a', price: 40_000, per: 'project', buyer: 'society',
     calculator: { fields: [field('kw', 50, 1, 1000), field('homes', 200, 1, 5000, 10)], unit: 'inr', sum: (v) => Math.min(v.kw, v.homes * SOLAR_KW_PER_HOME, SOLAR_MAX_KW) * SOLAR_PER_KW } },
-  { id: 'maker', name: 'Maker Lab West Pune', bg: '#dff4ef', ink: '#0b2545', accent: '#0b706b', price: 2_500, per: 'month', buyer: 'parent',
+  { id: 'maker', name: 'Homsaya Makers', bg: '#dff4ef', ink: '#0b2545', accent: '#0b706b', price: 2_500, per: 'month', buyer: 'parent',
     calculator: { fields: [field('weeks', 4, 1, 52)], unit: 'inr', sum: (v) => Math.round((2_500 / 4) * v.weeks) } },
-  { id: 'care', name: 'Parent Care', bg: '#eef1f7', ink: '#0b2545', accent: '#2f5d8a', price: 4_999, per: 'month', buyer: 'person', calculator: null,
+  { id: 'care', name: 'Homsaya Care', bg: '#eef1f7', ink: '#0b2545', accent: '#2f5d8a', price: 4_999, per: 'month', buyer: 'person', calculator: null,
     closed: 'Care needs a licensed partner and a person on call day and night. Requests about health go through SIXXAB Health only.' },
 ];
 export const business = (id: unknown): LocalBusiness | undefined => BUSINESSES.find((b) => b.id === id);

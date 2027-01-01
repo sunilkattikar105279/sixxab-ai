@@ -2452,8 +2452,8 @@ async function importApolloPeople(store2, orgId, people, by) {
       continue;
     }
     try {
-      const notes = [p.title && `Title: ${p.title}`, p.location && `Location: ${p.location}`, p.domain && `Website: ${p.domain}`, p.linkedin && `LinkedIn: ${p.linkedin}`].filter(Boolean).join("; ");
-      const c = clean3({ name: p.name, company: p.company, source: "apollo", notes, apolloId: p.apolloId });
+      const notes2 = [p.title && `Title: ${p.title}`, p.location && `Location: ${p.location}`, p.domain && `Website: ${p.domain}`, p.linkedin && `LinkedIn: ${p.linkedin}`].filter(Boolean).join("; ");
+      const c = clean3({ name: p.name, company: p.company, source: "apollo", notes: notes2, apolloId: p.apolloId });
       await record2(store2, orgId, by, "crm.contact", { contact: c, summary: `Lead from Apollo: ${c.name}` });
       have.add(p.apolloId);
       added++;
@@ -2634,7 +2634,7 @@ async function importContacts(store2, orgId, csv, by, protectedClient, findByKey
 async function loadCrm(store2, orgId, now = Date.now()) {
   return computeCrm(await store2.listAuditByActions(orgId, CRM_EVENTS), now);
 }
-var addHistory = (h, item) => [item, ...h].slice(0, HISTORY_MAX);
+var addHistory = (h, item2) => [item2, ...h].slice(0, HISTORY_MAX);
 function contactIdOf(e) {
   if (e.action === "crm.contact") return String(e.detail.contact?.id ?? "") || null;
   if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) return null;
@@ -2870,8 +2870,8 @@ async function removeIcp(store2, orgId, icpId, by) {
   if (!icp) throw new Error("ICP not found");
   await record3(store2, orgId, by, "crm.icp_removed", { icpId, summary: `ICP removed: ${icp.name}` });
 }
-async function saveIcpNotes(store2, orgId, notes, by) {
-  const t = String(notes ?? "").trim().slice(0, ICP_NOTES_MAX);
+async function saveIcpNotes(store2, orgId, notes2, by) {
+  const t = String(notes2 ?? "").trim().slice(0, ICP_NOTES_MAX);
   await record3(store2, orgId, by, "crm.icp_notes", { text: t, summary: t ? `ICP notes saved (${t.length} characters)` : "ICP notes cleared" });
 }
 async function proposeProspects(store2, orgId, icpId, items, by) {
@@ -2956,10 +2956,10 @@ async function saveLeadScore(store2, orgId, contactId4, score, reasons, icpId, b
   await record3(store2, orgId, by, "crm.leadscore", { contactId: c.id, score: { score: n, grade: gradeFor(n), reasons: why, icpId: icp?.id ?? null }, summary: `${label2(c)}: lead score ${n} (${gradeFor(n)})` });
   return `Saved lead score ${n} (${gradeFor(n)}) on ${label2(c)}`;
 }
-async function saveSequence(store2, orgId, contactId4, steps, notes, by) {
+async function saveSequence(store2, orgId, contactId4, steps, notes2, by) {
   const { c } = await dealOf(store2, orgId, contactId4);
   const clean12 = cleanSteps(steps);
-  await record3(store2, orgId, by, "crm.sequence", { contactId: c.id, sequence: { id: newId(), steps: clean12, notes: text2(notes, 1e3) }, summary: `${label2(c)}: outreach sequence drafted (${clean12.length} steps, not sent)` });
+  await record3(store2, orgId, by, "crm.sequence", { contactId: c.id, sequence: { id: newId(), steps: clean12, notes: text2(notes2, 1e3) }, summary: `${label2(c)}: outreach sequence drafted (${clean12.length} steps, not sent)` });
   return `Saved a ${clean12.length}-step outreach sequence on ${label2(c)} as drafts. Nothing was sent.`;
 }
 async function markStepSent(store2, orgId, contactId4, index, by) {
@@ -3656,17 +3656,17 @@ var SupabaseStore = class _SupabaseStore {
   async listAuditByActions(orgId, actions, sinceIso) {
     const list4 = actions.map((a5) => `"${a5.replace(/[^a-z_.]/gi, "")}"`).join(",");
     const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : "";
-    const PAGE2 = 1e3;
+    const PAGE3 = 1e3;
     const AT_ONCE = 4;
     const MAX_PAGES = 200;
     const rows = [];
-    const path = (offset) => `audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list4)})${since}&order=at.asc,id.asc&limit=${PAGE2}&offset=${offset}`;
+    const path = (offset) => `audit_log?org_id=eq.${orgId}&action=in.(${encodeURIComponent(list4)})${since}&order=at.asc,id.asc&limit=${PAGE3}&offset=${offset}`;
     for (let first3 = 0; first3 < MAX_PAGES; first3 += AT_ONCE) {
-      const pages = await Promise.all(Array.from({ length: AT_ONCE }, (_, i) => this.req(path((first3 + i) * PAGE2))));
+      const pages = await Promise.all(Array.from({ length: AT_ONCE }, (_, i) => this.req(path((first3 + i) * PAGE3))));
       let done2 = false;
       for (const page3 of pages) {
         rows.push(...page3);
-        if (page3.length < PAGE2) {
+        if (page3.length < PAGE3) {
           done2 = true;
           break;
         }
@@ -3724,14 +3724,14 @@ var SupabaseStore = class _SupabaseStore {
   }
   /** Reads every page of a query (the API answers at most 1,000 rows at a time), four pages at a time. */
   async allPages(path, max = 200) {
-    const PAGE2 = 1e3;
+    const PAGE3 = 1e3;
     const rows = [];
     for (let first3 = 0; first3 < max; first3 += 4) {
-      const pages = await Promise.all(Array.from({ length: 4 }, (_, i) => this.crmReq(path((first3 + i) * PAGE2))));
+      const pages = await Promise.all(Array.from({ length: 4 }, (_, i) => this.crmReq(path((first3 + i) * PAGE3))));
       let done2 = false;
       for (const page3 of pages) {
         rows.push(...page3);
-        if (page3.length < PAGE2) {
+        if (page3.length < PAGE3) {
           done2 = true;
           break;
         }
@@ -4579,11 +4579,11 @@ async function saveValidation(store2, orgId, input, by) {
   for (const c of raw.slice(0, 12)) {
     if (!c || typeof c !== "object") continue;
     const r = c;
-    const item = r.item;
+    const item2 = r.item;
     const status = r.status;
-    if (!CHECK_ITEMS.includes(item) || !["found", "missing", "unclear"].includes(status) || checks.some((x) => x.item === item)) continue;
+    if (!CHECK_ITEMS.includes(item2) || !["found", "missing", "unclear"].includes(status) || checks.some((x) => x.item === item2)) continue;
     const source = httpsOrEmpty(r.source);
-    checks.push({ item, status: status === "found" && !source ? "unclear" : status, note: text6(r.note, 300), source });
+    checks.push({ item: item2, status: status === "found" && !source ? "unclear" : status, note: text6(r.note, 300), source });
   }
   if (!checks.length) throw new Error("Give at least one check: item (website, booking, google, social, reviews or pixel), status (found, missing or unclear), note and source.");
   const summary = text6(input.summary, 1200);
@@ -4637,7 +4637,7 @@ function computeMarketing(events, profile, inrPerUsd = 85) {
     if (e.action === "marketing.subscription" && d.status === "cancelled") cancelled.add(`${d.provider}:${d.subscriptionId}`);
   }
   const answers = { ...prefillAnswers(profile), ...saved?.answers ?? {} };
-  const readiness = scoreReadiness(answers, validation);
+  const readiness2 = scoreReadiness(answers, validation);
   const recommended = recommendPlan(answers, currency, inrPerUsd);
   const last = payments.at(-1);
   let subscription = null;
@@ -4663,7 +4663,7 @@ function computeMarketing(events, profile, inrPerUsd = 85) {
     savedAt: saved?.at ?? null,
     answered: QUESTIONS.filter((q2) => answers[q2.key]).length,
     total: QUESTIONS.length,
-    readiness,
+    readiness: readiness2,
     recommended,
     cpl: costPerLead(answers),
     plan30: draftThirtyDayPlan(answers, subscription?.planId ?? recommended.planId, currency),
@@ -10749,7 +10749,7 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
   const crm = await loadCrm(store2, orgId);
   const contacts = crm.contacts.map((c) => ({ ...c }));
   const results = [];
-  const record16 = (action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+  const record17 = (action, detail) => store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
   const chosen = choices.deals && typeof choices.deals === "object" ? choices.deals : {};
   const fills = choices.fill && typeof choices.fill === "object" ? choices.fill : {};
   for (let n = 0; n < reports.length; n++) {
@@ -10783,7 +10783,7 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
     const c = deal;
     const label5 = c.company || c.name;
     const res = { company, contactId: c.id, dealName: label5, matchedBy, research: "error", proposal: "none", filled: [], reason: "" };
-    const notes = [];
+    const notes2 = [];
     try {
       const research = cleanResearch(r.research && typeof r.research === "object" ? r.research : r);
       const key3 = fingerprint(research);
@@ -10791,12 +10791,12 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
         res.research = "same";
       } else {
         const report2 = { id: newId(), ...research, importKey: key3 };
-        await record16("crm.research", { contactId: c.id, research: report2, imported: true, summary: `${label5}: business research imported` });
+        await record17("crm.research", { contactId: c.id, research: report2, imported: true, summary: `${label5}: business research imported` });
         c.researchReport = { ...report2, at: nowIso(), by };
         res.research = "saved";
       }
     } catch (e) {
-      notes.push(`research not attached: ${e instanceof Error ? e.message : "could not read it"}`);
+      notes2.push(`research not attached: ${e instanceof Error ? e.message : "could not read it"}`);
     }
     if (r.proposal && typeof r.proposal === "object") {
       try {
@@ -10806,22 +10806,22 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
         if (prev?.importKey === key3) res.proposal = "same";
         else if (prev?.sentAt) {
           res.proposal = "kept_sent";
-          notes.push("kept the proposal you already sent");
+          notes2.push("kept the proposal you already sent");
         } else if (prev?.editedAt) {
           res.proposal = "kept_edited";
-          notes.push("kept the proposal you edited");
+          notes2.push("kept the proposal you edited");
         } else if (c.stage === "lost") {
           res.proposal = "lost";
-          notes.push("no proposal added because the deal is marked lost");
+          notes2.push("no proposal added because the deal is marked lost");
         } else {
           const draft3 = { id: newId(), ...proposal, importKey: key3 };
-          await record16("crm.proposal", { contactId: c.id, proposal: draft3, imported: true, summary: `${label5}: proposal draft imported` });
+          await record17("crm.proposal", { contactId: c.id, proposal: draft3, imported: true, summary: `${label5}: proposal draft imported` });
           c.proposal = { ...draft3, at: nowIso(), by, editedAt: null, editedBy: null, sentAt: null };
           res.proposal = "saved";
         }
       } catch (e) {
         res.proposal = "error";
-        notes.push(`proposal not attached: ${e instanceof Error ? e.message : "could not read it"}`);
+        notes2.push(`proposal not attached: ${e instanceof Error ? e.message : "could not read it"}`);
       }
     }
     const want = (Array.isArray(fills[String(n)]) ? fills[String(n)] : []).slice(0, 20).map((k) => text12(k, 40));
@@ -10843,16 +10843,16 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
           await updateContactFields(store2, orgId, c, fields, by, `${label5}: ${labels.join(", ").toLowerCase()} filled from the research`);
           Object.assign(c, fields);
           for (const i of used) {
-            await record16("crm.research_used", { contactId: c.id, researchId: report.id, index: i, summary: `${label5}: ${FIELD_LABEL[report.found[i].field].toLowerCase()} added from the research` });
+            await record17("crm.research_used", { contactId: c.id, researchId: report.id, index: i, summary: `${label5}: ${FIELD_LABEL[report.found[i].field].toLowerCase()} added from the research` });
             report.found[i] = { ...report.found[i], usedAt: nowIso() };
           }
           res.filled = labels;
         } catch (e) {
-          notes.push(`details not filled: ${e instanceof Error ? e.message : "could not save them"}`);
+          notes2.push(`details not filled: ${e instanceof Error ? e.message : "could not save them"}`);
         }
       }
     }
-    res.reason = notes.join("; ");
+    res.reason = notes2.join("; ");
     results.push(res);
   }
   const ids = new Set(results.map((x) => x.contactId).filter((x) => !!x));
@@ -13185,10 +13185,10 @@ async function createRazorpaySubscription(env2, o, fetchImpl = fetch) {
   return { id: sub.id, url: url2 };
 }
 async function recordRazorpay(store2, env2, s, orgId, o, by) {
-  const notes = rzpNotes(s.notes);
-  if (notes.orgId !== orgId) throw new Error("This subscription belongs to another workspace");
+  const notes2 = rzpNotes(s.notes);
+  if (notes2.orgId !== orgId) throw new Error("This subscription belongs to another workspace");
   if (!((s.paid_count ?? 0) >= 1)) return false;
-  const plan = checkoutPlan(notes.plan);
+  const plan = checkoutPlan(notes2.plan);
   await recordFor(store2, orgId, plan, {
     provider: "razorpay",
     ref: o.ref,
@@ -16313,7 +16313,7 @@ function goLiveChecklist(i) {
       owner: "you",
       status: p.razorpay.connected && i.env.RAZORPAY_WEBHOOK_SECRET ? "done" : "todo",
       title: "Connect Razorpay for UPI and Indian cards",
-      how: `Open the Razorpay account yourself, then add RAZORPAY_KEY_ID (rzp_test_ first), RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET in Vercel. Webhook: ${WEBHOOK(i.origin, "razorpay")} with the subscription activated, authenticated, charged, cancelled, completed and expired events. Live payments need Razorpay's KYC first.`
+      how: `Open the Razorpay account yourself, then add RAZORPAY_KEY_ID (rzp_test_ first), RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET in Vercel. Webhook: ${WEBHOOK(i.origin, "razorpay")} with the subscription activated, authenticated, charged, cancelled, completed and expired events, and the payment link paid event for School and Homsaya orders. Live payments need Razorpay's KYC first.`
     },
     {
       key: "policies",
@@ -17000,6 +17000,518 @@ async function recordRazorpay2(store2, env2, home, cohort2, enrollmentId, link2,
   return true;
 }
 
+// core/local.ts
+var HOURS_IN_COURSE = 48;
+var DAYS_IN_MONTH = 30;
+var WORK_DAYS = 26;
+var PRESS_PLAN_PIECES = 40;
+var PRESS_PLAN = 15;
+var PRESS_SINGLE = 18;
+var HELP_FEE = 599;
+var HELP_PAY_MIN = 70;
+var HELP_PAY = 100;
+var WATER_FLAT_FEE = 25;
+var OFFICE_FEE = 1e4;
+var WATCH_FEE = 1500;
+var MANAGER_SHARE = 0.1;
+var SOLAR_PER_KW = 18e3;
+var SOLAR_MAX_KW = 500;
+var SOLAR_KW_PER_HOME = 3;
+var WASTE_LIMITS = { area: 2e4, water: 4e4, waste: 100 };
+var field2 = (id5, value2, min, max, step = 1) => ({ id: id5, value: value2, min, max, step });
+var BUSINESSES = [
+  {
+    id: "press",
+    name: "Homsaya Press",
+    bg: "#e6eff8",
+    ink: "#0b2545",
+    accent: "#1d5fa8",
+    price: PRESS_PLAN,
+    per: "piece",
+    buyer: "home",
+    calculator: { fields: [field2("pieces", 40, 15, 400, 5)], unit: "inr", sum: (v) => v.pieces * (v.pieces >= PRESS_PLAN_PIECES ? PRESS_PLAN : PRESS_SINGLE) }
+  },
+  {
+    id: "homsaya",
+    name: "Homsaya Help",
+    bg: "#e3f2f1",
+    ink: "#0b2545",
+    accent: "#0d6b73",
+    price: HELP_FEE,
+    per: "month",
+    buyer: "home",
+    calculator: { fields: [field2("hours", 2, 1, 8), field2("days", 26, 4, 26), field2("pay", HELP_PAY, HELP_PAY_MIN, 500, 5)], unit: "inr", sum: (v) => v.hours * v.days * v.pay + HELP_FEE },
+    closed: "Home help stays shut until a lawyer confirms the Maharashtra placement agency registration. Remove this line only with that advice in hand."
+  },
+  {
+    id: "water",
+    name: "Homsaya Water",
+    bg: "#dff1f8",
+    ink: "#0b2545",
+    accent: "#0a6890",
+    price: WATER_FLAT_FEE,
+    per: "flat",
+    buyer: "society",
+    calculator: { fields: [field2("tankers", 6, 0, 60), field2("rate", 1300, 300, 6e3, 50)], unit: "inr", sum: (v) => v.tankers * v.rate * DAYS_IN_MONTH }
+  },
+  {
+    id: "waste",
+    name: "Homsaya Waste",
+    bg: "#e1f2ea",
+    ink: "#0b2545",
+    accent: "#0f766e",
+    price: 2500,
+    per: "check",
+    buyer: "society",
+    calculator: {
+      fields: [field2("area", 18e3, 500, 5e5, 500), field2("water", 45e3, 0, 2e6, 1e3), field2("waste", 90, 0, 5e3, 5)],
+      unit: "rule",
+      sum: (v) => v.area >= WASTE_LIMITS.area || v.water >= WASTE_LIMITS.water || v.waste >= WASTE_LIMITS.waste ? 1 : 0
+    }
+  },
+  {
+    id: "homewatch",
+    name: "Homsaya Watch",
+    bg: "#eceff8",
+    ink: "#0b2545",
+    accent: "#1e4e8c",
+    price: WATCH_FEE,
+    per: "month",
+    buyer: "person",
+    calculator: { fields: [field2("rent", 3e4, 5e3, 3e5, 1e3)], unit: "inr", sum: (v) => Math.max(0, Math.round(v.rent * MANAGER_SHARE - WATCH_FEE) * 12) }
+  },
+  {
+    id: "career",
+    name: "Homsaya Skills",
+    bg: "#e8ebf8",
+    ink: "#0b2545",
+    accent: "#3b4ca8",
+    price: 499,
+    per: "seat",
+    buyer: "person",
+    calculator: { fields: [field2("hours", 6, 1, 40)], unit: "weeks", sum: (v) => Math.ceil(HOURS_IN_COURSE / v.hours) }
+  },
+  {
+    id: "frontdesk",
+    name: "Homsaya Front Desk",
+    bg: "#e2f3f1",
+    ink: "#0b2545",
+    accent: "#0f766e",
+    price: 8e3,
+    per: "month",
+    buyer: "business",
+    calculator: { fields: [field2("missed", 5, 0, 200), field2("booked", 20, 0, 100, 5), field2("bill", 800, 50, 5e4, 50)], unit: "inr", sum: (v) => Math.round(v.missed * v.booked * v.bill * WORK_DAYS / 100) }
+  },
+  {
+    id: "office",
+    name: "Homsaya Office",
+    bg: "#edf2f6",
+    ink: "#0b2545",
+    accent: "#245a86",
+    price: OFFICE_FEE,
+    per: "month",
+    buyer: "society",
+    calculator: { fields: [field2("flats", 200, 10, 5e3, 10)], unit: "inr", sum: (v) => Math.round(OFFICE_FEE / v.flats) }
+  },
+  {
+    id: "factory",
+    name: "Homsaya Quotes",
+    bg: "#e2ecf0",
+    ink: "#0b2545",
+    accent: "#0b5e77",
+    price: 15e3,
+    per: "month",
+    buyer: "business",
+    calculator: { fields: [field2("quotes", 40, 1, 2e3), field2("minutes", 45, 5, 600, 5)], unit: "hours", sum: (v) => Math.round(v.quotes * v.minutes / 60) }
+  },
+  {
+    id: "energy",
+    name: "Homsaya Energy",
+    bg: "#dff2f6",
+    ink: "#0b2545",
+    accent: "#0e6f8a",
+    price: 4e4,
+    per: "project",
+    buyer: "society",
+    calculator: { fields: [field2("kw", 50, 1, 1e3), field2("homes", 200, 1, 5e3, 10)], unit: "inr", sum: (v) => Math.min(v.kw, v.homes * SOLAR_KW_PER_HOME, SOLAR_MAX_KW) * SOLAR_PER_KW }
+  },
+  {
+    id: "maker",
+    name: "Homsaya Makers",
+    bg: "#dff4ef",
+    ink: "#0b2545",
+    accent: "#0b706b",
+    price: 2500,
+    per: "month",
+    buyer: "parent",
+    calculator: { fields: [field2("weeks", 4, 1, 52)], unit: "inr", sum: (v) => Math.round(2500 / 4 * v.weeks) }
+  },
+  {
+    id: "care",
+    name: "Homsaya Care",
+    bg: "#eef1f7",
+    ink: "#0b2545",
+    accent: "#2f5d8a",
+    price: 4999,
+    per: "month",
+    buyer: "person",
+    calculator: null,
+    closed: "Care needs a licensed partner and a person on call day and night. Requests about health go through SIXXAB Health only."
+  }
+];
+var business = (id5) => BUSINESSES.find((b) => b.id === id5);
+var AREAS2 = ["Pimple Saudagar", "Wakad", "Hinjewadi", "Pimple Nilakh", "Rahatani", "Tathawade", "Punawale", "Ravet", "Baner and Balewadi", "Bhosari and Chakan", "Rest of Pune", "Rest of Maharashtra", "Rest of India", "Outside India"];
+var SLOTS = ["Morning", "Evening", "Weekend"];
+var STAGES3 = ["new", "visit", "quoted", "active", "done"];
+
+// core/local-catalog.ts
+var item = (id5, price2, unit, max, name, about) => ({ id: id5, price: price2, unit, max, name, about });
+var CATALOG = {
+  press: [
+    item("plan-40", 600, "month", 5, ["40 pieces a month", "\u092E\u0939\u0940\u0928\u0947 \u0915\u0947 40 \u0915\u092A\u0921\u093C\u0947", "\u092E\u0939\u093F\u0928\u094D\u092F\u093E\u0932\u093E 40 \u0915\u092A\u0921\u0947"], ["Everyday wear, at \u20B915 a piece", "\u0930\u094B\u091C\u093C \u0915\u0947 \u0915\u092A\u0921\u093C\u0947, \u20B915 \u092A\u094D\u0930\u0924\u093F \u0915\u092A\u0921\u093C\u093E", "\u0930\u094B\u091C\u091A\u0947 \u0915\u092A\u0921\u0947, \u20B915 \u092A\u094D\u0930\u0924\u093F \u0915\u092A\u0921\u093E"]),
+    item("everyday", 18, "piece", 200, ["Shirt, trousers or kurta", "\u0936\u0930\u094D\u091F, \u092A\u0948\u0902\u091F \u092F\u093E \u0915\u0941\u0930\u094D\u0924\u093E", "\u0936\u0930\u094D\u091F, \u092A\u0901\u091F \u0915\u093F\u0902\u0935\u093E \u0915\u0941\u0930\u094D\u0924\u093E"], ["No monthly plan needed", "\u092E\u093E\u0938\u093F\u0915 \u092F\u094B\u091C\u0928\u093E \u091C\u093C\u0930\u0942\u0930\u0940 \u0928\u0939\u0940\u0902", "\u092E\u093E\u0938\u093F\u0915 \u092F\u094B\u091C\u0928\u093E \u0917\u0930\u091C\u0947\u091A\u0940 \u0928\u093E\u0939\u0940"]),
+    item("saree", 60, "piece", 50, ["Saree", "\u0938\u093E\u0921\u093C\u0940", "\u0938\u093E\u0921\u0940"], ["Finished by hand", "\u0939\u093E\u0925 \u0938\u0947 \u0907\u0938\u094D\u0924\u0930\u0940", "\u0939\u093E\u0924\u093E\u0928\u0947 \u0907\u0938\u094D\u0924\u094D\u0930\u0940"]),
+    item("blazer", 90, "piece", 50, ["Blazer or sherwani", "\u092C\u094D\u0932\u0947\u091C\u093C\u0930 \u092F\u093E \u0936\u0947\u0930\u0935\u093E\u0928\u0940", "\u092C\u094D\u0932\u0947\u091D\u0930 \u0915\u093F\u0902\u0935\u093E \u0936\u0947\u0930\u0935\u093E\u0928\u0940"], ["Steamed and returned on a hanger", "\u092D\u093E\u092A \u0938\u0947 \u0907\u0938\u094D\u0924\u0930\u0940, \u0939\u0948\u0902\u0917\u0930 \u092A\u0930 \u0935\u093E\u092A\u0938", "\u0935\u093E\u092B\u0947\u091A\u0940 \u0907\u0938\u094D\u0924\u094D\u0930\u0940, \u0939\u0901\u0917\u0930\u0935\u0930 \u092A\u0930\u0924"])
+  ],
+  homsaya: [
+    item("care-month", 599, "month", 3, ["Monthly help service", "\u092E\u093E\u0938\u093F\u0915 \u0938\u0939\u093E\u092F\u0924\u093E \u0938\u0947\u0935\u093E", "\u092E\u093E\u0938\u093F\u0915 \u092E\u0926\u0924 \u0938\u0947\u0935\u093E"], ["One stand-in visit included. Helper pay is separate and goes straight to the helper", "\u090F\u0915 \u092C\u0926\u0932\u0940 \u0935\u093F\u091C\u093C\u093F\u091F \u0936\u093E\u092E\u093F\u0932\u0964 \u0938\u0939\u093E\u092F\u0915 \u0915\u093E \u0935\u0947\u0924\u0928 \u0905\u0932\u0917, \u0938\u0940\u0927\u0947 \u0938\u0939\u093E\u092F\u0915 \u0915\u094B", "\u090F\u0915 \u092C\u0926\u0932\u0940 \u092D\u0947\u091F \u0938\u092E\u093E\u0935\u093F\u0937\u094D\u091F. \u092E\u0926\u0924\u0928\u0940\u0938\u093E\u091A\u093E \u092A\u0917\u093E\u0930 \u0935\u0947\u0917\u0933\u093E, \u0925\u0947\u091F \u092E\u0926\u0924\u0928\u0940\u0938\u093E\u0932\u093E"]),
+    item("stand-in", 250, "visit", 10, ["Extra stand-in visit", "\u0905\u0924\u093F\u0930\u093F\u0915\u094D\u0924 \u092C\u0926\u0932\u0940 \u0935\u093F\u091C\u093C\u093F\u091F", "\u091C\u093E\u0926\u093E \u092C\u0926\u0932\u0940 \u092D\u0947\u091F"], ["Two hours, when your helper is away", "\u0926\u094B \u0918\u0902\u091F\u0947, \u091C\u092C \u0938\u0939\u093E\u092F\u0915 \u091B\u0941\u091F\u094D\u091F\u0940 \u092A\u0930 \u0939\u094B\u0902", "\u0926\u094B\u0928 \u0924\u093E\u0938, \u092E\u0926\u0924\u0928\u0940\u0938 \u0938\u0941\u091F\u094D\u091F\u0940\u0935\u0930 \u0905\u0938\u0924\u093E\u0928\u093E"])
+  ],
+  water: [
+    item("log", 25, "flat", 5e3, ["Tanker and tank log", "\u091F\u0948\u0902\u0915\u0930 \u0914\u0930 \u091F\u0902\u0915\u0940 \u0915\u093E \u0930\u093F\u0915\u0949\u0930\u094D\u0921", "\u091F\u0901\u0915\u0930 \u0906\u0923\u093F \u091F\u093E\u0915\u0940\u091A\u0940 \u0928\u094B\u0902\u0926"], ["Every flat in the society, each month", "\u0938\u094B\u0938\u093E\u0907\u091F\u0940 \u0915\u093E \u0939\u0930 \u092B\u094D\u0932\u0948\u091F, \u0939\u0930 \u092E\u0939\u0940\u0928\u0947", "\u0938\u094B\u0938\u093E\u092F\u091F\u0940\u0924\u0940\u0932 \u092A\u094D\u0930\u0924\u094D\u092F\u0947\u0915 \u092B\u094D\u0932\u0945\u091F, \u0926\u0930 \u092E\u0939\u093F\u0928\u094D\u092F\u093E\u0932\u093E"]),
+    item("bill-check", 2500, "check", 1, ["Past bill check", "\u092A\u0941\u0930\u093E\u0928\u0947 \u092C\u093F\u0932\u094B\u0902 \u0915\u0940 \u091C\u093E\u0901\u091A", "\u092E\u093E\u0917\u0940\u0932 \u092C\u093F\u0932\u093E\u0902\u091A\u0940 \u0924\u092A\u093E\u0938\u0923\u0940"], ["Three months of tanker bills compared", "\u0924\u0940\u0928 \u092E\u0939\u0940\u0928\u0947 \u0915\u0947 \u091F\u0948\u0902\u0915\u0930 \u092C\u093F\u0932\u094B\u0902 \u0915\u0940 \u0924\u0941\u0932\u0928\u093E", "\u0924\u0940\u0928 \u092E\u0939\u093F\u0928\u094D\u092F\u093E\u0902\u091A\u094D\u092F\u093E \u091F\u0901\u0915\u0930 \u092C\u093F\u0932\u093E\u0902\u091A\u0940 \u0924\u0941\u0932\u0928\u093E"]),
+    item("meter", null, "project", 1, ["Tank level sensors", "\u091F\u0902\u0915\u0940 \u0915\u0947 \u0938\u094D\u0924\u0930 \u0938\u0947\u0902\u0938\u0930", "\u091F\u093E\u0915\u0940\u091A\u094D\u092F\u093E \u092A\u093E\u0924\u0933\u0940\u091A\u0947 \u0938\u0947\u0928\u094D\u0938\u0930"], ["Priced after we see your tanks", "\u091F\u0902\u0915\u093F\u092F\u093E\u0901 \u0926\u0947\u0916\u0928\u0947 \u0915\u0947 \u092C\u093E\u0926 \u0915\u0940\u092E\u0924", "\u091F\u093E\u0915\u094D\u092F\u093E \u092A\u093E\u0939\u093F\u0932\u094D\u092F\u093E\u0935\u0930 \u0915\u093F\u0902\u092E\u0924"])
+  ],
+  waste: [
+    item("check", 2500, "check", 1, ["Waste rules check", "\u0915\u091A\u0930\u093E \u0928\u093F\u092F\u092E \u091C\u093E\u0901\u091A", "\u0915\u091A\u0930\u093E \u0928\u093F\u092F\u092E \u0924\u092A\u093E\u0938\u0923\u0940"], ["Whether the 2026 rules cover you, and what to fix", "2026 \u0915\u0947 \u0928\u093F\u092F\u092E \u0932\u093E\u0917\u0942 \u0939\u0948\u0902 \u092F\u093E \u0928\u0939\u0940\u0902, \u0914\u0930 \u0915\u094D\u092F\u093E \u0938\u0941\u0927\u093E\u0930\u0947\u0902", "2026 \u091A\u0947 \u0928\u093F\u092F\u092E \u0932\u093E\u0917\u0942 \u0906\u0939\u0947\u0924 \u0915\u093E \u0906\u0923\u093F \u0915\u093E\u092F \u0938\u0941\u0927\u093E\u0930\u093E\u0935\u0947"]),
+    item("training", 3e3, "session", 10, ["Resident training", "\u0928\u093F\u0935\u093E\u0938\u093F\u092F\u094B\u0902 \u0915\u093E \u092A\u094D\u0930\u0936\u093F\u0915\u094D\u0937\u0923", "\u0930\u0939\u093F\u0935\u093E\u0936\u093E\u0902\u091A\u0947 \u092A\u094D\u0930\u0936\u093F\u0915\u094D\u0937\u0923"], ["One evening, in three languages", "\u090F\u0915 \u0936\u093E\u092E, \u0924\u0940\u0928 \u092D\u093E\u0937\u093E\u0913\u0902 \u092E\u0947\u0902", "\u090F\u0915 \u0938\u0902\u0927\u094D\u092F\u093E\u0915\u093E\u0933, \u0924\u0940\u0928 \u092D\u093E\u0937\u093E\u0902\u0924"]),
+    item("papers", 6e3, "project", 1, ["Registration and yearly papers", "\u092A\u0902\u091C\u0940\u0915\u0930\u0923 \u0914\u0930 \u0935\u093E\u0930\u094D\u0937\u093F\u0915 \u0915\u093E\u0917\u091C\u093C", "\u0928\u094B\u0902\u0926\u0923\u0940 \u0906\u0923\u093F \u0935\u093E\u0930\u094D\u0937\u093F\u0915 \u0915\u093E\u0917\u0926\u092A\u0924\u094D\u0930\u0947"], ["Drafts for your committee to check and file", "\u0938\u092E\u093F\u0924\u093F \u091C\u093E\u0901\u091A\u0915\u0930 \u091C\u092E\u093E \u0915\u0930\u0947, \u0910\u0938\u0947 \u092E\u0938\u094C\u0926\u0947", "\u0938\u092E\u093F\u0924\u0940\u0928\u0947 \u0924\u092A\u093E\u0938\u0942\u0928 \u0926\u093E\u0916\u0932 \u0915\u0930\u0923\u094D\u092F\u093E\u0938\u093E\u0920\u0940 \u092E\u0938\u0941\u0926\u0947"])
+  ],
+  homewatch: [
+    item("month", 1500, "month", 20, ["Monthly flat visit", "\u092E\u093E\u0938\u093F\u0915 \u092B\u094D\u0932\u0948\u091F \u0935\u093F\u091C\u093C\u093F\u091F", "\u092E\u093E\u0938\u093F\u0915 \u092B\u094D\u0932\u0945\u091F \u092D\u0947\u091F"], ["Video, photos and a repair list", "\u0935\u0940\u0921\u093F\u092F\u094B, \u092B\u094B\u091F\u094B \u0914\u0930 \u092E\u0930\u092E\u094D\u092E\u0924 \u0938\u0942\u091A\u0940", "\u0935\u094D\u0939\u093F\u0921\u093F\u0913, \u092B\u094B\u091F\u094B \u0906\u0923\u093F \u0926\u0941\u0930\u0941\u0938\u094D\u0924\u0940 \u092F\u093E\u0926\u0940"]),
+    item("extra", 900, "visit", 20, ["Extra visit", "\u0905\u0924\u093F\u0930\u093F\u0915\u094D\u0924 \u0935\u093F\u091C\u093C\u093F\u091F", "\u091C\u093E\u0926\u093E \u092D\u0947\u091F"], ["After heavy rain or a leak report", "\u0924\u0947\u091C\u093C \u092C\u093E\u0930\u093F\u0936 \u092F\u093E \u0930\u093F\u0938\u093E\u0935 \u0915\u0940 \u0916\u092C\u0930 \u0915\u0947 \u092C\u093E\u0926", "\u092E\u0941\u0938\u0933\u0927\u093E\u0930 \u092A\u093E\u090A\u0938 \u0915\u093F\u0902\u0935\u093E \u0917\u0933\u0924\u0940\u0928\u0902\u0924\u0930"]),
+    item("handover", 2e3, "check", 20, ["Tenant move-in or move-out record", "\u0915\u093F\u0930\u093E\u092F\u0947\u0926\u093E\u0930 \u0915\u0947 \u0906\u0928\u0947 \u092F\u093E \u091C\u093E\u0928\u0947 \u0915\u093E \u0930\u093F\u0915\u0949\u0930\u094D\u0921", "\u092D\u093E\u0921\u0947\u0915\u0930\u0942 \u092F\u0947\u0924\u093E\u0928\u093E \u0915\u093F\u0902\u0935\u093E \u091C\u093E\u0924\u093E\u0928\u093E \u0928\u094B\u0902\u0926"], ["Room by room video and a signed list", "\u0939\u0930 \u0915\u092E\u0930\u0947 \u0915\u093E \u0935\u0940\u0921\u093F\u092F\u094B \u0914\u0930 \u0939\u0938\u094D\u0924\u093E\u0915\u094D\u0937\u0930\u093F\u0924 \u0938\u0942\u091A\u0940", "\u092A\u094D\u0930\u0924\u094D\u092F\u0947\u0915 \u0916\u094B\u0932\u0940\u091A\u093E \u0935\u094D\u0939\u093F\u0921\u093F\u0913 \u0906\u0923\u093F \u0938\u0939\u0940 \u0915\u0947\u0932\u0947\u0932\u0940 \u092F\u093E\u0926\u0940"])
+  ],
+  career: [
+    item("workshop", 499, "seat", 10, ["Saturday AI workshop", "\u0936\u0928\u093F\u0935\u093E\u0930 AI \u0915\u093E\u0930\u094D\u092F\u0936\u093E\u0932\u093E", "\u0936\u0928\u093F\u0935\u093E\u0930\u091A\u0940 AI \u0915\u093E\u0930\u094D\u092F\u0936\u093E\u0933\u093E"], ["One real task, start to finish", "\u090F\u0915 \u0905\u0938\u0932\u0940 \u0915\u093E\u092E, \u0936\u0941\u0930\u0942 \u0938\u0947 \u0905\u0902\u0924 \u0924\u0915", "\u090F\u0915 \u0916\u0930\u0947 \u0915\u093E\u092E, \u0938\u0941\u0930\u0941\u0935\u093E\u0924\u0940\u092A\u093E\u0938\u0942\u0928 \u0936\u0947\u0935\u091F\u092A\u0930\u094D\u092F\u0902\u0924"]),
+    item("skill-check", 299, "check", 5, ["Skill check and plan", "\u0915\u094C\u0936\u0932 \u091C\u093E\u0901\u091A \u0914\u0930 \u092F\u094B\u091C\u0928\u093E", "\u0915\u094C\u0936\u0932\u094D\u092F \u0924\u092A\u093E\u0938\u0923\u0940 \u0906\u0923\u093F \u092F\u094B\u091C\u0928\u093E"], ["Forty minutes with a mentor", "\u092E\u093E\u0930\u094D\u0917\u0926\u0930\u094D\u0936\u0915 \u0915\u0947 \u0938\u093E\u0925 \u091A\u093E\u0932\u0940\u0938 \u092E\u093F\u0928\u091F", "\u092E\u093E\u0930\u094D\u0917\u0926\u0930\u094D\u0936\u0915\u093E\u0938\u094B\u092C\u0924 \u091A\u093E\u0933\u0940\u0938 \u092E\u093F\u0928\u093F\u091F\u0947"]),
+    item("course", null, "seat", 5, ["48-hour evening course", "48 \u0918\u0902\u091F\u0947 \u0915\u093E \u0936\u093E\u092E \u0915\u093E \u0915\u094B\u0930\u094D\u0938", "48 \u0924\u093E\u0938\u093E\u0902\u091A\u093E \u0938\u0902\u0927\u094D\u092F\u093E\u0915\u093E\u0933\u091A\u093E \u0915\u094B\u0930\u094D\u0938"], ["Priced after your skill check. No job is promised", "\u0915\u094C\u0936\u0932 \u091C\u093E\u0901\u091A \u0915\u0947 \u092C\u093E\u0926 \u0915\u0940\u092E\u0924\u0964 \u0928\u094C\u0915\u0930\u0940 \u0915\u093E \u0935\u093E\u0926\u093E \u0928\u0939\u0940\u0902", "\u0915\u094C\u0936\u0932\u094D\u092F \u0924\u092A\u093E\u0938\u0923\u0940\u0928\u0902\u0924\u0930 \u0915\u093F\u0902\u092E\u0924. \u0928\u094B\u0915\u0930\u0940\u091A\u0947 \u0935\u091A\u0928 \u0928\u093E\u0939\u0940"])
+  ],
+  frontdesk: [
+    item("month", 8e3, "month", 5, ["Calls, WhatsApp and bookings", "\u0915\u0949\u0932, WhatsApp \u0914\u0930 \u092C\u0941\u0915\u093F\u0902\u0917", "\u0915\u0949\u0932, WhatsApp \u0906\u0923\u093F \u092C\u0941\u0915\u093F\u0902\u0917"], ["A person takes over whenever a caller asks", "\u0915\u0949\u0932\u0930 \u0915\u0947 \u0915\u0939\u0928\u0947 \u092A\u0930 \u0935\u094D\u092F\u0915\u094D\u0924\u093F \u092C\u093E\u0924 \u0915\u0930\u0924\u093E \u0939\u0948", "\u0915\u0949\u0932\u0930\u0928\u0947 \u0938\u093E\u0902\u0917\u0924\u093E\u091A \u0935\u094D\u092F\u0915\u094D\u0924\u0940 \u092C\u094B\u0932\u0924\u0947"]),
+    item("count", 2e3, "check", 1, ["Two-week missed call count", "\u0926\u094B \u0939\u092B\u094D\u0924\u0947 \u0915\u0947 \u091B\u0942\u091F\u0947 \u0915\u0949\u0932 \u0915\u0940 \u0917\u093F\u0928\u0924\u0940", "\u0926\u094B\u0928 \u0906\u0920\u0935\u0921\u094D\u092F\u093E\u0902\u091A\u094D\u092F\u093E \u092E\u093F\u0938\u094D\u0921 \u0915\u0949\u0932\u091A\u0940 \u092E\u094B\u091C\u0923\u0940"], ["Know the size of the problem first", "\u092A\u0939\u0932\u0947 \u0938\u092E\u0938\u094D\u092F\u093E \u0915\u093E \u0906\u0915\u093E\u0930 \u091C\u093E\u0928\u0947\u0902", "\u0906\u0927\u0940 \u0905\u0921\u091A\u0923 \u0915\u093F\u0924\u0940 \u092E\u094B\u0920\u0940 \u0924\u0947 \u091C\u093E\u0923\u093E"]),
+    item("setup", null, "project", 1, ["Set-up with your calendar", "\u0906\u092A\u0915\u0947 \u0915\u0948\u0932\u0947\u0902\u0921\u0930 \u0938\u0947 \u091C\u094B\u0921\u093C\u0928\u093E", "\u0924\u0941\u092E\u091A\u094D\u092F\u093E \u0915\u0945\u0932\u0947\u0902\u0921\u0930\u0936\u0940 \u091C\u094B\u0921\u0923\u0940"], ["Priced after a call", "\u0915\u0949\u0932 \u0915\u0947 \u092C\u093E\u0926 \u0915\u0940\u092E\u0924", "\u0915\u0949\u0932\u0928\u0902\u0924\u0930 \u0915\u093F\u0902\u092E\u0924"])
+  ],
+  office: [
+    item("month", 1e4, "month", 3, ["Committee office", "\u0938\u092E\u093F\u0924\u093F \u0915\u093E\u0930\u094D\u092F\u093E\u0932\u092F", "\u0938\u092E\u093F\u0924\u0940 \u0915\u093E\u0930\u094D\u092F\u093E\u0932\u092F"], ["Notices, minutes, complaints and quotes", "\u0938\u0942\u091A\u0928\u093E\u090F\u0901, \u0915\u093E\u0930\u094D\u092F\u0935\u0943\u0924\u094D\u0924, \u0936\u093F\u0915\u093E\u092F\u0924\u0947\u0902 \u0914\u0930 \u0915\u094B\u091F\u0947\u0936\u0928", "\u0938\u0942\u091A\u0928\u093E, \u0907\u0924\u093F\u0935\u0943\u0924\u094D\u0924, \u0924\u0915\u094D\u0930\u093E\u0930\u0940 \u0906\u0923\u093F \u0915\u094B\u091F\u0947\u0936\u0928"]),
+    item("meeting", 2500, "session", 5, ["Papers for one meeting", "\u090F\u0915 \u092C\u0948\u0920\u0915 \u0915\u0947 \u0915\u093E\u0917\u091C\u093C", "\u090F\u0915\u093E \u092C\u0948\u0920\u0915\u0940\u091A\u0940 \u0915\u093E\u0917\u0926\u092A\u0924\u094D\u0930\u0947"], ["Notice, agenda, minutes and action list", "\u0938\u0942\u091A\u0928\u093E, \u0915\u093E\u0930\u094D\u092F\u0938\u0942\u091A\u0940, \u0915\u093E\u0930\u094D\u092F\u0935\u0943\u0924\u094D\u0924 \u0914\u0930 \u0915\u093E\u092E \u0915\u0940 \u0938\u0942\u091A\u0940", "\u0938\u0942\u091A\u0928\u093E, \u0935\u093F\u0937\u092F\u092A\u0924\u094D\u0930\u093F\u0915\u093E, \u0907\u0924\u093F\u0935\u0943\u0924\u094D\u0924 \u0906\u0923\u093F \u0915\u093E\u092E\u093E\u0902\u091A\u0940 \u092F\u093E\u0926\u0940"]),
+    item("quotes", 1500, "check", 10, ["Three vendor quotes compared", "\u0924\u0940\u0928 \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u093E\u0913\u0902 \u0915\u0947 \u0915\u094B\u091F\u0947\u0936\u0928 \u0915\u0940 \u0924\u0941\u0932\u0928\u093E", "\u0924\u0940\u0928 \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u094D\u092F\u093E\u0902\u091A\u094D\u092F\u093E \u0915\u094B\u091F\u0947\u0936\u0928\u091A\u0940 \u0924\u0941\u0932\u0928\u093E"], ["Same points, side by side", "\u090F\u0915 \u091C\u0948\u0938\u0947 \u092C\u093F\u0902\u0926\u0941, \u0938\u093E\u0925-\u0938\u093E\u0925", "\u0938\u092E\u093E\u0928 \u092E\u0941\u0926\u094D\u0926\u0947, \u0936\u0947\u091C\u093E\u0930\u0940 \u0936\u0947\u091C\u093E\u0930\u0940"])
+  ],
+  factory: [
+    item("month", 15e3, "month", 3, ["Quote and follow-up desk", "\u0915\u094B\u091F\u0947\u0936\u0928 \u0914\u0930 \u092B\u0949\u0932\u094B-\u0905\u092A \u0921\u0947\u0938\u094D\u0915", "\u0915\u094B\u091F\u0947\u0936\u0928 \u0906\u0923\u093F \u092B\u0949\u0932\u094B-\u0905\u092A \u0921\u0947\u0938\u094D\u0915"], ["You approve every price", "\u0939\u0930 \u0915\u0940\u092E\u0924 \u0906\u092A \u092E\u0902\u091C\u093C\u0942\u0930 \u0915\u0930\u0924\u0947 \u0939\u0948\u0902", "\u092A\u094D\u0930\u0924\u094D\u092F\u0947\u0915 \u0915\u093F\u0902\u092E\u0924 \u0924\u0941\u092E\u094D\u0939\u0940 \u092E\u0902\u091C\u0942\u0930 \u0915\u0930\u0924\u093E"]),
+    item("trial", 5e3, "project", 1, ["Trial on 20 past enquiries", "20 \u092A\u0941\u0930\u093E\u0928\u0940 \u092A\u0942\u091B\u0924\u093E\u091B \u092A\u0930 \u092A\u0930\u0940\u0915\u094D\u0937\u0923", "20 \u091C\u0941\u0928\u094D\u092F\u093E \u091A\u094C\u0915\u0936\u093E\u0902\u0935\u0930 \u091A\u093E\u091A\u0923\u0940"], ["See the time saved before you commit", "\u092B\u0948\u0938\u0932\u0947 \u0938\u0947 \u092A\u0939\u0932\u0947 \u092C\u091A\u093E \u0938\u092E\u092F \u0926\u0947\u0916\u0947\u0902", "\u0920\u0930\u0935\u0923\u094D\u092F\u093E\u0906\u0927\u0940 \u0935\u093E\u091A\u0932\u0947\u0932\u093E \u0935\u0947\u0933 \u092A\u093E\u0939\u093E"]),
+    item("setup", null, "project", 1, ["Set-up with your price rules", "\u0906\u092A\u0915\u0947 \u092E\u0942\u0932\u094D\u092F \u0928\u093F\u092F\u092E\u094B\u0902 \u0915\u0947 \u0938\u093E\u0925 \u0938\u0947\u091F-\u0905\u092A", "\u0924\u0941\u092E\u091A\u094D\u092F\u093E \u0915\u093F\u0902\u092E\u0924 \u0928\u093F\u092F\u092E\u093E\u0902\u0938\u0939 \u0938\u0947\u091F-\u0905\u092A"], ["Priced after we see your drawings", "\u0921\u094D\u0930\u0949\u0907\u0902\u0917 \u0926\u0947\u0916\u0928\u0947 \u0915\u0947 \u092C\u093E\u0926 \u0915\u0940\u092E\u0924", "\u0921\u094D\u0930\u0949\u0907\u0902\u0917 \u092A\u093E\u0939\u093F\u0932\u094D\u092F\u093E\u0935\u0930 \u0915\u093F\u0902\u092E\u0924"])
+  ],
+  energy: [
+    item("project", 4e4, "project", 1, ["Solar or EV charging project", "\u0938\u094B\u0932\u0930 \u092F\u093E EV \u091A\u093E\u0930\u094D\u091C\u093F\u0902\u0917 \u092A\u0930\u093F\u092F\u094B\u091C\u0928\u093E", "\u0938\u094B\u0932\u0930 \u0915\u093F\u0902\u0935\u093E EV \u091A\u093E\u0930\u094D\u091C\u093F\u0902\u0917 \u092A\u094D\u0930\u0915\u0932\u094D\u092A"], ["Bills, roof and installers compared", "\u092C\u093F\u0932, \u091B\u0924 \u0914\u0930 \u0907\u0902\u0938\u094D\u091F\u0949\u0932\u0930 \u0915\u0940 \u0924\u0941\u0932\u0928\u093E", "\u092C\u093F\u0932, \u0917\u091A\u094D\u091A\u0940 \u0906\u0923\u093F \u0907\u0928\u094D\u0938\u094D\u091F\u0949\u0932\u0930\u091A\u0940 \u0924\u0941\u0932\u0928\u093E"]),
+    item("bill-check", 5e3, "check", 1, ["Power bill check", "\u092C\u093F\u091C\u0932\u0940 \u092C\u093F\u0932 \u091C\u093E\u0901\u091A", "\u0935\u0940\u091C \u092C\u093F\u0932 \u0924\u092A\u093E\u0938\u0923\u0940"], ["Twelve months of common-area bills", "\u0938\u093E\u091D\u093E \u0915\u094D\u0937\u0947\u0924\u094D\u0930 \u0915\u0947 \u092C\u093E\u0930\u0939 \u092E\u0939\u0940\u0928\u0947 \u0915\u0947 \u092C\u093F\u0932", "\u0938\u093E\u092E\u093E\u0908\u0915 \u091C\u093E\u0917\u0947\u091A\u0940 \u092C\u093E\u0930\u093E \u092E\u0939\u093F\u0928\u094D\u092F\u093E\u0902\u091A\u0940 \u092C\u093F\u0932\u0947"]),
+    item("outage-log", 3e3, "month", 12, ["Power cut and diesel log", "\u092C\u093F\u091C\u0932\u0940 \u0915\u091F\u094C\u0924\u0940 \u0914\u0930 \u0921\u0940\u091C\u093C\u0932 \u0930\u093F\u0915\u0949\u0930\u094D\u0921", "\u0935\u0940\u091C\u0915\u092A\u093E\u0924 \u0906\u0923\u093F \u0921\u093F\u091D\u0947\u0932 \u0928\u094B\u0902\u0926"], ["Each cut, its length and its cost", "\u0939\u0930 \u0915\u091F\u094C\u0924\u0940, \u0909\u0938\u0915\u093E \u0938\u092E\u092F \u0914\u0930 \u0916\u0930\u094D\u091A", "\u092A\u094D\u0930\u0924\u094D\u092F\u0947\u0915 \u0935\u0940\u091C\u0915\u092A\u093E\u0924, \u0924\u093F\u091A\u093E \u0935\u0947\u0933 \u0906\u0923\u093F \u0916\u0930\u094D\u091A"])
+  ],
+  maker: [
+    item("month", 2500, "month", 3, ["Weekend projects", "\u0938\u092A\u094D\u0924\u093E\u0939\u093E\u0902\u0924 \u092A\u0930\u093F\u092F\u094B\u091C\u0928\u093E\u090F\u0901", "\u0936\u0928\u093F\u0935\u093E\u0930-\u0930\u0935\u093F\u0935\u093E\u0930\u091A\u0947 \u092A\u094D\u0930\u0915\u0932\u094D\u092A"], ["Four weekends for one child", "\u090F\u0915 \u092C\u091A\u094D\u091A\u0947 \u0915\u0947 \u0932\u093F\u090F \u091A\u093E\u0930 \u0938\u092A\u094D\u0924\u093E\u0939\u093E\u0902\u0924", "\u090F\u0915\u093E \u092E\u0941\u0932\u093E\u0938\u093E\u0920\u0940 \u091A\u093E\u0930 \u0906\u0920\u0935\u0921\u0947"]),
+    item("day", 699, "seat", 4, ["One-day build", "\u090F\u0915 \u0926\u093F\u0928 \u0915\u0940 \u092A\u0930\u093F\u092F\u094B\u091C\u0928\u093E", "\u090F\u0915\u093E \u0926\u093F\u0935\u0938\u093E\u091A\u093E \u092A\u094D\u0930\u0915\u0932\u094D\u092A"], ["A parent stays close by", "\u0905\u092D\u093F\u092D\u093E\u0935\u0915 \u092A\u093E\u0938 \u092E\u0947\u0902 \u0930\u0939\u0924\u0947 \u0939\u0948\u0902", "\u092A\u093E\u0932\u0915 \u091C\u0935\u0933 \u0905\u0938\u0924\u093E\u0924"]),
+    item("school", null, "session", 10, ["Class project at school", "\u0938\u094D\u0915\u0942\u0932 \u092E\u0947\u0902 \u0915\u0915\u094D\u0937\u093E \u092A\u0930\u093F\u092F\u094B\u091C\u0928\u093E", "\u0936\u093E\u0933\u0947\u0924 \u0935\u0930\u094D\u0917 \u092A\u094D\u0930\u0915\u0932\u094D\u092A"], ["Led with the class teacher. Priced by class size", "\u0915\u0915\u094D\u0937\u093E \u0936\u093F\u0915\u094D\u0937\u0915 \u0915\u0947 \u0938\u093E\u0925\u0964 \u0938\u0902\u0916\u094D\u092F\u093E \u0915\u0947 \u0905\u0928\u0941\u0938\u093E\u0930 \u0915\u0940\u092E\u0924", "\u0935\u0930\u094D\u0917\u0936\u093F\u0915\u094D\u0937\u0915\u093E\u0902\u0938\u094B\u092C\u0924. \u0938\u0902\u0916\u094D\u092F\u0947\u0928\u0941\u0938\u093E\u0930 \u0915\u093F\u0902\u092E\u0924"])
+  ],
+  care: [
+    item("month", 4999, "month", 2, ["Daily call and weekly visit", "\u0930\u094B\u091C\u093C \u0915\u0949\u0932 \u0914\u0930 \u0938\u093E\u092A\u094D\u0924\u093E\u0939\u093F\u0915 \u0935\u093F\u091C\u093C\u093F\u091F", "\u0930\u094B\u091C \u092B\u094B\u0928 \u0906\u0923\u093F \u0938\u093E\u092A\u094D\u0924\u093E\u0939\u093F\u0915 \u092D\u0947\u091F"], ["Company and a note to the family. Not medical care", "\u0938\u093E\u0925 \u0914\u0930 \u092A\u0930\u093F\u0935\u093E\u0930 \u0915\u094B \u0928\u094B\u091F\u0964 \u092F\u0939 \u091A\u093F\u0915\u093F\u0924\u094D\u0938\u093E \u0938\u0947\u0935\u093E \u0928\u0939\u0940\u0902", "\u0938\u094B\u092C\u0924 \u0906\u0923\u093F \u0915\u0941\u091F\u0941\u0902\u092C\u093E\u0932\u093E \u0928\u094B\u0902\u0926. \u0939\u0940 \u0935\u0948\u0926\u094D\u092F\u0915\u0940\u092F \u0938\u0947\u0935\u093E \u0928\u093E\u0939\u0940"]),
+    item("visit", 600, "visit", 10, ["One friendly visit", "\u090F\u0915 \u092E\u093F\u0932\u0928\u0947 \u0915\u0940 \u0935\u093F\u091C\u093C\u093F\u091F", "\u090F\u0915 \u092D\u0947\u091F"], ["About an hour", "\u0932\u0917\u092D\u0917 \u090F\u0915 \u0918\u0902\u091F\u093E", "\u0938\u0941\u092E\u093E\u0930\u0947 \u090F\u0915 \u0924\u093E\u0938"])
+  ]
+};
+var MAX_LINES = 10;
+var basketTotal = (lines3) => ({ total: lines3.reduce((s, l) => s + (l.price ?? 0) * l.qty, 0), quote: lines3.some((l) => l.price === null) });
+function priceLines(biz, raw) {
+  if (!Array.isArray(raw) || !raw.length || raw.length > MAX_LINES) return null;
+  const lines3 = raw.map((r) => {
+    const x = CATALOG[biz].find((i) => i.id === r?.id), qty = Number(r?.qty);
+    return x && Number.isInteger(qty) && qty >= 1 && qty <= x.max ? { id: x.id, qty, price: x.price } : null;
+  });
+  if (lines3.some((l) => !l) || new Set(lines3.map((l) => l.id)).size !== lines3.length) return null;
+  return lines3;
+}
+
+// core/local-desk.ts
+var LocalError = class extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+  status;
+};
+var LOCAL_EVENTS = ["local.open", "local.job", "local.stage", "local.assign", "local.partner", "local.partner_status", "local.pay_link", "local.paid", "local.refunded"];
+var OWN_TEAM = ["career", "frontdesk", "office", "factory"];
+var LIMITS3 = { perUserDay: 10, perDay: 300 };
+var DAY_MS4 = 864e5;
+function need(ok, message, status = 400) {
+  if (!ok) throw new LocalError(message, status);
+}
+var pick4 = (v, from, message) => {
+  const x = from.find((k) => k === v);
+  need(x, message);
+  return x;
+};
+var whole = (v, min, max, message) => {
+  const n = Number(v);
+  need(v !== "" && v != null && Number.isInteger(n) && n >= min && n <= max, message);
+  return n;
+};
+function computeLocal(events) {
+  let open3 = [];
+  const jobs = /* @__PURE__ */ new Map(), partners = /* @__PURE__ */ new Map();
+  const change = (id5, x) => {
+    const j = jobs.get(id5);
+    if (j && j.stage !== "done" && j.stage !== "stopped") jobs.set(id5, { ...j, ...x });
+  };
+  const money5 = (id5, x) => {
+    const j = jobs.get(id5);
+    if (j) jobs.set(id5, { ...j, ...x(j) });
+  };
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === "local.open") open3 = d.open ? [...open3.filter((b) => b !== d.biz), d.biz] : open3.filter((b) => b !== d.biz);
+    else if (e.action === "local.job") jobs.set(d.record.id, { ...d.record, at: e.at, stage: "new", partnerId: null, quote: null });
+    else if (e.action === "local.stage") change(d.id, { stage: d.stage, ...d.quote == null ? {} : { quote: d.quote } });
+    else if (e.action === "local.assign") change(d.id, { partnerId: d.partnerId });
+    else if (e.action === "local.pay_link") money5(d.id, (j) => ({ link: d.link, tries: (j.tries ?? 0) + 1 }));
+    else if (e.action === "local.paid") money5(d.id, (j) => j.paid && !(j.paid.mode === "test" && d.mode === "live") ? {} : { paid: { ref: d.ref, amount: d.amount, mode: d.mode, at: e.at } });
+    else if (e.action === "local.refunded") money5(d.id, () => ({ refunded: d.ref }));
+    else if (e.action === "local.partner") partners.set(d.record.id, { ...d.record, at: e.at, status: "pending" });
+    else if (e.action === "local.partner_status") {
+      const p = partners.get(d.id);
+      if (p) partners.set(d.id, { ...p, status: d.status });
+    }
+  }
+  return { open: open3, jobs: [...jobs.values()], partners: [...partners.values()] };
+}
+var loadLocal = async (store2, home) => computeLocal(await store2.listAuditByActions(home, [...LOCAL_EVENTS]));
+function checkAsk(s, b) {
+  const x = business(b.biz);
+  need(x, "Pick a service");
+  need(!x.closed, x.closed ?? "", 409);
+  need(s.open.includes(x.id), `${x.name} is not open yet. Please check back soon.`, 409);
+  need(x.buyer !== "parent" || b.action === "partner" || b.parent === true, "A parent or guardian must send this request");
+  return { biz: x.id, area: pick4(b.area, AREAS2, "Pick your area") };
+}
+function checkRequest(s, who, b) {
+  const base2 = checkAsk(s, b), mine2 = [...s.jobs, ...s.partners], recent = mine2.filter((r) => Date.now() - Date.parse(r.at) < DAY_MS4);
+  if (recent.length >= LIMITS3.perDay || recent.filter((r) => r.userId === who.userId).length >= LIMITS3.perUserDay) throw new LocalError("That is a lot for one day. Please try again tomorrow.", 429);
+  if (b.action === "job" && b.lines !== void 0) {
+    const lines3 = priceLines(base2.biz, b.lines);
+    need(lines3, "Check what is in your basket");
+    return { ...base2, size: lines3.reduce((n, l) => n + l.qty, 0), slot: pick4(b.slot, SLOTS, "Pick a time"), lines: lines3, ...b.parent === true ? { parent: true } : {} };
+  }
+  if (b.action === "job") return { ...base2, size: whole(b.size, 1, 1e5, "Check the size of the job"), slot: pick4(b.slot, SLOTS, "Pick a time"), ...b.parent === true ? { parent: true } : {} };
+  need(!s.partners.some((p) => p.userId === who.userId && p.biz === base2.biz && p.status !== "declined"), "You have already offered this service");
+  return { ...base2, people: whole(b.people, 1, 5e3, "Check the number of people") };
+}
+var jobOf = ({ s, b }) => {
+  const j = s.jobs.find((x) => x.id === b.id);
+  need(j, "That job was not found", 404);
+  return j;
+};
+var running = (j) => need(j.stage !== "done" && j.stage !== "stopped", "This job is already closed");
+var isPartner = (s, who, j) => s.partners.some((p) => p.id === j.partnerId && p.userId === who.userId && p.status === "approved");
+var ANYONE = {
+  /** The customer, or SIXXAB, may stop a job that is still open. */
+  async stop(x) {
+    const j = jobOf(x);
+    need(x.who.admin || j.userId === x.who.userId, "That job was not found", 404);
+    running(j);
+    await x.write("local.stage", { id: j.id, stage: "stopped", summary: "Stopped a job" });
+  },
+  /** The partner doing the work may only say it is finished. */
+  async finish(x) {
+    const j = jobOf(x);
+    need(isPartner(x.s, x.who, j), "That job was not found", 404);
+    need(j.stage === "active", "Only a running job can be finished");
+    await x.write("local.stage", { id: j.id, stage: "done", summary: "Partner finished a job" });
+  }
+};
+var ADMIN = {
+  async open({ write: write6, b }) {
+    const x = business(b.biz);
+    need(x, "Pick a service");
+    need(typeof b.open === "boolean", "Say open or closed");
+    need(!(b.open && x.closed), x.closed ?? "", 409);
+    await write6("local.open", { biz: x.id, open: b.open, summary: `${x.name}: ${b.open ? "open" : "closed"}` });
+  },
+  async stage(x) {
+    const j = jobOf(x);
+    running(j);
+    const next = STAGES3[STAGES3.indexOf(j.stage) + 1];
+    need(x.b.stage === next, `The next step is: ${next}`);
+    const sum = basketTotal(j.lines ?? []), asked = x.b.quote === void 0 || x.b.quote === "" ? sum.quote ? void 0 : sum.total || void 0 : x.b.quote;
+    const quote = next === "quoted" ? whole(asked, 1, 1e7, "Add the quoted amount in rupees") : null;
+    need(next !== "active" || OWN_TEAM.includes(j.biz) || x.s.partners.some((p) => p.id === j.partnerId && p.status === "approved"), "Choose an approved partner to do the work first");
+    await x.write("local.stage", { id: j.id, stage: next, quote, summary: `Job moved to ${next}` });
+  },
+  async assign(x) {
+    const j = jobOf(x);
+    running(j);
+    const p = x.s.partners.find((k) => k.id === x.b.partnerId && k.status === "approved" && k.biz === j.biz);
+    need(p, "Pick an approved partner for this service");
+    await x.write("local.assign", { id: j.id, partnerId: p.id, summary: "Chose who does a job" });
+  },
+  /** Notes a refund the owner has already made in Razorpay. This moves no money. */
+  async refunded(x) {
+    const j = jobOf(x);
+    need(j.paid && !j.refunded, "There is no payment to refund on this order");
+    need(j.stage === "stopped", "Stop the order first");
+    need(typeof x.b.ref === "string" && /^rfnd_\w{6,40}$/.test(x.b.ref), "Add the refund number from Razorpay. It starts with rfnd_");
+    await x.write("local.refunded", { id: j.id, ref: x.b.ref, summary: "Noted a refund" });
+  },
+  async partner_review({ write: write6, b, s }) {
+    const p = s.partners.find((k) => k.id === b.id);
+    need(p, "That partner was not found", 404);
+    await write6("local.partner_status", { id: p.id, status: pick4(b.status, ["approved", "declined"], "Pick approve or decline"), summary: "Reviewed a partner" });
+  }
+};
+var writer = (store2, home, who) => (action, detail) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.admin ? who.label : `Local member ${who.userId.slice(0, 8)}`, action, taskId: null, detail });
+async function saveRequest(store2, home, who, kind, record17, ref) {
+  await writer(store2, home, who)(kind === "job" ? "local.job" : "local.partner", { record: { id: newId(), userId: who.userId, ref, ...record17 }, summary: kind === "job" ? "Asked for a service" : "Offered to be a partner" });
+}
+async function actLocal(store2, home, who, b) {
+  const name = String(b.action), has4 = (o) => Object.prototype.hasOwnProperty.call(o, name);
+  need(has4(ANYONE) || has4(ADMIN) && who.admin, "You cannot do that", 403);
+  await (has4(ANYONE) ? ANYONE : ADMIN)[name]({ write: writer(store2, home, who), who, b, s: await loadLocal(store2, home) });
+}
+function viewLocal(s, who, pay = { ready: false, mode: null }) {
+  const services = BUSINESSES.map((b) => ({ id: b.id, open: s.open.includes(b.id), closed: b.closed ?? null }));
+  if (!who) return { services, pay, admin: false, jobs: [], work: [], offers: [], board: null };
+  const mine2 = (a5) => a5.filter((x) => x.userId === who.userId).reverse();
+  const plain = ({ ref: _ref, userId: _user, link: _link, tries: _tries, ...j }) => j;
+  const workOnly = (j) => {
+    const { paid: _paid, refunded: _refunded, ...x } = plain(j);
+    return x;
+  };
+  return {
+    services,
+    pay,
+    admin: who.admin,
+    label: who.label,
+    jobs: mine2(s.jobs).map(plain),
+    work: s.jobs.filter((j) => isPartner(s, who, j)).reverse().map(workOnly),
+    offers: mine2(s.partners).map(({ ref: _ref, userId: _user, ...p }) => p),
+    board: who.admin ? { jobs: [...s.jobs].reverse(), partners: [...s.partners].reverse() } : null
+  };
+}
+
+// core/local-pay.ts
+var PAGE = /^https:\/\/(rzp\.io|([a-z0-9-]+\.)?razorpay\.com)\//;
+var LINK_ID = /^plink_\w+$/;
+var PROVIDER = { userId: "razorpay", label: "razorpay", admin: true };
+var notes = (l) => l.notes && !Array.isArray(l.notes) ? l.notes : {};
+function payReady(env2, regions) {
+  const r = paymentSetup(env2).razorpay;
+  return { ready: r.connected && regions.some((x) => x.open && x.checks.pay), mode: r.connected ? r.mode : null };
+}
+var own = (s, who, id5) => {
+  const j = s.jobs.find((x) => x.id === id5 && x.userId === who.userId);
+  if (!j) throw new LocalError("That order was not found", 404);
+  return j;
+};
+var modeOf = (env2) => paymentSetup(env2).razorpay.mode === "live" ? "live" : "test";
+var settled = (j, mode) => Boolean(j.paid && (j.paid.mode === "live" || mode === "test"));
+async function record13(store2, home, j, l, who) {
+  const n = notes(l), link2 = j.link;
+  if (!link2 || n.kind !== "homsaya" || n.jobId !== j.id || l.id !== link2.id) throw new LocalError("This payment belongs to another order", 409);
+  if (l.status !== "paid") return false;
+  if (l.currency !== "INR" || l.amount_paid !== link2.amount * 100) throw new LocalError("The amount paid does not match this order. SIXXAB will check it.", 409);
+  if (!settled(j, link2.mode)) await writer(store2, home, who)("local.paid", { id: j.id, ref: l.id, amount: link2.amount, mode: link2.mode, summary: link2.mode === "live" ? "Order paid" : "Test payment, no money moved" });
+  return true;
+}
+var PAGE_HOURS = 24;
+var MAX_TRIES = 3;
+var fetchLink = async (env2, id5, fetchImpl) => ({ ...await razorpayCall(env2, `/payment_links/${id5}`, {}, fetchImpl), id: id5 });
+async function makeLink(d, j, origin, ref) {
+  const { env: env2, fetchImpl = fetch } = d, b = business(j.biz), amount2 = j.quote * 100;
+  try {
+    return await razorpayCall(env2, "/payment_links", { json: {
+      amount: amount2,
+      currency: "INR",
+      accept_partial: false,
+      reference_id: ref,
+      description: `${b.name}, order ${j.id.slice(0, 8)}`,
+      expire_by: Math.floor(Date.now() / 1e3) + PAGE_HOURS * 3600,
+      notify: { sms: false, email: false },
+      reminder_enable: false,
+      notes: { kind: "homsaya", jobId: j.id },
+      callback_url: `${origin}/local/${b.id}/shop?order=${encodeURIComponent(j.id)}`,
+      callback_method: "get"
+    } }, fetchImpl);
+  } catch (e) {
+    const found = (await razorpayCall(env2, `/payment_links?reference_id=${encodeURIComponent(ref)}`, {}, fetchImpl)).payment_links?.find((l) => l.reference_id === ref && notes(l).jobId === j.id && l.amount === amount2);
+    if (!found) throw e;
+    return found;
+  }
+}
+async function startPay(d, id5, origin) {
+  const { store: store2, home, who, env: env2, fetchImpl = fetch } = d, mode = modeOf(env2);
+  for (let i = 0; i < MAX_TRIES; i++) {
+    const s = await loadLocal(store2, home), j = own(s, who, id5), b = business(j.biz);
+    if (settled(j, mode)) return { paid: true };
+    if (j.stage === "stopped") throw new LocalError("This order was stopped", 409);
+    if (!j.quote) throw new LocalError("You can pay once we have confirmed the price", 409);
+    if (b.closed || !s.open.includes(b.id) || !payReady(env2, await d.kit.regions("local")).ready || j.link?.mode === "live" && mode === "test") throw new LocalError("Payment is not open yet. Nothing has been charged.", 409);
+    if (j.link?.mode === mode) {
+      const old = await fetchLink(env2, j.link.id, fetchImpl);
+      if (await record13(store2, home, j, old, who)) return { paid: true };
+      if (old.status === "created" && PAGE.test(j.link.url)) return { url: j.link.url };
+      if (old.status !== "expired" && old.status !== "cancelled") throw new LocalError("This payment is still being checked. Please try again in a few minutes.", 409);
+    }
+    const l = await makeLink(d, j, origin, j.tries ? `${j.id}-${j.tries + 1}` : j.id);
+    if (!LINK_ID.test(l.id ?? "") || !PAGE.test(l.short_url ?? "")) throw new LocalError("The payment page did not open. Please try again.", 502);
+    await writer(store2, home, who)("local.pay_link", { id: j.id, link: { id: l.id, url: l.short_url, amount: j.quote, mode }, summary: "Opened a payment page" });
+    if (l.status === "created") return { url: l.short_url };
+  }
+  throw new LocalError("The payment page did not open. Please try again.", 502);
+}
+async function checkPay({ store: store2, home, who, env: env2, fetchImpl = fetch }, id5) {
+  const j = own(await loadLocal(store2, home), who, id5), mode = modeOf(env2);
+  if (settled(j, mode)) return true;
+  if (!j.link || j.link.mode !== mode || !paymentSetup(env2).razorpay.connected) return false;
+  return record13(store2, home, j, await fetchLink(env2, j.link.id, fetchImpl), who);
+}
+async function closePages({ store: store2, home, env: env2, fetchImpl = fetch }, which) {
+  const mode = modeOf(env2);
+  if (!paymentSetup(env2).razorpay.connected) return;
+  for (const j of (await loadLocal(store2, home)).jobs.filter((x) => x.link?.mode === mode && !settled(x, mode) && which(x))) {
+    try {
+      await razorpayCall(env2, `/payment_links/${j.link.id}/cancel`, { method: "POST" }, fetchImpl);
+    } catch {
+      try {
+        await record13(store2, home, j, await fetchLink(env2, j.link.id, fetchImpl), PROVIDER);
+      } catch (e) {
+        console.error("homsaya: a payment page could not be closed", j.id, e instanceof Error ? e.message : "");
+      }
+    }
+  }
+}
+async function payEvent(store2, findHome2, event2) {
+  if (event2.event !== "payment_link.paid") return null;
+  const l = event2.payload?.payment_link?.entity ?? {};
+  if (notes(l).kind !== "homsaya") return null;
+  const home = await findHome2();
+  if (!home) return "ignored: no home";
+  const j = (await loadLocal(store2, home)).jobs.find((x) => x.id === notes(l).jobId);
+  if (!j) return "ignored: unknown order";
+  try {
+    return await record13(store2, home, j, l, PROVIDER) ? "recorded order payment" : "not paid yet";
+  } catch (e) {
+    if (e instanceof LocalError) return `ignored: ${e.message}`;
+    throw e;
+  }
+}
+
 // server/routes/payments.ts
 async function schoolEvent(provider, event2, env2) {
   const s = store();
@@ -17050,7 +17562,9 @@ var POST10 = handle(async (request) => {
     const secret = env2.RAZORPAY_WEBHOOK_SECRET?.trim();
     if (!secret || !env2.RAZORPAY_KEY_ID?.trim()) throw new HttpError(503, "Razorpay is not connected");
     if (!await verifyRazorpaySignature(raw, request.headers.get("x-razorpay-signature") ?? "", secret)) throw new HttpError(400, "Signature check failed");
-    const school = await schoolEvent("razorpay", JSON.parse(raw), env2);
+    const event2 = JSON.parse(raw), order2 = await payEvent(store(), () => findHome(store()), event2);
+    if (order2) return json({ received: true, result: order2 });
+    const school = await schoolEvent("razorpay", event2, env2);
     if (school) return json({ received: true, result: school });
     const s = store();
     const result = await handleRazorpayEvent(s, env2, JSON.parse(raw), await s.listOrgIds());
@@ -17465,10 +17979,10 @@ async function justcallSignatureOk(body, headers, secret, now = Date.now()) {
   return sameText2(sig, want);
 }
 var DNC_DISPOSITION = /do\s*not\s*call|\bdnc\b|opt[\s-]*out|remove (me|from)|stop calling/i;
-var pick4 = (o, path) => path.reduce((x, k) => x && typeof x === "object" ? x[k] : void 0, o);
+var pick5 = (o, path) => path.reduce((x, k) => x && typeof x === "object" ? x[k] : void 0, o);
 var first2 = (o, paths) => {
   for (const p of paths) {
-    const v = pick4(o, p);
+    const v = pick5(o, p);
     if (v !== void 0 && v !== null && String(v).trim()) return String(v).trim();
   }
   return "";
@@ -17492,11 +18006,11 @@ async function receiveJustCall(store2, orgId, state, crm, body) {
   const agent = first2(data, [["agent_name"], ["agent", "name"], ["agent_email"]]);
   const direction = first2(data, [["call_info", "direction"], ["direction"], ["call_info", "type"]]);
   const length = first2(data, [["call_duration", "friendly_duration"], ["call_info", "duration"], ["call_duration", "conversation_time"], ["duration"]]);
-  const notes = first2(data, [["call_info", "notes"], ["notes"]]).replace(/\s+/g, " ").slice(0, 200);
+  const notes2 = first2(data, [["call_info", "notes"], ["notes"]]).replace(/\s+/g, " ").slice(0, 200);
   const recording = first2(data, [["call_info", "recording"], ["recording_url"], ["recording"]]);
   const note = [
     `JustCall ${direction ? `${direction.toLowerCase()} ` : ""}call${agent ? ` by ${agent}` : ""}${length ? ` (${length})` : ""}${disposition ? `: ${disposition}` : ""}.`,
-    notes,
+    notes2,
     flagged ? "Marked do not call: the number is on the do-not-call list." : "",
     /^https:\/\//.test(recording) ? `Recording: ${recording.slice(0, 200)}` : ""
   ].filter(Boolean).join(" ");
@@ -18534,8 +19048,8 @@ ${privacy(o)}
 }
 function slotPicker(o, now, hidden, step, label5, ignore, error = "") {
   const b = o.funnel.booking;
-  const own3 = ignore ? o.state.appts.find((x) => x.id === ignore)?.at : void 0;
-  const slots = openSlots(b, o.state.appts, now, 41, ignore).filter((iso2) => iso2 !== own3).slice(0, 40);
+  const own4 = ignore ? o.state.appts.find((x) => x.id === ignore)?.at : void 0;
+  const slots = openSlots(b, o.state.appts, now, 41, ignore).filter((iso2) => iso2 !== own4).slice(0, 40);
   if (!slots.length) return `<div class="card"><h2>No open times right now</h2><p>${esc3(o.business)} will contact you to find a time that works.</p></div>`;
   const days = /* @__PURE__ */ new Map();
   for (const iso2 of slots) {
@@ -19263,7 +19777,7 @@ var num7 = (v, min, max, dflt) => {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : dflt;
 };
 var ord3 = (c) => CERTIFICATIONS.indexOf(c);
-async function record13(store2, orgId, by, action, detail) {
+async function record14(store2, orgId, by, action, detail) {
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
 }
 function cleanPracticeProfile(memberId, input) {
@@ -19425,7 +19939,7 @@ async function savePracticeProfile(store2, orgId, memberId, input) {
   const net = await loadNetwork(store2, orgId);
   if (!net.members.some((m) => m.id === memberId)) throw new NetworkError("Apply to the CxO Network first");
   const profile = cleanPracticeProfile(memberId, input);
-  await record13(store2, orgId, memberId, "network.practice_profile", { profile, summary: `Practice plan saved: ${roleById(profile.primaryRole)?.title}` });
+  await record14(store2, orgId, memberId, "network.practice_profile", { profile, summary: `Practice plan saved: ${roleById(profile.primaryRole)?.title}` });
   return profile;
 }
 function cleanNeed(input) {
@@ -19456,7 +19970,7 @@ async function addNeed(store2, orgId, input, by) {
   const practice = await loadPractice(store2, orgId);
   if (c.dealId && practice.needs.some((n) => n.dealId === c.dealId && n.role === c.role && n.status !== "closed")) throw new NetworkError("This deal already has an open need for that seat");
   const need7 = { id: newId(), ...c, source: "sixxab", sourcedBy: null, preferredMemberId: null, status: "open", requestId: null, offeredTo: null, offeredAt: null, createdAt: nowIso(), by };
-  await record13(store2, orgId, by, "network.practice_need", { need: need7, summary: `Fractional need: ${need7.title} ($${need7.monthlyFeeUsd.toLocaleString("en-US")}/mo)` });
+  await record14(store2, orgId, by, "network.practice_need", { need: need7, summary: `Fractional need: ${need7.title} ($${need7.monthlyFeeUsd.toLocaleString("en-US")}/mo)` });
   return need7;
 }
 async function bringClient(store2, orgId, memberId, input) {
@@ -19493,7 +20007,7 @@ async function bringClient(store2, orgId, memberId, input) {
     createdAt: nowIso(),
     by: memberId
   };
-  await record13(store2, orgId, memberId, "network.practice_need", { need: need7, summary: `${me.name} brought a fractional client: ${need7.title}` });
+  await record14(store2, orgId, memberId, "network.practice_need", { need: need7, summary: `${me.name} brought a fractional client: ${need7.title}` });
   return need7;
 }
 async function setNeedStatus(store2, orgId, needId, status, by) {
@@ -19501,7 +20015,7 @@ async function setNeedStatus(store2, orgId, needId, status, by) {
   const n = practice.needs.find((x) => x.id === needId);
   if (!n) throw new NetworkError("Need not found");
   if (!["open", "closed"].includes(status)) throw new NetworkError("A need can only be opened again or closed");
-  await record13(store2, orgId, by, "network.practice_need_status", { needId, status, summary: `${n.title}: ${status}` });
+  await record14(store2, orgId, by, "network.practice_need_status", { needId, status, summary: `${n.title}: ${status}` });
 }
 async function offerNeed(store2, orgId, needId, memberId, by) {
   const practice = await loadPractice(store2, orgId);
@@ -19547,7 +20061,7 @@ ${need7.brief}` : ""}`,
     throw new NetworkError("The matcher approved a different team by itself; set the network_match gate back to L2 and offer again");
   }
   await sendOffers(store2, orgId, match2.id, by);
-  await record13(store2, orgId, by, "network.practice_need_offer", { needId, requestId: req.id, memberId, summary: `Offered ${need7.title} to ${ranked.name}` });
+  await record14(store2, orgId, by, "network.practice_need_offer", { needId, requestId: req.id, memberId, summary: `Offered ${need7.title} to ${ranked.name}` });
   return { requestId: req.id };
 }
 async function setBadge(store2, orgId, memberId, role, grant, by) {
@@ -19558,34 +20072,34 @@ async function setBadge(store2, orgId, memberId, role, grant, by) {
   const have = practice.badges[memberId] ?? [];
   if (grant && !have.includes(role) && have.length >= MAX_BADGES) throw new NetworkError(`A CxO can hold up to ${MAX_BADGES} role badges`);
   if (grant && ord3(m.certification) < ord3("foundation")) throw new NetworkError(`${m.name} needs ${LEVEL_NAME.foundation} before a role badge`);
-  await record13(store2, orgId, by, "network.practice_badge", { memberId, role, grant, summary: `${grant ? "Granted" : "Removed"} ${roleById(role).title} badge for ${m.name}` });
+  await record14(store2, orgId, by, "network.practice_badge", { memberId, role, grant, summary: `${grant ? "Granted" : "Removed"} ${roleById(role).title} badge for ${m.name}` });
 }
 async function saveSettings2(store2, orgId, input, by) {
   const headOfCoaching = text20(input.headOfCoaching, 80);
   const detail = { summary: "Practice settings saved" };
   if (headOfCoaching) detail.headOfCoaching = headOfCoaching;
   if (input.aiDailyCap !== void 0) detail.aiDailyCap = Math.round(num7(input.aiDailyCap, 0, 200, 30));
-  await record13(store2, orgId, by, "network.practice_settings", detail);
+  await record14(store2, orgId, by, "network.practice_settings", detail);
 }
 function memberClientKeys(practice, net, memberId) {
   return ["practice", ...practiceClients(practice, net, memberId).map((c) => c.needId)];
 }
-async function saveClientNote(store2, orgId, memberId, clientKey, notes) {
+async function saveClientNote(store2, orgId, memberId, clientKey, notes2) {
   const [net, practice] = await Promise.all([loadNetwork(store2, orgId), loadPractice(store2, orgId)]);
   if (!memberClientKeys(practice, net, memberId).includes(clientKey)) throw new NetworkError("That client is not on your practice");
-  await record13(store2, orgId, memberId, "network.practice_client_note", { memberId, clientKey, notes: longText5(notes, 6e3), summary: "Client notes saved" });
+  await record14(store2, orgId, memberId, "network.practice_client_note", { memberId, clientKey, notes: longText5(notes2, 6e3), summary: "Client notes saved" });
 }
 async function saveDraft(store2, orgId, memberId, clientKey, kind, title, body) {
   const draft3 = { id: newId(), memberId, clientKey, kind: text20(kind, 40), title: text20(title, 160), text: longText5(body, 12e3), at: nowIso() };
-  await record13(store2, orgId, memberId, "network.practice_draft", { draft: draft3, summary: `Draft saved: ${draft3.title}` });
+  await record14(store2, orgId, memberId, "network.practice_draft", { draft: draft3, summary: `Draft saved: ${draft3.title}` });
   return draft3;
 }
 function memberPractice(practice, net, memberId) {
   const m = net.members.find((x) => x.id === memberId);
   const clients = practiceClients(practice, net, memberId);
   const profile = practice.profiles[memberId] ?? null;
-  const notes = {};
-  for (const [k, v] of Object.entries(practice.notes)) if (k.startsWith(`${memberId}:`)) notes[k.slice(memberId.length + 1)] = v;
+  const notes2 = {};
+  for (const [k, v] of Object.entries(practice.notes)) if (k.startsWith(`${memberId}:`)) notes2[k.slice(memberId.length + 1)] = v;
   return {
     profile,
     badges: practice.badges[memberId] ?? [],
@@ -19593,7 +20107,7 @@ function memberPractice(practice, net, memberId) {
     clients,
     goal: goalMath(clients, profile),
     brought: liveNeeds(practice, net).filter((n) => n.sourcedBy === memberId && n.status !== "filled"),
-    notes,
+    notes: notes2,
     drafts: practice.drafts.filter((d) => d.memberId === memberId).slice(-20).reverse(),
     headOfCoaching: practice.settings.headOfCoaching
   };
@@ -30247,9 +30761,9 @@ function unlocked(m, mine2) {
   if (m.track === "role") {
     if (!CORE_MODULES.filter((x) => x.phase === "startup" || x.phase === "struggle").every((x) => mine2[x.id]?.quizPassed)) return false;
     if (!m.role || !courseFor(m.role)) return true;
-    const own3 = ROLE_MODULES.filter((x) => x.role === m.role);
-    const i2 = own3.findIndex((x) => x.id === m.id);
-    return i2 <= 0 || Boolean(mine2[own3[i2 - 1].id]?.quizPassed);
+    const own4 = ROLE_MODULES.filter((x) => x.role === m.role);
+    const i2 = own4.findIndex((x) => x.id === m.id);
+    return i2 <= 0 || Boolean(mine2[own4[i2 - 1].id]?.quizPassed);
   }
   const i = CORE_MODULES.findIndex((x) => x.id === m.id);
   return i <= 0 || Boolean(mine2[CORE_MODULES[i - 1].id]?.quizPassed);
@@ -30295,7 +30809,7 @@ function memberAcademy(academy, memberId) {
     })
   };
 }
-async function record14(store2, orgId, by, action, detail) {
+async function record15(store2, orgId, by, action, detail) {
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
 }
 async function requireLearner(store2, orgId, memberId, admin3) {
@@ -30311,7 +30825,7 @@ async function completeLesson(store2, orgId, memberId, lessonId, admin3 = false)
   const open3 = await requireLearner(store2, orgId, memberId, admin3);
   const academy = await loadAcademy(store2, orgId);
   if (!open3 && !unlocked(m, academy.progress[memberId] ?? {})) throw new NetworkError("Finish the quiz of the module before this one first");
-  await record14(store2, orgId, memberId, "network.academy_lesson", { memberId, lessonId, summary: `Lesson done: ${m.lessons.find((l) => l.id === lessonId).title}` });
+  await record15(store2, orgId, memberId, "network.academy_lesson", { memberId, lessonId, summary: `Lesson done: ${m.lessons.find((l) => l.id === lessonId).title}` });
 }
 function scoreQuiz(m, answers) {
   const a5 = Array.isArray(answers) ? answers : [];
@@ -30328,7 +30842,7 @@ async function takeQuiz(store2, orgId, memberId, moduleId, answers, admin3 = fal
   if (!open3 && !unlocked(m, academy.progress[memberId] ?? {})) throw new NetworkError("This module is not open yet");
   if (!m.lessons.every((l) => p?.lessonsDone.includes(l.id))) throw new NetworkError("Finish the three lessons before the quiz");
   const r = scoreQuiz(m, answers);
-  await record14(store2, orgId, memberId, "network.academy_quiz", { memberId, moduleId, score: r.score, passed: r.passed, summary: `Quiz ${r.passed ? "passed" : "tried"}: ${m.title} (${Math.round(r.score * 100)}%)` });
+  await record15(store2, orgId, memberId, "network.academy_quiz", { memberId, moduleId, score: r.score, passed: r.passed, summary: `Quiz ${r.passed ? "passed" : "tried"}: ${m.title} (${Math.round(r.score * 100)}%)` });
   return r;
 }
 async function submitAssignment(store2, orgId, memberId, moduleId, body, admin3 = false) {
@@ -30340,7 +30854,7 @@ async function submitAssignment(store2, orgId, memberId, moduleId, body, admin3 
   const academy = await loadAcademy(store2, orgId);
   if (!open3 && !unlocked(m, academy.progress[memberId] ?? {})) throw new NetworkError("This module is not open yet");
   if (academy.progress[memberId]?.[moduleId]?.assignment === "approved") throw new NetworkError("This assignment is already approved");
-  await record14(store2, orgId, memberId, "network.academy_assignment", { memberId, moduleId, text: t, summary: `Assignment submitted: ${m.title}` });
+  await record15(store2, orgId, memberId, "network.academy_assignment", { memberId, moduleId, text: t, summary: `Assignment submitted: ${m.title}` });
 }
 async function reviewAssignment(store2, orgId, memberId, moduleId, approve, note, by) {
   const m = moduleById(moduleId);
@@ -30349,13 +30863,13 @@ async function reviewAssignment(store2, orgId, memberId, moduleId, approve, note
   if (academy.progress[memberId]?.[moduleId]?.assignment !== "submitted") throw new NetworkError("There is no assignment waiting for review here");
   const n = typeof note === "string" ? note.trim().slice(0, 2e3) : "";
   if (!approve && !n) throw new NetworkError("Add a note so the member knows what to change");
-  await record14(store2, orgId, by, "network.academy_review", { memberId, moduleId, approve: Boolean(approve), note: n, summary: `Assignment ${approve ? "approved" : "returned"}: ${m.title}` });
+  await record15(store2, orgId, by, "network.academy_review", { memberId, moduleId, approve: Boolean(approve), note: n, summary: `Assignment ${approve ? "approved" : "returned"}: ${m.title}` });
 }
 async function setVideo(store2, orgId, lessonId, url2, by) {
   if (!lessonModule.has(lessonId)) throw new NetworkError("Lesson not found");
   const u = typeof url2 === "string" ? url2.trim() : "";
   if (u && !/^https:\/\/[^\s<>"']{4,500}$/.test(u)) throw new NetworkError("Paste a full https link to the video");
-  await record14(store2, orgId, by, "network.academy_video", { lessonId, url: u, summary: u ? "Lesson video linked" : "Lesson video removed" });
+  await record15(store2, orgId, by, "network.academy_video", { lessonId, url: u, summary: u ? "Lesson video linked" : "Lesson video removed" });
 }
 var MODULE_STATUSES = ["not_started", "in_progress", "quiz_passed", "waiting_review", "returned", "done"];
 var STATUS_LABEL = {
@@ -30425,7 +30939,7 @@ var ACADEMY_VOCAB = { tracks: TRACKS.map((id5) => ({ id: id5, label: TRACK_LABEL
 
 // core/academy-lab.ts
 var LAB_EVENTS = ["network.academy_profile", "network.academy_exercise"];
-var LIMITS3 = {
+var LIMITS4 = {
   name: 80,
   headline: 160,
   career: 1500,
@@ -30487,7 +31001,7 @@ function learnerProfile(lab, userId, member2, practice, headOfCoaching) {
 }
 async function saveLearnerProfile(store2, orgId, userId, raw) {
   const p = {};
-  for (const [k, max] of Object.entries(LIMITS3)) p[k] = clean7(raw[k], max);
+  for (const [k, max] of Object.entries(LIMITS4)) p[k] = clean7(raw[k], max);
   p.years = Math.max(0, Math.min(60, Math.round(Number(raw.years) || 0)));
   if (p.targetSeat && !roleById(String(p.targetSeat))) throw new NetworkError("Pick a seat from the list");
   if (String(p.career).length < 40) throw new NetworkError("Add a few lines about your career so the exercises have something real to work on");
@@ -30614,7 +31128,7 @@ function planLines(p) {
 function agentSystem(practice, memberId, clientKey, clientTitle2) {
   const p = practice.profiles[memberId] ?? null;
   const role = roleById(p?.primaryRole ?? "") ?? null;
-  const notes = practice.notes[`${memberId}:${clientKey}`] ?? "";
+  const notes2 = practice.notes[`${memberId}:${clientKey}`] ?? "";
   return `You are the personal ${role?.title ?? "fractional executive"} agent of a SIXXAB fractional CxO. You think like a seasoned ${role?.label ?? "executive"} focused on ${role?.focus.toLowerCase() ?? "strategy and execution"}.
 ${role ? `Typical deliverables: ${role.deliverables.join("; ")}. Typical KPIs: ${role.kpis.join("; ")}.` : ""}
 
@@ -30623,7 +31137,7 @@ ${planLines(p)}
 
 ${clientKey === "practice" ? "You are helping with the CxO's own practice (offers, pipeline, positioning), not a client." : `Client: ${clientTitle2}.`}
 Notes the CxO keeps${clientKey === "practice" ? "" : " on this client"}:
-${notes ? notes.slice(0, 6e3) : "(none yet; ask for the goals, the numbers that matter, the people and the risks)"}
+${notes2 ? notes2.slice(0, 6e3) : "(none yet; ask for the goals, the numbers that matter, the people and the risks)"}
 
 ${RULES3}`;
 }
@@ -30840,7 +31354,7 @@ var GET16 = handle(async (request) => {
 });
 var MEMBER = ["profile_save", "client_bring", "client_note", "draft_save", "lesson_done", "quiz", "assignment", "agent_chat", "agent_draft", "coach_chat"];
 var LEARNER = ["lesson_done", "quiz", "assignment", "coach_chat", "lab_profile_save", "exercise_save", "lab_worked", "lab_scenario", "lab_starter", "lab_agent"];
-var ADMIN = ["need_add", "need_status", "need_offer", "badge", "review", "video", "settings"];
+var ADMIN2 = ["need_add", "need_status", "need_offer", "badge", "review", "video", "settings"];
 function clientTitle(practice, net, memberId, clientKey) {
   if (!memberClientKeys(practice, net, memberId).includes(clientKey)) throw new NetworkError("That client is not on your practice");
   return clientKey === "practice" ? "my practice" : practiceClients(practice, net, memberId).find((c) => c.needId === clientKey)?.title ?? "client";
@@ -30888,7 +31402,7 @@ async function write2(request) {
     }
     return json(await memberPayload2(store2, home2, userId, admin3));
   }
-  if (!ADMIN.includes(action)) throw new HttpError(400, "Unknown action");
+  if (!ADMIN2.includes(action)) throw new HttpError(400, "Unknown action");
   if (!admin3) throw new HttpError(403, "Admins only");
   const home = await claimHome(store2, orgId, label5);
   if (action === "need_add") await addNeed(store2, home, b.need ?? {}, label5);
@@ -31496,7 +32010,7 @@ function computeSignals(events) {
 async function loadSignals(store2, orgId) {
   return computeSignals(await store2.listAuditByActions(orgId, SIGNAL_EVENTS));
 }
-async function record15(store2, orgId, by, action, detail) {
+async function record16(store2, orgId, by, action, detail) {
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
 }
 async function importSignals(store2, orgId, kind, csv, by) {
@@ -31521,7 +32035,7 @@ async function importSignals(store2, orgId, kind, csv, by) {
     seen.add(k);
     out.push({ id: newId(), ...c, status: "new", needId: null, dealId: null, memberId: null, addedAt: nowIso(), by });
   });
-  if (out.length) await record15(store2, orgId, by, "network.signal", { signals: out, summary: `Loaded ${out.length} ${kind} signal${out.length === 1 ? "" : "s"}` });
+  if (out.length) await record16(store2, orgId, by, "network.signal", { signals: out, summary: `Loaded ${out.length} ${kind} signal${out.length === 1 ? "" : "s"}` });
   return { added: out.length, duplicates, skipped: skipped.slice(0, 50), ignoredColumns };
 }
 async function addSignal(store2, orgId, kind, input, by) {
@@ -31530,7 +32044,7 @@ async function addSignal(store2, orgId, kind, input, by) {
   const state = await loadSignals(store2, orgId);
   if (state.signals.some((s) => key2(s) === key2(c) && s.status !== "dismissed")) throw new NetworkError("This signal is already on the list");
   const sig = { id: newId(), ...c, status: "new", needId: null, dealId: null, memberId: null, addedAt: nowIso(), by };
-  await record15(store2, orgId, by, "network.signal", { signals: [sig], summary: `Added ${kind} signal: ${sig.company}` });
+  await record16(store2, orgId, by, "network.signal", { signals: [sig], summary: `Added ${kind} signal: ${sig.company}` });
   return sig;
 }
 async function saveSignalSettings(store2, orgId, input, by) {
@@ -31539,7 +32053,7 @@ async function saveSignalSettings(store2, orgId, input, by) {
     enabled: typeof input.enabled === "boolean" ? input.enabled : cur.enabled,
     minScore: Number.isFinite(Number(input.minScore)) && input.minScore !== void 0 && input.minScore !== "" ? Math.round(Math.min(90, Math.max(0, Number(input.minScore)))) : cur.minScore
   };
-  await record15(store2, orgId, by, "network.signal_settings", { ...next, summary: `Signal matcher ${next.enabled ? "on" : "off"} (lowest fit ${next.minScore})` });
+  await record16(store2, orgId, by, "network.signal_settings", { ...next, summary: `Signal matcher ${next.enabled ? "on" : "off"} (lowest fit ${next.minScore})` });
   return next;
 }
 function findSignal(state, signalId) {
@@ -31551,11 +32065,11 @@ async function setSignalStatus(store2, orgId, signalId, status, by) {
   const sig = findSignal(await loadSignals(store2, orgId), signalId);
   if (!["new", "dismissed"].includes(status)) throw new NetworkError("A signal can only be dismissed or reopened");
   if (sig.status === "approved" || sig.status === "prospect") throw new NetworkError("This signal is already in the CRM; close it there instead");
-  await record15(store2, orgId, by, "network.signal_status", { signalId, status, summary: `${sig.company}: ${status === "new" ? "reopened" : "dismissed"}` });
+  await record16(store2, orgId, by, "network.signal_status", { signalId, status, summary: `${sig.company}: ${status === "new" ? "reopened" : "dismissed"}` });
 }
 async function skipMatch(store2, orgId, signalId, memberId, by) {
   const sig = findSignal(await loadSignals(store2, orgId), signalId);
-  await record15(store2, orgId, by, "network.signal_decision", { signalId, memberId, decision: "skipped", summary: `Skipped a match for ${sig.company}` });
+  await record16(store2, orgId, by, "network.signal_decision", { signalId, memberId, decision: "skipped", summary: `Skipped a match for ${sig.company}` });
 }
 function signalNeed(sig) {
   const modelId = sig.model === "full-time" ? "interim" : sig.model;
@@ -31638,8 +32152,8 @@ async function approveMatch(store2, orgId, signalId, memberId, by) {
     region: sig.region,
     brief: signalBrief(sig, r.name)
   }, by);
-  await record15(store2, orgId, by, "network.signal_decision", { signalId, memberId, decision: "approved", summary: `Approved ${r.name} for ${sig.company}` });
-  await record15(store2, orgId, by, "network.signal_status", { signalId, status: "approved", needId: need7.id, dealId, memberId, summary: `${sig.company}: need opened for ${r.name}` });
+  await record16(store2, orgId, by, "network.signal_decision", { signalId, memberId, decision: "approved", summary: `Approved ${r.name} for ${sig.company}` });
+  await record16(store2, orgId, by, "network.signal_status", { signalId, status: "approved", needId: need7.id, dealId, memberId, summary: `${sig.company}: need opened for ${r.name}` });
   return { needId: need7.id, dealId };
 }
 async function addOutplacementProspect(store2, orgId, signalId, by) {
@@ -31662,7 +32176,7 @@ async function addOutplacementProspect(store2, orgId, signalId, by) {
     nextStep: "Find the HR or people leader on their site",
     checkFirst: "Public layoff notice only. Be respectful; offer help, not a pitch."
   }, by, `Outplacement prospect: ${sig.company}`);
-  await record15(store2, orgId, by, "network.signal_status", { signalId, status: "prospect", dealId, summary: `${sig.company}: outplacement prospect` });
+  await record16(store2, orgId, by, "network.signal_status", { signalId, status: "prospect", dealId, summary: `${sig.company}: outplacement prospect` });
   return { dealId };
 }
 function adminSignals(state, net, practice) {
@@ -31780,7 +32294,8 @@ var SECTORS = [
       design: designCheck,
       data: done,
       launch: lawyer,
-      sixs: SIXS_STEP
+      sixs: SIXS_STEP,
+      shop: { state: "todo", note: "Not built. It may sell desks and adverts to builders and agencies. It never takes booking money or a home payment." }
     },
     climbers: "Builders, developers and property agencies",
     sixS: { startup: "Free desk to list registered projects and answer buyer requests", struggle: "Matched buyer and renter requests plus one-click ads for the first sales", scale: "Agency desk with staff seats, lead import and agents that draft every reply", success: "Market analysis and investor matching across tier 1 to 3 cities", significance: "Construction jobs and launches in many cities with checked partners", sixxab: "Agent-run workflow across every project, also sold to other agencies" }
@@ -31806,7 +32321,8 @@ var SECTORS = [
       design: designCheck,
       data: done,
       launch: lawyer,
-      sixs: SIXS_STEP
+      sixs: SIXS_STEP,
+      shop: { state: "todo", note: "Not built. Desks and listings can be sold directly. Customer payments to IT companies need a payment partner that pays sellers out." }
     },
     climbers: "IT service and software companies",
     sixS: { startup: "Free profile, checked and matched to briefs that fit its skills", struggle: "First briefs and paid milestones, with proposals compared fairly", scale: "Bench engineers lent with consent and checked case studies", success: "Larger briefs across India and the US", significance: "Multi-country delivery with CxO Network pods", sixxab: "Agents run proposals, milestones and reports, people approve" }
@@ -31832,7 +32348,8 @@ var SECTORS = [
       design: designCheck,
       data: done,
       launch: lawyer,
-      sixs: SIXS_STEP
+      sixs: SIXS_STEP,
+      shop: { state: "todo", note: "Not built. It may sell hospital supplies and clinic desks only. Patients never pay here." }
     },
     climbers: "Clinics, hospitals and medical suppliers",
     sixS: { startup: "Free clinic desk to answer enquiries, with no patient records kept", struggle: "Posts checked against the medical advertising rules, plus one-click ads", scale: "Supply quotes and desks for teams with several doctors", success: "Hospital desk across branches with staff roles", significance: "Country partners and a wider supplier network", sixxab: "Agents draft replies, posts and orders across branches, staff approve" }
@@ -31858,7 +32375,8 @@ var SECTORS = [
       design: designCheck,
       data: done,
       launch: lawyer,
-      sixs: SIXS_STEP
+      sixs: SIXS_STEP,
+      shop: { state: "todo", note: "Not built. Farmers stay free, so only buyers, processors and storage partners would pay." }
     },
     climbers: "Farmer groups, processors and agri businesses",
     sixS: { startup: "Prices after transport and matched buyers, free for farmers", struggle: "Crop lots offered to more buyers, plus supplies quotes", scale: "Storage and transport partners and a group desk", success: "Processors and exporters across districts", significance: "A brand across states through SIXXAB Brands", sixxab: "Agents run buying, selling and storage, people approve" }
@@ -31884,7 +32402,8 @@ var SECTORS = [
       design: designCheck,
       data: done,
       launch: lawyer,
-      sixs: SIXS_STEP
+      sixs: SIXS_STEP,
+      shop: { state: "todo", note: "Not built. It may sell the adviser desk. It never takes a loan repayment, premium, deposit or investment." }
     },
     climbers: "Advisers, small banks, NBFCs and vendors to banks",
     sixS: { startup: "Adviser desk with checked adverts", struggle: "Listed in the loan comparison by yearly cost, paid by the lender", scale: "Small-bank desk with branch search", success: "Vendor quotes and campaigns across branches", significance: "Several states, with registered partners for insurance", sixxab: "Agents draft adverts, replies and reports, staff approve" }
@@ -31910,7 +32429,8 @@ var SECTORS = [
       design: designCheck,
       data: done,
       launch: lawyer,
-      sixs: SIXS_STEP
+      sixs: SIXS_STEP,
+      shop: { state: "todo", note: "Not built. Fixed monthly fees fit this pattern. Payments between shops and sellers need a payment partner that pays sellers out." }
     },
     climbers: "Shops, wholesalers, distributors and brands",
     sixS: { startup: "Free directory listing and buying requests", struggle: "Quotes compared on true landed cost, plus a stock desk", scale: "Credit desk and reorder planning", success: "Wholesaler desk serving many shops", significance: "Brand distribution across cities", sixxab: "Agents run reorders, quotes and campaigns, the owner approves" }
@@ -31936,7 +32456,8 @@ var SECTORS = [
       design: designCheck,
       data: done,
       launch: lawyer,
-      sixs: SIXS_STEP
+      sixs: SIXS_STEP,
+      shop: { state: "todo", note: "Not built. It may sell listings and campaigns to colleges. Student fees and success fees stay out until a lawyer clears them." }
     },
     climbers: "Colleges, universities and coaching centres",
     sixS: { startup: "Free directory listing", struggle: "Checked campaigns and fast replies to enquiries", scale: "Campaign studio and agent desk", success: "Admissions desk across campuses", significance: "International partners where the fee rules allow", sixxab: "Agents run admissions end to end with staff approval" }
@@ -31944,7 +32465,7 @@ var SECTORS = [
   {
     id: "local",
     line: "SIXXAB Local",
-    name: "SIXXAB Local",
+    name: "Homsaya by SIXXAB",
     path: "/local",
     stage: "demo",
     pitch: "Neighbourhood services that start in west Pune: ironing, society water, waste, energy and office, home watch, careers, front desk, quotes and maker lab",
@@ -31962,7 +32483,8 @@ var SECTORS = [
       design: designCheck,
       data: done,
       launch: lawyer,
-      sixs: SIXS_STEP
+      sixs: SIXS_STEP,
+      shop: { state: "part", note: "Twelve portals with catalogue, orders and payment are built. Prices wait on the owner, payment waits on the Razorpay keys and the launch checks." }
     },
     climbers: "Local service partners: pressers, plumbers, waste processors, installers and trainers",
     sixS: { startup: "Free partner profile, checked by a person", struggle: "First jobs in one society at a time", scale: "Fixed routes across ten or more societies", success: "Several services sold to the same society", significance: "New cities with trained local partners", sixxab: "Agents plan routes, quotes and follow-up, people approve" }
@@ -32448,9 +32970,9 @@ async function count2(url2, key3, path, fetchImpl) {
   return Number.isFinite(n) ? n : null;
 }
 async function moneyStats(env2, now = Date.now(), fetchImpl = fetch) {
-  const own3 = env2.MONEY_SUPABASE_URL?.trim() && env2.MONEY_SUPABASE_SERVICE_ROLE_KEY?.trim();
-  const url2 = (own3 ? env2.MONEY_SUPABASE_URL : env2.SUPABASE_URL)?.trim().replace(/\/$/, "");
-  const key3 = (own3 ? env2.MONEY_SUPABASE_SERVICE_ROLE_KEY : env2.SUPABASE_SERVICE_ROLE_KEY)?.trim();
+  const own4 = env2.MONEY_SUPABASE_URL?.trim() && env2.MONEY_SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const url2 = (own4 ? env2.MONEY_SUPABASE_URL : env2.SUPABASE_URL)?.trim().replace(/\/$/, "");
+  const key3 = (own4 ? env2.MONEY_SUPABASE_SERVICE_ROLE_KEY : env2.SUPABASE_SERVICE_ROLE_KEY)?.trim();
   if (!url2 || !key3) return null;
   try {
     const joinRequests = await count2(url2, key3, "join_requests", fetchImpl);
@@ -32661,7 +33183,7 @@ var AGENCY_SEATS = { pilot: 5, solo: 2, team: 10, managed: 25 };
 var CONSENT_BUILD = "I agree that SIXXAB may contact me about this request and share it with matched contractors, architects and suppliers. I can withdraw at any time.";
 var CONSENT_TEXT = "I agree that SIXXAB may contact me about this request and share it with matched sellers. I can withdraw at any time.";
 var MAX_FEE = 12;
-var LIMITS4 = { perHour: 40, perDay: 250 };
+var LIMITS5 = { perHour: 40, perDay: 250 };
 var PHONE = /^\+?[0-9][0-9 -]{8,16}$/;
 var EMAIL5 = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 var RERA = /^P[A-Z]?[0-9]{11,13}$/;
@@ -32673,13 +33195,13 @@ var oneOf3 = (v, list4, what) => {
   if (!list4.includes(v)) throw new EstatesError(`Pick a valid ${what}`);
   return v;
 };
-var need = (ok, message) => {
+var need2 = (ok, message) => {
   if (!ok) throw new EstatesError(message);
 };
 var contact = (phone, email = "") => {
-  need(phone || email, "Add a mobile number or an email address");
-  need(!phone || PHONE.test(phone), "That mobile number does not look right");
-  need(!email || EMAIL5.test(email), "That email address does not look right");
+  need2(phone || email, "Add a mobile number or an email address");
+  need2(!phone || PHONE.test(phone), "That mobile number does not look right");
+  need2(!email || EMAIL5.test(email), "That email address does not look right");
 };
 function computeEstates(events) {
   let settings = NONE;
@@ -32751,10 +33273,10 @@ var openFor = (s, today3) => {
 };
 async function saveSettings3(store2, home, input, by, regionOpen = true) {
   const s = { agentNo: text22(input.agentNo, 20).toUpperCase(), agentExpiry: text22(input.agentExpiry, 10), legal: input.legal === true, privacy: input.privacy === true, gst: input.gst === true, live: input.live === true };
-  need(!s.agentNo || AGENT_NO.test(s.agentNo), "A MahaRERA agent number starts with A");
-  need(!s.agentNo || DAY10.test(s.agentExpiry), "Add the date the agent registration expires");
-  need(!s.live || s.legal && s.privacy, "Going live needs the lawyer check and the approved privacy notice");
-  need(!s.live || regionOpen, "Going live needs all six Maharashtra launch checks ticked first");
+  need2(!s.agentNo || AGENT_NO.test(s.agentNo), "A MahaRERA agent number starts with A");
+  need2(!s.agentNo || DAY10.test(s.agentExpiry), "Add the date the agent registration expires");
+  need2(!s.live || s.legal && s.privacy, "Going live needs the lawyer check and the approved privacy notice");
+  need2(!s.live || regionOpen, "Going live needs all six Maharashtra launch checks ticked first");
   await write3(store2, home, by, "estates.settings", { record: s, summary: `Estates settings saved, ${s.live ? "live" : "not live"}` });
   return s;
 }
@@ -32770,12 +33292,12 @@ async function addNeed2(store2, home, input, userId = "", now = Date.now()) {
     userId,
     consentText: input.role === "build" ? CONSENT_BUILD : CONSENT_TEXT
   };
-  need(n.want.length >= 5, "Tell us the place, size and budget");
-  need(n.name.length >= 2, "Please add your name");
+  need2(n.want.length >= 5, "Tell us the place, size and budget");
+  need2(n.name.length >= 2, "Please add your name");
   contact(n.phone, n.email);
-  need(input.consent === true, "Please tick the consent box so we may contact you");
+  need2(input.consent === true, "Please tick the consent box so we may contact you");
   const recent = (await loadEstates(store2, home)).needs.filter((x) => !x.source.startsWith("import-") && now - Date.parse(x.at) < 864e5);
-  if (recent.length >= LIMITS4.perDay || recent.filter((x) => now - Date.parse(x.at) < 36e5).length >= LIMITS4.perHour) throw new EstatesLimitError("We have had many requests just now. Please try again in an hour.");
+  if (recent.length >= LIMITS5.perDay || recent.filter((x) => now - Date.parse(x.at) < 36e5).length >= LIMITS5.perHour) throw new EstatesLimitError("We have had many requests just now. Please try again in an hour.");
   await write3(store2, home, "Estates site", "estates.need", { record: n, summary: `New ${n.role} request` });
   await recordEnquiry(store2, home, {
     name: n.name,
@@ -32797,13 +33319,13 @@ async function addNeed2(store2, home, input, userId = "", now = Date.now()) {
 }
 async function withdrawNeed(store2, home, id5) {
   const n = (await loadEstates(store2, home)).needs.find((x) => x.id === id5);
-  need(n, "That request was not found");
+  need2(n, "That request was not found");
   if (!n.withdrawn) await write3(store2, home, "Requester", "estates.need_withdraw", { id: n.id, summary: "A request was withdrawn: do not contact" });
 }
 async function eraseNeed(store2, home, id5, by) {
   const n = (await loadEstates(store2, home)).needs.find((x) => x.id === id5);
-  need(n, "That request was not found");
-  need(typeof store2.erasePerson === "function", "Erasing is not set up here yet");
+  need2(n, "That request was not found");
+  need2(typeof store2.erasePerson === "function", "Erasing is not set up here yet");
   if (!n.withdrawn) await write3(store2, home, by, "estates.need_withdraw", { id: n.id, summary: "Erased: do not contact" });
   const lead = (await store2.listAuditByActions(home, [LEAD_EVENT])).find((e) => e.detail.ref === n.id);
   const contactId4 = lead && typeof lead.detail.contactId === "string" ? lead.detail.contactId : void 0;
@@ -32811,26 +33333,26 @@ async function eraseNeed(store2, home, id5, by) {
 }
 async function addListing(store2, home, who, input) {
   const l = { id: newId(), userId: who.userId, by: who.label, kind: oneOf3(input.kind, ["sale", "rent"], "listing type"), title: text22(input.title, 120), place: text22(input.place, 100), price: Math.round(Number(input.price)), phone: text22(input.phone, 18) };
-  need(l.title.length >= 5 && l.place.length >= 3, "Describe the home and add its area and city");
-  need(l.price >= 1e3 && l.price <= 5e10, "Add a price in rupees");
+  need2(l.title.length >= 5 && l.place.length >= 3, "Describe the home and add its area and city");
+  need2(l.price >= 1e3 && l.price <= 5e10, "Add a price in rupees");
   contact(l.phone);
-  need(input.owner === true, "Confirm that you own the home or have written authority");
-  need(l.kind === "rent" || input.completed === true, "Only completed homes can be listed for resale");
+  need2(input.owner === true, "Confirm that you own the home or have written authority");
+  need2(l.kind === "rent" || input.completed === true, "Only completed homes can be listed for resale");
   await write3(store2, home, who.label, "estates.listing", { record: l, summary: `Home listed for ${l.kind}: ${l.place}` });
   return { ...l, at: nowIso(), status: "pending" };
 }
 async function addClaim(store2, home, who, input) {
   const c = { id: newId(), userId: who.userId, by: who.label, reraId: text22(input.reraId, 50).toUpperCase(), company: text22(input.company, 140), supplierId: text22(input.supplierId, 60), role: text22(input.role, 80), phone: text22(input.phone, 18) };
-  need(ANY_RERA.test(c.reraId), "Add the RERA project number, for example P51800028936");
-  need(c.company.length >= 3 && c.role.length >= 2, "Add the company and your role in it");
+  need2(ANY_RERA.test(c.reraId), "Add the RERA project number, for example P51800028936");
+  need2(c.company.length >= 3 && c.role.length >= 2, "Add the company and your role in it");
   contact(c.phone);
   await write3(store2, home, who.label, "estates.claim", { record: c, summary: `${c.company} asked to manage ${c.reraId}` });
 }
 async function addPartner(store2, home, who, input, today3) {
   const p = { id: newId(), userId: who.userId, by: who.label, name: text22(input.name, 100), agentNo: text22(input.agentNo, 20).toUpperCase(), expiry: text22(input.expiry, 10), districts: text22(input.districts, 160), phone: text22(input.phone, 18) };
-  need(p.name.length >= 2 && p.districts.length >= 3, "Add your name and the districts you cover");
-  need(AGENT_NO.test(p.agentNo) && DAY10.test(p.expiry), "Add your MahaRERA agent number and its expiry date");
-  need(p.expiry >= today3, "That agent registration has expired");
+  need2(p.name.length >= 2 && p.districts.length >= 3, "Add your name and the districts you cover");
+  need2(AGENT_NO.test(p.agentNo) && DAY10.test(p.expiry), "Add your MahaRERA agent number and its expiry date");
+  need2(p.expiry >= today3, "That agent registration has expired");
   contact(p.phone);
   await write3(store2, home, who.label, "estates.partner", { record: p, summary: `${p.name} applied as a channel partner` });
 }
@@ -32839,40 +33361,40 @@ async function reviewRecord(store2, home, kind, id5, status, by, today3) {
   const st = oneOf3(status, ["pending", "approved", "declined"], "decision");
   const s = await loadEstates(store2, home);
   const rec = (k === "listing" ? s.listings : k === "claim" ? s.claims : k === "firm" ? s.firms : s.partners).find((x) => x.id === id5);
-  need(rec, "That record was not found");
-  if (k === "partner" && st === "approved") need(rec.expiry >= today3, "That agent registration has expired");
+  need2(rec, "That record was not found");
+  if (k === "partner" && st === "approved") need2(rec.expiry >= today3, "That agent registration has expired");
   await write3(store2, home, by, `estates.${k}_status`, { id: id5, status: st, summary: `${k} ${st}` });
 }
 async function saveSupplier(store2, home, input, by) {
   const fee2 = input.feePercent === "" || input.feePercent == null ? null : Number(input.feePercent);
   const r = { id: text22(input.id, 60), stage: oneOf3(input.stage, SUPPLIER_STAGES, "stage"), feePercent: fee2, agreementRef: text22(input.agreementRef, 200) };
-  need(r.id, "Pick a supplier");
-  need(fee2 === null || fee2 > 0 && fee2 <= MAX_FEE, `The fee must be between 0 and ${MAX_FEE}%`);
-  need(r.stage !== "partner" || fee2 !== null && r.agreementRef.length >= 3, "A partner needs a signed fee agreement: add its reference and the fee");
+  need2(r.id, "Pick a supplier");
+  need2(fee2 === null || fee2 > 0 && fee2 <= MAX_FEE, `The fee must be between 0 and ${MAX_FEE}%`);
+  need2(r.stage !== "partner" || fee2 !== null && r.agreementRef.length >= 3, "A partner needs a signed fee agreement: add its reference and the fee");
   await write3(store2, home, by, "estates.supplier", { record: r, summary: `Supplier ${r.id} moved to ${r.stage}` });
 }
 async function addAgency(store2, home, who, input) {
   const a5 = { id: newId(), userId: who.userId, orgId: who.orgId, by: who.label, name: text22(input.name, 100), slug: text22(input.name, 100).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40), city: text22(input.city, 60), team: Math.min(5e3, Math.max(1, Math.round(Number(input.team)) || 1)), phone: text22(input.phone, 18) };
-  need(a5.name.length >= 3 && a5.slug.length >= 3 && a5.city.length >= 3, "Add the agency name, in English letters, and its city");
+  need2(a5.name.length >= 3 && a5.slug.length >= 3 && a5.city.length >= 3, "Add the agency name, in English letters, and its city");
   contact(a5.phone);
   const { agencies } = await loadEstates(store2, home);
-  need(who.orgId && who.orgId !== home, "This workspace already runs SIXXAB Estates");
-  need(!agencies.some((x) => x.orgId === who.orgId && x.status !== "declined"), "Your agency has already asked for a desk");
-  need(!agencies.some((x) => x.slug === a5.slug), "That name is taken: add your city to it");
+  need2(who.orgId && who.orgId !== home, "This workspace already runs SIXXAB Estates");
+  need2(!agencies.some((x) => x.orgId === who.orgId && x.status !== "declined"), "Your agency has already asked for a desk");
+  need2(!agencies.some((x) => x.slug === a5.slug), "That name is taken: add your city to it");
   await write3(store2, home, who.label, "estates.agency", { record: a5, summary: `${a5.name} asked for an agency desk` });
 }
 async function reviewAgency(store2, home, input, by, today3) {
   const status = oneOf3(input.status, ["pending", "approved", "declined"], "decision"), a5 = (await loadEstates(store2, home)).agencies.find((x) => x.id === input.id);
-  need(a5, "That agency was not found");
+  need2(a5, "That agency was not found");
   const plan = status === "approved" ? oneOf3(input.plan, AGENCY_PLANS, "plan") : "", until = status === "approved" ? text22(input.until, 10) : "";
-  need(status !== "approved" || DAY10.test(until) && until >= today3, "Add the date the plan runs to");
+  need2(status !== "approved" || DAY10.test(until) && until >= today3, "Add the date the plan runs to");
   await write3(store2, home, by, "estates.agency_status", { id: a5.id, status, plan, until, summary: `Agency desk for ${a5.name}: ${status}` });
 }
 var agencyOpen = (a5, today3) => Boolean(a5 && a5.status === "approved" && a5.until >= today3);
 async function saveDeal(store2, home, input, by, today3, regionOpen = true) {
   const s = await loadEstates(store2, home);
   const old = s.deals.find((x) => x.id === input.id);
-  need(!input.id || old, "That deal was not found");
+  need2(!input.id || old, "That deal was not found");
   const pick6 = (k) => input[k] === void 0 ? old?.[k] : input[k];
   const d = {
     id: old?.id ?? newId(),
@@ -32889,22 +33411,22 @@ async function saveDeal(store2, home, input, by, today3, regionOpen = true) {
     agreementNo: text22(pick6("agreementNo"), 80)
   };
   const n = s.needs.find((x) => x.id === d.needId);
-  need(n, "Pick the request this deal is for");
-  need(d.feePercent >= 0 && d.feePercent <= MAX_FEE, `The fee must be between 0 and ${MAX_FEE}%`);
-  need(n.role !== "build", "This is building work: start a construction job for it");
+  need2(n, "Pick the request this deal is for");
+  need2(d.feePercent >= 0 && d.feePercent <= MAX_FEE, `The fee must be between 0 and ${MAX_FEE}%`);
+  need2(n.role !== "build", "This is building work: start a construction job for it");
   if (d.stage !== "lost") {
-    need(!n.withdrawn, "This person withdrew consent: close the deal as lost");
+    need2(!n.withdrawn, "This person withdrew consent: close the deal as lost");
     const open3 = openFor({ ...s.settings, region: regionOpen }, today3);
     const step = DEAL_STAGES2.indexOf(d.stage);
-    if (d.partnerId) need(s.partners.some((p) => p.id === d.partnerId && p.status === "approved" && p.expiry >= today3), "That partner has no valid, approved MahaRERA registration");
-    if (d.kind === "project") need(RERA.test(d.refId), "Add the MahaRERA project number");
-    else need(s.listings.some((l) => l.id === d.refId && l.status === "approved" && l.kind === d.kind), "Pick an approved home");
+    if (d.partnerId) need2(s.partners.some((p) => p.id === d.partnerId && p.status === "approved" && p.expiry >= today3), "That partner has no valid, approved MahaRERA registration");
+    if (d.kind === "project") need2(RERA.test(d.refId), "Add the MahaRERA project number");
+    else need2(s.listings.some((l) => l.id === d.refId && l.status === "approved" && l.kind === d.kind), "Pick an approved home");
     if (step >= DEAL_STAGES2.indexOf("visit")) {
-      need(d.kind === "project" ? open3.projects : open3.homes, d.kind === "project" ? "Builder visits open once our own MahaRERA agent registration is saved and Estates is live" : "Visits open once Estates is live");
-      if (d.kind === "project") need(s.suppliers.some((x) => x.id === d.supplierId && x.stage === "partner"), "This builder has not signed a fee agreement yet");
+      need2(d.kind === "project" ? open3.projects : open3.homes, d.kind === "project" ? "Builder visits open once our own MahaRERA agent registration is saved and Estates is live" : "Visits open once Estates is live");
+      if (d.kind === "project") need2(s.suppliers.some((x) => x.id === d.supplierId && x.stage === "partner"), "This builder has not signed a fee agreement yet");
     }
-    if (step >= DEAL_STAGES2.indexOf("negotiating")) need(d.feeDisclosed && d.feePercent > 0 && d.value > 0, "Add the deal value and the fee, and confirm both sides saw it in writing");
-    if (step >= DEAL_STAGES2.indexOf("registered")) need(d.agreementNo.length >= 3, "Add the registered agreement number");
+    if (step >= DEAL_STAGES2.indexOf("negotiating")) need2(d.feeDisclosed && d.feePercent > 0 && d.value > 0, "Add the deal value and the fee, and confirm both sides saw it in writing");
+    if (step >= DEAL_STAGES2.indexOf("registered")) need2(d.agreementNo.length >= 3, "Add the registered agreement number");
   }
   await write3(store2, home, by, "estates.deal", { record: d, summary: `Deal moved to ${d.stage}` });
   return d;
@@ -32927,7 +33449,7 @@ function memberView2(s, userId, today3) {
   const claims = s.claims.filter((c) => c.userId === userId), mine2 = s.partners.filter((p) => p.userId === userId);
   const needs = s.needs.filter((n) => n.userId === userId && !n.withdrawn);
   const active2 = mine2.find((p) => p.status === "approved" && p.expiry >= today3);
-  const own3 = new Set(claims.filter((c) => c.status === "approved").map((c) => c.reraId));
+  const own4 = new Set(claims.filter((c) => c.status === "approved").map((c) => c.reraId));
   const line5 = (d) => ({ id: d.id, at: d.at, kind: d.kind, refId: d.refId, stage: d.stage, value: d.value, feePercent: d.feeDisclosed ? d.feePercent : null });
   return {
     needs,
@@ -32942,7 +33464,7 @@ function memberView2(s, userId, today3) {
       return { ...line5(d), want: n?.want ?? "", name: n?.name ?? "", phone: n?.phone ?? "" };
     }) : [],
     // A builder sees progress on its own projects, without the buyer's contact.
-    builderDeals: s.deals.filter((d) => d.kind === "project" && own3.has(d.refId)).map(line5)
+    builderDeals: s.deals.filter((d) => d.kind === "project" && own4.has(d.refId)).map(line5)
   };
 }
 
@@ -32953,7 +33475,7 @@ var MAX_RUPEES = 5e10;
 var CONTACT_KINDS = ["message", "call", "email", "visit", "no_answer"];
 var rupees2 = (v, what, min = 0) => {
   const n = Math.round(Number(v));
-  need(Number.isFinite(n) && n >= min && n <= MAX_RUPEES, `Check the ${what}`);
+  need2(Number.isFinite(n) && n >= min && n <= MAX_RUPEES, `Check the ${what}`);
   return n;
 };
 async function withdrawnPhones(store2, home) {
@@ -32964,8 +33486,8 @@ async function withdrawnPhones(store2, home) {
 }
 async function importLeads(store2, home, input, by) {
   const rows = Array.isArray(input.rows) ? input.rows : [];
-  need(rows.length > 0 && rows.length <= MAX_IMPORT, `Send 1 to ${MAX_IMPORT} leads at a time`);
-  need(input.asked === true, "Confirm that these people asked about property and expect to hear from you");
+  need2(rows.length > 0 && rows.length <= MAX_IMPORT, `Send 1 to ${MAX_IMPORT} leads at a time`);
+  need2(input.asked === true, "Confirm that these people asked about property and expect to hear from you");
   const { needs } = await loadEstates(store2, home), blocked = await withdrawnPhones(store2, home);
   const known = /* @__PURE__ */ new Set([...blocked, ...needs.filter((n) => !n.withdrawn).flatMap((n) => [last10(n.phone), n.email]).filter(Boolean)]);
   let added = 0;
@@ -32995,9 +33517,9 @@ async function importLeads(store2, home, input, by) {
 var MAX_COMPANIES = 40;
 async function addCompanies(store2, home, input, by) {
   const rows = Array.isArray(input.rows) ? input.rows : [], source = text22(input.source, 160);
-  need(rows.length > 0 && rows.length <= MAX_COMPANIES, `Send 1 to ${MAX_COMPANIES} companies at a time`);
-  need(source.length >= 3, "Say where this list came from");
-  need(input.companies === true, "Confirm that these are companies, not private people");
+  need2(rows.length > 0 && rows.length <= MAX_COMPANIES, `Send 1 to ${MAX_COMPANIES} companies at a time`);
+  need2(source.length >= 3, "Say where this list came from");
+  need2(input.companies === true, "Confirm that these are companies, not private people");
   const known = new Set((await loadEstates(store2, home)).companies.map((c) => companyKey2(c.name)));
   let added = 0;
   for (const r of rows) {
@@ -33012,15 +33534,15 @@ async function addCompanies(store2, home, input, by) {
 }
 async function logContact(store2, home, input, by) {
   const n = (await loadEstates(store2, home)).needs.find((x) => x.id === input.needId);
-  need(n, "That request was not found");
-  need(!n.withdrawn, "This person withdrew: do not contact them");
+  need2(n, "That request was not found");
+  need2(!n.withdrawn, "This person withdrew: do not contact them");
   const c = { id: newId(), needId: n.id, kind: oneOf3(input.kind, CONTACT_KINDS, "kind of contact"), note: text22(input.note, 400), next: text22(input.next, 10), by };
-  need(!c.next || DAY10.test(c.next), "Pick a date for the next step");
+  need2(!c.next || DAY10.test(c.next), "Pick a date for the next step");
   await write3(store2, home, by, "estates.contact", { record: c, summary: "Contact logged on a request" });
 }
 async function saveTenancy(store2, home, input, by) {
   const old = (await loadEstates(store2, home)).tenancies.find((x) => x.id === input.id);
-  need(!input.id || old, "That rental was not found");
+  need2(!input.id || old, "That rental was not found");
   const pick6 = (k) => input[k] === void 0 ? old?.[k] : input[k];
   const t = {
     id: old?.id ?? newId(),
@@ -33037,23 +33559,23 @@ async function saveTenancy(store2, home, input, by) {
     policeDone: pick6("policeDone") === true,
     ended: pick6("ended") === true
   };
-  need(t.place.length >= 3 && t.tenant.length >= 2, "Add the home and the tenant\u2019s name");
-  need(PHONE.test(t.phone), "That mobile number does not look right");
-  need(t.dueDay >= 1 && t.dueDay <= 31, "The rent day is between 1 and 31");
-  need(DAY10.test(t.start) && DAY10.test(t.end) && t.end > t.start, "The end date must be after the start date");
+  need2(t.place.length >= 3 && t.tenant.length >= 2, "Add the home and the tenant\u2019s name");
+  need2(PHONE.test(t.phone), "That mobile number does not look right");
+  need2(t.dueDay >= 1 && t.dueDay <= 31, "The rent day is between 1 and 31");
+  need2(DAY10.test(t.start) && DAY10.test(t.end) && t.end > t.start, "The end date must be after the start date");
   const limit4 = /* @__PURE__ */ new Date(`${t.start}T00:00:00Z`);
   limit4.setUTCMonth(limit4.getUTCMonth() + MAX_MONTHS);
-  need(t.end <= limit4.toISOString().slice(0, 10), `A leave and licence agreement runs for up to ${MAX_MONTHS} months`);
+  need2(t.end <= limit4.toISOString().slice(0, 10), `A leave and licence agreement runs for up to ${MAX_MONTHS} months`);
   await write3(store2, home, by, "estates.tenancy", { record: t, summary: `Rental ${old ? "updated" : "added"}` });
 }
 async function addRent(store2, home, input, by) {
   const t = (await loadEstates(store2, home)).tenancies.find((x) => x.id === input.tenancyId);
-  need(t, "That rental was not found");
+  need2(t, "That rental was not found");
   await write3(store2, home, by, "estates.rent", { record: { id: newId(), tenancyId: t.id, amount: rupees2(input.amount, "amount", 1), ref: text22(input.ref, 80) }, summary: "Rent received" });
 }
 async function saveRepair(store2, home, input, by) {
   const s = await loadEstates(store2, home), old = s.repairs.find((x) => x.id === input.id);
-  need(!input.id || old, "That repair was not found");
+  need2(!input.id || old, "That repair was not found");
   const r = {
     id: old?.id ?? newId(),
     tenancyId: old?.tenancyId ?? text22(input.tenancyId, 40),
@@ -33062,17 +33584,17 @@ async function saveRepair(store2, home, input, by) {
     done: input.done === true,
     cost: rupees2(input.cost ?? old?.cost ?? 0, "cost")
   };
-  need(s.tenancies.some((t) => t.id === r.tenancyId), "That rental was not found");
-  need(r.what.length >= 3, "Say what needs repair");
+  need2(s.tenancies.some((t) => t.id === r.tenancyId), "That rental was not found");
+  need2(r.what.length >= 3, "Say what needs repair");
   await write3(store2, home, by, "estates.repair", { record: r, summary: `Repair ${r.done ? "finished" : "reported"}` });
 }
 async function saveStaff(store2, root, agencyHome, input, by) {
   const a5 = (await loadEstates(store2, root)).agencies.find((x) => x.orgId === agencyHome && x.status === "approved");
-  need(a5, "That agency was not found");
+  need2(a5, "That agency was not found");
   const emails2 = [...new Set((Array.isArray(input.emails) ? input.emails : []).map((e) => text22(e, 120).toLowerCase()).filter(Boolean))];
   const seats = AGENCY_SEATS[a5.plan] ?? 1;
   if (emails2.some((e) => !EMAIL5.test(e))) throw new EstatesError("Check the email addresses: one on each line");
-  need(emails2.length < seats, `Your plan allows ${seats} people, including you`);
+  need2(emails2.length < seats, `Your plan allows ${seats} people, including you`);
   await write3(store2, root, by, "estates.staff", { id: a5.id, emails: emails2, summary: `${a5.name}: ${emails2.length} staff on the desk` });
 }
 async function addFirm(store2, home, who, input) {
@@ -33087,14 +33609,14 @@ async function addFirm(store2, home, who, input) {
     web: /^(?:https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/i.test(web) ? web.replace(/^(?!https?:)/i, "https://") : "",
     phone: text22(input.phone, 18)
   };
-  need(f.name.length >= 3 && f.cities.length >= 3, "Add the firm\u2019s name and the cities you work in");
-  need(PHONE.test(f.phone), "That mobile number does not look right");
-  need(!(await loadEstates(store2, home)).firms.some((x) => x.userId === f.userId && companyKey2(x.name) === companyKey2(f.name) && x.status !== "declined"), "This firm has already asked to join");
+  need2(f.name.length >= 3 && f.cities.length >= 3, "Add the firm\u2019s name and the cities you work in");
+  need2(PHONE.test(f.phone), "That mobile number does not look right");
+  need2(!(await loadEstates(store2, home)).firms.some((x) => x.userId === f.userId && companyKey2(x.name) === companyKey2(f.name) && x.status !== "declined"), "This firm has already asked to join");
   await write3(store2, home, who.label, "estates.firm", { record: f, summary: `${f.kind} asked to join: ${f.name}` });
 }
 async function saveJob(store2, home, input, by) {
   const s = await loadEstates(store2, home), old = s.jobs.find((x) => x.id === input.id);
-  need(!input.id || old, "That job was not found");
+  need2(!input.id || old, "That job was not found");
   const pick6 = (k) => input[k] === void 0 ? old?.[k] : input[k];
   const j = {
     id: old?.id ?? newId(),
@@ -33113,12 +33635,12 @@ async function saveJob(store2, home, input, by) {
     due: text22(pick6("due"), 10),
     closed: pick6("closed") === true
   };
-  need(j.client.length >= 2 && j.place.length >= 3 && j.what.length >= 3, "Add the client, the place and the work");
-  need(!j.phone || PHONE.test(j.phone), "That mobile number does not look right");
-  need(!j.needId || s.needs.some((n) => n.id === j.needId && !n.withdrawn), "That request was not found or was withdrawn");
-  need(j.stagesDone >= 0 && j.stagesDone <= BUILD_STAGES.length, "Pick a stage");
-  need(DAY10.test(j.start) && DAY10.test(j.due) && j.due > j.start, "The finish date must be after the start date");
-  need(j.stagesDone === 0 && j.paid === 0 || j.contractRef.length >= 3 && j.firm.length >= 3, "Add the firm and the signed contract\u2019s reference before any stage or payment");
+  need2(j.client.length >= 2 && j.place.length >= 3 && j.what.length >= 3, "Add the client, the place and the work");
+  need2(!j.phone || PHONE.test(j.phone), "That mobile number does not look right");
+  need2(!j.needId || s.needs.some((n) => n.id === j.needId && !n.withdrawn), "That request was not found or was withdrawn");
+  need2(j.stagesDone >= 0 && j.stagesDone <= BUILD_STAGES.length, "Pick a stage");
+  need2(DAY10.test(j.start) && DAY10.test(j.due) && j.due > j.start, "The finish date must be after the start date");
+  need2(j.stagesDone === 0 && j.paid === 0 || j.contractRef.length >= 3 && j.firm.length >= 3, "Add the firm and the signed contract\u2019s reference before any stage or payment");
   await write3(store2, home, by, "estates.job", { record: j, summary: `Construction job ${old ? "updated" : "added"}` });
 }
 
@@ -33151,7 +33673,7 @@ var ROLES2 = {
   local: ["customer", "partner"]
 };
 var OWN_DESK_ONLY = ["health"];
-var kitOnly = (sector) => need2(!OWN_DESK_ONLY.includes(sector), "SIXXAB Health takes requests only through its own desk", 409);
+var kitOnly = (sector) => need3(!OWN_DESK_ONLY.includes(sector), "SIXXAB Health takes requests only through its own desk", 409);
 var SectorError = class extends Error {
   constructor(message, status = 400) {
     super(message);
@@ -33159,7 +33681,7 @@ var SectorError = class extends Error {
   }
   status;
 };
-var need2 = (ok, msg, status = 400) => {
+var need3 = (ok, msg, status = 400) => {
   if (!ok) throw new SectorError(msg, status);
 };
 var text23 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -33168,7 +33690,7 @@ var PHONE2 = /^\+?[0-9 ()-]{7,18}$/;
 var REGION = /^[a-z]{2}(-[a-z]{2})?$/;
 function checkEnquiry(input) {
   const sector = SECTORS.find((s) => s.id === text23(input.sector, 20).toLowerCase());
-  need2(sector, "Pick a SIXXAB platform");
+  need3(sector, "Pick a SIXXAB platform");
   kitOnly(sector.id);
   const roles = ROLES2[sector.id] ?? [];
   const e = {
@@ -33183,14 +33705,14 @@ function checkEnquiry(input) {
     lang: ["hi", "mr"].includes(String(input.lang)) ? input.lang : "en",
     source: text23(input.source, 40).toLowerCase().replace(/[^a-z0-9-]/g, "") || "site"
   };
-  need2(REGION.test(e.region), "Pick where you are");
-  need2(roles.includes(e.role), `Pick who you are: ${roles.join(", ").replace(/_/g, " ")}`);
-  need2(e.name.length >= 2, "Please add your name");
-  need2(e.phone || e.email, "Add a phone number or an email");
-  need2(!e.phone || PHONE2.test(e.phone), "That phone number does not look right");
-  need2(!e.email || EMAIL6.test(e.email), "That email does not look right");
-  need2(e.need.length >= 5, "Tell us in a few words what you need");
-  need2(input.consent === true, "Please tick the consent box so we may contact you");
+  need3(REGION.test(e.region), "Pick where you are");
+  need3(roles.includes(e.role), `Pick who you are: ${roles.join(", ").replace(/_/g, " ")}`);
+  need3(e.name.length >= 2, "Please add your name");
+  need3(e.phone || e.email, "Add a phone number or an email");
+  need3(!e.phone || PHONE2.test(e.phone), "That phone number does not look right");
+  need3(!e.email || EMAIL6.test(e.email), "That email does not look right");
+  need3(e.need.length >= 5, "Tell us in a few words what you need");
+  need3(input.consent === true, "Please tick the consent box so we may contact you");
   return e;
 }
 var enquiryNiche = (e) => `${SECTORS.find((s) => s.id === e.sector).line}: ${e.role.replace(/_/g, " ")} enquiry`;
@@ -33198,10 +33720,10 @@ function checkRegionChange(input, current) {
   if (input.open === true) kitOnly(current.sector);
   const checks = Object.fromEntries(CHECKS2.map((c) => [c, typeof input.checks?.[c] === "boolean" ? Boolean(input.checks[c]) : current.checks[c]]));
   const open3 = typeof input.open === "boolean" ? input.open : current.open && CHECKS2.every((c) => checks[c]);
-  need2(!open3 || CHECKS2.every((c) => checks[c]), "Finish all six launch checks first", 409);
+  need3(!open3 || CHECKS2.every((c) => checks[c]), "Finish all six launch checks first", 409);
   return { checks, open: open3 };
 }
-var LIMITS5 = { perHour: 30, perDay: 200 };
+var LIMITS6 = { perHour: 30, perDay: 200 };
 var SIGNED_IN_LIMITS = { perHour: 150, perDay: 900 };
 var toRegion = (r) => ({
   sector: String(r.sector),
@@ -33245,7 +33767,7 @@ var SectorRestStore = class {
   }
   async setRegion(sector, region, c, by) {
     const rows = await this.req(`sixxab_sector_regions?sector=eq.${encodeURIComponent(sector)}&region=eq.${encodeURIComponent(region)}`, { method: "PATCH", body: JSON.stringify({ ...c.checks, open: c.open, changed_by: by }) });
-    need2(rows[0], "That region was not found", 404);
+    need3(rows[0], "That region was not found", 404);
     await this.log(sector, by, c.open ? "open" : "checks", region);
     return toRegion(rows[0]);
   }
@@ -33281,20 +33803,20 @@ var SectorRestStore = class {
 };
 async function eraseContact(kit, sector, id5, by, eraseLead) {
   const row = (await kit.contactsById([id5])).find((r) => r.sector === sector);
-  need2(row, "That contact was not found", 404);
+  need3(row, "That contact was not found", 404);
   const crmId = row.crm_contact_id, same3 = crmId ? await kit.contactsByCrm(crmId) : [];
   const crm = crmId ? await eraseLead(crmId) : 0, left = [row, ...same3.filter((r) => r.id !== id5)].filter((r) => !r.erased_at);
   for (const r of [...left].reverse()) await kit.erase(r.id, by);
   return { rows: left.length, crm };
 }
-async function takeEnquiry(kit, crm, input, now = Date.now(), limits = LIMITS5) {
+async function takeEnquiry(kit, crm, input, now = Date.now(), limits = LIMITS6) {
   const e = checkEnquiry(input);
   const region = (await kit.regions(e.sector)).find((r) => r.region === e.region);
-  need2(region, "This platform does not cover that place yet");
-  need2(e.sample || region.open, "This platform is not open here yet. Please check back soon.", 409);
+  need3(region, "This platform does not cover that place yet");
+  need3(e.sample || region.open, "This platform is not open here yet. Please check back soon.", 409);
   const hour = await kit.recentCount(e.sector, new Date(now - 36e5).toISOString());
   const day2 = await kit.recentCount(e.sector, new Date(now - 864e5).toISOString());
-  need2(hour < limits.perHour && day2 < limits.perDay, "We have had many requests just now. Please try again in an hour.", 429);
+  need3(hour < limits.perHour && day2 < limits.perDay, "We have had many requests just now. Please try again in an hour.", 429);
   const name = SECTORS.find((s) => s.id === e.sector).name;
   const row = await kit.addContact(e, consentText2(name, e.lang));
   let linked = false;
@@ -33322,15 +33844,15 @@ async function takeEnquiry(kit, crm, input, now = Date.now(), limits = LIMITS5) 
 }
 async function publicStatus(kit, sector) {
   const s = SECTORS.find((x) => x.id === sector);
-  need2(s, "Pick a SIXXAB platform", 404);
+  need3(s, "Pick a SIXXAB platform", 404);
   const regions = await kit.regions(sector);
   return { sector, name: s.name, roles: ROLES2[sector] ?? [], regions: regions.map((r) => ({ region: r.region, open: r.open })), consent: { en: consentText2(s.name, "en"), hi: consentText2(s.name, "hi"), mr: consentText2(s.name, "mr"), version: CONSENT_VERSION2 } };
 }
-var PAGE = 200;
+var PAGE2 = 200;
 async function adminView(kit, sector, skip = 0) {
   const regions = await kit.regions(sector);
-  const rows = await kit.contacts(sector, PAGE, skip);
-  return { regions, checkNames: CHECK_NAME, more: rows.length === PAGE, contacts: rows.map((r) => ({ ...r, phone: r.phone, email: r.email })) };
+  const rows = await kit.contacts(sector, PAGE2, skip);
+  return { regions, checkNames: CHECK_NAME, more: rows.length === PAGE2, contacts: rows.map((r) => ({ ...r, phone: r.phone, email: r.email })) };
 }
 
 // server/routes/sector.ts
@@ -33417,14 +33939,14 @@ async function caller(request) {
   return { store: store2, home: admin3 ? await claimHome(store2, orgId, label5) : await findHome(store2), who: { userId, orgId, label: label5, admin: admin3 } };
 }
 async function resolveDesk(store2, home, who, params, today3 = todayIndia()) {
-  const slug2 = params.get("agency"), own3 = params.get("desk") === "agency";
-  if (!slug2 && !own3) return { home, admin: who?.admin ?? false, agency: null };
-  if (own3 && !who) throw new HttpError(401, "Please sign in");
+  const slug2 = params.get("agency"), own4 = params.get("desk") === "agency";
+  if (!slug2 && !own4) return { home, admin: who?.admin ?? false, agency: null };
+  if (own4 && !who) throw new HttpError(401, "Please sign in");
   const { agencies } = await loadEstates(store2, home);
   const open3 = agencies.filter((x) => x.status === "approved");
-  const a5 = own3 ? open3.find((x) => x.orgId === who.orgId) ?? open3.find((x) => onStaff(x, who) && agencyOpen(x, today3)) : open3.find((x) => x.slug === slug2);
-  if (!agencyOpen(a5, today3)) throw new HttpError(own3 ? 403 : 404, own3 ? "Your agency desk is not open" : "This agency page is not open");
-  return { home: a5.orgId, admin: own3, owner: own3 && a5.orgId === who.orgId, agency: { name: a5.name, slug: a5.slug, plan: own3 ? a5.plan : "", until: own3 ? a5.until : "" } };
+  const a5 = own4 ? open3.find((x) => x.orgId === who.orgId) ?? open3.find((x) => onStaff(x, who) && agencyOpen(x, today3)) : open3.find((x) => x.slug === slug2);
+  if (!agencyOpen(a5, today3)) throw new HttpError(own4 ? 403 : 404, own4 ? "Your agency desk is not open" : "This agency page is not open");
+  return { home: a5.orgId, admin: own4, owner: own4 && a5.orgId === who.orgId, agency: { name: a5.name, slug: a5.slug, plan: own4 ? a5.plan : "", until: own4 ? a5.until : "" } };
 }
 var onStaff = (a5, who) => a5.staff.includes(who.label.toLowerCase());
 async function view5(store2, home, who, desk = { home, admin: who?.admin ?? false, agency: null }, today3 = todayIndia()) {
@@ -33528,23 +34050,23 @@ var LEAD_STAGES = ["found", "contacted", "meeting", "checked", "joined"];
 var MIN_FEE = 5;
 var MAX_FEE2 = 10;
 var MAX_INVITED = 6;
-var LIMITS6 = { perUserDay: 20, perDay: 400 };
-var DAY_MS4 = 864e5;
+var LIMITS7 = { perUserDay: 20, perDay: 400 };
+var DAY_MS5 = 864e5;
 var text24 = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
 var lines = (v, max) => typeof v === "string" ? v.replace(/[^\S\n]+/g, " ").trim().slice(0, max) : "";
-function need3(ok, message) {
+function need4(ok, message) {
   if (!ok) throw new TechError(message);
 }
 var num9 = (v, min, max, what) => {
   const n = Math.round(Number(v));
-  need3(v !== "" && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`);
+  need4(v !== "" && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`);
   return n;
 };
 var SECRET = /\b(?:password|passwd|passcode|api[ _-]?key|secret key|private key|access token)\s*(?:is|:|=)|-----BEGIN|\bAKIA[0-9A-Z]{16}\b/i;
 var PERSONAL = /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<!\d)(?:\+?\d[ -]?){10,14}(?!\d)/i;
 var shared = (v) => {
-  need3(!SECRET.test(v), "Take out the password or key. Never put one in a brief.");
-  need3(!PERSONAL.test(v), "Take out the phone number or email address. We connect you after you choose.");
+  need4(!SECRET.test(v), "Take out the password or key. Never put one in a brief.");
+  need4(!PERSONAL.test(v), "Take out the phone number or email address. We connect you after you choose.");
   return v;
 };
 function computeTech(events) {
@@ -33609,90 +34131,90 @@ function streamOpen(s, c, stream) {
   const can = country(c).can[stream];
   return isOpen2(s, c) && (can === "yes" || can === "ask" && (s.cleared[c] ?? []).includes(stream));
 }
-var mustOpen = (t, c, stream) => need3(streamOpen(t.settings, c, stream), `SIXXAB Tech is not open for this in ${country(c).n} yet`);
+var mustOpen = (t, c, stream) => need4(streamOpen(t.settings, c, stream), `SIXXAB Tech is not open for this in ${country(c).n} yet`);
 var countryId = (v) => {
-  need3(COUNTRIES.some((c) => c.id === v), "Pick a country");
+  need4(COUNTRIES.some((c) => c.id === v), "Pick a country");
   return v;
 };
 var kindId = (v) => num9(v, 0, KINDS.length - 1, "type of work");
 var active = (t, who) => {
   const x = t.companies.find((y) => y.userId === who.userId && y.status === "approved");
-  need3(x, "Your company has not been approved yet");
+  need4(x, "Your company has not been approved yet");
   return x;
 };
 function limit(t, who, now = Date.now()) {
-  const all = [...t.companies, ...t.briefs, ...t.bench, ...t.posts].filter((x) => now - Date.parse(x.at) < DAY_MS4);
-  if (all.length >= LIMITS6.perDay || all.filter((x) => x.userId === who.userId).length >= LIMITS6.perUserDay) throw new TechLimitError("That is a lot for one day. Please try again tomorrow.");
+  const all = [...t.companies, ...t.briefs, ...t.bench, ...t.posts].filter((x) => now - Date.parse(x.at) < DAY_MS5);
+  if (all.length >= LIMITS7.perDay || all.filter((x) => x.userId === who.userId).length >= LIMITS7.perUserDay) throw new TechLimitError("That is a lot for one day. Please try again tomorrow.");
 }
-var plusDays = (day2, n) => new Date(Date.parse(`${day2}T00:00:00Z`) + n * DAY_MS4).toISOString().slice(0, 10);
+var plusDays = (day2, n) => new Date(Date.parse(`${day2}T00:00:00Z`) + n * DAY_MS5).toISOString().slice(0, 10);
 var MEMBER2 = {
   async company({ store: store2, home, who, b, t }) {
     const c = countryId(b.c);
-    need3(isOpen2(t.settings, c), `SIXXAB Tech is not open in ${country(c).n} yet`);
+    need4(isOpen2(t.settings, c), `SIXXAB Tech is not open in ${country(c).n} yet`);
     limit(t, who);
-    need3(!t.companies.some((x) => x.userId === who.userId && x.status !== "declined"), "You have already sent your company");
+    need4(!t.companies.some((x) => x.userId === who.userId && x.status !== "declined"), "You have already sent your company");
     const kinds = [...new Set((Array.isArray(b.kinds) ? b.kinds : []).map(kindId))].slice(0, 5);
-    const record16 = { id: newId(), userId: who.userId, by: who.label, name: text24(b.name, 100), c, city: text24(b.city, 60), web: text24(b.web, 120).replace(/^https?:\/\//i, "").toLowerCase(), regNo: text24(b.regNo, 40).toUpperCase(), reference: text24(b.reference, 200), kinds };
-    need3(record16.name.length >= 2 && record16.city.length >= 2, "Add the company name and city");
-    need3(/^[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/.test(record16.web), "Add the company website");
-    need3(record16.regNo.length >= 5, "Add the company registration number");
-    need3(record16.reference.length >= 10, "Describe one finished project we can check");
-    need3(kinds.length, "Pick at least one service");
-    await write4(store2, home, who.label, "tech.company", { record: record16, summary: `${record16.name} asked to join SIXXAB Tech` });
+    const record17 = { id: newId(), userId: who.userId, by: who.label, name: text24(b.name, 100), c, city: text24(b.city, 60), web: text24(b.web, 120).replace(/^https?:\/\//i, "").toLowerCase(), regNo: text24(b.regNo, 40).toUpperCase(), reference: text24(b.reference, 200), kinds };
+    need4(record17.name.length >= 2 && record17.city.length >= 2, "Add the company name and city");
+    need4(/^[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/.test(record17.web), "Add the company website");
+    need4(record17.regNo.length >= 5, "Add the company registration number");
+    need4(record17.reference.length >= 10, "Describe one finished project we can check");
+    need4(kinds.length, "Pick at least one service");
+    await write4(store2, home, who.label, "tech.company", { record: record17, summary: `${record17.name} asked to join SIXXAB Tech` });
   },
   async brief({ store: store2, home, who, b, t }) {
     const c = countryId(b.c), gov = b.gov === true;
     mustOpen(t, c, "project");
     limit(t, who);
-    const need_ = shared(lines(b.need, 1200)), record16 = { id: newId(), userId: who.userId, by: who.label, c, kind: kindId(b.kind), title: need_.length > 70 ? `${need_.slice(0, 67)}\u2026` : need_, who: shared(text24(b.who, 80)), city: shared(text24(b.city, 60)), text: need_, gov, pct: gov ? 0 : 7 };
-    need3(need_.length >= 20, "Describe the problem in a sentence or two");
-    need3(record16.city.length >= 2, "Add your city");
-    await write4(store2, home, who.label, "tech.brief", { record: record16, summary: `New brief: ${record16.title}` });
+    const need_ = shared(lines(b.need, 1200)), record17 = { id: newId(), userId: who.userId, by: who.label, c, kind: kindId(b.kind), title: need_.length > 70 ? `${need_.slice(0, 67)}\u2026` : need_, who: shared(text24(b.who, 80)), city: shared(text24(b.city, 60)), text: need_, gov, pct: gov ? 0 : 7 };
+    need4(need_.length >= 20, "Describe the problem in a sentence or two");
+    need4(record17.city.length >= 2, "Add your city");
+    await write4(store2, home, who.label, "tech.brief", { record: record17, summary: `New brief: ${record17.title}` });
   },
   async proposal({ store: store2, home, who, b, t }) {
     const co = active(t, who), p = t.briefs.find((x) => x.id === b.id);
-    need3(p && p.invited.includes(co.id), "That brief was not found");
-    need3(p.status === "open", "This brief is closed");
+    need4(p && p.invited.includes(co.id), "That brief was not found");
+    need4(p.status === "open", "This brief is closed");
     mustOpen(t, p.c, "project");
-    const record16 = { id: newId(), companyId: co.id, price: num9(b.price, 1, 1e11, "price"), tax: num9(b.tax, 0, 40, "tax"), weeks: num9(b.weeks, 1, 260, "weeks"), proof: num9(b.proof, 0, 500, "number of similar projects"), care: num9(b.care, 0, 60, "support months"), gap: shared(text24(b.gap, 200)) };
-    need3(record16.gap.length >= 3, "Say what the price leaves out");
-    await write4(store2, home, who.label, "tech.proposal", { briefId: p.id, record: record16, summary: `${co.name} sent a proposal` });
+    const record17 = { id: newId(), companyId: co.id, price: num9(b.price, 1, 1e11, "price"), tax: num9(b.tax, 0, 40, "tax"), weeks: num9(b.weeks, 1, 260, "weeks"), proof: num9(b.proof, 0, 500, "number of similar projects"), care: num9(b.care, 0, 60, "support months"), gap: shared(text24(b.gap, 200)) };
+    need4(record17.gap.length >= 3, "Say what the price leaves out");
+    await write4(store2, home, who.label, "tech.proposal", { briefId: p.id, record: record17, summary: `${co.name} sent a proposal` });
   },
   async choose({ store: store2, home, who, b, t, today: today3 }) {
     const p = t.briefs.find((x) => x.id === b.id && x.userId === who.userId), q2 = p?.proposals.find((x) => x.id === b.proposalId);
-    need3(p && q2, "That proposal was not found");
-    need3(p.status === "open", "You have already chosen");
+    need4(p && q2, "That proposal was not found");
+    need4(p.status === "open", "You have already chosen");
     mustOpen(t, p.c, "project");
-    need3(t.companies.some((x) => x.id === q2.companyId && x.status === "approved"), "That company is no longer approved");
+    need4(t.companies.some((x) => x.id === q2.companyId && x.status === "approved"), "That company is no longer approved");
     const v = Math.floor(q2.price / 3), miles = ["Plan and first version", "Full version in use", "Handover"].map((n, i) => ({ n, v: i === 2 ? q2.price - 2 * v : v, due: plusDays(today3, Math.round(q2.weeks * 7 * (i + 1) / 3)), state: i ? "next" : "doing" }));
     await write4(store2, home, who.label, "tech.choose", { id: p.id, proposalId: q2.id, miles, summary: `Chose a company for ${p.title}` });
   },
   async accept({ store: store2, home, who, b, t }) {
     const p = t.briefs.find((x) => x.id === b.id && x.userId === who.userId), i = num9(b.index, 0, 20, "milestone"), m = p?.miles[i];
-    need3(p && m, "That milestone was not found");
-    need3(m.state === "doing", "This milestone is not waiting for you");
-    need3(b.paid === true, "Confirm that you have paid the company");
+    need4(p && m, "That milestone was not found");
+    need4(m.state === "doing", "This milestone is not waiting for you");
+    need4(b.paid === true, "Confirm that you have paid the company");
     await write4(store2, home, who.label, "tech.milestone", { id: p.id, index: i, state: "paid", summary: `Accepted ${m.n}` });
   },
   async bench({ store: store2, home, who, b, t }) {
     const co = active(t, who);
     mustOpen(t, co.c, "bench");
     limit(t, who);
-    need3(b.consent === true, "The engineer must agree before you add them");
-    const record16 = { id: newId(), userId: who.userId, companyId: co.id, skill: shared(text24(b.skill, 40)), years: num9(b.years, 0, 50, "years"), city: shared(text24(b.city, 60)), rate: num9(b.rate, 1, 1e8, "monthly rate"), from: text24(b.from, 10) };
-    need3(record16.skill.length >= 2 && record16.city.length >= 2, "Add a skill and a city");
-    need3(/^\d{4}-\d{2}-\d{2}$/.test(record16.from), "Add the date they are free");
-    await write4(store2, home, who.label, "tech.bench", { record: record16, summary: `${co.name} listed an engineer, with consent` });
+    need4(b.consent === true, "The engineer must agree before you add them");
+    const record17 = { id: newId(), userId: who.userId, companyId: co.id, skill: shared(text24(b.skill, 40)), years: num9(b.years, 0, 50, "years"), city: shared(text24(b.city, 60)), rate: num9(b.rate, 1, 1e8, "monthly rate"), from: text24(b.from, 10) };
+    need4(record17.skill.length >= 2 && record17.city.length >= 2, "Add a skill and a city");
+    need4(/^\d{4}-\d{2}-\d{2}$/.test(record17.from), "Add the date they are free");
+    await write4(store2, home, who.label, "tech.bench", { record: record17, summary: `${co.name} listed an engineer, with consent` });
   },
   async bench_hide({ store: store2, home, who, b, t }) {
     const x = t.bench.find((y) => y.id === b.id && y.userId === who.userId);
-    need3(x, "That profile was not found");
+    need4(x, "That profile was not found");
     await write4(store2, home, who.label, "tech.bench_status", { id: x.id, status: "hidden", summary: "Hid a bench profile" });
   },
   async bench_ask({ store: store2, home, who, b, t }) {
     const co = active(t, who), x = t.bench.find((y) => y.id === b.id && y.status === "shown"), lender = t.companies.find((y) => y.id === x?.companyId);
-    need3(x && lender?.status === "approved" && lender.id !== co.id, "That profile was not found");
-    need3(!x.askedBy, "Someone has already asked");
+    need4(x && lender?.status === "approved" && lender.id !== co.id, "That profile was not found");
+    need4(!x.askedBy, "Someone has already asked");
     mustOpen(t, co.c, "bench");
     mustOpen(t, lender.c, "bench");
     await write4(store2, home, who.label, "tech.bench_status", { id: x.id, askedBy: co.id, summary: `${co.name} asked for an engineer` });
@@ -33701,13 +34223,13 @@ var MEMBER2 = {
     const co = active(t, who);
     mustOpen(t, co.c, "promo");
     limit(t, who);
-    const record16 = { id: newId(), userId: who.userId, companyId: co.id, title: text24(b.title, 120), text: lines(b.text, 3e3) }, bad = checkAd(record16.text);
-    need3(record16.title && record16.text.length >= 20, "Write the post first");
-    need3(!bad.length, bad[0] ? `\u201C${bad[0].word}\u201D: ${bad[0].say}` : "");
-    await write4(store2, home, who.label, "tech.post", { record: record16, summary: `${co.name} sent a post for approval` });
+    const record17 = { id: newId(), userId: who.userId, companyId: co.id, title: text24(b.title, 120), text: lines(b.text, 3e3) }, bad = checkAd(record17.text);
+    need4(record17.title && record17.text.length >= 20, "Write the post first");
+    need4(!bad.length, bad[0] ? `\u201C${bad[0].word}\u201D: ${bad[0].say}` : "");
+    await write4(store2, home, who.label, "tech.post", { record: record17, summary: `${co.name} sent a post for approval` });
   }
 };
-var ADMIN2 = {
+var ADMIN3 = {
   async settings({ store: store2, home, who, b }) {
     const c = countryId(b.c), g = b.gates ?? {}, cl = Array.isArray(b.cleared) ? b.cleared : [];
     const cleared = STREAMS.map(([k]) => k).filter((k) => cl.includes(k) && country(c).can[k] === "ask");
@@ -33715,42 +34237,42 @@ var ADMIN2 = {
   },
   async company_review({ store: store2, home, who, b, t }) {
     const x = t.companies.find((y) => y.id === b.id);
-    need3(x, "That company was not found");
-    need3(b.status === "approved" || b.status === "declined", "Pick approve or decline");
-    need3(b.status !== "approved" || b.checkedReg === true && b.checkedRef === true, "Check the registration and the reference first");
+    need4(x, "That company was not found");
+    need4(b.status === "approved" || b.status === "declined", "Pick approve or decline");
+    need4(b.status !== "approved" || b.checkedReg === true && b.checkedRef === true, "Check the registration and the reference first");
     await write4(store2, home, who.label, "tech.company_status", { id: x.id, status: b.status, own: b.own === true, summary: `${x.name}: ${b.status}` });
   },
   async brief_review({ store: store2, home, who, b, t }) {
     const p = t.briefs.find((x) => x.id === b.id);
-    need3(p, "That brief was not found");
-    need3(p.status === "review" || p.status === "open", "This brief can no longer change");
+    need4(p, "That brief was not found");
+    need4(p.status === "review" || p.status === "open", "This brief can no longer change");
     if (b.status === "closed") {
       await write4(store2, home, who.label, "tech.brief_status", { id: p.id, status: "closed", summary: "Closed a brief" });
       return;
     }
     const invited = [...new Set(Array.isArray(b.invited) ? b.invited : [])].filter((id5) => t.companies.some((x) => x.id === id5 && x.status === "approved" && x.userId !== p.userId)), gov = p.gov || b.gov === true;
-    need3(invited.length >= 1 && invited.length <= MAX_INVITED, `Invite 1 to ${MAX_INVITED} approved companies`);
-    need3(p.invited.every((id5) => invited.includes(id5)), "You cannot take back an invitation");
+    need4(invited.length >= 1 && invited.length <= MAX_INVITED, `Invite 1 to ${MAX_INVITED} approved companies`);
+    need4(p.invited.every((id5) => invited.includes(id5)), "You cannot take back an invitation");
     const pct2 = gov ? 0 : p.status === "open" ? p.pct : num9(b.pct ?? p.pct, MIN_FEE, MAX_FEE2, "fee");
     await write4(store2, home, who.label, "tech.brief_status", { id: p.id, status: "open", invited, gov, pct: pct2, summary: `Invited ${invited.length} to ${p.title}` });
   },
   async invoice({ store: store2, home, who, b, t }) {
     const p = t.briefs.find((x) => x.id === b.id), i = num9(b.index, 0, 20, "milestone"), m = p?.miles[i];
-    need3(p && m, "That milestone was not found");
-    need3(!p.gov, "No fee applies to government work");
-    need3(m.state === "paid", "The customer has not paid this milestone");
+    need4(p && m, "That milestone was not found");
+    need4(!p.gov, "No fee applies to government work");
+    need4(m.state === "paid", "The customer has not paid this milestone");
     await write4(store2, home, who.label, "tech.milestone", { id: p.id, index: i, state: "invoiced", fee: fee(m.v, p.pct, p.gov), summary: `Fee invoiced on ${m.n}` });
   },
   async post_review({ store: store2, home, who, b, t }) {
     const p = t.posts.find((x) => x.id === b.id);
-    need3(p, "That post was not found");
-    need3(b.status === "approved" || b.status === "back", "Pick approve or send back");
-    need3(b.status === "back" || !checkAd(p.text).length, "This post fails the claim check");
+    need4(p, "That post was not found");
+    need4(b.status === "approved" || b.status === "back", "Pick approve or send back");
+    need4(b.status === "back" || !checkAd(p.text).length, "This post fails the claim check");
     await write4(store2, home, who.label, "tech.post_status", { id: p.id, status: b.status, summary: `${p.title}: ${b.status}` });
   },
   async leads({ store: store2, home, who, b, t }) {
     const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 41);
-    need3(rows.length >= 1 && rows.length <= 40, "Send 1 to 40 companies at a time");
+    need4(rows.length >= 1 && rows.length <= 40, "Send 1 to 40 companies at a time");
     const known = new Set(t.leads.map((l) => l.name.toLowerCase()));
     for (const r of rows) {
       const name = text24(r.name, 100), city = text24(r.city, 60);
@@ -33761,22 +34283,22 @@ var ADMIN2 = {
   },
   async lead({ store: store2, home, who, b, t }) {
     const l = t.leads.find((x) => x.id === b.id);
-    need3(l, "That company was not found");
-    need3(LEAD_STAGES.includes(b.stage), "Pick a stage");
+    need4(l, "That company was not found");
+    need4(LEAD_STAGES.includes(b.stage), "Pick a stage");
     await write4(store2, home, who.label, "tech.lead", { record: { ...l, stage: b.stage }, summary: `${l.name}: ${b.stage}` });
   }
 };
 async function actTech(store2, home, who, b, today3) {
-  const name = String(b.action), own3 = (o) => Object.prototype.hasOwnProperty.call(o, name);
-  need3(own3(MEMBER2) || own3(ADMIN2) && who.admin, "You cannot do that");
-  await (own3(MEMBER2) ? MEMBER2 : ADMIN2)[name]({ store: store2, home, who, b, t: await loadTech(store2, home), today: today3 });
+  const name = String(b.action), own4 = (o) => Object.prototype.hasOwnProperty.call(o, name);
+  need4(own4(MEMBER2) || own4(ADMIN3) && who.admin, "You cannot do that");
+  await (own4(MEMBER2) ? MEMBER2 : ADMIN3)[name]({ store: store2, home, who, b, t: await loadTech(store2, home), today: today3 });
 }
 function viewTech(t, who, today3) {
   const open3 = Object.fromEntries(COUNTRIES.map((c) => [c.id, STREAMS.map(([k]) => k).filter((k) => streamOpen(t.settings, c.id, k))])), admin3 = who?.admin ?? false;
   const base2 = { open: open3, admin: admin3, today: today3 };
   if (!who) return { ...base2, me: null, projects: [], bench: [], posts: [], companies: [], leads: [], gates: {}, cleared: {} };
   const co = t.companies.filter((x) => x.userId === who.userId).pop() ?? null, bidder = co?.status === "approved" ? co : null, names = new Map(t.companies.map((x) => [x.id, x]));
-  const late = (m) => m.state === "doing" ? Math.max(0, Math.round((Date.parse(today3) - Date.parse(m.due)) / DAY_MS4)) : 0;
+  const late = (m) => m.state === "doing" ? Math.max(0, Math.round((Date.parse(today3) - Date.parse(m.due)) / DAY_MS5)) : 0;
   const projects = t.briefs.flatMap((p) => {
     const mine2 = p.userId === who.userId, invited = !!bidder && p.invited.includes(bidder.id), won = !!bidder && p.proposals.some((q2) => q2.id === p.chosen && q2.companyId === bidder.id);
     if (!admin3 && !mine2 && !(invited && (p.status === "open" || won))) return [];
@@ -33806,7 +34328,7 @@ function viewTech(t, who, today3) {
     }];
   });
   const benchOpen = !!bidder && streamOpen(t.settings, bidder.c, "bench");
-  const bench = t.bench.filter((x) => admin3 || x.userId === who.userId || benchOpen && x.status === "shown" && !x.askedBy && names.get(x.companyId)?.status === "approved").map((x) => ({ id: x.id, skill: x.skill, years: x.years, city: x.city, rate: x.rate, c: names.get(x.companyId)?.c ?? "in", free: Math.max(0, Math.round((Date.parse(x.from) - Date.parse(today3)) / DAY_MS4)), consent: x.status === "shown", booked: !!x.askedBy, mine: x.userId === who.userId, lender: admin3 ? names.get(x.companyId)?.name ?? "" : "", askedBy: admin3 ? names.get(x.askedBy)?.name ?? "" : "" }));
+  const bench = t.bench.filter((x) => admin3 || x.userId === who.userId || benchOpen && x.status === "shown" && !x.askedBy && names.get(x.companyId)?.status === "approved").map((x) => ({ id: x.id, skill: x.skill, years: x.years, city: x.city, rate: x.rate, c: names.get(x.companyId)?.c ?? "in", free: Math.max(0, Math.round((Date.parse(x.from) - Date.parse(today3)) / DAY_MS5)), consent: x.status === "shown", booked: !!x.askedBy, mine: x.userId === who.userId, lender: admin3 ? names.get(x.companyId)?.name ?? "" : "", askedBy: admin3 ? names.get(x.askedBy)?.name ?? "" : "" }));
   return { ...base2, me: { label: who.label, company: co && { id: co.id, name: co.name, status: co.status, c: co.c } }, projects, bench, posts: t.posts.filter((p) => admin3 || p.userId === who.userId).map(({ id: id5, title, text: body, status }) => ({ id: id5, title, text: body, status })), companies: admin3 ? t.companies : [], leads: admin3 ? t.leads : [], gates: admin3 ? t.settings.gates : {}, cleared: admin3 ? t.settings.cleared : {} };
 }
 
@@ -33854,24 +34376,24 @@ var CAMPUS_EVENTS = ["campus.settings", "campus.request", "campus.stage", "campu
 var SECTOR = "campus";
 var REGION2 = "in";
 var MAX_FEE3 = 10;
-var LIMITS7 = { perUserDay: 10, perDay: 300 };
-var DAY_MS5 = 864e5;
+var LIMITS8 = { perUserDay: 10, perDay: 300 };
+var DAY_MS6 = 864e5;
 var text25 = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
-function need4(ok, message) {
+function need5(ok, message) {
   if (!ok) throw new CampusError(message);
 }
 var PERSONAL2 = /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<!\d)(?:\+?\d[ -]?){10,14}(?!\d)/i;
 var noContact = (v) => {
-  need4(!PERSONAL2.test(v), "Take out the phone number or email address. We reply to the email you signed in with.");
+  need5(!PERSONAL2.test(v), "Take out the phone number or email address. We reply to the email you signed in with.");
   return v;
 };
 var place2 = (v, what) => {
-  need4(typeof v === "string" && /^[A-Z]{2}$/.test(v), `Pick the ${what}`);
+  need5(typeof v === "string" && /^[A-Z]{2}$/.test(v), `Pick the ${what}`);
   return v;
 };
 var link = (v, what) => {
   const u = text25(v, 200);
-  need4(/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(u), `Add ${what}, starting with https://`);
+  need5(/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(u), `Add ${what}, starting with https://`);
   return u;
 };
 function computeCampus(events) {
@@ -33913,26 +34435,26 @@ var actor = (who) => who.admin ? who.label : `member ${who.userId}`;
 var write5 = (store2, home, who, action, detail) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: actor(who), action, taskId: null, detail });
 var keepPerson = async (kit, who, role, said, consent) => (await kit.addContact({ sector: SECTOR, region: REGION2, sample: false, role, name: "Campus account", phone: "", email: who.label.toLowerCase(), need: said, lang: "en", source: "campus-desk" }, consent)).id;
 function limit2(c, who, now = Date.now()) {
-  const recent = [...c.requests, ...c.partners, ...c.interests].filter((x) => now - Date.parse(x.at) < DAY_MS5);
-  if (recent.length >= LIMITS7.perDay || recent.filter((x) => x.userId === who.userId).length >= LIMITS7.perUserDay) throw new CampusLimitError("That is a lot for one day. Please try again tomorrow.");
+  const recent = [...c.requests, ...c.partners, ...c.interests].filter((x) => now - Date.parse(x.at) < DAY_MS6);
+  if (recent.length >= LIMITS8.perDay || recent.filter((x) => x.userId === who.userId).length >= LIMITS8.perUserDay) throw new CampusLimitError("That is a lot for one day. Please try again tomorrow.");
 }
 var accept = (desk, who) => {
-  need4(campusOpen(desk), "SIXXAB Campus is not open for requests yet");
+  need5(campusOpen(desk), "SIXXAB Campus is not open for requests yet");
   limit2(desk.c, who);
 };
 var findRequest = (c, id5) => {
   const r = c.requests.find((x) => x.id === id5 && !x.withdrawn);
-  need4(r, "That request was not found");
+  need5(r, "That request was not found");
   return r;
 };
 var ownRequest = (c, id5, who) => {
   const r = findRequest(c, id5);
-  need4(r.userId === who.userId, "That request was not found");
+  need5(r.userId === who.userId, "That request was not found");
   return r;
 };
 var approved = (c, id5) => {
   const p = c.partners.find((x) => x.id === id5 && x.status === "approved");
-  need4(p, "Pick an approved institution");
+  need5(p, "Pick an approved institution");
   return p;
 };
 async function eraseOne({ store: store2, home, kit, who }, x, kind) {
@@ -33944,25 +34466,25 @@ var findAny = (c, id5) => {
   const r = c.requests.find((x) => x.id === id5 && !x.withdrawn), p = c.partners.find((x) => x.id === id5 && x.status !== "left"), i = c.interests.find((x) => x.id === id5 && !x.erased);
   if (r) return [r, "request"];
   if (p) return [p, "partner"];
-  need4(i, "That record was not found");
+  need5(i, "That record was not found");
   return [i, "interest"];
 };
 var MEMBER3 = {
   async request({ store: store2, home, kit, who, b, desk }) {
     accept(desk, who);
-    need4(b.who === "student" || b.who === "parent", "If you are under 18, please ask a parent or guardian to send this request");
-    need4(typeof b.deal === "string" && Object.hasOwn(DEALS, b.deal), "Choose which fits");
-    need4(b.deal !== "school" || b.who === "parent", "A parent or guardian must ask about a school place");
-    need4(b.consent === true, "Please agree to be contacted first");
+    need5(b.who === "student" || b.who === "parent", "If you are under 18, please ask a parent or guardian to send this request");
+    need5(typeof b.deal === "string" && Object.hasOwn(DEALS, b.deal), "Choose which fits");
+    need5(b.deal !== "school" || b.who === "parent", "A parent or guardian must ask about a school place");
+    need5(b.consent === true, "Please agree to be contacted first");
     const want = noContact(text25(b.want, 200));
-    need4(want.length >= 3, "Add the course and start date");
-    const record16 = { id: newId(), userId: who.userId, contactId: "", who: b.who, from: place2(b.from, "country you live in"), country: place2(b.country, "country to study in"), deal: b.deal, inst: noContact(text25(b.inst, 160)), consent: CONSENT_VERSION2 };
-    record16.contactId = await keepPerson(kit, who, record16.who, want, CAMPUS_CONSENT);
-    await write5(store2, home, who, "campus.request", { record: record16, summary: "New study request" });
+    need5(want.length >= 3, "Add the course and start date");
+    const record17 = { id: newId(), userId: who.userId, contactId: "", who: b.who, from: place2(b.from, "country you live in"), country: place2(b.country, "country to study in"), deal: b.deal, inst: noContact(text25(b.inst, 160)), consent: CONSENT_VERSION2 };
+    record17.contactId = await keepPerson(kit, who, record17.who, want, CAMPUS_CONSENT);
+    await write5(store2, home, who, "campus.request", { record: record17, summary: "New study request" });
   },
   async agree({ store: store2, home, who, b, c }) {
     const r = ownRequest(c, b.id, who);
-    need4(r.offered.includes(b.partnerId), "That institution was not found");
+    need5(r.offered.includes(b.partnerId), "That institution was not found");
     approved(c, b.partnerId);
     await write5(store2, home, who, "campus.agree", { id: r.id, partnerId: b.partnerId, consent: CONSENT_VERSION2, summary: "Student agreed to be passed on" });
   },
@@ -33971,29 +34493,29 @@ var MEMBER3 = {
   },
   /** Erases everything this person has sent. */
   async erase_me(x) {
-    const own3 = (l) => l.filter((y) => y.userId === x.who.userId);
-    for (const r of own3(x.c.requests)) if (!r.withdrawn) await eraseOne(x, r, "request");
-    for (const p of own3(x.c.partners)) if (p.status !== "left") await eraseOne(x, p, "partner");
-    for (const i of own3(x.c.interests)) if (!i.erased) await eraseOne(x, i, "interest");
+    const own4 = (l) => l.filter((y) => y.userId === x.who.userId);
+    for (const r of own4(x.c.requests)) if (!r.withdrawn) await eraseOne(x, r, "request");
+    for (const p of own4(x.c.partners)) if (p.status !== "left") await eraseOne(x, p, "partner");
+    for (const i of own4(x.c.interests)) if (!i.erased) await eraseOne(x, i, "interest");
   },
   async partner({ store: store2, home, kit, who, b, c, desk }) {
     accept(desk, who);
-    need4(!c.partners.some((x) => x.userId === who.userId && (x.status === "pending" || x.status === "approved")), "You have already sent your institution");
-    need4(PARTNER_KINDS.includes(b.kind), "Pick the type");
-    const record16 = { id: newId(), userId: who.userId, contactId: "", name: noContact(text25(b.name, 120)), kind: b.kind, country: place2(b.country, "country"), web: link(b.web, "the website"), proof: link(b.proof, "the regulator\u2019s or board\u2019s page that lists you") };
-    need4(record16.name.length >= 2, "Add the name");
-    record16.contactId = await keepPerson(kit, who, b.kind === "Coaching or tutoring" ? "coaching" : "college", noContact(text25(b.need, 200)) || "Wants to join", CAMPUS_BUSINESS_CONSENT);
-    await write5(store2, home, who, "campus.partner", { record: record16, summary: `${record16.name} asked to join SIXXAB Campus` });
+    need5(!c.partners.some((x) => x.userId === who.userId && (x.status === "pending" || x.status === "approved")), "You have already sent your institution");
+    need5(PARTNER_KINDS.includes(b.kind), "Pick the type");
+    const record17 = { id: newId(), userId: who.userId, contactId: "", name: noContact(text25(b.name, 120)), kind: b.kind, country: place2(b.country, "country"), web: link(b.web, "the website"), proof: link(b.proof, "the regulator\u2019s or board\u2019s page that lists you") };
+    need5(record17.name.length >= 2, "Add the name");
+    record17.contactId = await keepPerson(kit, who, b.kind === "Coaching or tutoring" ? "coaching" : "college", noContact(text25(b.need, 200)) || "Wants to join", CAMPUS_BUSINESS_CONSENT);
+    await write5(store2, home, who, "campus.partner", { record: record17, summary: `${record17.name} asked to join SIXXAB Campus` });
   },
   async interest({ store: store2, home, kit, who, b, desk }) {
     accept(desk, who);
     const want = noContact(text25(b.want, 200)), ticket = noContact(text25(b.ticket, 60));
-    need4(want.length >= 3, "Say what you are looking for");
-    const record16 = { id: newId(), userId: who.userId, contactId: await keepPerson(kit, who, "investor", ticket ? `${want}. Size: ${ticket}` : want, CAMPUS_BUSINESS_CONSENT) };
-    await write5(store2, home, who, "campus.interest", { record: record16, summary: "Investor interest" });
+    need5(want.length >= 3, "Say what you are looking for");
+    const record17 = { id: newId(), userId: who.userId, contactId: await keepPerson(kit, who, "investor", ticket ? `${want}. Size: ${ticket}` : want, CAMPUS_BUSINESS_CONSENT) };
+    await write5(store2, home, who, "campus.interest", { record: record17, summary: "Investor interest" });
   }
 };
-var ADMIN3 = {
+var ADMIN4 = {
   /** For someone who asks by email to be erased. */
   async erase(x) {
     const [r, kind] = findAny(x.c, x.b.id);
@@ -34001,14 +34523,14 @@ var ADMIN3 = {
   },
   /** One list on screen: Campus's own checks here, the shared six in the database. The forms open when all are ticked. */
   async settings({ store: store2, home, kit, who, b }) {
-    const g = b.gates ?? {}, own3 = Object.fromEntries(CAMPUS_GATES.map(([k]) => [k, g[k] === true])), shared2 = Object.fromEntries(CHECKS2.map((k) => [k, g[k] === true])), list4 = Array.isArray(b.cleared) ? b.cleared : [];
+    const g = b.gates ?? {}, own4 = Object.fromEntries(CAMPUS_GATES.map(([k]) => [k, g[k] === true])), shared2 = Object.fromEntries(CHECKS2.map((k) => [k, g[k] === true])), list4 = Array.isArray(b.cleared) ? b.cleared : [];
     const cleared = [...new Set(list4)].filter((k) => typeof k === "string" && successFee(k.split(":")[0] ?? "", k.split(":")[1] ?? "").ok === "yes");
-    await kit.setRegion(SECTOR, REGION2, { checks: shared2, open: ownChecks(own3) && CHECKS2.every((k) => shared2[k]) }, who.label);
-    await write5(store2, home, who, "campus.settings", { gates: own3, cleared, summary: "Launch checks saved" });
+    await kit.setRegion(SECTOR, REGION2, { checks: shared2, open: ownChecks(own4) && CHECKS2.every((k) => shared2[k]) }, who.label);
+    await write5(store2, home, who, "campus.settings", { gates: own4, cleared, summary: "Launch checks saved" });
   },
   async stage({ store: store2, home, who, b, c }) {
     const r = findRequest(c, b.id);
-    need4(LEAD.includes(b.stage), "Pick a stage");
+    need5(LEAD.includes(b.stage), "Pick a stage");
     await write5(store2, home, who, "campus.stage", { id: r.id, stage: b.stage, summary: `Request moved to ${b.stage}` });
   },
   async offer({ store: store2, home, who, b, c }) {
@@ -34017,28 +34539,28 @@ var ADMIN3 = {
   },
   async partner_review({ store: store2, home, who, b, c }) {
     const p = c.partners.find((x) => x.id === b.id && x.status !== "left");
-    need4(p, "That institution was not found");
-    need4(b.status === "approved" || b.status === "declined", "Pick approve or decline");
-    need4(b.status === "declined" || b.checked === true, "Check its recognition on the regulator\u2019s page first");
+    need5(p, "That institution was not found");
+    need5(b.status === "approved" || b.status === "declined", "Pick approve or decline");
+    need5(b.status === "declined" || b.checked === true, "Check its recognition on the regulator\u2019s page first");
     await write5(store2, home, who, "campus.partner_status", { id: p.id, status: b.status, summary: `${p.name}: ${b.status}` });
   },
   async fee({ store: store2, home, who, b, c }) {
     const r = findRequest(c, b.id), p = approved(c, b.partnerId), rule = successFee(r.country, r.deal), tuition = Number(b.tuition), pct2 = Number(b.pct);
-    need4(r.stage === "enrolled", "The student has not enrolled yet");
-    need4(r.agreed.includes(p.id), "This student was not passed to that institution");
-    need4(!r.fee, "A fee is already recorded");
-    need4(rule.ok === "yes", `No success fee here. ${rule.why}`);
-    need4(c.cleared.includes(`${r.country}:${r.deal}`), "A lawyer has not cleared success fees for this route yet");
-    need4(tuition > 0 && tuition <= 1e9, "Check the first-year tuition");
-    need4(pct2 > 0 && pct2 <= MAX_FEE3, `The fee must be ${MAX_FEE3}% or less`);
+    need5(r.stage === "enrolled", "The student has not enrolled yet");
+    need5(r.agreed.includes(p.id), "This student was not passed to that institution");
+    need5(!r.fee, "A fee is already recorded");
+    need5(rule.ok === "yes", `No success fee here. ${rule.why}`);
+    need5(c.cleared.includes(`${r.country}:${r.deal}`), "A lawyer has not cleared success fees for this route yet");
+    need5(tuition > 0 && tuition <= 1e9, "Check the first-year tuition");
+    need5(pct2 > 0 && pct2 <= MAX_FEE3, `The fee must be ${MAX_FEE3}% or less`);
     await write5(store2, home, who, "campus.fee", { id: r.id, partnerId: p.id, tuition, pct: pct2, fee: Math.round(tuition * pct2 / 100), summary: `Success fee recorded for ${p.name}` });
   }
 };
 async function actCampus(store2, home, kit, who, b) {
   const name = String(b.action), member2 = Object.hasOwn(MEMBER3, name);
-  need4(member2 || Object.hasOwn(ADMIN3, name) && who.admin, "You cannot do that");
+  need5(member2 || Object.hasOwn(ADMIN4, name) && who.admin, "You cannot do that");
   const desk = await loadCampus(store2, home, kit);
-  await (member2 ? MEMBER3 : ADMIN3)[name]({ store: store2, home, kit, who, b, c: desk.c, desk });
+  await (member2 ? MEMBER3 : ADMIN4)[name]({ store: store2, home, kit, who, b, c: desk.c, desk });
 }
 function viewCampus(desk, who) {
   const { c, region, people } = desk, email = (x) => people.get(x.contactId)?.email ?? "", said = (x) => people.get(x.contactId)?.said ?? "";
@@ -34066,7 +34588,7 @@ var ALERT = { request: "New study request", partner: "New institution to check",
 function campusAlert(action, c, to, url2, now = Date.now()) {
   const what = Object.hasOwn(ALERT, action) ? ALERT[action] : void 0;
   if (!what || !to.length) return null;
-  const today3 = [...c.requests, ...c.partners, ...c.interests].filter((x) => now - Date.parse(x.at) < DAY_MS5).length;
+  const today3 = [...c.requests, ...c.partners, ...c.interests].filter((x) => now - Date.parse(x.at) < DAY_MS6).length;
   if (today3 > ALERTS_PER_DAY) return null;
   return { to, subject: `${what} on SIXXAB Campus`, text: `${what}. Open the desk to read it and reply:
 ${url2}
@@ -34234,7 +34756,7 @@ async function deskOf(s, who, v, kind) {
   if (!d) throw new HealthError("This desk is not open to you", 403);
   return d;
 }
-async function own(s, table, v, desk) {
+async function own2(s, table, v, desk) {
   const r = (await s.list(table, { id: id2(v), desk_id: desk.id }))[0];
   if (!r) throw new HealthError("Not found", 404);
   return r;
@@ -34305,31 +34827,31 @@ var ACTIONS = {
     return addSample(s, await deskOf(s, who, b.desk, "hospital"), b, who.email);
   },
   async contact(s, who, b) {
-    const d = await deskOf(s, who, b.desk, "hospital"), r = await own(s, "requests", b.id, d);
+    const d = await deskOf(s, who, b.desk, "hospital"), r = await own2(s, "requests", b.id, d);
     if (r.stage === "withdrawn") throw new HealthError("This person withdrew", 409);
     await log(s, who.email, "contact_viewed", d.id, String(r.id));
     const c = (await s.list("contacts", { id: String(r.contact_id) }, { cols: "name,phone" }))[0];
     return { contact: { name: c?.name ?? null, phone: c?.phone ?? null } };
   },
   async draft(s, who, b) {
-    const d = await deskOf(s, who, b.desk, "hospital"), r = await own(s, "requests", b.id, d);
+    const d = await deskOf(s, who, b.desk, "hospital"), r = await own2(s, "requests", b.id, d);
     if (d.sample && b.text !== void 0) throw new HealthError("Sample desks use the standard reply, so nobody types real details here");
     const draft3 = b.text === void 0 ? firstReply(String(r.lang), String(r.city), d.country) : safeReply(b.text, d.country);
     moved(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "new" }, { draft: draft3 }));
     await log(s, who.email, "reply_drafted", d.id, String(r.id));
   },
   async approve_reply(s, who, b) {
-    const d = await deskOf(s, who, b.desk, "hospital"), r = await own(s, "requests", b.id, d);
+    const d = await deskOf(s, who, b.desk, "hospital"), r = await own2(s, "requests", b.id, d);
     moved(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "new" }, { stage: "replied", approved_by: who.email, draft: safeReply(b.text, d.country) }));
     await log(s, who.email, "reply_approved", d.id, String(r.id));
   },
   async booked(s, who, b) {
-    const d = await deskOf(s, who, b.desk, "hospital"), r = await own(s, "requests", b.id, d);
+    const d = await deskOf(s, who, b.desk, "hospital"), r = await own2(s, "requests", b.id, d);
     moved(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "replied" }, { stage: "booked" }));
     await log(s, who.email, "visit_booked", d.id, String(r.id));
   },
   async erase(s, who, b) {
-    const d = await deskOf(s, who, b.desk, "hospital"), r = await own(s, "requests", b.id, d);
+    const d = await deskOf(s, who, b.desk, "hospital"), r = await own2(s, "requests", b.id, d);
     await s.erase(String(r.contact_id), who.email);
   },
   async rfq(s, who, b) {
@@ -34338,7 +34860,7 @@ var ACTIONS = {
     await log(s, who.email, "supply_requested", d.id, String(r.id));
   },
   async order(s, who, b) {
-    const d = await deskOf(s, who, b.desk, "hospital"), r = await own(s, "rfqs", b.id, d);
+    const d = await deskOf(s, who, b.desk, "hospital"), r = await own2(s, "rfqs", b.id, d);
     moved(await s.change("rfqs", { id: String(r.id), desk_id: d.id, stage: "open" }, { stage: "ordered", win: id2(b.quote), ordered_by: who.email }));
     await log(s, who.email, "supply_ordered", d.id, String(r.id));
   },
@@ -34349,7 +34871,7 @@ var ACTIONS = {
     await log(s, who.email, "post_written", d.id, String(p.id));
   },
   async decide_post(s, who, b) {
-    const d = await deskOf(s, who, b.desk, "hospital"), p = await own(s, "posts", b.id, d), ok = b.approve === true;
+    const d = await deskOf(s, who, b.desk, "hospital"), p = await own2(s, "posts", b.id, d), ok = b.approve === true;
     if (ok && checkAd2(adText(p), { c: d.country, reg: String(p.reg) }).length) throw new HealthError("Fix the problems first", 409);
     moved(await s.change("posts", { id: String(p.id), desk_id: d.id, status: "waiting" }, { status: ok ? "approved" : "back", decided_by: who.email }));
     await log(s, who.email, ok ? "post_approved" : "post_sent_back", d.id, String(p.id));
@@ -34430,15 +34952,15 @@ async function withdraw2(s, b) {
 
 // server/routes/care.ts
 function healthStore(env2 = process.env) {
-  const own3 = [env2.HEALTH_SUPABASE_URL, env2.HEALTH_SUPABASE_SERVICE_ROLE_KEY].map((v) => v?.trim());
-  if (!own3[0] !== !own3[1]) throw new HttpError(503, "Set both HEALTH_SUPABASE_URL and HEALTH_SUPABASE_SERVICE_ROLE_KEY, or neither");
-  const url2 = normalizeSupabaseUrl(own3[0] || env2.SUPABASE_URL), key3 = own3[1] || env2.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const own4 = [env2.HEALTH_SUPABASE_URL, env2.HEALTH_SUPABASE_SERVICE_ROLE_KEY].map((v) => v?.trim());
+  if (!own4[0] !== !own4[1]) throw new HttpError(503, "Set both HEALTH_SUPABASE_URL and HEALTH_SUPABASE_SERVICE_ROLE_KEY, or neither");
+  const url2 = normalizeSupabaseUrl(own4[0] || env2.SUPABASE_URL), key3 = own4[1] || env2.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!url2 || !key3) throw new HttpError(503, "The SIXXAB Health database is not set up yet");
   return new HealthRestStore(url2, key3);
 }
 function sharedDatabase(env2 = process.env) {
-  const own3 = env2.HEALTH_SUPABASE_URL?.trim();
-  return !own3 || normalizeSupabaseUrl(own3) === normalizeSupabaseUrl(env2.SUPABASE_URL);
+  const own4 = env2.HEALTH_SUPABASE_URL?.trim();
+  return !own4 || normalizeSupabaseUrl(own4) === normalizeSupabaseUrl(env2.SUPABASE_URL);
 }
 async function whoIs(request) {
   const { label: label5 } = await requireUser(request);
@@ -34533,21 +35055,21 @@ var AgriLimitError = class extends AgriError {
 };
 var AGRI_EVENTS = ["agri.checks", "agri.group", "agri.group_status", "agri.lot", "agri.withdraw", "agri.sale"];
 var PILOT_CHECKS = ["law", "privacy", "grievance", "data"];
-var LIMITS8 = { perUserDay: 30, perDay: 600 };
-var DAY_MS6 = 864e5;
+var LIMITS9 = { perUserDay: 30, perDay: 600 };
+var DAY_MS7 = 864e5;
 var PERSONAL3 = /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<!\d)(?:\+?\d[ -]?){10,14}(?!\d)/i;
-function need5(ok, message) {
+function need6(ok, message) {
   if (!ok) throw new AgriError(message);
 }
 var text27 = (v, min, max, what) => {
   const t = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
-  need5(t.length >= min, `Add the ${what}`);
-  need5(!PERSONAL3.test(t), "Take out the phone number or email address");
+  need6(t.length >= min, `Add the ${what}`);
+  need6(!PERSONAL3.test(t), "Take out the phone number or email address");
   return t;
 };
 var num11 = (v, min, max, what) => {
   const n = Math.round(Number(v));
-  need5(v !== "" && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`);
+  need6(v !== "" && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`);
   return n;
 };
 var groupCode = (userId) => userId.replace(/[^a-z0-9]/gi, "").slice(0, 8).toUpperCase();
@@ -34588,70 +35110,70 @@ function maySeePrices(d, who) {
 }
 function member(d, who) {
   const g = latestGroup(d, who);
-  need5(g?.status === "approved", "Your group has not been approved yet");
-  need5(stateOpen(d, g.state), `The price desk is not open in ${g.state}`);
+  need6(g?.status === "approved", "Your group has not been approved yet");
+  need6(stateOpen(d, g.state), `The price desk is not open in ${g.state}`);
   return g;
 }
 function limit3(d, who, now = Date.now()) {
-  const day2 = [...d.groups, ...d.lots, ...d.sales].filter((x) => now - Date.parse(x.at) < DAY_MS6);
-  if (day2.length >= LIMITS8.perDay || day2.filter((x) => x.userId === who.userId).length >= LIMITS8.perUserDay) throw new AgriLimitError("That is a lot for one day. Please try again tomorrow.");
+  const day2 = [...d.groups, ...d.lots, ...d.sales].filter((x) => now - Date.parse(x.at) < DAY_MS7);
+  if (day2.length >= LIMITS9.perDay || day2.filter((x) => x.userId === who.userId).length >= LIMITS9.perUserDay) throw new AgriLimitError("That is a lot for one day. Please try again tomorrow.");
 }
 var MEMBER4 = {
   async group({ write: write6, who, b, d }) {
     const state = String(b.state ?? "");
-    need5(stateOpen(d, state), "The price desk is not open in this state yet");
+    need6(stateOpen(d, state), "The price desk is not open in this state yet");
     limit3(d, who);
-    need5(b.agree === true, "Please agree to the notice first");
+    need6(b.agree === true, "Please agree to the notice first");
     const old = latestGroup(d, who);
-    need5(!old || old.status === "declined", "You have already sent your group");
-    const record16 = { id: newId(), userId: who.userId, name: text27(b.name, 3, 100, "name of the group"), town: text27(b.town, 2, 60, "town"), district: text27(b.district, 2, 60, "district"), state, members: num11(b.members, 1, 1e5, "number of farmers") };
-    await write6("agri.group", { record: record16, summary: `${record16.name} asked to join the price desk` });
+    need6(!old || old.status === "declined", "You have already sent your group");
+    const record17 = { id: newId(), userId: who.userId, name: text27(b.name, 3, 100, "name of the group"), town: text27(b.town, 2, 60, "town"), district: text27(b.district, 2, 60, "district"), state, members: num11(b.members, 1, 1e5, "number of farmers") };
+    await write6("agri.group", { record: record17, summary: `${record17.name} asked to join the price desk` });
   },
   async lot({ write: write6, who, b, d }) {
     member(d, who);
     limit3(d, who);
     const crop = String(b.crop ?? "");
-    need5(CROP_ID.test(crop) && crop.length <= 80, "Pick a crop from the list");
-    const record16 = { id: newId(), userId: who.userId, crop, qty: num11(b.qty, 1, 1e5, "quantity"), grade: text27(b.grade, 1, 60, "grade"), ask: num11(b.ask, 1, 1e7, "price you hope for"), days: num11(b.days, 0, 365, "days until ready") };
-    await write6("agri.lot", { record: record16, summary: "Saved a crop lot" });
+    need6(CROP_ID.test(crop) && crop.length <= 80, "Pick a crop from the list");
+    const record17 = { id: newId(), userId: who.userId, crop, qty: num11(b.qty, 1, 1e5, "quantity"), grade: text27(b.grade, 1, 60, "grade"), ask: num11(b.ask, 1, 1e7, "price you hope for"), days: num11(b.days, 0, 365, "days until ready") };
+    await write6("agri.lot", { record: record17, summary: "Saved a crop lot" });
   },
   async withdraw({ write: write6, who, b, d }) {
     const l = d.lots.find((x) => x.id === b.id && x.userId === who.userId);
-    need5(l, "That lot was not found");
-    need5(l.status === "open", "This lot is already closed");
+    need6(l, "That lot was not found");
+    need6(l.status === "open", "This lot is already closed");
     await write6("agri.withdraw", { id: l.id, summary: "Took back a crop lot" });
   },
   async sale({ write: write6, who, b, d, lookup }) {
     member(d, who);
     limit3(d, who);
     const l = d.lots.find((x) => x.id === b.id && x.userId === who.userId);
-    need5(l, "That lot was not found");
-    need5(l.status === "open", "This lot is already closed");
+    need6(l, "That lot was not found");
+    need6(l.status === "open", "This lot is already closed");
     const market = text27(b.market, 2, 120, "market"), district = text27(b.district, 2, 60, "district"), state = text27(b.state, 2, 60, "state"), got = num11(b.got, 1, 1e7, "price you were paid");
     const seen = (await lookup(l.crop).catch(() => [])).find((p) => p.m === market && p.dist === district && p.st === state);
-    const record16 = { id: newId(), userId: who.userId, lotId: l.id, crop: l.crop, qty: l.qty, market, district, state, got, shown: seen?.price ?? null, shownOn: seen?.date ?? "" };
-    await write6("agri.sale", { record: record16, summary: "Recorded a sale" });
+    const record17 = { id: newId(), userId: who.userId, lotId: l.id, crop: l.crop, qty: l.qty, market, district, state, got, shown: seen?.price ?? null, shownOn: seen?.date ?? "" };
+    await write6("agri.sale", { record: record17, summary: "Recorded a sale" });
   }
 };
-var ADMIN4 = {
+var ADMIN5 = {
   async checks({ write: write6, b }) {
     const p = PACKS.find((x) => x.id === b.state);
-    need5(p && readStates.includes(p), "We have not read the law in this state, so it cannot open");
+    need6(p && readStates.includes(p), "We have not read the law in this state, so it cannot open");
     const c = b.checks ?? {};
     await write6("agri.checks", { state: p.id, checks: Object.fromEntries(GATES3.map(([k]) => [k, c[k] === true])), summary: `Launch checks saved for ${p.n}` });
   },
   async group_review({ write: write6, b, d }) {
     const g = d.groups.find((x) => x.id === b.id);
-    need5(g, "That group was not found");
-    need5(b.status === "approved" || b.status === "declined", "Pick approve or decline");
+    need6(g, "That group was not found");
+    need6(b.status === "approved" || b.status === "declined", "Pick approve or decline");
     await write6("agri.group_status", { id: g.id, status: b.status, summary: `${g.name}: ${b.status}` });
   }
 };
 async function actAgri(store2, home, who, b, lookup) {
-  const name = String(b.action), own3 = (o) => Object.prototype.hasOwnProperty.call(o, name);
-  need5(own3(MEMBER4) || own3(ADMIN4) && who.admin, "You cannot do that");
+  const name = String(b.action), own4 = (o) => Object.prototype.hasOwnProperty.call(o, name);
+  need6(own4(MEMBER4) || own4(ADMIN5) && who.admin, "You cannot do that");
   const write6 = (action, detail) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.admin ? who.label : `Agri group ${groupCode(who.userId)}`, action, taskId: null, detail });
-  await (own3(MEMBER4) ? MEMBER4 : ADMIN4)[name]({ write: write6, who, b, d: await loadAgri(store2, home), lookup });
+  await (own4(MEMBER4) ? MEMBER4 : ADMIN5)[name]({ write: write6, who, b, d: await loadAgri(store2, home), lookup });
 }
 function resultOf(sales) {
   const gaps = sales.filter((x) => x.shown).map((x) => Math.abs(x.got - x.shown) / x.shown * 100);
@@ -34798,8 +35320,8 @@ var BazaarRestStore = class {
   async approve(draft3, desk, by, a5) {
     await this.run("approve", { p_draft: draft3, p_desk: desk, p_by: by, p_final: a5.final, p_qty: a5.qty, p_by_date: a5.by_date });
   }
-  async eraseRecord(record16, desk, by) {
-    await this.run("record_erase", { p_record: record16, p_desk: desk, p_by: by });
+  async eraseRecord(record17, desk, by) {
+    await this.run("record_erase", { p_record: record17, p_desk: desk, p_by: by });
   }
   async aiStart(a5) {
     await this.run("ai_start", { p_id: a5.id, p_desk: a5.desk, p_record: a5.record, p_by: a5.by, p_kind: a5.kind, p_lang: a5.lang, p_most: a5.most, p_total: a5.total });
@@ -34913,7 +35435,7 @@ var NAME = { en: "simple Indian English", hi: "simple spoken Hindi in Devanagari
 var MAX_TOKENS2 = 4e3;
 var PROMPT_TOKENS = 3e3;
 var TAGS = ["post", "chat"];
-var LIMITS9 = [220, 160];
+var LIMITS10 = [220, 160];
 function ask(f, lang) {
   const rules = `Write in ${NAME[lang]}, in short sentences a shopkeeper would say. Never write a number in digits or words, a price, a day, a date, a name, a link or a hashtag. No emoji, no brackets. Do not promise, offer or ask for anything: the shop's own sentences do that.`;
   const plain = (s) => s.replace(/[{}<>]/g, " ").split(new RegExp(f.shop.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "iu")).join(" ").normalize("NFC").replace(new RegExp("\\p{N}+", "gu"), " ").replace(new RegExp(COUNTS, "giu"), " ").replace(/\s+/g, " ").trim();
@@ -34937,7 +35459,7 @@ var OUTSIDE = new RegExp("\\p{N}|https?:|www\\.|\\.(?:com|in|org|net)(?!\\p{L})|
 function readReply(reply, lang) {
   const out = TAGS.map((tag, i) => {
     const line5 = (reply.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))?.[1] ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
-    if (line5.length < 8 || line5.length > LIMITS9[i] || OUTSIDE.test(line5) || COUNTS.test(line5) || LOUD.test(line5) || checkAd4(line5).length) return null;
+    if (line5.length < 8 || line5.length > LIMITS10[i] || OUTSIDE.test(line5) || COUNTS.test(line5) || LOUD.test(line5) || checkAd4(line5).length) return null;
     const native = line5.match(/[\u0900-\u097F]/g)?.length ?? 0, latin = line5.match(/[a-z]/gi)?.length ?? 0;
     return (lang === "en" ? native > 0 : native < latin * 2) ? null : line5;
   });
@@ -35056,14 +35578,14 @@ function draftFor(desk, r, rec) {
   if (c.ends < today2()) throw new BazaarError("This offer has ended. Change the end date first", 409);
   return { row: { budget_minor: Math.round(c.budget * 100) }, facts: { kind: "campaign", title: String(r.name), shop: desk.name, town: desk.city, product: c.product, offer: c.offer, terms: c.terms, link: c.link, ends: c.ends } };
 }
-async function wordsFor(s, desk, record16, by, f, lang, wantsAi, ai) {
+async function wordsFor(s, desk, record17, by, f, lang, wantsAi, ai) {
   const fixed = (note) => ({ body: wording(f, lang), lang, note });
   if (!wantsAi || f.kind !== "campaign") return fixed(null);
   const most = ai && ai.totalMicro > 0 ? mostMicro(ai.model) : null;
   if (!ai || most === null) return fixed("off");
   const call2 = globalThis.crypto.randomUUID();
   try {
-    await s.aiStart({ id: call2, desk: desk.id, record: record16, by, kind: f.kind, lang, most, total: ai.totalMicro });
+    await s.aiStart({ id: call2, desk: desk.id, record: record17, by, kind: f.kind, lang, most, total: ai.totalMicro });
   } catch (e) {
     if (e instanceof BazaarError && e.message === AI_LIMIT) return fixed("limit");
     throw e;
@@ -35358,312 +35880,6 @@ __export(local_exports, {
   POST: () => POST31,
   postLocal: () => postLocal
 });
-
-// core/local.ts
-var HOURS_IN_COURSE = 48;
-var DAYS_IN_MONTH = 30;
-var WORK_DAYS = 26;
-var PRESS_PLAN_PIECES = 40;
-var PRESS_PLAN = 15;
-var PRESS_SINGLE = 18;
-var HELP_FEE = 599;
-var HELP_PAY_MIN = 70;
-var HELP_PAY = 100;
-var WATER_FLAT_FEE = 25;
-var OFFICE_FEE = 1e4;
-var WATCH_FEE = 1500;
-var MANAGER_SHARE = 0.1;
-var SOLAR_PER_KW = 18e3;
-var SOLAR_MAX_KW = 500;
-var SOLAR_KW_PER_HOME = 3;
-var WASTE_LIMITS = { area: 2e4, water: 4e4, waste: 100 };
-var field2 = (id5, value2, min, max, step = 1) => ({ id: id5, value: value2, min, max, step });
-var BUSINESSES = [
-  {
-    id: "press",
-    name: "Kadak Press",
-    bg: "#e6eff8",
-    ink: "#0b2545",
-    accent: "#1d5fa8",
-    price: PRESS_PLAN,
-    per: "piece",
-    buyer: "home",
-    calculator: { fields: [field2("pieces", 40, 15, 400, 5)], unit: "inr", sum: (v) => v.pieces * (v.pieces >= PRESS_PLAN_PIECES ? PRESS_PLAN : PRESS_SINGLE) }
-  },
-  {
-    id: "homsaya",
-    name: "Homsaya",
-    bg: "#e3f2f1",
-    ink: "#0b2545",
-    accent: "#0d6b73",
-    price: HELP_FEE,
-    per: "month",
-    buyer: "home",
-    calculator: { fields: [field2("hours", 2, 1, 8), field2("days", 26, 4, 26), field2("pay", HELP_PAY, HELP_PAY_MIN, 500, 5)], unit: "inr", sum: (v) => v.hours * v.days * v.pay + HELP_FEE },
-    closed: "Home help stays shut until a lawyer confirms the Maharashtra placement agency registration. Remove this line only with that advice in hand."
-  },
-  {
-    id: "water",
-    name: "Water Desk",
-    bg: "#dff1f8",
-    ink: "#0b2545",
-    accent: "#0a6890",
-    price: WATER_FLAT_FEE,
-    per: "flat",
-    buyer: "society",
-    calculator: { fields: [field2("tankers", 6, 0, 60), field2("rate", 1300, 300, 6e3, 50)], unit: "inr", sum: (v) => v.tankers * v.rate * DAYS_IN_MONTH }
-  },
-  {
-    id: "waste",
-    name: "Waste Desk",
-    bg: "#e1f2ea",
-    ink: "#0b2545",
-    accent: "#0f766e",
-    price: 2500,
-    per: "check",
-    buyer: "society",
-    calculator: {
-      fields: [field2("area", 18e3, 500, 5e5, 500), field2("water", 45e3, 0, 2e6, 1e3), field2("waste", 90, 0, 5e3, 5)],
-      unit: "rule",
-      sum: (v) => v.area >= WASTE_LIMITS.area || v.water >= WASTE_LIMITS.water || v.waste >= WASTE_LIMITS.waste ? 1 : 0
-    }
-  },
-  {
-    id: "homewatch",
-    name: "Home Watch",
-    bg: "#eceff8",
-    ink: "#0b2545",
-    accent: "#1e4e8c",
-    price: WATCH_FEE,
-    per: "month",
-    buyer: "person",
-    calculator: { fields: [field2("rent", 3e4, 5e3, 3e5, 1e3)], unit: "inr", sum: (v) => Math.max(0, Math.round(v.rent * MANAGER_SHARE - WATCH_FEE) * 12) }
-  },
-  {
-    id: "career",
-    name: "Career Switch",
-    bg: "#e8ebf8",
-    ink: "#0b2545",
-    accent: "#3b4ca8",
-    price: 499,
-    per: "seat",
-    buyer: "person",
-    calculator: { fields: [field2("hours", 6, 1, 40)], unit: "weeks", sum: (v) => Math.ceil(HOURS_IN_COURSE / v.hours) }
-  },
-  {
-    id: "frontdesk",
-    name: "Front Desk",
-    bg: "#e2f3f1",
-    ink: "#0b2545",
-    accent: "#0f766e",
-    price: 8e3,
-    per: "month",
-    buyer: "business",
-    calculator: { fields: [field2("missed", 5, 0, 200), field2("booked", 20, 0, 100, 5), field2("bill", 800, 50, 5e4, 50)], unit: "inr", sum: (v) => Math.round(v.missed * v.booked * v.bill * WORK_DAYS / 100) }
-  },
-  {
-    id: "office",
-    name: "Society Office",
-    bg: "#edf2f6",
-    ink: "#0b2545",
-    accent: "#245a86",
-    price: OFFICE_FEE,
-    per: "month",
-    buyer: "society",
-    calculator: { fields: [field2("flats", 200, 10, 5e3, 10)], unit: "inr", sum: (v) => Math.round(OFFICE_FEE / v.flats) }
-  },
-  {
-    id: "factory",
-    name: "Quote Desk",
-    bg: "#e2ecf0",
-    ink: "#0b2545",
-    accent: "#0b5e77",
-    price: 15e3,
-    per: "month",
-    buyer: "business",
-    calculator: { fields: [field2("quotes", 40, 1, 2e3), field2("minutes", 45, 5, 600, 5)], unit: "hours", sum: (v) => Math.round(v.quotes * v.minutes / 60) }
-  },
-  {
-    id: "energy",
-    name: "Society Energy",
-    bg: "#dff2f6",
-    ink: "#0b2545",
-    accent: "#0e6f8a",
-    price: 4e4,
-    per: "project",
-    buyer: "society",
-    calculator: { fields: [field2("kw", 50, 1, 1e3), field2("homes", 200, 1, 5e3, 10)], unit: "inr", sum: (v) => Math.min(v.kw, v.homes * SOLAR_KW_PER_HOME, SOLAR_MAX_KW) * SOLAR_PER_KW }
-  },
-  {
-    id: "maker",
-    name: "Maker Lab West Pune",
-    bg: "#dff4ef",
-    ink: "#0b2545",
-    accent: "#0b706b",
-    price: 2500,
-    per: "month",
-    buyer: "parent",
-    calculator: { fields: [field2("weeks", 4, 1, 52)], unit: "inr", sum: (v) => Math.round(2500 / 4 * v.weeks) }
-  },
-  {
-    id: "care",
-    name: "Parent Care",
-    bg: "#eef1f7",
-    ink: "#0b2545",
-    accent: "#2f5d8a",
-    price: 4999,
-    per: "month",
-    buyer: "person",
-    calculator: null,
-    closed: "Care needs a licensed partner and a person on call day and night. Requests about health go through SIXXAB Health only."
-  }
-];
-var business = (id5) => BUSINESSES.find((b) => b.id === id5);
-var AREAS2 = ["Pimple Saudagar", "Wakad", "Hinjewadi", "Pimple Nilakh", "Rahatani", "Tathawade", "Punawale", "Ravet", "Baner and Balewadi", "Bhosari and Chakan", "Rest of Pune", "Rest of Maharashtra", "Rest of India", "Outside India"];
-var SLOTS = ["Morning", "Evening", "Weekend"];
-var STAGES3 = ["new", "visit", "quoted", "active", "done"];
-
-// core/local-desk.ts
-var LocalError = class extends Error {
-  constructor(message, status = 400) {
-    super(message);
-    this.status = status;
-  }
-  status;
-};
-var LOCAL_EVENTS = ["local.open", "local.job", "local.stage", "local.assign", "local.partner", "local.partner_status"];
-var OWN_TEAM = ["career", "frontdesk", "office", "factory"];
-var LIMITS10 = { perUserDay: 10, perDay: 300 };
-var DAY_MS7 = 864e5;
-function need6(ok, message, status = 400) {
-  if (!ok) throw new LocalError(message, status);
-}
-var pick5 = (v, from, message) => {
-  const x = from.find((k) => k === v);
-  need6(x, message);
-  return x;
-};
-var whole = (v, min, max, message) => {
-  const n = Number(v);
-  need6(v !== "" && v != null && Number.isInteger(n) && n >= min && n <= max, message);
-  return n;
-};
-function computeLocal(events) {
-  let open3 = [];
-  const jobs = /* @__PURE__ */ new Map(), partners = /* @__PURE__ */ new Map();
-  const change = (id5, x) => {
-    const j = jobs.get(id5);
-    if (j && j.stage !== "done" && j.stage !== "stopped") jobs.set(id5, { ...j, ...x });
-  };
-  for (const e of events) {
-    const d = e.detail;
-    if (e.action === "local.open") open3 = d.open ? [...open3.filter((b) => b !== d.biz), d.biz] : open3.filter((b) => b !== d.biz);
-    else if (e.action === "local.job") jobs.set(d.record.id, { ...d.record, at: e.at, stage: "new", partnerId: null, quote: null });
-    else if (e.action === "local.stage") change(d.id, { stage: d.stage, ...d.quote == null ? {} : { quote: d.quote } });
-    else if (e.action === "local.assign") change(d.id, { partnerId: d.partnerId });
-    else if (e.action === "local.partner") partners.set(d.record.id, { ...d.record, at: e.at, status: "pending" });
-    else if (e.action === "local.partner_status") {
-      const p = partners.get(d.id);
-      if (p) partners.set(d.id, { ...p, status: d.status });
-    }
-  }
-  return { open: open3, jobs: [...jobs.values()], partners: [...partners.values()] };
-}
-var loadLocal = async (store2, home) => computeLocal(await store2.listAuditByActions(home, [...LOCAL_EVENTS]));
-function checkAsk(s, b) {
-  const x = business(b.biz);
-  need6(x, "Pick a service");
-  need6(!x.closed, x.closed ?? "", 409);
-  need6(s.open.includes(x.id), `${x.name} is not open yet. Please check back soon.`, 409);
-  need6(x.buyer !== "parent" || b.action === "partner" || b.parent === true, "A parent or guardian must send this request");
-  return { biz: x.id, area: pick5(b.area, AREAS2, "Pick your area") };
-}
-function checkRequest(s, who, b) {
-  const base2 = checkAsk(s, b), mine2 = [...s.jobs, ...s.partners], recent = mine2.filter((r) => Date.now() - Date.parse(r.at) < DAY_MS7);
-  if (recent.length >= LIMITS10.perDay || recent.filter((r) => r.userId === who.userId).length >= LIMITS10.perUserDay) throw new LocalError("That is a lot for one day. Please try again tomorrow.", 429);
-  if (b.action === "job") return { ...base2, size: whole(b.size, 1, 1e5, "Check the size of the job"), slot: pick5(b.slot, SLOTS, "Pick a time"), ...b.parent === true ? { parent: true } : {} };
-  need6(!s.partners.some((p) => p.userId === who.userId && p.biz === base2.biz && p.status !== "declined"), "You have already offered this service");
-  return { ...base2, people: whole(b.people, 1, 5e3, "Check the number of people") };
-}
-var jobOf = ({ s, b }) => {
-  const j = s.jobs.find((x) => x.id === b.id);
-  need6(j, "That job was not found", 404);
-  return j;
-};
-var running = (j) => need6(j.stage !== "done" && j.stage !== "stopped", "This job is already closed");
-var isPartner = (s, who, j) => s.partners.some((p) => p.id === j.partnerId && p.userId === who.userId && p.status === "approved");
-var ANYONE = {
-  /** The customer, or SIXXAB, may stop a job that is still open. */
-  async stop(x) {
-    const j = jobOf(x);
-    need6(x.who.admin || j.userId === x.who.userId, "That job was not found", 404);
-    running(j);
-    await x.write("local.stage", { id: j.id, stage: "stopped", summary: "Stopped a job" });
-  },
-  /** The partner doing the work may only say it is finished. */
-  async finish(x) {
-    const j = jobOf(x);
-    need6(isPartner(x.s, x.who, j), "That job was not found", 404);
-    need6(j.stage === "active", "Only a running job can be finished");
-    await x.write("local.stage", { id: j.id, stage: "done", summary: "Partner finished a job" });
-  }
-};
-var ADMIN5 = {
-  async open({ write: write6, b }) {
-    const x = business(b.biz);
-    need6(x, "Pick a service");
-    need6(typeof b.open === "boolean", "Say open or closed");
-    need6(!(b.open && x.closed), x.closed ?? "", 409);
-    await write6("local.open", { biz: x.id, open: b.open, summary: `${x.name}: ${b.open ? "open" : "closed"}` });
-  },
-  async stage(x) {
-    const j = jobOf(x);
-    running(j);
-    const next = STAGES3[STAGES3.indexOf(j.stage) + 1];
-    need6(x.b.stage === next, `The next step is: ${next}`);
-    const quote = next === "quoted" ? whole(x.b.quote, 1, 1e7, "Add the quoted amount in rupees") : null;
-    need6(next !== "active" || OWN_TEAM.includes(j.biz) || x.s.partners.some((p) => p.id === j.partnerId && p.status === "approved"), "Choose an approved partner to do the work first");
-    await x.write("local.stage", { id: j.id, stage: next, quote, summary: `Job moved to ${next}` });
-  },
-  async assign(x) {
-    const j = jobOf(x);
-    running(j);
-    const p = x.s.partners.find((k) => k.id === x.b.partnerId && k.status === "approved" && k.biz === j.biz);
-    need6(p, "Pick an approved partner for this service");
-    await x.write("local.assign", { id: j.id, partnerId: p.id, summary: "Chose who does a job" });
-  },
-  async partner_review({ write: write6, b, s }) {
-    const p = s.partners.find((k) => k.id === b.id);
-    need6(p, "That partner was not found", 404);
-    await write6("local.partner_status", { id: p.id, status: pick5(b.status, ["approved", "declined"], "Pick approve or decline"), summary: "Reviewed a partner" });
-  }
-};
-var writer = (store2, home, who) => (action, detail) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.admin ? who.label : `Local member ${who.userId.slice(0, 8)}`, action, taskId: null, detail });
-async function saveRequest(store2, home, who, kind, record16, ref) {
-  await writer(store2, home, who)(kind === "job" ? "local.job" : "local.partner", { record: { id: newId(), userId: who.userId, ref, ...record16 }, summary: kind === "job" ? "Asked for a service" : "Offered to be a partner" });
-}
-async function actLocal(store2, home, who, b) {
-  const name = String(b.action), has4 = (o) => Object.prototype.hasOwnProperty.call(o, name);
-  need6(has4(ANYONE) || has4(ADMIN5) && who.admin, "You cannot do that", 403);
-  await (has4(ANYONE) ? ANYONE : ADMIN5)[name]({ write: writer(store2, home, who), who, b, s: await loadLocal(store2, home) });
-}
-function viewLocal(s, who) {
-  const services = BUSINESSES.map((b) => ({ id: b.id, open: s.open.includes(b.id), closed: b.closed ?? null }));
-  if (!who) return { services, admin: false, jobs: [], work: [], offers: [], board: null };
-  const mine2 = (a5) => a5.filter((x) => x.userId === who.userId).reverse();
-  const plain = ({ ref: _ref, userId: _user, ...j }) => j;
-  return {
-    services,
-    admin: who.admin,
-    label: who.label,
-    jobs: mine2(s.jobs).map(plain),
-    work: s.jobs.filter((j) => isPartner(s, who, j)).reverse().map(plain),
-    offers: mine2(s.partners).map(({ ref: _ref, userId: _user, ...p }) => p),
-    board: who.admin ? { jobs: [...s.jobs].reverse(), partners: [...s.partners].reverse() } : null
-  };
-}
-
-// server/routes/local.ts
 var MIN_FILL_MS3 = 2500;
 var signedIn5 = (r) => /^Bearer\s+\S/i.test(r.headers.get("authorization") ?? "");
 async function caller5(request) {
@@ -35687,15 +35903,16 @@ async function contact2({ store: store2, home, kit }, b, area, role, extra = "")
     consent: b.consent,
     need: `${x.name}, ${area}${extra}`,
     source: `local-${x.id}`
-  }, Date.now(), b.action === "enquiry" ? LIMITS5 : SIGNED_IN_LIMITS);
+  }, Date.now(), b.action === "enquiry" ? LIMITS6 : SIGNED_IN_LIMITS);
   return id5;
 }
+var readiness = async (kit, env2) => payReady(env2, await kit.regions("local").catch(() => []));
 var GET30 = handle(async (request) => {
   const { store: store2, home, who } = await caller5(request);
-  return json(viewLocal(home ? await loadLocal(store2, home) : computeLocal([]), who));
+  return json(viewLocal(home ? await loadLocal(store2, home) : computeLocal([]), who, await readiness(sectorStore(), process.env)));
 });
 async function postLocal(deps, b) {
-  const { store: store2, home, who } = deps;
+  const { store: store2, home, who, kit } = deps;
   try {
     if (b.action === "enquiry") {
       if (b.website) return { ok: true };
@@ -35705,24 +35922,35 @@ async function postLocal(deps, b) {
       return { ok: true };
     }
     if (!who) throw new HttpError(401, "Please sign in");
-    if (b.action === "job" || b.action === "partner") {
-      const record16 = checkRequest(await loadLocal(store2, home), who, b);
-      const size = "size" in record16 ? `, size ${record16.size}, ${record16.slot.toLowerCase()}` : `, ${record16.people} people`;
-      const ref = await contact2(deps, b, record16.area, b.action === "job" ? "customer" : "partner", size);
-      await saveRequest(store2, home, who, b.action, record16, ref);
-    } else await actLocal(store2, home, who, b);
+    const env2 = deps.env ?? {}, pay = { store: store2, home, who, kit, env: env2, fetchImpl: deps.fetchImpl };
+    if (b.action === "pay") {
+      const r = await startPay(pay, b.id, deps.origin ?? "");
+      if ("url" in r) return { ok: true, url: r.url };
+    } else if (b.action === "pay_check") {
+      const paid = await checkPay(pay, b.id);
+      return { ok: true, paid, state: viewLocal(await loadLocal(store2, home), who, await readiness(kit, env2)) };
+    } else if (b.action === "job" || b.action === "partner") {
+      const record17 = checkRequest(await loadLocal(store2, home), who, b);
+      const size = "lines" in record17 && record17.lines ? `, ${record17.lines.map((l) => `${l.qty} x ${CATALOG[record17.biz].find((i) => i.id === l.id).name[0]}`).join(", ")}` : "size" in record17 ? `, size ${record17.size}, ${record17.slot.toLowerCase()}` : `, ${record17.people} people`;
+      const ref = await contact2(deps, b, record17.area, b.action === "job" ? "customer" : "partner", size);
+      await saveRequest(store2, home, who, b.action, record17, ref);
+    } else {
+      await actLocal(store2, home, who, b);
+      if (b.action === "stop") await closePages(pay, (j) => j.id === b.id);
+      if (b.action === "open" && b.open !== true) await closePages(pay, (j) => j.biz === b.biz);
+    }
   } catch (e) {
     if (e instanceof LocalError || e instanceof SectorError) throw new HttpError(e.status, e.message);
     throw e;
   }
-  return { ok: true, state: viewLocal(await loadLocal(store2, home), who) };
+  return { ok: true, state: viewLocal(await loadLocal(store2, home), who, await readiness(kit, deps.env ?? {})) };
 }
 var POST31 = handle(async (request) => {
   const b = await readJson(request, 8e3);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
   const { store: store2, home, who } = await caller5(request);
-  if (!home) throw new HttpError(503, "SIXXAB Local opens soon");
-  return json(await postLocal({ store: store2, home, who, kit: sectorStore() }, b));
+  if (!home) throw new HttpError(503, "Homsaya opens soon");
+  return json(await postLocal({ store: store2, home, who, kit: sectorStore(), env: process.env, origin: new URL(request.url).origin }, b));
 });
 
 // server/routes/helpdesk.ts
@@ -35755,7 +35983,7 @@ var PORTALS = [
   { id: "relaunch", name: "SIXXAB Revive", facts: `${SIXXAB} SIXXAB Revive (relaunch your business): AI agents audit how customers find a business on Google, in AI answers and on its website, then SIXXAB relaunches it in about 30 days, and the owner approves every change. Prices are on the page; do not quote numbers.` },
   { id: "modernize", name: "SIXXAB Modernize", facts: `${SIXXAB} SIXXAB Modernize (sixxab.ai/modernize) rebuilds aging apps, databases and servers with AI for small and mid-size businesses, and proves the new systems work before the switch: assess, plan the waves, rebuild and move, then test old and new side by side in the Test Lab. AI drafts and engineers review every line. Free tools on the page: the Modernization Scan, Rewrite Studio, Test Lab and Project Desk; the scan, Test Lab and Project Desk keep entries on the visitor's device, and the Rewrite Studio sends only what is pasted (remove passwords and keys first). Prices on the page: free scan; Assessment $2,500, credited to the next step; Business case and roadmap $7,500; Pilot from $15,000; Wave from $35,000. Estimates use the visitor's own figures and are not promises. A free call is booked with Book a free call.` },
   { id: "workforce", name: "SIXXAB Workforce AI", facts: `${SIXXAB} SIXXAB Workforce AI (sixxab.ai/workforce) puts supervised AI teams on the repeat work in customer support, finance operations, sales operations, marketing, HR administration, operations and IT, for US companies with 20 to 500 staff. Every AI team has a named supervisor and people keep every approval; agents never move money, sign anything or make employment decisions on their own. Steps: a free 10-minute Workforce AI Check in the browser, an assessment ($2,500 to $6,000, 2 to 3 weeks, credited to a pilot booked within 30 days), a function pilot ($9,000 plus 15% of first-year value saved, $25,000 at most, 6 to 8 weeks, go or stop on the results), rollout ($27,000 to $72,000 plus 15% of first-year value saved) and managed teams from $2,500 per function a month. Savings shown are estimates, not results. If systems are not ready for agents, SIXXAB Modernize can come first. A call is booked with Book a call.` },
-  { id: "local", name: "SIXXAB Local", facts: `${SIXXAB} SIXXAB Local (sixxab.ai/local) is one desk for the jobs housing societies and homes keep putting off, starting in Pimple Saudagar, Wakad and Hinjewadi in west Pune. It is not open yet, and its prices are proposals that may change before it opens. Services on the page: ironing with pickup and delivery (from \u20B915 a piece on a monthly plan), tanker water logs for societies (\u20B925 a flat a month), a waste rules check (\u20B92,500), a monthly flat visit for owners who live away (\u20B91,500 a month), AI workshops and courses, a call and WhatsApp desk for clinics, salons, classes and gyms (\u20B98,000 a month), committee paperwork (\u20B910,000 a month), quotes for small factories (\u20B915,000 a month after set-up), solar and EV checks (\u20B940,000 a project), weekend projects for children (\u20B92,500 a month) and a daily call for parents (proposed at \u20B94,999 a month, not open yet). The page is in many Indian languages.` },
+  { id: "local", name: "Homsaya", facts: `${SIXXAB} Homsaya (sixxab.ai/local, earlier called SIXXAB Local) is one desk for the jobs housing societies and homes keep putting off, starting in Pimple Saudagar, Wakad and Hinjewadi in west Pune. It is not open yet, and its prices are proposals that may change before it opens. Each service has its own catalogue page where anyone can add up a price; orders and payment are not open yet. Services on the page: daily home help with a stand-in on days off (\u20B9599 a month to us, and the helper is paid directly), ironing with pickup and delivery (from \u20B915 a piece on a monthly plan), tanker water logs for societies (\u20B925 a flat a month), a waste rules check (\u20B92,500), a monthly flat visit for owners who live away (\u20B91,500 a month), AI workshops and courses, a call and WhatsApp desk for clinics, salons, classes and gyms (\u20B98,000 a month), committee paperwork (\u20B910,000 a month), quotes for small factories (\u20B915,000 a month after set-up), solar and EV checks (\u20B940,000 a project), weekend projects for children (\u20B92,500 a month) and a daily call for parents (proposed at \u20B94,999 a month, not open yet). The page is in many Indian languages.` },
   { id: "automation", name: "SIXXAB AI Automation", facts: `${SIXXAB} AI Automation projects: a business's busiest process automated in weeks by a certified pod of fractional leaders and AI agents, with the owner approving every step. Prices are on the page; do not quote numbers.` },
   { id: "appointments", name: "SIXXAB Qualified Appointments", facts: `${SIXXAB} Qualified sales appointments: AI-powered Meta advertising, pre-qualified video funnels and sales optimization that deliver qualified bookings. Do not promise results or quote numbers.` },
   { id: "fundraising", name: "SIXXAB Fundraising", facts: `${SIXXAB} The fundraising page shows an end-to-end raise process for founders and SIXXAB partners and a list of early-stage venture funds to filter by stage, sector and region; some funds are marked "check first". SIXXAB takes no fee tied to the amount raised. Never give investment or legal advice.` },
@@ -35808,8 +36036,8 @@ async function helpAnswer(model2, messages, portal) {
   return { answer: text30.slice(0, 900), handoff };
 }
 function fallbackAnswer(portal) {
-  const own3 = portal.facts.slice(SIXXAB.length).trim().split(/(?<=\.)\s/)[0] ?? "";
-  return { answer: `I can't answer in full just now, sorry! The short version: ${own3} For anything else, tap "Talk to a person" and someone from the SIXXAB team will reply.`, handoff: true };
+  const own4 = portal.facts.slice(SIXXAB.length).trim().split(/(?<=\.)\s/)[0] ?? "";
+  return { answer: `I can't answer in full just now, sorry! The short version: ${own4} For anything else, tap "Talk to a person" and someone from the SIXXAB team will reply.`, handoff: true };
 }
 var EMAIL9 = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,24}$/i;
 var PHONE3 = /^\+?[0-9][0-9 ()-]{6,18}[0-9]$/;
@@ -36039,7 +36267,7 @@ async function deskOf3(s, who, v) {
   if (!d) throw new FinservError("This desk is not open to you", 403);
   return d;
 }
-async function own2(s, table, v, desk) {
+async function own3(s, table, v, desk) {
   const r = (await s.list(table, { id: id4(v), desk_id: desk.id }))[0];
   if (!r) throw new FinservError("Not found", 404);
   return r;
@@ -36055,7 +36283,7 @@ async function view8(s, who, wanted, today3 = todayIndia3()) {
   const base2 = { me: who, desks, desk, langs: LANGS3, consent: CONSENT2, needs: [], policies: [], admin: who.admin ? await adminView4(s) : null };
   if (!desk) return base2;
   if (!desk.sample) await log3(s, who.email, "desk_viewed", desk.id);
-  const [waiting, working, closed, renewals, settled] = await Promise.all([
+  const [waiting, working, closed, renewals, settled2] = await Promise.all([
     s.list("requests", { desk_id: desk.id, stage: "new" }, { order: "created_at.asc", limit: 500 }),
     s.list("requests", { desk_id: desk.id, stage: ["replied", "passed"] }, { order: "created_at.asc", limit: 500 }),
     s.list("requests", { desk_id: desk.id, stage: ["done", "withdrawn"] }, newest4),
@@ -36069,7 +36297,7 @@ async function view8(s, who, wanted, today3 = todayIndia3()) {
     policies: allowed(desk, "cover") ? POLICIES : [],
     requests: [...open3, ...closed].map((r) => ({ ...hide(r), papers: papers.filter((p) => p.request_id === r.id).map((p) => ({ id: p.id, item: p.item, ready: p.ready })) })),
     renewals: renewals.map((r) => ({ ...hide(r), days: daysLeft(String(r.due), today3) })),
-    settled: settled.map(hide)
+    settled: settled2.map(hide)
     // kept in view so these people can still be erased
   };
 }
@@ -36106,7 +36334,7 @@ async function addRequest(s, desk, b, actor2) {
   const need7 = oneOf6(b.need, Object.keys(NEEDS2), "need"), lang = oneOf6(b.lang, LANGS3, "language"), { contact: contact3, code } = await samplePerson(s, desk);
   try {
     const r = await s.add("requests", { desk_id: desk.id, contact_id: contact3, kind: NEEDS2[need7].kind, need: need7, city: desk.city, lang });
-    for (const item of NEEDS2[need7].papers) await s.add("papers", { request_id: r.id, item });
+    for (const item2 of NEEDS2[need7].papers) await s.add("papers", { request_id: r.id, item: item2 });
     await log3(s, actor2, "request_added", desk.id, String(r.id));
   } catch (e) {
     await s.erase(contact3, actor2);
@@ -36147,57 +36375,57 @@ var DESK_ACTIONS = {
     return addRenewal(s, await deskOf3(s, who, b.desk), b, who.email);
   },
   async contact(s, who, b) {
-    const d = await deskOf3(s, who, b.desk), r = await own2(s, listOf(b), b.id, d);
+    const d = await deskOf3(s, who, b.desk), r = await own3(s, listOf(b), b.id, d);
     if (r.stage === "withdrawn") throw new FinservError("This person withdrew", 409);
     await log3(s, who.email, "contact_viewed", d.id, String(r.id));
     const c = (await s.list("contacts", { id: String(r.contact_id) }, { cols: "name,phone" }))[0];
     return { contact: { name: c?.name ?? null, phone: c?.phone ?? null } };
   },
   async draft(s, who, b) {
-    const d = await deskOf3(s, who, b.desk), r = await own2(s, "requests", b.id, d);
+    const d = await deskOf3(s, who, b.desk), r = await own3(s, "requests", b.id, d);
     moved3(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "new" }, { draft: typed(b.text, d, firstReply2(String(r.lang), String(r.need))) }));
     await log3(s, who.email, "reply_drafted", d.id, String(r.id));
   },
   // The person approves the words they read: if the saved message differs, the database refuses.
   async approve_reply(s, who, b) {
-    const d = await deskOf3(s, who, b.desk), r = await own2(s, "requests", b.id, d);
+    const d = await deskOf3(s, who, b.desk), r = await own3(s, "requests", b.id, d);
     moved3(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "new" }, { stage: "replied", approved_by: who.email, draft: text29(b.text, "Reply", 5, 1500) }));
     await log3(s, who.email, "reply_approved", d.id, String(r.id));
   },
   async paper(s, who, b) {
-    const d = await deskOf3(s, who, b.desk), p = (await s.list("papers", { id: id4(b.id) }))[0], r = p ? await own2(s, "requests", p.request_id, d) : null;
+    const d = await deskOf3(s, who, b.desk), p = (await s.list("papers", { id: id4(b.id) }))[0], r = p ? await own3(s, "requests", p.request_id, d) : null;
     if (!p || !r) throw new FinservError("Not found", 404);
     moved3(await s.change("papers", { id: String(p.id), request_id: String(r.id) }, { ready: b.ready === true }));
     await log3(s, who.email, b.ready === true ? "paper_ready" : "paper_not_ready", d.id, String(r.id));
   },
   async pass(s, who, b) {
-    const d = await deskOf3(s, who, b.desk), r = await own2(s, "requests", b.id, d);
+    const d = await deskOf3(s, who, b.desk), r = await own3(s, "requests", b.id, d);
     if (b.agreed !== true) throw new FinservError("Ask the person first, and tick that they agreed to this bank or insurer");
     moved3(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: "replied" }, { stage: "passed", passed_to: text29(b.to, "Bank or insurer", 2, 120), agreed_by: who.email }));
     await log3(s, who.email, "request_passed", d.id, String(r.id));
   },
   async done(s, who, b) {
-    const d = await deskOf3(s, who, b.desk), r = await own2(s, "requests", b.id, d);
+    const d = await deskOf3(s, who, b.desk), r = await own3(s, "requests", b.id, d);
     moved3(await s.change("requests", { id: String(r.id), desk_id: d.id, stage: ["replied", "passed"] }, { stage: "done" }));
     await log3(s, who.email, "request_done", d.id, String(r.id));
   },
   async draft_reminder(s, who, b) {
-    const d = await deskOf3(s, who, b.desk), r = await own2(s, "renewals", b.id, d);
+    const d = await deskOf3(s, who, b.desk), r = await own3(s, "renewals", b.id, d);
     moved3(await s.change("renewals", { id: String(r.id), desk_id: d.id, stage: "due" }, { draft: typed(b.text, d, reminder(String(r.lang), String(r.due))) }));
     await log3(s, who.email, "reminder_drafted", d.id, String(r.id));
   },
   async approve_reminder(s, who, b) {
-    const d = await deskOf3(s, who, b.desk), r = await own2(s, "renewals", b.id, d);
+    const d = await deskOf3(s, who, b.desk), r = await own3(s, "renewals", b.id, d);
     moved3(await s.change("renewals", { id: String(r.id), desk_id: d.id, stage: "due" }, { stage: "reminded", approved_by: who.email, draft: text29(b.text, "Reminder", 5, 1500) }));
     await log3(s, who.email, "reminder_approved", d.id, String(r.id));
   },
   async renewal_end(s, who, b) {
-    const d = await deskOf3(s, who, b.desk), r = await own2(s, "renewals", b.id, d), stage2 = b.renewed === true ? "renewed" : "lapsed";
+    const d = await deskOf3(s, who, b.desk), r = await own3(s, "renewals", b.id, d), stage2 = b.renewed === true ? "renewed" : "lapsed";
     moved3(await s.change("renewals", { id: String(r.id), desk_id: d.id, stage: ["due", "reminded"] }, { stage: stage2 }));
     await log3(s, who.email, `policy_${stage2}`, d.id, String(r.id));
   },
   async erase(s, who, b) {
-    const d = await deskOf3(s, who, b.desk), r = await own2(s, listOf(b), b.id, d);
+    const d = await deskOf3(s, who, b.desk), r = await own3(s, listOf(b), b.id, d);
     await s.erase(String(r.contact_id), who.email);
   }
 };
@@ -36261,15 +36489,15 @@ async function withdraw3(s, b) {
 // server/routes/finserv.ts
 var MAX_BYTES = 16e3;
 function finservStore(env2 = process.env) {
-  const own3 = [env2.FINSERV_SUPABASE_URL, env2.FINSERV_SUPABASE_SERVICE_ROLE_KEY].map((v) => v?.trim());
-  if (!own3[0] !== !own3[1]) throw new HttpError(503, "Set both FINSERV_SUPABASE_URL and FINSERV_SUPABASE_SERVICE_ROLE_KEY, or neither");
-  const url2 = normalizeSupabaseUrl(own3[0] || env2.SUPABASE_URL), key3 = own3[1] || env2.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const own4 = [env2.FINSERV_SUPABASE_URL, env2.FINSERV_SUPABASE_SERVICE_ROLE_KEY].map((v) => v?.trim());
+  if (!own4[0] !== !own4[1]) throw new HttpError(503, "Set both FINSERV_SUPABASE_URL and FINSERV_SUPABASE_SERVICE_ROLE_KEY, or neither");
+  const url2 = normalizeSupabaseUrl(own4[0] || env2.SUPABASE_URL), key3 = own4[1] || env2.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!url2 || !key3) throw new HttpError(503, "The SIXXAB Finserv database is not set up yet");
   return new FinservRestStore(url2, key3);
 }
 function sharedDatabase2(env2 = process.env) {
-  const own3 = env2.FINSERV_SUPABASE_URL?.trim();
-  return !own3 || normalizeSupabaseUrl(own3) === normalizeSupabaseUrl(env2.SUPABASE_URL);
+  const own4 = env2.FINSERV_SUPABASE_URL?.trim();
+  return !own4 || normalizeSupabaseUrl(own4) === normalizeSupabaseUrl(env2.SUPABASE_URL);
 }
 async function whoIs3(request) {
   const { label: label5 } = await requireUser(request);

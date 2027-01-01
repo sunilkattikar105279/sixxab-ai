@@ -9,11 +9,15 @@ import { chromium } from 'playwright';
 import { MemoryStore } from '../core/store.js';
 import { SectorMemoryStore, adminView, checkRegionChange, eraseContact, publicStatus } from '../core/sector-kit.js';
 import { loadLocal, viewLocal, type LocalWho } from '../core/local-desk.js';
+import { payReady } from '../core/local-pay.js';
 import { postLocal } from '../server/routes/local.js';
 // @ts-expect-error plain JS build helper
 import { LANGS, buildLocal } from '../scripts/build-local.mjs';
 
 const store = new MemoryStore(), kit = new SectorMemoryStore(), dist = fs.mkdtempSync(path.join(os.tmpdir(), 'local-e2e-')), shots = process.argv[2]; await buildLocal(dist);
+// Razorpay is played by this object: it opens one page per order and says 'paid' once the test says so.
+const env = { RAZORPAY_KEY_ID: 'rzp_test_abcdefghijkl', RAZORPAY_KEY_SECRET: 's'.repeat(24), RAZORPAY_WEBHOOK_SECRET: 'w'.repeat(24) }; let link: any;
+const razorpay = (async (u: string, i: RequestInit = {}) => { if (i.method === 'POST' || i.body) link = { ...JSON.parse(String(i.body)), id: 'plink_1', short_url: 'https://rzp.io/i/test', status: 'created' }; return new Response(JSON.stringify(link)); }) as typeof fetch;
 const H = Object.fromEntries(JSON.parse(fs.readFileSync('vercel.json', 'utf8')).headers.find((h: any) => h.source === '/(.*)').headers.map((h: any) => [h.key, h.value]));
 const TYPE: Record<string, string> = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html; charset=utf-8' };
 const person = (r: http.IncomingMessage): LocalWho | null => { const t = /^Bearer (\w+)/.exec(r.headers.authorization ?? '')?.[1]; return t ? { userId: t, label: `${t}@example.com`, admin: t === 'boss' } : null; };
@@ -30,8 +34,8 @@ const server = http.createServer(async (q, r) => {
   }
   if (u.pathname === '/api/local') {
     let b = ''; for await (const c of q) b += c; const who = person(q);
-    if (q.method === 'GET') return out(200, viewLocal(await loadLocal(store, 'h'), who));
-    try { return out(200, await postLocal({ store, kit, home: 'h', who }, JSON.parse(b))); } catch (e) { return out((e as any).status ?? 500, { error: (e as Error).message }); }
+    if (q.method === 'GET') return out(200, viewLocal(await loadLocal(store, 'h'), who, payReady(env, await kit.regions('local'))));
+    try { return out(200, await postLocal({ store, kit, home: 'h', who, env, origin: base, fetchImpl: razorpay }, JSON.parse(b))); } catch (e) { return out((e as any).status ?? 500, { error: (e as Error).message }); }
   }
   const f = ['', '.html', '/index.html'].map((x) => `${dist}${u.pathname}${x}`).find((x) => fs.existsSync(x) && fs.statSync(x).isFile());
   return f ? send(200, TYPE[path.extname(f)] ?? 'text/plain', fs.readFileSync(f)) : send(404, 'text/plain', '');
@@ -57,6 +61,16 @@ for (const k of ['law', 'privacy', 'grievance', 'data', 'ads', 'pay']) { assert.
 await boss.click('[data-a=india]'); await boss.waitForSelector('[data-a=india][data-id=false]'); await look(boss, 'desk-checks');
 await early.reload(); await early.waitForSelector('[data-open]:not([hidden])'); await early.waitForTimeout(2600); await early.fill('#a-name', 'Asha <img src=x>'); await early.fill('#a-phone', '+919800000001'); await early.click('form .btn'); assert.match(await early.innerText('.msg'), /tick the box/); await early.check('#a-ok'); await early.click('form .btn'); await early.waitForFunction(() => /\S/.test(document.querySelector('.msg')!.textContent!), null, { timeout: 5000 }); assert.match(await early.innerText('.msg'), /Thank you/); await look(early, 'form-sent');
 
+// Every service's own portal: the catalogue shows before it opens, and an order is paid for only after it is confirmed.
+for (const l of ['', '/hi', '/mr']) for (const id of ['press', 'homsaya', 'water', 'waste', 'homewatch', 'career', 'frontdesk', 'office', 'factory', 'energy', 'maker', 'care']) { const g = await open(`/local/${id}/shop${l}`); await g.waitForSelector('.item'); await g.locator('.item .pri').first().click(); await g.waitForSelector('.bar'); await g.waitForTimeout(150); assert.equal(await g.innerText('#toast'), '', 'a visitor browses without being asked to sign in'); await look(g, `shop-${id}${l.replace('/', '-')}`); if (id === 'water') { await g.click('[data-a=checkout]'); await g.waitForSelector('#l-email'); } if (id !== 'water') assert.equal(await g.locator('[data-a=checkout]').count(), 0, `${id} is shut`); await g.context().close(); }
+const meera = await open('/local/water/shop', 'meera'); await meera.waitForSelector('[data-a=more][data-id=log]'); await meera.click('[data-a=more][data-id=log]'); await meera.fill('[data-q=log]', '240'); await meera.press('[data-q=log]', 'Tab'); await meera.waitForFunction(() => /6,000/.test(document.querySelector('.bar')!.textContent!)); await meera.click('[data-a=checkout]');
+await meera.fill('#f-name', 'Meera'); await meera.fill('#f-phone', '+919800000003'); await meera.check('#f-ok'); await look(meera, 'shop-checkout'); await meera.click('form .pri'); await said(meera, /Order sent/); assert.equal(await meera.locator('[data-a=pay]').count(), 0, 'nothing to pay before it is confirmed');
+await boss.reload(); await boss.click('[data-id=board]'); assert.match(await boss.innerText('main'), /240 × Tanker and tank log/); await boss.click('[data-a=stage]'); await boss.waitForSelector('[id^=q-]'); assert.equal(await boss.inputValue('[id^=q-]'), '6000'); await boss.click('[data-a=stage]'); await boss.waitForFunction(() => document.querySelector('.now')?.textContent === 'Quote sent');
+await meera.reload(); await meera.click('[data-id=orders]'); await look(meera, 'shop-pay'); await meera.route(/rzp\.io/, (r) => r.fulfill({ contentType: 'text/html', body: 'Razorpay' })); await meera.click('[data-a=pay]'); await meera.waitForURL(/rzp\.io/); link = { ...link, status: 'paid', amount_paid: link.amount };
+await meera.goto(link.callback_url); await meera.waitForSelector('.paid'); assert.match(await meera.innerText('.paid'), /Test payment.*6,000/); await said(meera, /Test payment/); assert.doesNotMatch(meera.url(), /order=/); await look(meera, 'shop-paid');
+await meera.click('[data-a=stop]'); await meera.click('[data-a=stop]'); await meera.waitForFunction(() => /Refund being arranged/.test(document.querySelector('#shop')!.textContent!));
+await boss.reload(); await boss.click('[data-id=board]'); await boss.fill('[id^=r-]', 'rfnd_abcdefgh'); await look(boss, 'desk-refund'); await boss.click('[data-a=refunded]'); await said(boss, /Saved/);
+
 const guest = await open('/local/desk'); await look(guest, 'desk-guest'); assert.equal(await guest.locator('nav').count(), 0);
 const asha = await open('/local/desk', 'asha'); await asha.waitForSelector('.svc'); await asha.click('[data-id=press]'); assert.match(await asha.innerText('main'), /not open yet/); await asha.click('[data-id=water]'); await asha.fill('#f-size', '240'); await asha.fill('#f-name', 'Asha Patil'); await asha.fill('#f-phone', '+919800000001'); await asha.check('#f-ok'); await asha.click('form .pri'); await said(asha, /Sent/); await look(asha, 'desk-jobs');
 const ravi = await open('/local/desk', 'ravi'); await ravi.click('[data-id=work]'); await ravi.fill('#f-people', '4'); await ravi.fill('#f-name', 'Ravi'); await ravi.fill('#f-phone', '+919800000002'); await ravi.check('#f-ok'); await ravi.click('form .pri'); await said(ravi, /Sent/);
@@ -66,4 +80,4 @@ await asha.reload(); await asha.selectOption('#lang', 'mr'); await asha.click('[
 await boss.reload(); await boss.click('[data-id=board]'); assert.match(await boss.innerText('main'), /Asha <img src=x>/, 'names are shown as text'); assert.equal(await boss.locator('main img').count(), 0); await look(boss, 'desk-people');
 for (let n = await boss.locator('[data-a=erase]').count(); n > 0; n = await boss.locator('[data-a=erase]').count()) { await boss.locator('[data-a=erase]').first().click(); await boss.getByText('Tap again to erase').click(); await boss.waitForFunction((x) => document.querySelectorAll('[data-a=erase]').length < x, n); }
 assert.doesNotMatch(await boss.innerText('main'), /Asha|98000/); assert.ok(kit.rows.every((r) => !r.name && !r.phone));
-assert.deepEqual(errors, []); await browser.close(); server.close(); fs.rmSync(dist, { recursive: true }); console.log('SIXXAB Local walk passed');
+assert.deepEqual(errors, []); await browser.close(); server.close(); fs.rmSync(dist, { recursive: true }); console.log('Homsaya walk passed');

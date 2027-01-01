@@ -50,3 +50,21 @@ export const ART = {
     + r(322, 300, 156, 14, k, 'rx="6"') + l('M340,314 V396 M460,314 V396', k, 9) + p('M348,264 h44 v16 q0,20 -22,20 q-22,0 -22,-20z M424,264 h44 v16 q0,20 -22,20 q-22,0 -22,-20z', '#fff') + `<g class="m2">${l('M362,252 q-8,-10 0,-20 q8,-10 0,-18 M380,252 q-8,-10 0,-20 M438,252 q-8,-10 0,-20 q8,-10 0,-18 M456,252 q-8,-10 0,-20', '#fff', 5)}</g>`,
 };
 export const scene = (id, colours) => `<svg class="art" viewBox="0 0 800 430" aria-hidden="true" focusable="false">${ART[id](colours)}</svg>`;
+
+/** One mark for each Homsaya service: its own sign held in the same open curve. `homsaya` is the master mark, the house. */
+const SIGN = {
+  homsaya: '<path d="M32 8 50 23V39H14V23Z" fill="A"/><path d="M27 39V29a5 5 0 0 1 10 0v10Z" fill="#fff"/>',
+  help: '<path d="M17 22H47V33a7 7 0 0 1-7 7H24a7 7 0 0 1-7-7Z" fill="A"/><path d="M13 21H51M28 15h8M12 28h4M48 28h4" stroke="A" stroke-width="4" stroke-linecap="round" fill="none"/>',
+  press: '<path d="M13 37C14 25 21 20 32 20H46L50 37Z" fill="A"/><path d="M26 20v-4q0-4 4-4h12q4 0 4 8" fill="none" stroke="A" stroke-width="4" stroke-linecap="round"/><circle cx="41" cy="29" r="2.5" fill="#fff"/>',
+  water: '<path d="M32 7C41 19 45 24 45 30A13 11 0 0 1 19 30C19 24 23 19 32 7Z" fill="A"/><path d="M25 31q1 5 6 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  waste: '<path d="M15 36C13 18 27 9 49 9 51 30 38 42 19 37Z" fill="A"/><path d="M19 38C25 28 32 22 41 17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  homewatch: '<path d="M10 26Q32 4 54 26 32 46 10 26Z" fill="A"/><circle cx="32" cy="26" r="8" fill="#fff"/><circle cx="32" cy="26" r="4" fill="A"/>',
+  career: '<path d="M15 40V31h9v9ZM27.500 40V22h9v18ZM40 40V12h9v28Z" fill="A"/>',
+  frontdesk: '<path d="M14 11H50a4 4 0 0 1 4 4V30a4 4 0 0 1-4 4H33L24 41V34H14a4 4 0 0 1-4-4V15a4 4 0 0 1 4-4Z" fill="A"/><path d="M20 23h.1M32 23h.1M44 23h.1" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
+  office: '<path d="M18 7H39L47 15V41H18Z" fill="A"/><path d="M25 20H40M25 27H40M25 34H34" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  factory: '<path d="M12 12H32L52 27 38 42 12 26Z" fill="A"/><circle cx="21" cy="20" r="3.500" fill="#fff"/>',
+  energy: '<path d="M36 5 17 27H29L26 42 47 19H34Z" fill="A"/>',
+  maker: '<path d="M32 6 38.500 18.500 52 20.500 42 30 44.500 42 32 36 19.500 42 22 30 12 20.500 25.500 18.500Z" fill="A"/>',
+  care: '<path d="M32 41C18 31 13 25 13 18a9.500 9.500 0 0 1 19-3 9.500 9.500 0 0 1 19 3C51 25 46 31 32 41Z" fill="A"/>',
+};
+export const mark = (id, a = 'var(--a)', k = 'var(--k)') => `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${SIGN[id].replaceAll('"A"', `"${a}"`)}<path d="M6 37c2 12 12 20 26 20s24-8 26-20" fill="none" stroke="${k}" stroke-width="7" stroke-linecap="round"/></svg>`;

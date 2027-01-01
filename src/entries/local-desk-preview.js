@@ -28,7 +28,7 @@ export async function samplePortal() {
   await act(PEOPLE.owner, { action: 'stage', id: water.id, stage: 'visit' });
   return {
     roles: Object.keys(PEOPLE), as: (k) => { me = PEOPLE[k]; },
-    info: () => ({ regions: [region], consent: Object.fromEntries(['en', 'hi', 'mr'].map((l) => [l, consentText('SIXXAB Local', l)])) }),
+    info: () => ({ regions: [region], consent: Object.fromEntries(['en', 'hi', 'mr'].map((l) => [l, consentText('Homsaya by SIXXAB', l)])) }),
     people: () => ({ regions: [region], checkNames: CHECK_NAME, contacts }),
     kit: (b) => {
       if (b.action === 'erase') Object.assign(contacts.find((c) => c.id === b.id), { name: null, phone: null, need: null, erased_at: 'now' });
