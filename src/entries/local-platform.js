@@ -2,8 +2,7 @@
 // takes, and the one screen the owner needs. The server decides everything again (core/local-desk.ts); these screens only ask.
 import { AREAS, BUSINESSES, business } from '../../core/local.js';
 import { CATALOG, basketTotal } from '../../core/local-catalog.js';
-import { BOOK_DAYS, MAX_CODE_TRIES, PERSON_NOW, WINDOWS, WINDOW_HOURS, bookable, indiaTime } from '../../core/fulfil.js';
-import { ASK_MAX } from '../../core/local-support.js';
+import { ASK_MAX, BOOK_DAYS, MAX_CODE_TRIES, PERSON_NOW, WINDOWS, WINDOW_HOURS, bookable, indiaTime } from '../../core/fulfil.js';
 import { SHARE_TEXT } from '../../core/local-people.js';
 import { OWN_TEAM } from '../../core/local-desk.js';
 import { mark } from '../../scripts/local-art.mjs';
@@ -102,9 +101,9 @@ ${ok ? `<div class="kpi sums"><div><b>${inr(add((j) => j.quote ?? 0))}</b>${t('e
     const able = j ? B.partners.filter((x) => x.status === 'approved' && x.biz === j.biz && x.userId !== j.userId) : [];
     const tools = {
       problem: () => `<p class="note"><b>${t(`p_${j.issue?.kind}`)}</b></p>${btn('settled', a.id, t('close2'), 'pri')}`, refund: () => `<form data-f="refunded" data-id="${id}" class="row"><label>${t('refno')}<input name="ref" maxlength="45" placeholder="rfnd_" required></label><button class="pri">${t('saveref')}</button></form>`,
-      code: stop, stuck: () => `<div class="row">${btn('ownstage', `${a.id}:done`, t('markdone'), 'pri')}${stop()}</div>`, team: () => btn('ownstage', `${a.id}:${j.stage === 'active' ? 'done' : 'active'}`, t(j.stage === 'active' ? 'markdone' : 'startw'), 'pri'),
+      code: stop, yes: stop, stuck: () => `<div class="row">${btn('ownstage', `${a.id}:done`, t('markdone'), 'pri')}${stop()}</div>`, team: () => btn('ownstage', `${a.id}:${j.stage === 'active' ? 'done' : 'active'}`, t(j.stage === 'active' ? 'markdone' : 'startw'), 'pri'),
       provider: () => `${able.length ? `<form data-f="sendto" data-id="${id}" class="row"><label>${t('sendto')}<select name="to">${opts(able.map((x) => [x.id, `${(x.areas ?? [x.area]).join(', ')} (${x.stars ? `${x.stars.toFixed(1)} ★` : x.people})`]))}</select></label><button class="pri">${t('send2')}</button></form>` : ''}${stop()}`,
-      price: () => `<form data-f="price" data-id="${id}" class="row"><label>${t('price2')}<input name="quote" type="number" inputmode="numeric" min="1" required></label><button class="pri">${t('setprice')}</button></form>${stop()}`,
+      price: () => `<form data-f="price" data-id="${id}" class="row"><label>${t('price2')}<input name="quote" type="number" inputmode="numeric" min="1" required value="${j.lines && !basketTotal(j.lines).quote ? basketTotal(j.lines).total : ''}"></label><button class="pri">${t('setprice')}</button></form>${stop()}`,
       approve: () => `<p class="mut">${t('approvep')}</p><div class="row">${btn('review', `${a.id}:approved`, t('approve2'), 'pri')}${btn('review', `${a.id}:declined`, t('declinep'))}</div>`, held: () => btn('review', `${a.id}:declined`, t('remove')),
     };
     return `<article class="it" data-need="${a.kind}"><div><h2>${t(`a_${a.kind}`)}</h2></div>${about}${people(a)}${tools[a.kind]()}</article>`;
@@ -127,7 +126,7 @@ ${ok ? `<div class="kpi sums"><div><b>${inr(add((j) => j.quote ?? 0))}</b>${t('e
     more: (id) => set(id, (basketOf(biz)[id] ?? 0) + 1), less: (id) => set(id, (basketOf(biz)[id] ?? 0) - 1),
     panel: (id) => { panel = panel === id ? '' : id; if (panel) near('[data-f=move]'); }, help: (id) => { helpFor = helpFor === id ? null : id; answer = null; if (helpFor !== null) near('.help'); },
     agree: act('agree'), solved: act('solved'), async rate(x) { const [id, n] = x.split(':'); await app.post({ action: 'rate', id, stars: Number(n) }); toast(t('rated')); },
-    async late(id) { await app.post({ action: 'problem', id, kind: 'late' }); toast(t('newprov')); }, async problem(x) { const [id, kind] = x.split(':'); await app.post({ action: 'problem', id, kind }); helpFor = null; toast(t('told')); },
+    async late(id) { await app.post({ action: 'problem', id, kind: 'late' }); panel = `move:${id}`; toast(t('newprov')); near('[data-f=move]'); }, async problem(x) { const [id, kind] = x.split(':'); await app.post({ action: 'problem', id, kind }); helpFor = null; toast(t('told')); },
     again2: (id) => { const j = app.S.jobs.find((x) => x.id === id); biz = j.biz; paying = false; keep(biz, Object.fromEntries(j.lines.filter((l) => itemOf(biz, l.id)).map((l) => [l.id, l.qty]))); app.go('home'); },
     async take(id) { await app.post({ action: 'take', id }); toast(t('taken')); near(`#w-${CSS.escape(id)}`); }, decline: act('decline'), onway: act('onway'), cash: act('cash'), fixed: act('fixed'), here: act('away', { until: null }), settled: act('settled'),
     async giveback(id) { if (app.twice(`give:${id}`)) await act('giveback')(id); }, async review(x) { const [id, status] = x.split(':'); await app.post({ action: 'partner_review', id, status }); app.saved(); }, async ownstage(x) { const [id, stage] = x.split(':'); await app.post({ action: 'stage', id, stage }); app.saved(); },

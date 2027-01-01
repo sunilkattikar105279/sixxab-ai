@@ -3,7 +3,7 @@
 import { business, type BusinessId } from './local.js';
 import type { Mail } from './notify.js';
 
-export type MailKind = 'placed' | 'taken' | 'again' | 'offer' | 'stopped' | 'moved' | 'finished' | 'approved';
+export type MailKind = 'placed' | 'taken' | 'again' | 'offer' | 'stopped' | 'moved' | 'finished' | 'approved' | 'priced' | 'repick';
 type Words = [subject: string, text: string];
 const TEXT: Record<MailKind, Record<'en' | 'hi' | 'mr', Words>> = {
   placed: { en: ['We have your order', 'We have your {service} order for {day}, {slot}. We are finding a provider now and will tell you when one says yes.'], hi: ['आपका ऑर्डर मिल गया', 'आपका {service} ऑर्डर {day}, {slot} के लिए मिल गया है। हम अभी प्रदाता ढूँढ रहे हैं और हाँ मिलते ही बताएँगे।'], mr: ['तुमची ऑर्डर मिळाली', 'तुमची {service} ऑर्डर {day}, {slot} साठी मिळाली आहे. आम्ही आता सेवा देणारे शोधत आहोत आणि होकार मिळताच कळवू.'] },
@@ -13,6 +13,8 @@ const TEXT: Record<MailKind, Record<'en' | 'hi' | 'mr', Words>> = {
   stopped: { en: ['A job was cancelled', 'The customer cancelled the {service} job in {area} on {day}, {slot}. You do not need to go.'], hi: ['एक काम रद्द हुआ', 'ग्राहक ने {area} में {day}, {slot} का {service} काम रद्द कर दिया। आपको जाने की ज़रूरत नहीं।'], mr: ['एक काम रद्द झाले', 'ग्राहकाने {area} मधील {day}, {slot} चे {service} काम रद्द केले. तुम्हाला जायची गरज नाही.'] },
   moved: { en: ['A job has a new day', 'The customer moved the {service} job in {area}. It is no longer yours unless the app asks you again.'], hi: ['एक काम का दिन बदला', 'ग्राहक ने {area} के {service} काम का दिन बदल दिया। ऐप फिर पूछे तभी यह काम आपका है।'], mr: ['एका कामाचा दिवस बदलला', 'ग्राहकाने {area} मधील {service} कामाचा दिवस बदलला. अ‍ॅपने पुन्हा विचारले तरच हे काम तुमचे.'] },
   finished: { en: ['How was it?', 'Your {service} order is finished. Please rate it in the app. If something is not right, tell us within 7 days.'], hi: ['काम कैसा रहा?', 'आपका {service} ऑर्डर पूरा हो गया। ऐप में रेटिंग दें। कुछ ठीक न हो तो 7 दिन में बताएँ।'], mr: ['काम कसे झाले?', 'तुमची {service} ऑर्डर पूर्ण झाली. अ‍ॅपमध्ये रेटिंग द्या. काही बरोबर नसेल तर 7 दिवसांत सांगा.'] },
+  priced: { en: ['Your price is ready', 'The price for your {service} order is ₹{price}. Open the app and say yes, and we find a provider. Nobody comes before that.'], hi: ['आपकी कीमत तैयार है', 'आपके {service} ऑर्डर की कीमत ₹{price} है। ऐप खोलकर हाँ कहें, फिर हम प्रदाता खोजेंगे। उससे पहले कोई नहीं आएगा।'], mr: ['तुमची किंमत तयार आहे', 'तुमच्या {service} ऑर्डरची किंमत ₹{price} आहे. अ‍ॅप उघडून हो म्हणा, मग आम्ही सेवा देणारे शोधू. त्याआधी कोणी येणार नाही.'] },
+  repick: { en: ['Please pick another day', 'Sorry, nobody could do your {service} order on {day}, {slot}. Please pick another day in the app, or stop the order free of charge.'], hi: ['कृपया दूसरा दिन चुनें', 'माफ़ कीजिए, {day}, {slot} को आपका {service} ऑर्डर कोई नहीं कर सका। कृपया ऐप में दूसरा दिन चुनें, या ऑर्डर बिना शुल्क रोक दें।'], mr: ['कृपया दुसरा दिवस निवडा', 'माफ करा, {day}, {slot} ला तुमची {service} ऑर्डर कोणी करू शकले नाही. कृपया अ‍ॅपमध्ये दुसरा दिवस निवडा, किंवा ऑर्डर विनाशुल्क थांबवा.'] },
   approved: { en: ['You can take jobs now', 'You are approved for {service}. New jobs in your areas will come to you in the app.'], hi: ['अब आप काम ले सकते हैं', '{service} के लिए आपको मंज़ूरी मिल गई। आपके इलाकों के नए काम ऐप में आएँगे।'], mr: ['आता तुम्ही कामे घेऊ शकता', '{service} साठी तुम्हाला मंजुरी मिळाली. तुमच्या भागातील नवीन कामे अ‍ॅपमध्ये येतील.'] },
 };
 const END = { en: 'Open the app', hi: 'ऐप खोलें', mr: 'अ‍ॅप उघडा' };

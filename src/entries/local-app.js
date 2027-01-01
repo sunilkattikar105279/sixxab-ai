@@ -9,7 +9,7 @@ import { CATALOG } from '../../core/local-catalog.js';
 import { MARKS, WORK } from '../../core/staff.js';
 import { TERMS } from '../../core/workflow.js';
 import { SMB_KINDS, smbId } from '../../core/smb-packs.js';
-import { mark } from '../../scripts/local-art.mjs';
+import { lockupLogo, mark } from '../../scripts/local-art.mjs';
 import { SELLER, STAFF, forgetPhone } from '../lib/phone-data.js';
 import { APP } from './local-app-words.js';
 import { WORDS } from './local-desk-words.js';
@@ -51,7 +51,7 @@ function needsList() {
 const demand = () => (S?.demand ? `<section class="needs"><h2>${t('demandh')}</h2>${S.demand.length ? S.demand.slice(0, 20).map((w) => `<div class="need"><span>${esc(needOf(w.need)?.name[lang] ?? w.need)}<small>${esc(w.area)}</small></span><b>${w.people}</b></div>`).join('') : `<p class="mut">${t('nodemand')}</p>`}</section>` : '');
 const homeTab = () => P.shopView() || `<h1>${t('hello')}</h1>${!S || BUSINESSES.some((b) => isOpen(b.id)) ? '' : `<p class="mut">${t('shut')}</p>`}
 <div class="chips" role="group" aria-label="${t('forwho')}">${[['all', t('everything')], ...FOR.map((w) => [w, FOR_NAME[w][lang]])].map(([w, x]) => `<button type="button" data-a="for" data-id="${w}" aria-pressed="${w === forWho}">${esc(x)}</button>`).join('')}</div>
-<div class="svc">${BUSINESSES.filter((b) => fits(SERVES[b.id])).sort((a, b) => isOpen(b.id) - isOpen(a.id)).map((b) => `<button type="button" data-a="svc" data-id="${b.id}" style="background:${b.bg};--a:${b.accent}">${mark(b.id === 'homsaya' ? 'help' : b.id)}<b translate="no">${esc(b.name)}</b><span>${esc(APP_HEADS[LANGS[lang]][b.id])}</span><span class="mut">${!S ? '&nbsp;' : isOpen(b.id) ? t('open') : t('soon')}</span></button>`).join('')}</div>${needsList()}${demand()}
+<div class="svc">${BUSINESSES.filter((b) => fits(SERVES[b.id])).sort((a, b) => isOpen(b.id) - isOpen(a.id)).map((b) => `<button type="button" data-a="svc" data-id="${b.id}" style="--tint:${b.bg};--a:${b.accent}">${mark(b.id === 'homsaya' ? 'help' : b.id)}<b translate="no">${esc(b.name)}</b><span>${esc(APP_HEADS[LANGS[lang]][b.id])}</span><span class="${S && isOpen(b.id) ? 'on' : 'mut'}">${!S ? '&nbsp;' : isOpen(b.id) ? t('open') : t('soon')}</span></button>`).join('')}</div>${needsList()}${demand()}
 ${installed() ? '' : `<div class="inst"><h2>${t('install')}</h2><p>${how ? t(apple ? 'ios' : 'other') : t('installp')}</p>${how ? '' : btn('install', '', t('installgo'), 'pri')}</div>`}
 ${!S || S.offers?.length ? '' : P.earn()}
 ${session && !F ? '' : F && !F.business ? '' : F?.business?.on ? '' : `<div class="inst"><h2>${t('bizh')}</h2><p>${t('bizp')}</p>${btn('tab', session || sample ? 'cases' : 'me', t('bizgo'))}</div>`}`;
@@ -151,7 +151,7 @@ function draw() {
   document.documentElement.lang = LANGS[lang];
   const tabs = shownTabs(); if (!tabs.includes(tab)) tab = 'home';
   const body = failed ? `<h1>${t('offline')}</h1>${btn('retry', '', t('retry'), 'pri')}` : tab === 'home' ? homeTab() : !signed() ? signIn() : !S ? `<p class="mut" role="status">${t('loading')}</p>` : { orders: ordersTab, work: P.workView, control: P.controlView, cases: casesTab, bills: paper && F?.bills && docOf(paper) ? paperView : billsTab, staff: staffTab, ai: aiTab, me: meTab }[tab]();
-  $('#app').innerHTML = `${sample ? `<div class="sample"><div class="w"><span>Preview with sample records. Nothing is sent or saved.</span><select id="role" aria-label="Look as">${opts([['business', 'Small business'], ['owner', 'SIXXAB owner'], ['customer', 'Customer'], ['partner', 'Partner']], role)}</select></div></div>` : ''}<header><div class="w"><a class="logo" href="/local/app" translate="no">${mark('homsaya')}Homsaya</a><select id="lang" aria-label="${t('lang')}">${opts(LANGS.map((l, i) => [l, NAMES[i]]), LANGS[lang])}</select></div></header><main class="w stack">${body}</main>`;
+  $('#app').innerHTML = `${sample ? `<div class="sample"><div class="w"><span>Preview with sample records. Nothing is sent or saved.</span><select id="role" aria-label="Look as">${opts([['business', 'Small business'], ['owner', 'SIXXAB owner'], ['customer', 'Customer'], ['partner', 'Partner']], role)}</select></div></div>` : ''}<header><div class="w"><a class="sx-logo" href="/local/app" aria-label="SIXXAB Homsaya">${lockupLogo()}</a><select id="lang" aria-label="${t('lang')}">${opts(LANGS.map((l, i) => [l, NAMES[i]]), LANGS[lang])}</select></div></header><main class="w stack">${body}</main>`;
   nav();
 }
 /** The tabs at the foot of the screen, with the number of cases that need the owner. */

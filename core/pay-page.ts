@@ -39,8 +39,8 @@ export const moneyEvent = (o: PayOrder, what: string, d: Record<string, any>, at
   return what === 'refunded' ? { refunded: d.ref } : {};
 };
 /** Why a refund note is refused, or null. The owner makes the refund in Razorpay; we only note it. */
-export const refundProblem = (o: PayOrder, ref: unknown): string | null =>
-  !o.paid || o.refunded ? 'There is no payment to refund on this order' : o.stage !== 'stopped' ? 'Stop the order first' : typeof ref === 'string' && /^rfnd_\w{6,40}$/.test(ref) ? null : 'Add the refund number from Razorpay. It starts with rfnd_';
+export const refundProblem = (o: PayOrder, ref: unknown, /** It was also paid in cash. */ twice = false): string | null =>
+  !o.paid || o.refunded ? 'There is no payment to refund on this order' : o.stage !== 'stopped' && !twice ? 'Stop the order first' : typeof ref === 'string' && /^rfnd_\w{6,40}$/.test(ref) ? null : 'Add the refund number from Razorpay. It starts with rfnd_';
 
 export interface PayReady { ready: boolean; mode: Mode | null }
 export function payReady(env: PayEnv, regions: Pick<Region, 'open' | 'checks'>[]): PayReady {

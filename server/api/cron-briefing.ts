@@ -49,6 +49,7 @@ export const GET = handle(async (request) => {
     return json({ homsaya, posts: await publishDue(s, orgs, env, { budgetMs: 280_000 - (Date.now() - started) }), calls });
   }
   const calls = await runAllCallbacks(s, orgs, process.env as CallEnv, fetch, businessName, 60_000).catch((e) => { console.error('call-backs failed', e); return null; });
+  { const home = await findHome(s); if (home) await sweepLocal(s, home, new URL(request.url).origin).catch((e) => { console.error('homsaya sweep failed', e); }); } // also here, in case the ten-minute job stops
   // Appointment reminders and the Meta feedback loop first: they are quick, and a reminder must not wait on the briefings.
   let reminders = 0, metaSent = 0, followUps = 0;
   for (const orgId of orgs) {

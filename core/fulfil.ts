@@ -14,7 +14,7 @@ export const PROBLEMS = ['late', 'quality', 'money', 'safety', 'other'] as const
 export type Problem = (typeof PROBLEMS)[number];
 /** A person at SIXXAB looks at these at once. The rest go to the provider first. */
 export const PERSON_NOW: readonly Problem[] = ['money', 'safety', 'other'];
-export const BOOK_DAYS = 30, NOTICE_HOURS = 2, MAX_CODE_TRIES = 5, REPORT_DAYS = 7;
+export const BOOK_DAYS = 30, NOTICE_HOURS = 2, MAX_CODE_TRIES = 5, REPORT_DAYS = 7, /** Letters in one question to the support agent. */ ASK_MAX = 400;
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR, INDIA = 5.5 * HOUR;
 /** A provider has an hour to answer. Hours between 9 pm and 8 am do not count. */
 const ANSWER = HOUR, WAKE = 8, SLEEP = 21;
@@ -35,6 +35,12 @@ export const bookable = (day: string, window: string, now = Date.now()): boolean
   return Boolean(h) && /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) && indiaTime(day, h![0]) >= now + NOTICE_HOURS * HOUR && indiaTime(day, 0) <= now + BOOK_DAYS * DAY;
 };
 
+/** When the provider being asked must answer. An offer made overnight for the morning ends early enough to ask someone else. */
+export const offerEnds = (j: { on?: string; slot: string; offer: { at: string } | null }): number => {
+  const at = Date.parse(j.offer!.at), end = answerBy(j.offer!.at), starts = windowStart(j), early = starts - HOUR / 2;
+  return Math.min(end, early > at + HOUR / 4 ? early : Math.max(starts, at + HOUR / 4));
+};
+export const windowStart = (j: { on?: string; slot: string }): number => indiaTime(j.on!, WINDOW_HOURS[j.slot as keyof typeof WINDOW_HOURS]?.[0] ?? 9);
 export const openJob = (j: Job) => j.stage !== 'done' && j.stage !== 'stopped';
 /** The day is fixed and the address is known, so the autopilot may run it. */
 export const booked = (j: Job): j is Job & { on: string } => typeof j.on === 'string';
@@ -57,34 +63,37 @@ export function bestProvider(s: LocalState, j: Job & { on: string }, now = Date.
   return fit.sort((a, b) => score(b) - score(a) || a.at.localeCompare(b.at))[0] ?? null;
 }
 
-export interface Act { key: string[]; action: 'local.stage' | 'local.offer' | 'local.pass'; detail: Record<string, unknown> & { id: string } }
+export interface Act { key: string[]; action: 'local.stage' | 'local.offer' | 'local.pass' | 'local.flag'; detail: Record<string, unknown> & { id: string } }
 /** What the rules say to do now. Each act has a key, so two people loading the app at once cannot do it twice. */
-export function settle(s: LocalState, now = Date.now()): Act[] {
-  if (!s.auto.on) return [];
+export function settle(s: LocalState, now = Date.now(), /** Services with no outside provider. */ own: readonly BusinessId[] = []): Act[] {
   return s.jobs.flatMap((j): Act[] => {
     if (!booked(j) || !openJob(j)) return [];
     const n = String(j.turn);
+    if (j.offer && now > offerEnds(j)) return [{ key: ['pass', j.id, n], action: 'local.pass', detail: { id: j.id, partnerId: j.offer.partnerId, why: 'late', summary: 'A provider did not answer in time' } }];
+    if (!s.auto.on || j.offer) return [];
     if (j.stage === 'new' && priced(j)) return [{ key: ['price', j.id], action: 'local.stage', detail: { id: j.id, stage: 'quoted', quote: basketTotal(j.lines!).total, summary: 'Price confirmed from the catalogue' } }];
-    if (j.offer) return now > answerBy(j.offer.at) ? [{ key: ['pass', j.id, n], action: 'local.pass', detail: { id: j.id, partnerId: j.offer.partnerId, why: 'late', summary: 'A provider did not answer in time' } }] : [];
-    if (j.stage !== 'quoted' || j.partnerId || !(priced(j) || j.agreed) || !s.open.includes(j.biz) || !bookable(j.on, j.slot, now - NOTICE_HOURS * HOUR)) return [];
-    const p = bestProvider(s, j, now);
-    return p ? [{ key: ['offer', j.id, n], action: 'local.offer', detail: { id: j.id, partnerId: p.id, summary: 'Offered an order to a provider' } }] : [];
+    if (j.stage !== 'quoted' || j.partnerId || !(priced(j) || j.agreed) || !s.open.includes(j.biz) || own.includes(j.biz)) return [];
+    const over = now > windowStart(j), p = over ? null : bestProvider(s, j, now), why = over ? 'over' : 'none';
+    if (!p) return j.flag === why ? [] : [{ key: [why, j.id, n], action: 'local.flag', detail: { id: j.id, why, summary: over ? 'No one came or was found in time' : 'No provider is free' } }];
+    return [{ key: ['offer', j.id, n], action: 'local.offer', detail: { id: j.id, partnerId: p.id, summary: 'Offered an order to a provider' } }];
   });
 }
 export const actId = (home: string, a: Act) => onceId(home, 'autopilot', ...a.key);
 
-export type Attention = { kind: 'price' | 'provider' | 'stuck' | 'problem' | 'code' | 'team' | 'refund'; id: string } | { kind: 'approve' | 'held'; id: string };
+export type Attention = { kind: 'price' | 'provider' | 'stuck' | 'problem' | 'code' | 'team' | 'refund' | 'yes'; id: string } | { kind: 'approve' | 'held'; id: string };
 /** The only things the owner has to look at. `own` are services SIXXAB's own team does. */
 export function attention(s: LocalState, own: readonly BusinessId[], now = Date.now()): Attention[] {
-  const rank: Attention['kind'][] = ['problem', 'refund', 'code', 'stuck', 'provider', 'price', 'team', 'approve', 'held'];
+  const rank: Attention['kind'][] = ['problem', 'refund', 'code', 'stuck', 'provider', 'price', 'team', 'yes', 'approve', 'held'];
   const jobs = s.jobs.flatMap((j): Attention[] => {
     const i = j.issue; if (i && i.state !== 'closed' && (PERSON_NOW.includes(i.kind) || i.kind === 'late' || now - Date.parse(i.at) > ANSWER_WAIT)) return [{ kind: 'problem', id: j.id }];
-    if (j.stage === 'stopped' && j.paid && !j.refunded) return [{ kind: 'refund', id: j.id }];
+    if (j.paid && !j.refunded && (j.stage === 'stopped' || j.cash !== null)) return [{ kind: 'refund', id: j.id }];
     if (!booked(j) || !openJob(j)) return [];
-    if (j.misses >= MAX_CODE_TRIES) return [{ kind: 'code', id: j.id }];
-    if (j.stage === 'new' && !priced(j)) return [{ kind: 'price', id: j.id }];
-    if (j.stage === 'active' && now > indiaTime(j.on, 24) + DAY / 2) return [{ kind: 'stuck', id: j.id }];
+    if (j.misses >= MAX_CODE_TRIES && j.step !== 'started') return [{ kind: 'code', id: j.id }];
+    if (j.stage === 'new' && (!priced(j) || !s.auto.on)) return [{ kind: 'price', id: j.id }];
+    const p = s.partners.find((x) => x.id === j.partnerId);
+    if (j.stage === 'active' && (now > indiaTime(j.on, 24) + DAY / 2 || (p && p.status !== 'approved'))) return [{ kind: 'stuck', id: j.id }];
     if (j.stage === 'quoted' && !j.offer && !j.partnerId && (priced(j) || j.agreed)) return [{ kind: own.includes(j.biz) ? 'team' : 'provider', id: j.id }];
+    if (j.stage === 'quoted' && !priced(j) && !j.agreed && now - Date.parse(j.quotedAt ?? j.at) > DAY) return [{ kind: 'yes', id: j.id }];
     return own.includes(j.biz) && j.stage === 'active' && !j.partnerId ? [{ kind: 'team', id: j.id }] : [];
   });
   const people = s.partners.flatMap((p): Attention[] => (p.status === 'pending' ? [{ kind: 'approve', id: p.id }] : p.status === 'approved' && standing(s, p, now).held ? [{ kind: 'held', id: p.id }] : []));

@@ -40,3 +40,9 @@ if (form) {
     btn.disabled = false;
   });
 }
+// The home page marks the services that are really open right now.
+const cards = [...document.querySelectorAll('[data-svc]')];
+if (cards.length && !LOCAL_PREVIEW) Promise.all(['/api/local', '/api/sector?s=local'].map((u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error()))))).then(([desk, sector]) => {
+  if (!sector.regions.some((r) => r.open)) return;
+  for (const c of cards) { const em = c.querySelector('em'); if (em && desk.services.find((s) => s.id === c.dataset.svc)?.open) em.hidden = false; }
+}).catch(() => { /* the cards simply carry no mark */ });

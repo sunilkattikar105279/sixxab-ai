@@ -117,7 +117,7 @@ test('the build writes 195 pages out of search, with no inline script and no oth
     const html = fs.readFileSync(path.join(dist, 'local', id, l === 'en' ? '' : l, 'index.html'), 'utf8');
     assert.match(html, /name="robots" content="noindex"/); assert.match(html, new RegExp(`<html lang="${l}"`)); assert.doesNotMatch(html, /<script(?![^>]*src=)/); assert.doesNotMatch(html, /undefined|\bNaN\b/, `${l} ${id}`);
     if (id === 'care' || id === 'homsaya') assert.doesNotMatch(html, /<form/, `${id} collects nothing`);
-    for (const [, href] of html.matchAll(/href="(\/local[^"#]*)"/g)) { const f = path.join(dist, href); assert.ok([f, `${f}.html`, path.join(f, 'index.html')].some((x) => fs.existsSync(x) && fs.statSync(x).isFile()), `${href} exists`); }
+    for (const [, href] of html.matchAll(/href="(\/local[^"#]*)"/g)) { const f = path.join(dist, href.split("?")[0]); assert.ok([f, `${f}.html`, path.join(f, 'index.html')].some((x) => fs.existsSync(x) && fs.statSync(x).isFile()), `${href} exists`); }
   }
   for (const l of FULL) {
     const html = fs.readFileSync(path.join(dist, 'local', 'problems', l === 'en' ? '' : l, 'index.html'), 'utf8');

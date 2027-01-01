@@ -8,16 +8,17 @@
 import { isAdmin } from '../../core/automation.js';
 import { business } from '../../core/local.js';
 import { CATALOG } from '../../core/local-catalog.js';
-import { ALL_ASKS_A_DAY, ASKS_A_DAY, ASK_MAX, supportAnswer } from '../../core/local-support.js';
+import { ALL_ASKS_A_DAY, ASKS_A_DAY, supportAnswer } from '../../core/local-support.js';
 import { localMail, type MailJob, type MailKind } from '../../core/local-mail.js';
 import { SHARE_TEXT, addressNote, withPeople } from '../../core/local-people.js';
-import { booked, type Act } from '../../core/fulfil.js';
+import { onceId } from '../../core/bills.js';
+import { ASK_MAX, booked, openJob, windowStart, type Act } from '../../core/fulfil.js';
 import { LocalError, actLocal, runAutopilot, saveWant, viewWants, checkAsk, checkRequest, computeLocal, loadLocal, saveRequest, viewLocal, type LocalState, type LocalWho } from '../../core/local-desk.js';
 import { localBook } from '../../core/local-pay.js';
 import { PayError, checkPay, closePages, payReady, startPay } from '../../core/pay-page.js';
 import type { PayEnv } from '../../core/payments.js';
 import { LIMITS, SIGNED_IN_LIMITS, SectorError, takeEnquiry, type SectorStore } from '../../core/sector-kit.js';
-import { newId, nowIso, type Store } from '../../core/store.js';
+import { nowIso, type Store } from '../../core/store.js';
 import { AnthropicClient, modelsFromEnv } from '../../core/model.js';
 import { alertRecipients, type Mail } from '../../core/notify.js';
 import type { ModelClient } from '../../core/types.js';
@@ -37,11 +38,12 @@ async function caller(request: Request): Promise<{ store: Store; home: string | 
 export interface Deps { store: Store; home: string; kit: SectorStore; who: LocalWho | null; env?: PayEnv; origin?: string; fetchImpl?: typeof fetch; mail?: (m: Mail) => Promise<unknown>; model?: () => ModelClient; admins?: string[] }
 /** Saves the person's details where they can be erased, and makes the CRM lead. The words are ours, never free text. */
 async function contact({ store, home, kit, who }: Deps, b: Body, area: string, role: string, extra = ''): Promise<string> {
-  const x = business(b.biz)!;
+  const x = business(b.biz)!, plain = `${x.name}, ${area}${extra}`;
+  // Signed in, only the address they signed in with is kept, because our emails go to it.
   const { id } = await takeEnquiry(kit, { store, home }, {
-    sector: 'local', region: 'in', role, name: b.name, phone: b.phone, email: b.email ?? (who && EMAIL.test(who.label) ? who.label : undefined), lang: b.lang, consent: b.consent,
+    sector: 'local', region: 'in', role, name: b.name, phone: b.phone, email: who ? (EMAIL.test(who.label) ? who.label : undefined) : b.email, lang: b.lang, consent: b.consent,
     need: `${x.name}, ${area}${b.action === 'job' ? addressNote(b.address) : ''}${extra}`, source: `local-${x.id}`,
-  }, Date.now(), b.action === 'enquiry' ? LIMITS : SIGNED_IN_LIMITS, (b.action === 'job' && b.lines !== undefined) || b.action === 'partner' ? SHARE_TEXT[b.action][b.lang === 'hi' || b.lang === 'mr' ? b.lang : 'en'] : '');
+  }, Date.now(), b.action === 'enquiry' ? LIMITS : SIGNED_IN_LIMITS, { crmNeed: plain, also: (b.action === 'job' && b.lines !== undefined) || b.action === 'partner' ? SHARE_TEXT[b.action][b.lang === 'hi' || b.lang === 'mr' ? b.lang : 'en'] : '' }); // the CRM log cannot be erased line by line, so the address stays out of it
   return id;
 }
 
@@ -51,9 +53,15 @@ const readiness = async (kit: SectorStore, env: PayEnv) => payReady(env, await k
 /** Runs the rules, tells people what changed, and returns what this person may see. */
 export async function current(deps: Deps) {
   const { store, home, who, kit } = deps, { s, did } = who ? await runAutopilot(store, home) : { s: await loadLocal(store, home), did: [] as Act[] };
-  await tell(deps, s, did.flatMap((a): [MailKind, string][] => (a.action === 'local.offer' ? [['offer', a.detail.id]] : [])));
+  await announce(deps, s, did);
   const view = viewLocal(s, who, await readiness(kit, deps.env ?? {}));
   return { ...(who ? await withPeople(view, s, (ids) => kit.contactsById(ids)).catch(() => view) : view), ...(await viewWants(store, home, who)) };
+}
+/** What the autopilot did, told to the people it concerns. A day that passed with nobody found is the customer's to move; no free provider is the owner's to solve. */
+async function announce(deps: Deps, s: LocalState, did: Act[]): Promise<void> {
+  const flagged = (why: string) => did.filter((a) => a.action === 'local.flag' && a.detail.why === why);
+  await tell(deps, s, [...did.filter((a) => a.action === 'local.offer').map((a): [MailKind, string] => ['offer', a.detail.id]), ...flagged('over').map((a): [MailKind, string] => ['repick', a.detail.id])]);
+  if (flagged('none').length) await alertOwner(deps, 'an order has no free provider');
 }
 /** Emails about a person's own order. The address is read from the erasable table. A mail that fails never stops the order. */
 async function tell(deps: Deps, s: LocalState, news: [MailKind, string][], partnerId?: string | null): Promise<void> {
@@ -74,7 +82,7 @@ const production = (store: Store, home: string, who: LocalWho | null, origin: st
 /** The timed check (every ten minutes, and each morning): moves on from providers who did not answer, even when nobody has the app open. */
 export async function sweepLocal(store: Store, home: string, origin: string): Promise<number> {
   const deps = production(store, home, { userId: 'autopilot', label: 'autopilot', admin: false }, origin), { s, did } = await runAutopilot(store, home);
-  await tell(deps, s, did.flatMap((a): [MailKind, string][] => (a.action === 'local.offer' ? [['offer', a.detail.id]] : []))); return did.length;
+  await announce(deps, s, did); return did.length;
 }
 
 export const GET = handle(async (request) => {
@@ -112,7 +120,12 @@ export async function postLocal(deps: Deps, b: Body) {
     } else {
       const before = await loadLocal(store, home); await actLocal(store, home, who, b); const after = await loadLocal(store, home), id = String(b.id ?? ''), was = before.jobs.find((j) => j.id === id), now = after.jobs.find((j) => j.id === id);
       if (b.action === 'take' && !after.partners.some((p) => p.id === now?.partnerId && p.userId === who.userId)) throw new LocalError('This order has gone to someone else', 409);
-      await tell(deps, after, { take: [['taken', id]], giveback: [['again', id]], problem: b.kind === 'late' ? [['again', id]] : [], finish: now && booked(now) ? [['finished', id]] : [], partner_review: b.status === 'approved' ? [['approved', id]] : [], stop: was?.partnerId || was?.offer ? [['stopped', id]] : [], move: was?.partnerId ? [['moved', id]] : [] }[String(b.action)] as [MailKind, string][] ?? [], was?.partnerId ?? was?.offer?.partnerId);
+      const soon = now && booked(now) && Date.now() < windowStart(now), dropped = b.action === 'partner_review' && b.status === 'declined' ? before.jobs.filter((j) => j.partnerId === id && openJob(j) && j.step !== 'started') : [];
+      const news: Record<string, [MailKind, string][]> = {
+        take: [['taken', id]], giveback: soon ? [['again', id]] : [], finish: now && booked(now) ? [['finished', id]] : [], price: [['priced', id]], send: [['offer', id]], // after the time has started, the autopilot asks the customer for a new day instead
+        partner_review: b.status === 'approved' ? [['approved', id]] : dropped.map((j) => ['again', j.id]), stop: was?.partnerId || was?.offer ? [['stopped', id]] : [], move: was?.partnerId ? [['moved', id]] : [],
+      };
+      await tell(deps, after, Object.prototype.hasOwnProperty.call(news, String(b.action)) ? news[String(b.action)] : [], b.action === 'send' ? now?.offer?.partnerId : was?.partnerId ?? was?.offer?.partnerId);
       if (b.action === 'problem' && b.kind !== 'late' && b.kind !== 'quality') await alertOwner(deps, `a customer reported a problem (${String(b.kind)})`);
       if (b.action === 'stop' || b.action === 'cash') await closePages(book, (j) => j.id === b.id, env, f);
       if (b.action === 'open' && b.open !== true) await closePages(book, (j) => j.biz === b.biz, env, f);
@@ -123,10 +136,13 @@ export async function postLocal(deps: Deps, b: Body) {
 /** One question to the support agent. Only the fact that one was asked is kept, never the words. */
 async function ask(deps: Deps, who: LocalWho, b: Body) {
   const { store, home } = deps, text = String(b.text ?? '').replace(/\s+/g, ' ').trim(); if (text.length < 2 || text.length > ASK_MAX) throw new LocalError(`Write your question in up to ${ASK_MAX} letters`);
-  const recent = (await store.listAuditByActions(home, ['local.ask'])).filter((e) => Date.now() - Date.parse(e.at) < 86_400_000);
-  if (recent.length >= ALL_ASKS_A_DAY || recent.filter((e) => e.detail.userId === who.userId).length >= ASKS_A_DAY) throw new LocalError('That is a lot of questions for one day. Use Talk to a person on your order.', 429);
   if (!deps.model) throw new HttpError(503, 'The assistant is not set up yet');
-  const model = deps.model(); await store.audit({ id: newId(), orgId: home, at: nowIso(), actor: `Local member ${who.userId.slice(0, 8)}`, action: 'local.ask', taskId: null, detail: { userId: who.userId, summary: 'Asked the support agent' } });
+  const model = deps.model(), day = nowIso().slice(0, 10), recent = await store.listAuditByActions(home, ['local.ask'], `${day}T00:00:00.000Z`), full = () => new LocalError('That is a lot of questions for one day. Use Talk to a person on your order.', 429);
+  if (recent.length >= ALL_ASKS_A_DAY) throw full();
+  // Each question takes one of the day's places first, so many sent at the same moment are still counted.
+  let placed = false; const from = recent.filter((e) => e.detail.userId === who.userId).length;
+  for (let n = from; n < ASKS_A_DAY && !placed; n += 1) placed = await store.auditOnce({ id: await onceId(home, 'ask', who.userId, day, String(n)), orgId: home, at: nowIso(), actor: `Local member ${who.userId.slice(0, 8)}`, action: 'local.ask', taskId: null, detail: { userId: who.userId, summary: 'Asked the support agent' } });
+  if (!placed) throw full();
   const view = viewLocal(await loadLocal(store, home), who);
   return { answer: await supportAnswer(model, view, text, b.lang === 'hi' || b.lang === 'mr' ? b.lang : 'en', b.id).catch(() => { throw new HttpError(502, 'The assistant could not answer. Please try again, or talk to a person.'); }) };
 }

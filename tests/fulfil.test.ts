@@ -1,7 +1,7 @@
 // The Homsaya autopilot: an order runs from "placed" to "paid and rated" with nobody at SIXXAB touching it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { WINDOWS, answerBy, attention, bestProvider, bookable, indiaTime, settle } from '../core/fulfil.js';
+import { WINDOWS, answerBy, attention, bestProvider, bookable, indiaTime, offerEnds, settle } from '../core/fulfil.js';
 import { OWN_TEAM, computeLocal, loadLocal, runAutopilot, type LocalWho } from '../core/local-desk.js';
 import { localMail, type MailKind } from '../core/local-mail.js';
 import { readAnswer, supportFacts } from '../core/local-support.js';
@@ -37,7 +37,8 @@ test('an order runs to the end by itself: priced, offered, taken, started with t
   const end = (await x.act(cust, { action: 'rate', id: j.id, stars: 5 })).state.jobs[0]; assert.equal(end.stage, 'done'); assert.equal(end.stars, 5); assert.equal(end.cash, 120);
   const board = (await x.see(boss)).board; assert.deepEqual(board.attention, []); assert.equal(board.sums.byItself, 1); assert.equal(board.sums.stars, 5); assert.ok(!('code' in board.jobs[0]));
   assert.deepEqual(x.mails.map((m) => m.subject.replace('Homsaya: ', '')), ['We have your order', 'तुमच्यासाठी नवीन काम', 'A provider has accepted', 'How was it?']); assert.doesNotMatch(JSON.stringify(x.mails.map((m) => m.text)), new RegExp(`Asha|98\\d{8}|402|${j.code}`), 'emails hold no other person’s details and no code');
-  assert.doesNotMatch(JSON.stringify((await x.store.listAuditByActions(home, ['local.job', 'local.offer', 'local.take', 'local.partner']))), /Asha|98\d{8}|Sai Heights|Shop user/, 'the permanent log holds no personal detail');
+  assert.doesNotMatch(JSON.stringify((await x.store.listAuditByActions(home, ['local.job', 'local.offer', 'local.take', 'local.partner']))), /Asha|98\d{8}|Shop user/, 'orders in the log hold no personal detail');
+  await x.order(); assert.doesNotMatch(JSON.stringify(x.store.auditLog), /Sai Heights/, 'an address reaches no log at all, the CRM included, also for a repeat customer');
 });
 test('a provider who says no or does not answer is passed over, and nobody is asked twice', async () => {
   const x = await world(), a = await x.join(A), b = await x.join(B), j = await x.order(), first = (await x.state()).jobs[0].offer!.partnerId, [one, two] = first === a ? [A, B] : [B, A];
@@ -103,9 +104,39 @@ test('the support agent sees orders but no personal detail, points only to our o
   assert.deepEqual(readAnswer('Yes. [[refund]]'), { text: 'Yes.', act: null }); assert.match(supportFacts((await x.see(cust2))), /- none/);
 });
 test('every email is short, in three languages and fills every blank', () => {
-  for (const k of ['placed', 'taken', 'again', 'offer', 'stopped', 'moved', 'finished', 'approved'] as MailKind[]) for (const l of ['en', 'hi', 'mr']) { const m = localMail(k, 'a@b.in', l, { biz: 'press', area: 'Wakad', on: '2027-01-05', slot: WINDOWS[0], quote: 120 }, 'https://sixxab.ai'); assert.doesNotMatch(m.text + m.subject, /[{}]|undefined|null/); assert.match(m.text, /sixxab\.ai\/local\/app/); }
+  for (const k of ['placed', 'taken', 'again', 'offer', 'stopped', 'moved', 'finished', 'approved', 'priced', 'repick'] as MailKind[]) for (const l of ['en', 'hi', 'mr']) { const m = localMail(k, 'a@b.in', l, { biz: 'press', area: 'Wakad', on: '2027-01-05', slot: WINDOWS[0], quote: 120 }, 'https://sixxab.ai'); assert.doesNotMatch(m.text + m.subject, /[{}]|undefined|null/); assert.match(m.text, /sixxab\.ai\/local\/app/); }
 });
 test('orders and providers from before the autopilot still read correctly', () => {
   const e = (action: string, detail: object, i: number) => ({ id: String(i), orgId: home, at: `2026-12-31T0${i}:00:00.000Z`, actor: 'x', action, taskId: null, detail }), s = computeLocal([e('local.job', { record: { id: 'j', userId: 'u', ref: 'r', biz: 'press', area: 'Wakad', size: 40, slot: 'Morning' } }, 1), e('local.stage', { id: 'j', stage: 'visit' }, 2), e('local.partner', { record: { id: 'p', userId: 'v', ref: 'q', biz: 'press', area: 'Wakad', people: 2 } }, 3)] as never);
   assert.equal(s.jobs[0].stage, 'visit'); assert.deepEqual(settle(s), []); assert.deepEqual(attention(s, OWN_TEAM).map((k) => k.kind), ['approve']);
+});
+// ---------- faults found in review, each kept as a test ----------
+test('a report never gives a provider the customer’s details back', async () => {
+  const x = await world(); await x.join(A); const j = await x.order(); await x.act(A, { action: 'take', id: j.id }); await x.act(cust, { action: 'stop', id: j.id }); await x.act(cust, { action: 'problem', id: j.id, kind: 'safety' });
+  assert.doesNotMatch(JSON.stringify(await x.see(A)), /Asha|9811111111|402/); assert.match(JSON.stringify((await x.see(boss)).board.attention), /9811111111/, 'SIXXAB can still call');
+});
+test('emails go only to the address a person signed in with', async () => { const x = await world(); await x.join(A); x.mails.length = 0; await x.order(cust, { email: 'victim@else.com' }); assert.ok(x.mails.length); assert.ok(x.mails.every((m) => ![m.to].flat().includes('victim@else.com'))); });
+test('a hand-set price and a hand-sent order are both told to the person who must answer, and an unanswered price comes back to the owner', async () => {
+  const x = await world(); await x.act(boss, { action: 'open', biz: 'water', open: true }); const j = await x.order(cust, { biz: 'water', lines: [{ id: 'meter', qty: 1 }] }); x.mails.length = 0; await x.act(boss, { action: 'price', id: j.id, quote: 900 }); assert.match(x.mails[0].subject, /price is ready/);
+  assert.deepEqual(attention(await x.state(), OWN_TEAM).map((k) => k.kind), []); assert.deepEqual(attention(await x.state(), OWN_TEAM, Date.now() + 2 * DAY).map((k) => k.kind), ['yes']); await x.act(cust, { action: 'agree', id: j.id });
+  const r = await x.act(A, { action: 'partner', biz: 'water', area: 'Ravet', areas: ['Ravet'], people: 1, perDay: 2, name: 'Tank Co', phone: '9800000003', consent: true }); await x.act(boss, { action: 'partner_review', id: r.state.offers[0].id, status: 'approved' }); x.mails.length = 0;
+  await x.act(boss, { action: 'send', id: j.id, partnerId: r.state.offers[0].id }); assert.deepEqual(x.mails.map((m) => [m.to].flat()[0]), ['prova@example.com']);
+});
+test('many questions or codes sent at the same moment still meet their limits', async () => {
+  const x = await world(); await x.join(A); const j = await x.order(); await x.act(A, { action: 'take', id: j.id });
+  await Promise.allSettled(Array.from({ length: 60 }, () => x.act(cust, { action: 'ask', text: 'When?' }))); assert.equal(x.seen.length, 30);
+  const wrong = Array.from({ length: 40 }, (_, i) => String(1000 + i)).filter((c) => c !== j.code); await Promise.allSettled(wrong.map((code) => x.act(A, { action: 'begin', id: j.id, code }))); assert.equal((await x.state()).jobs[0].misses, 5); await fails(x.act(A, { action: 'begin', id: j.id, code: j.code }), 409, /Too many/);
+});
+test('reports on one order are limited', async () => { const x = await world(); const j = await x.order(); for (let i = 0; i < 3; i++) { await x.act(cust, { action: 'problem', id: j.id, kind: 'money' }); await x.act(cust, { action: 'solved', id: j.id }); } await fails(x.act(cust, { action: 'problem', id: j.id, kind: 'money' }), 409, /will call you/); });
+test('an order paid twice, one with the autopilot off and one whose provider was removed all reach the owner or move on', async () => {
+  const x = await world(), a = await x.join(A); await x.join(B); const j = await x.order(), s = await x.state(); assert.deepEqual(attention({ ...s, jobs: [{ ...s.jobs[0], stage: 'done', offer: null, cash: 120, paid: { at: '', amount: 120, paymentId: 'p', mode: 'live' } as never }] }, OWN_TEAM).map((k) => k.kind), ['refund']);
+  assert.deepEqual(attention({ ...s, auto: { on: false, fee: 0 }, jobs: [{ ...s.jobs[0], stage: 'new', offer: null }] }, OWN_TEAM).map((k) => k.kind), ['price']);
+  const first = s.jobs[0].offer!.partnerId, [w, id] = first === a ? [A, a] : [B, first]; await x.act(w, { action: 'take', id: j.id }); await x.act(boss, { action: 'partner_review', id, status: 'declined' }); const now = (await x.state()).jobs[0]; assert.notEqual(now.offer!.partnerId, id, 'the next provider is asked'); assert.equal(now.partnerId, null);
+});
+test('a night order for the morning leaves time for a second provider, and a day that passes is the customer’s to move', async () => {
+  const at = new Date(indiaTime('2027-01-05', 23)).toISOString(); assert.equal(offerEnds({ on: '2027-01-06', slot: WINDOWS[0], offer: { at } }), indiaTime('2027-01-06', 8.5)); assert.equal(offerEnds({ on: '2027-01-06', slot: WINDOWS[0], offer: { at: new Date(indiaTime('2027-01-06', 8.6)).toISOString() } }), indiaTime('2027-01-06', 9));
+  const x = await world(); await x.join(A); await x.order(); x.mails.length = 0; const s = await x.state(), late = indiaTime(tomorrow, 9.1), acts = settle({ ...s, jobs: [{ ...s.jobs[0], offer: null }] }, late, OWN_TEAM); assert.deepEqual(acts.map((k) => [k.action, k.detail.why]), [['local.flag', 'over']]); assert.deepEqual(settle({ ...s, jobs: [{ ...s.jobs[0], offer: null, flag: 'over' }] }, late, OWN_TEAM), []);
+});
+test('a late pass never removes a provider who has just said yes', async () => {
+  const x = await world(), a = await x.join(A), j = await x.order(); await x.act(A, { action: 'take', id: j.id }); await x.store.audit({ id: 'stale', orgId: home, at: new Date().toISOString(), actor: 'x', action: 'local.pass', taskId: null, detail: { id: j.id, partnerId: a, why: 'late' } }); assert.equal((await x.state()).jobs[0].partnerId, a);
 });

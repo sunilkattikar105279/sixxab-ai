@@ -1,6 +1,6 @@
 // Who sees whose name, phone and address on a Homsaya order. They live in the erasable contact table, never in the order itself.
-// A customer and their provider see each other from the moment the order is taken until two days after it ends, or while a problem
-// is open. SIXXAB sees only the people behind something that needs a person.
+// A customer and their provider see each other from the moment the order is taken until two days after it ends, or while work
+// that is not right is being put right. A report about safety or money never brings a customer's details back. SIXXAB sees only the people behind something that needs a person.
 import { booked } from './fulfil.js';
 import type { Job, LocalState, LocalView } from './local-desk.js';
 import type { Lang } from './sector-words.js';
@@ -15,7 +15,7 @@ export const SHARE_TEXT: Record<'job' | 'partner', Record<Lang, string>> = {
   job: { en: 'The provider who accepts my order may see my name, phone and address to do the work.', hi: 'मेरा ऑर्डर स्वीकार करने वाले प्रदाता काम के लिए मेरा नाम, फ़ोन और पता देख सकते हैं।', mr: 'माझी ऑर्डर स्वीकारणारे सेवा देणारे कामासाठी माझे नाव, फोन आणि पत्ता पाहू शकतात.' },
   partner: { en: 'Customers whose orders I accept may see my name and phone.', hi: 'जिन ग्राहकों के ऑर्डर मैं स्वीकार करूँ, वे मेरा नाम और फ़ोन देख सकते हैं।', mr: 'मी ज्यांच्या ऑर्डर स्वीकारतो ते ग्राहक माझे नाव आणि फोन पाहू शकतात.' },
 };
-const shared = (j: Job, now: number) => booked(j) && Boolean(j.partnerId) && (j.stage === 'active' || (j.stage === 'done' && now - Date.parse(j.doneAt ?? j.at) < KEEP_MS) || (j.issue !== null && j.issue.state !== 'closed'));
+const shared = (j: Job, now: number) => booked(j) && Boolean(j.partnerId) && (j.stage === 'active' || (j.stage === 'done' && (now - Date.parse(j.doneAt ?? j.at) < KEEP_MS || (j.issue?.kind === 'quality' && j.issue.state !== 'closed'))));
 
 /** Adds the people to a view that already holds only this person's own orders. `read` fetches contact rows by id. */
 export async function withPeople(view: LocalView, s: LocalState, read: (ids: string[]) => Promise<PersonRow[]>, now = Date.now()) {

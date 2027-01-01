@@ -6,7 +6,7 @@ import { CATALOG } from './local-catalog.js';
 import type { LocalView } from './local-desk.js';
 import type { ModelClient, TextBlock } from './types.js';
 
-export const ASK_MAX = 400, ASKS_A_DAY = 30, ALL_ASKS_A_DAY = 1_000;
+export const ASKS_A_DAY = 30, ALL_ASKS_A_DAY = 1_000;
 /** The buttons the agent may point to. */
 export const HELP_ACTS = ['move', 'stop', 'late', 'quality', 'money', 'safety', 'other'] as const;
 export type HelpAct = (typeof HELP_ACTS)[number];
@@ -17,7 +17,7 @@ const RULES = `Written rules, the only ones you may state:
 - The customer pays nothing when ordering. They pay after the work, to the provider by UPI or cash, or online if the order shows a Pay button.
 - The customer can change the day or stop the order free of charge until the provider is on the way or has started.
 - The provider asks for the 4-digit start code. The customer reads it from the order only when the provider is at the door.
-- If nobody comes in the booked time, the customer taps "Nobody came" and another provider is found.
+- If nobody comes in the booked time, the customer taps "Nobody came" and picks another day. The order then goes to another provider.
 - If the work is not right, the customer reports it within 7 days. The provider is asked to put it right first, then a person at SIXXAB steps in.
 - Money, safety and anything else unusual always goes to a person at SIXXAB.
 - Never share a PIN, OTP or card number with anyone.`;
