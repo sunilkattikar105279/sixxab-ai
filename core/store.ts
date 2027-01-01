@@ -17,6 +17,8 @@ export interface Store {
   listApprovals(orgId: string, status?: Approval['status']): Promise<Approval[]>;
 
   audit(e: AuditEvent): Promise<void>;
+  /** Saves an event whose id may exist only once. Says false, and saves nothing, when that id is already taken. */
+  auditOnce(e: AuditEvent): Promise<boolean>;
   /** Writes many audit events in one go (a list import); stores without it write them one by one. */
   auditMany?(events: AuditEvent[]): Promise<void>;
   listAudit(orgId: string, sinceIso?: string): Promise<AuditEvent[]>;
@@ -103,6 +105,11 @@ export class MemoryStore implements Store {
   }
   async audit(e: AuditEvent) {
     this.auditLog.push({ ...e });
+  }
+  async auditOnce(e: AuditEvent) {
+    if (this.auditLog.some((x) => x.id === e.id)) return false;
+    this.auditLog.push({ ...e });
+    return true;
   }
   async auditMany(events: AuditEvent[]) {
     for (const e of events) this.auditLog.push({ ...e });

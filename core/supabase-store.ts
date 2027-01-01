@@ -97,6 +97,13 @@ export class SupabaseStore implements Store, CrmTableStore {
   async audit(e: AuditEvent) {
     await this.req('audit_log', { method: 'POST', body: JSON.stringify(toRow(e)), headers: { prefer: 'return=minimal' } });
   }
+  /** The primary key refuses a second row with the same id, so two requests at once cannot both win. */
+  async auditOnce(e: AuditEvent) {
+    try { await this.audit(e); return true; } catch (err) {
+      if (err instanceof Error && /^Supabase 409 /.test(err.message) && /23505|duplicate key/.test(err.message)) return false;
+      throw err;
+    }
+  }
   async auditMany(events: AuditEvent[]) {
     // One request per 100 rows: a 500-row list import is five writes, not five hundred.
     for (let i = 0; i < events.length; i += 100) {

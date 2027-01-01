@@ -3644,6 +3644,16 @@ var SupabaseStore = class _SupabaseStore {
   async audit(e) {
     await this.req("audit_log", { method: "POST", body: JSON.stringify(toRow(e)), headers: { prefer: "return=minimal" } });
   }
+  /** The primary key refuses a second row with the same id, so two requests at once cannot both win. */
+  async auditOnce(e) {
+    try {
+      await this.audit(e);
+      return true;
+    } catch (err) {
+      if (err instanceof Error && /^Supabase 409 /.test(err.message) && /23505|duplicate key/.test(err.message)) return false;
+      throw err;
+    }
+  }
   async auditMany(events) {
     for (let i = 0; i < events.length; i += 100) {
       await this.req("audit_log", { method: "POST", body: JSON.stringify(events.slice(i, i + 100).map(toRow)), headers: { prefer: "return=minimal" } });
@@ -7846,19 +7856,19 @@ var AGENTS4 = [
 // core/bazaar.ts
 function reorder({ stock, daily, lead, cover = 14, safety = 3, pack: pack3 = 1, coming = 0 }) {
   if (!(daily > 0)) return { days: Infinity, qty: 0, now: false };
-  const size = pack3 > 0 ? pack3 : 1, days = (stock + coming) / daily, need9 = daily * (lead + cover + safety) - stock - coming, now = days <= lead + safety;
-  return { days, now, qty: now ? Math.max(0, Math.ceil(need9 / size) * size) : 0 };
+  const size = pack3 > 0 ? pack3 : 1, days = (stock + coming) / daily, need10 = daily * (lead + cover + safety) - stock - coming, now = days <= lead + safety;
+  return { days, now, qty: now ? Math.max(0, Math.ceil(need10 / size) * size) : 0 };
 }
 var lateDays = (due, today3) => Math.round((Date.parse(today3) - Date.parse(due)) / 864e5);
-function match(need9, partners) {
+function match(need10, partners) {
   const same3 = (a5, b) => a5 && b && a5.trim().toLowerCase() === b.trim().toLowerCase();
-  return partners.filter((p) => p.sells && p.group === need9.group && p.stage !== "not now").map((p) => {
+  return partners.filter((p) => p.sells && p.group === need10.group && p.stage !== "not now").map((p) => {
     const why = ["sells this category"];
     let s = 50;
-    if (same3(p.city, need9.city)) {
+    if (same3(p.city, need10.city)) {
       s += 30;
       why.push("same city");
-    } else if (same3(p.state, need9.state)) {
+    } else if (same3(p.state, need10.state)) {
       s += 15;
       why.push("same state");
     }
@@ -10406,6 +10416,138 @@ function stepGoal(p, step, c, sentBack = []) {
   ].join("\n");
 }
 
+// core/bills.ts
+var BillError = class extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+  status;
+};
+function need(ok, message, status = 400) {
+  if (!ok) throw new BillError(message, status);
+}
+var BILL_EVENTS = ["bill.tax", "bill.invoice", "bill.paid", "bill.credit"];
+var RATES = [0, 3, 5, 18, 40];
+var DUE_DAYS = [0, 7, 15, 30];
+var METHODS = ["upi", "cash", "bank", "card"];
+var CREDIT_REASONS = { wrong: "Wrong details", returned: "Goods returned", cancelled: "Work cancelled" };
+var MAX_TOTAL_PAISE = 1e10;
+var MAX_PRICE = 1e7;
+var DEFAULT_TAX = { status: "none", prefix: "INV", incl: true, days: 0 };
+var indiaDay = (at2) => new Date(new Date(at2).getTime() + 198e5).toISOString().slice(0, 10);
+var yearOf = (day2) => {
+  const y = Number(day2.slice(0, 4)), from = Number(day2.slice(5, 7)) >= 4 ? y : y - 1;
+  return `${from % 100}`.padStart(2, "0") + `${(from + 1) % 100}`.padStart(2, "0");
+};
+var addDays = (day2, n) => new Date(Date.parse(`${day2}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+async function onceId(...parts) {
+  const h = new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(parts.join("|")))).slice(0, 16);
+  h[6] = h[6] & 15 | 128;
+  h[8] = h[8] & 63 | 128;
+  const x = [...h].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
+}
+function addUp(lines3, charge, incl, inter) {
+  const out = lines3.map((l) => {
+    const gross = l.price * l.qty * 100, rate2 = charge ? l.rate : 0, taxable = charge && incl ? Math.round(gross * 100 / (100 + rate2)) : gross;
+    const half = inter ? 0 : Math.round(taxable * rate2 / 200);
+    return { ...l, rate: rate2, taxable, cgst: half, sgst: half, igst: inter ? Math.round(taxable * rate2 / 100) : 0 };
+  });
+  const sum = (k) => out.reduce((n, l) => n + l[k], 0), exact = sum("taxable") + sum("cgst") + sum("sgst") + sum("igst"), total = Math.round(exact / 100) * 100;
+  return { lines: out, taxable: sum("taxable"), cgst: sum("cgst"), sgst: sum("sgst"), igst: sum("igst"), roundOff: total - exact, total };
+}
+var kindOf = (status, rates) => status === "none" ? "bill" : status === "composition" || rates.every((r) => r === 0) ? "supply" : rates.some((r) => r === 0) ? "mixed" : "tax";
+var paidOn = (i) => i.payments.reduce((n, p) => n + p.amount, 0);
+var owed = (i) => i.credit ? 0 : Math.max(0, i.total - paidOn(i));
+function computeBills(events) {
+  const of = (action) => events.filter((e) => e.action === action), detail = (e) => e.detail;
+  const credits = new Map(of("bill.credit").reverse().map((e) => [detail(e).id, detail(e).credit])), paid = of("bill.paid");
+  return {
+    tax: of("bill.tax").at(-1)?.detail.tax ?? DEFAULT_TAX,
+    invoices: of("bill.invoice").map((e) => ({ ...detail(e).record, id: e.id, at: e.at, credit: credits.get(e.id) ?? null, payments: paid.filter((p) => detail(p).id === e.id).map((p) => ({ at: p.at, amount: detail(p).amount, method: detail(p).method })) }))
+  };
+}
+var loadBills = async (store2, org) => computeBills(await store2.listAuditByActions(org, [...BILL_EVENTS]));
+var invoiceFor = (b, caseId) => b.invoices.filter((i) => i.caseId === caseId && !i.credit).at(-1);
+var BUSY = "Someone else saved at the same moment. Please look and try again.";
+async function once(store2, org, actor2, action, id5, detail) {
+  need(await store2.auditOnce({ id: id5, orgId: org, at: nowIso(), actor: actor2, action, taskId: null, detail }), BUSY, 409);
+}
+var canInvoice = (c, b) => pack2(c.pack)?.kind === "business" && c.step !== "stopped" && (c.step === "closed" || STEPS2.indexOf(c.step) >= STEPS2.indexOf("pay")) && !invoiceFor(b, c.id);
+async function actBills(store2, org, label5, b, cases, items, today3 = indiaDay(Date.now())) {
+  const s = await loadBills(store2, org);
+  const find = () => {
+    const i = s.invoices.find((x) => x.id === b.id);
+    need(i, "That invoice was not found", 404);
+    return i;
+  };
+  if (b.action === "tax") {
+    const t = { status: b.status, prefix: String(b.prefix ?? "").trim().toUpperCase(), incl: b.incl === true, days: Number(b.days) };
+    need(["none", "regular", "composition"].includes(t.status), "Pick your GST status");
+    need(/^[A-Z]{2,4}$/.test(t.prefix), "Use 2 to 4 letters before the number");
+    need(DUE_DAYS.includes(t.days), "Pick when payment is due");
+    need(s.tax.prefix === t.prefix || !s.invoices.some((i) => i.series === "real" && i.fy === yearOf(today3)), "These letters stay the same until the next financial year, so your numbers have no gap", 409);
+    await store2.audit({ id: globalThis.crypto.randomUUID(), orgId: org, at: nowIso(), actor: label5, action: "bill.tax", taskId: null, detail: { tax: t, summary: "Invoice settings saved" } });
+    return;
+  }
+  if (b.action === "invoice") {
+    const c = cases.find((x) => x.id === b.id);
+    need(c, "That case was not found", 404);
+    need(c.step !== "stopped" && (c.step === "closed" || STEPS2.indexOf(c.step) >= STEPS2.indexOf("pay")), "Agree the quote first", 409);
+    need(!invoiceFor(s, c.id), "This case already has an invoice", 409);
+    const typed2 = b.prices ?? {}, regular = s.tax.status === "regular", inter = b.inter === true;
+    need(!(inter && s.tax.status === "composition"), "A composition business cannot sell to another state");
+    need(c.lines.length, "This case has no items");
+    const lines3 = c.lines.map((l) => {
+      const item2 = items.find((i) => i.name === l.name), price2 = l.price ?? Number(typed2[l.id]);
+      need(Number.isInteger(price2) && price2 >= 0 && price2 <= MAX_PRICE && (l.price !== null || price2 > 0), `Add the agreed price of ${l.name}`);
+      need(!regular || item2?.rate !== void 0, `Set the GST rate of ${l.name} in your price list first`);
+      need(!regular || item2?.hsn, `Add the HSN or SAC code of ${l.name} in your price list first`);
+      return { name: l.name ?? l.id, qty: l.qty, price: price2, hsn: item2?.hsn ?? "", rate: item2?.rate ?? 0 };
+    });
+    const sums = addUp(lines3, regular, s.tax.incl, inter);
+    need(sums.total > 0 && sums.total <= MAX_TOTAL_PAISE, "The total must be more than zero");
+    const fy = yearOf(today3), series = c.sample ? "practice" : "real", no = Math.max(0, ...s.invoices.filter((i) => i.fy === fy && i.series === series).map((i) => i.no)) + 1;
+    const code = series === "practice" ? `PRACTICE-${no}` : `${s.tax.prefix}/${fy}/${String(no).padStart(4, "0")}`;
+    await once(store2, org, label5, "bill.invoice", await onceId(org, "invoice", series, fy, no), { record: { ...sums, kind: kindOf(s.tax.status, lines3.map((l) => l.rate)), composition: s.tax.status === "composition", no, code, fy, series, date: today3, dueOn: addDays(today3, s.tax.days), caseId: c.id, caseNo: c.no, inter, b2b: b.b2b === true }, summary: `Invoice ${code}` });
+    return;
+  }
+  if (b.action === "paid") {
+    const i = find(), rupees4 = Number(b.amount), amount2 = Math.round(rupees4 * 100);
+    need(!i.credit, "This invoice was cancelled", 409);
+    need(owed(i) > 0, "This invoice is already paid", 409);
+    need(Number.isFinite(rupees4) && amount2 > 0 && Math.abs(amount2 - rupees4 * 100) < 1e-6 * Math.max(1, amount2), "Add the amount you received");
+    need(amount2 <= owed(i), "That is more than is still due");
+    const method = METHODS.find((m) => m === b.method);
+    need(method, "Pick how it was paid");
+    await once(store2, org, label5, "bill.paid", await onceId(org, "paid", i.id, i.payments.length), { id: i.id, amount: amount2, method, summary: `Payment noted on ${i.code}` });
+    return;
+  }
+  if (b.action === "credit") {
+    const i = find();
+    need(!i.credit, "This invoice is already cancelled", 409);
+    need(Object.prototype.hasOwnProperty.call(CREDIT_REASONS, String(b.reason)), "Pick why");
+    const fy = yearOf(today3), no = Math.max(0, ...s.invoices.flatMap((x) => x.credit && x.series === i.series && yearOf(x.credit.date) === fy ? [x.credit.no] : [])) + 1;
+    const code = i.series === "practice" ? `PRACTICE-CN-${no}` : `CN/${fy}/${String(no).padStart(4, "0")}`;
+    await once(store2, org, label5, "bill.credit", await onceId(org, "credit", i.series, fy, no), { id: i.id, credit: { no, code, date: today3, reason: b.reason }, summary: `Credit note ${code} for ${i.code}` });
+    return;
+  }
+  throw new BillError("Unknown action");
+}
+var BILL_ACTIONS = ["tax", "invoice", "paid", "credit"];
+var SHOWN = 200;
+function viewBills(b, cases, today3 = indiaDay(Date.now())) {
+  const real = b.invoices.filter((i) => i.series === "real"), use = real.length ? real : b.invoices, month = today3.slice(0, 7), sum = (a5) => a5.reduce((n, x) => n + x, 0);
+  return {
+    tax: b.tax,
+    waiting: cases.filter((c) => canInvoice(c, b)).map((c) => ({ id: c.id, no: c.no, sample: c.sample, lines: c.lines })),
+    invoices: b.invoices.filter((i, n) => owed(i) > 0 || n >= b.invoices.length - SHOWN).map((i) => ({ ...i, owed: owed(i), overdue: owed(i) > 0 && i.dueOn < today3 })).reverse(),
+    more: b.invoices.length > SHOWN,
+    totals: { due: sum(use.map(owed)), overdue: sum(use.filter((i) => i.dueOn < today3).map(owed)), received: sum(use.flatMap((i) => i.payments.filter((p) => indiaDay(p.at).startsWith(month)).map((p) => p.amount))), practice: !real.length }
+  };
+}
+
 // core/workflow.ts
 var FlowError = class extends Error {
   constructor(message, status = 400) {
@@ -10414,7 +10556,7 @@ var FlowError = class extends Error {
   }
   status;
 };
-function need(ok, message, status = 400) {
+function need2(ok, message, status = 400) {
   if (!ok) throw new FlowError(message, status);
 }
 var FLOW_EVENTS = ["flow.start", "flow.run", "flow.draft", "flow.fail", "flow.ok", "flow.back", "flow.stop", "flow.switch", "flow.budget", "flow.items", "flow.join", "flow.pilot"];
@@ -10426,8 +10568,12 @@ var MAX_LIVE = 2;
 var RESERVE_USD = 0.1;
 var DAY_LIMIT = 300;
 var JOINS_A_DAY = 5;
-var ticksFor = (p, step) => step === "deliver" ? p.proof : step === "pay" && p.kind === "business" ? [{ id: "money", label: "I have received the payment" }] : [];
+var ticksFor = (p, step, due = false) => step === "deliver" ? p.proof : step === "pay" && p.kind === "business" ? [due ? { id: "credit", label: "The customer will pay later. It is on the invoice" } : { id: "money", label: "I have received the payment" }] : [];
 var memberCode = (orgId) => orgId.replace(/-/g, "").slice(0, 8).toUpperCase();
+var owes = (b, c) => {
+  const i = invoiceFor(b, c.id);
+  return Boolean(i && owed(i) > 0);
+};
 var open = (c) => c.step !== "closed" && c.step !== "stopped";
 var fresh = (step, at2) => ({ step, stepAt: at2, draft: null, back: [], fails: 0, runAt: null, runTask: null });
 var live = (c, now) => c.runAt !== null && now - Date.parse(c.runAt) <= RUN_MINUTES * 6e4;
@@ -10485,7 +10631,7 @@ function computeFlow(events) {
     } else if (e.action === "flow.ok") {
       const p = pack2(c.pack), proof = d.proof ?? [];
       if (d.how === "draft" && c.draft?.taskId !== d.taskId) continue;
-      if (!ticksFor(p, c.step).every((x) => proof.includes(x.id))) continue;
+      if (![false, true].some((due) => ticksFor(p, c.step, due).every((x) => proof.includes(x.id)))) continue;
       const next = STEPS2[STEPS2.indexOf(c.step) + 1] ?? "closed";
       change({ ...fresh(next, e.at), proof: c.step === "deliver" ? proof : c.proof, done: [...c.done, { step: c.step, by: e.actor, at: e.at, how: d.how }] });
     }
@@ -10520,68 +10666,68 @@ var mine = (who, p) => who.business ? p.kind === "business" : p.kind === "homsay
 var write = (store2, home, actor2, action, detail, taskId = null) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: actor2, action, taskId, detail });
 function at(s, b) {
   const c = s.cases.find((x) => x.id === b.id);
-  need(c, "That case was not found", 404);
-  need(open(c), "This case is already finished", 409);
-  need(b.step === c.step, "This case has moved on. Please look again.", 409);
+  need2(c, "That case was not found", 404);
+  need2(open(c), "This case is already finished", 409);
+  need2(b.step === c.step, "This case has moved on. Please look again.", 409);
   return c;
 }
-var BUSY = "The agents are busy. Try again in a minute.";
+var BUSY2 = "The agents are busy. Try again in a minute.";
 async function startCase(store2, home, who, b, local2) {
   const s = await loadFlow(store2, home);
   if (b.jobId) {
     const j = local2.jobs.find((x) => x.id === b.jobId);
-    need(j, "That job was not found", 404);
+    need2(j, "That job was not found", 404);
     const have = s.cases.find((c) => c.jobId === j.id);
     if (have) return have;
     const p2 = pack2(j.biz);
-    need(!p2.locked, p2.locked ?? "", 409);
-    need(j.stage !== "done" && j.stage !== "stopped", "That job is already finished", 409);
+    need2(!p2.locked, p2.locked ?? "", 409);
+    need2(j.stage !== "done" && j.stage !== "stopped", "That job is already finished", 409);
     return begin(store2, home, who, s, { id: newId(), pack: p2.id, sample: false, jobId: j.id, area: j.area, lines: j.lines ?? [] });
   }
   if (who.business) {
     const p2 = pack2(s.joined?.pack);
-    need(p2 && s.joined, "Choose your kind of business first", 409);
-    need(who.business.on, "Your workspace is not switched on yet", 409);
-    need(b.sample === true || who.business.live, "Only practice cases are open until our launch checks are done", 409);
+    need2(p2 && s.joined, "Choose your kind of business first", 409);
+    need2(who.business.on, "Your workspace is not switched on yet", 409);
+    need2(b.sample === true || who.business.live, "Only practice cases are open until our launch checks are done", 409);
     const qty = Number(b.qty ?? 1), item2 = s.items.find((i) => i.id === b.item) ?? (b.item === void 0 ? s.items[0] : void 0);
-    need(item2, "Add a price list first, then pick an item");
-    need(Number.isInteger(qty) && qty >= 1 && qty <= 1e4, "Add how many");
-    return begin(store2, home, who, s, { id: newId(), pack: p2.id, sample: b.sample === true, jobId: null, area: s.joined.area, lines: [{ ...item2, qty }] });
+    need2(item2, "Add a price list first, then pick an item");
+    need2(Number.isInteger(qty) && qty >= 1 && qty <= 1e4, "Add how many");
+    return begin(store2, home, who, s, { id: newId(), pack: p2.id, sample: b.sample === true, jobId: null, area: s.joined.area, lines: [{ id: item2.id, name: item2.name, price: item2.price, qty }] });
   }
   const p = pack2(b.pack);
-  need(p && mine(who, p), "Pick a service");
+  need2(p && mine(who, p), "Pick a service");
   const area = AREAS.find((a5) => a5 === b.area);
-  need(area, "Pick an area");
+  need2(area, "Pick an area");
   const lines3 = priceLines(p.id, b.lines ?? [{ id: CATALOG[p.id][0].id, qty: 1 }]);
-  need(lines3, "Pick items from the catalogue");
+  need2(lines3, "Pick items from the catalogue");
   return begin(store2, home, who, s, { id: newId(), pack: p.id, sample: true, jobId: null, area, lines: lines3 });
 }
 async function begin(store2, home, who, s, record17) {
-  need(s.cases.filter(open).length < MAX_OPEN, "Too many open cases. Finish or stop some first.", 409);
+  need2(s.cases.filter(open).length < MAX_OPEN, "Too many open cases. Finish or stop some first.", 409);
   await write(store2, home, who.label, "flow.start", { record: record17, summary: `${pack2(record17.pack).name}: case started` });
   const now = await loadFlow(store2, home);
   return now.cases.find((c) => c.id === record17.id || record17.jobId !== null && c.jobId === record17.jobId);
 }
 async function prepareStep(store2, home, who, b, settleMs, run) {
   const s = await loadFlow(store2, home), c = at(s, b), p = pack2(c.pack);
-  need(!who.business || who.business.on, "Your workspace is not switched on yet", 409);
-  need(c.fails < MAX_FAILS, "The agent failed three times. Please do this step yourself.", 409);
-  need(!c.draft, "There is already a draft to check", 409);
-  need(!live(c, Date.now()), "The agent is already working on this", 409);
-  need(s.cases.filter((x) => live(x, Date.now())).length < MAX_LIVE, BUSY, 409);
+  need2(!who.business || who.business.on, "Your workspace is not switched on yet", 409);
+  need2(c.fails < MAX_FAILS, "The agent failed three times. Please do this step yourself.", 409);
+  need2(!c.draft, "There is already a draft to check", 409);
+  need2(!live(c, Date.now()), "The agent is already working on this", 409);
+  need2(s.cases.filter((x) => live(x, Date.now())).length < MAX_LIVE, BUSY2, 409);
   const why = packBlocked(s, p, await packSpend(store2, home, s));
-  need(!why, why ?? "", 409);
+  need2(!why, why ?? "", 409);
   const agentId = p.steps[c.step].role;
   let claimed = "";
   const claim = async (id5) => {
     await write(store2, home, who.label, "flow.run", { id: c.id, step: c.step, pack: p.id, taskId: id5, summary: `${p.name}: agent started on ${c.step}` }, id5);
     if (settleMs) await new Promise((r) => setTimeout(r, settleMs));
-    need((await loadFlow(store2, home)).cases.find((x) => x.id === c.id)?.runTask === id5, BUSY, 409);
+    need2((await loadFlow(store2, home)).cases.find((x) => x.id === c.id)?.runTask === id5, BUSY2, 409);
     claimed = id5;
   };
   try {
     const { taskId, text: text30 } = await run(agentId, claim, c, p);
-    need(text30.trim(), "The agent wrote nothing");
+    need2(text30.trim(), "The agent wrote nothing");
     await write(store2, home, agentId, "flow.draft", { id: c.id, step: c.step, taskId, agentId, text: text30.trim().slice(0, 4e3), summary: `${p.name}: draft ready for ${c.step}` }, taskId);
   } catch (e) {
     if (e instanceof FlowError && !claimed) throw e;
@@ -10594,59 +10740,63 @@ var ACTS = {
   /** A person accepts the draft they saw, or says they did the step themselves. This is the only way forward. */
   async approve({ store: store2, home, who, b, s, local: local2 }) {
     const c = at(s, b), p = pack2(c.pack), self = b.how === "self";
-    need(self || c.draft && b.taskId === c.draft.taskId, "The draft has changed. Please read it again.", 409);
-    const asks = ticksFor(p, c.step), proof = Array.isArray(b.proof) ? asks.filter((x) => b.proof.includes(x.id)).map((x) => x.id) : [];
+    need2(self || c.draft && b.taskId === c.draft.taskId, "The draft has changed. Please read it again.", 409);
+    const due = owes(await loadBills(store2, home), c), asks = ticksFor(p, c.step, due), proof = Array.isArray(b.proof) ? asks.filter((x) => b.proof.includes(x.id)).map((x) => x.id) : [];
     if (c.jobId) {
       const j = local2.jobs.find((x) => x.id === c.jobId);
-      need(j && j.stage !== "stopped", "The customer\u2019s job was stopped", 409);
-      need(c.step !== "pay" || j.paid && !j.refunded, "The payment has not arrived yet", 409);
+      need2(j && j.stage !== "stopped", "The customer\u2019s job was stopped", 409);
+      need2(c.step !== "pay" || j.paid && !j.refunded, "The payment has not arrived yet", 409);
     }
-    need(proof.length === asks.length, c.step === "pay" ? "Tick the box once the payment has arrived" : "Tick every proof first. Work cannot close without it.");
+    need2(proof.length === asks.length, c.step === "pay" ? due ? "The invoice still has money due. Note the payment there, or tick that it will be paid later" : "Tick the box once the payment has arrived" : "Tick every proof first. Work cannot close without it.");
     await write(store2, home, who.label, "flow.ok", { id: c.id, step: c.step, how: self ? "self" : "draft", ...self ? {} : { taskId: c.draft.taskId }, ...asks.length ? { proof } : {}, summary: `${p.name}: ${c.step} approved` });
   },
   async back({ store: store2, home, who, b, s }) {
     const c = at(s, b);
-    need(c.draft && b.taskId === c.draft.taskId, "The draft has changed. Please read it again.", 409);
-    need(Object.prototype.hasOwnProperty.call(REASONS, String(b.reason)), "Pick what is wrong");
+    need2(c.draft && b.taskId === c.draft.taskId, "The draft has changed. Please read it again.", 409);
+    need2(Object.prototype.hasOwnProperty.call(REASONS, String(b.reason)), "Pick what is wrong");
     await write(store2, home, who.label, "flow.back", { id: c.id, step: c.step, taskId: c.draft.taskId, reason: b.reason, summary: `${pack2(c.pack).name}: draft sent back` });
   },
   async stop({ store: store2, home, who, b, s }) {
     const c = s.cases.find((x) => x.id === b.id);
-    need(c && open(c), "That case was not found", 404);
+    need2(c && open(c), "That case was not found", 404);
     await write(store2, home, who.label, "flow.stop", { id: c.id, summary: `${pack2(c.pack).name}: case stopped` });
   },
   async switch({ store: store2, home, who, b }) {
     const p = pack2(b.scope);
-    need(b.scope === "all" || p && mine(who, p), "Pick a service");
-    need(typeof b.on === "boolean", "Say on or off");
+    need2(b.scope === "all" || p && mine(who, p), "Pick a service");
+    need2(typeof b.on === "boolean", "Say on or off");
     await write(store2, home, who.label, "flow.switch", { scope: b.scope, on: b.on, summary: `Agents ${b.on ? "started" : "stopped"}: ${b.scope === "all" ? "everything" : pack2(b.scope).name}` });
   },
   async budget({ store: store2, home, who, b }) {
     const p = pack2(b.pack), usd = Number(b.usd);
-    need(!who.business, "SIXXAB sets this limit", 403);
-    need(p && mine(who, p), "Pick a service");
-    need(Number.isInteger(usd) && usd >= BUDGET.min && usd <= BUDGET.max, `Pick a whole number from ${BUDGET.min} to ${BUDGET.max} dollars`);
+    need2(!who.business, "SIXXAB sets this limit", 403);
+    need2(p && mine(who, p), "Pick a service");
+    need2(Number.isInteger(usd) && usd >= BUDGET.min && usd <= BUDGET.max, `Pick a whole number from ${BUDGET.min} to ${BUDGET.max} dollars`);
     await write(store2, home, who.label, "flow.budget", { pack: p.id, usd, summary: `${p.name}: AI budget set to $${usd} a month` });
   },
   /** A small business saves its own price list. Agents may quote only from it. */
   async items({ store: store2, home, who, b, s }) {
-    need(who.business && s.joined, "Choose your kind of business first", 409);
-    need(Array.isArray(b.items) && b.items.length >= 1 && b.items.length <= MAX_ITEMS, `Add 1 to ${MAX_ITEMS} items`);
+    need2(who.business && s.joined, "Choose your kind of business first", 409);
+    need2(Array.isArray(b.items) && b.items.length >= 1 && b.items.length <= MAX_ITEMS, `Add 1 to ${MAX_ITEMS} items`);
     const items = b.items.map((x, i) => {
       const name = String(x?.name ?? "").replace(/\s+/g, " ").trim(), blank2 = x?.price === null || x?.price === void 0 || x?.price === "", price2 = blank2 ? null : Number(x.price);
-      need(name.length >= 2 && name.length <= 60, "Each item needs a name of 2 to 60 letters");
-      need(!/@|(?:\d[ -]?){7}/.test(name), "Leave phone numbers and emails out of item names");
-      need(price2 === null || Number.isInteger(price2) && price2 >= 0 && price2 <= 1e7, `Check the price of ${name}`);
-      return { id: `i${i + 1}`, name, price: price2 };
+      need2(name.length >= 2 && name.length <= 60, "Each item needs a name of 2 to 60 letters");
+      need2(!/@|(?:\d[ -]?){7}/.test(name), "Leave phone numbers and emails out of item names");
+      need2(price2 === null || Number.isInteger(price2) && price2 >= 0 && price2 <= 1e7, `Check the price of ${name}`);
+      const hsn = String(x.hsn ?? "").replace(/\s/g, ""), rate2 = x.rate === null || x.rate === void 0 || x.rate === "" ? void 0 : Number(x.rate);
+      need2(!hsn || /^(\d{4}|\d{6}|\d{8})$/.test(hsn), `The HSN or SAC code of ${name} needs 4, 6 or 8 digits`);
+      need2(rate2 === void 0 || RATES.includes(rate2), `Pick a GST rate for ${name}`);
+      return { id: `i${i + 1}`, name, price: price2, ...hsn ? { hsn } : {}, ...rate2 === void 0 ? {} : { rate: rate2 } };
     });
+    need2(new Set(items.map((x) => x.name.toLowerCase())).size === items.length, "Two items have the same name");
     await write(store2, home, who.label, "flow.items", { items, summary: `Price list saved: ${items.length} items` });
   },
   /** SIXXAB lets a small business into the pilot, or pauses it. Its AI is paid for by SIXXAB, so nobody is let in by themselves. */
   async pilot({ store: store2, home, who, b, s }) {
-    need(!who.business, "You cannot do that", 403);
+    need2(!who.business, "You cannot do that", 403);
     const m = s.members.find((x) => x.orgId === b.orgId);
-    need(m, "That business was not found", 404);
-    need(typeof b.on === "boolean", "Say on or off");
+    need2(m, "That business was not found", 404);
+    need2(typeof b.on === "boolean", "Say on or off");
     const note = { orgId: m.orgId, on: b.on, summary: `Pilot ${b.on ? "on" : "paused"} for ${m.code}` };
     await write(store2, m.orgId, "SIXXAB", "flow.pilot", note);
     await write(store2, home, who.label, "flow.pilot", note);
@@ -10655,12 +10805,12 @@ var ACTS = {
 var MAX_ITEMS = 30;
 async function joinPilot(store2, home, orgId, who, b) {
   const p = pack2(b.pack), area = AREAS.find((a5) => a5 === b.area);
-  need(p?.kind === "business", "Pick your kind of business");
-  need(area, "Pick an area");
+  need2(p?.kind === "business", "Pick your kind of business");
+  need2(area, "Pick an area");
   const s = await loadFlow(store2, orgId);
-  need(!s.cases.some(open) || s.joined?.pack === p.id, "Finish your open cases before changing the kind of business", 409);
+  need2(!s.cases.some(open) || s.joined?.pack === p.id, "Finish your open cases before changing the kind of business", 409);
   if (s.joined?.pack === p.id && s.joined.area === area) return;
-  need((await store2.listAuditByActions(orgId, ["flow.join"], dayAgo())).length < JOINS_A_DAY, "You have changed this many times today. Try again tomorrow.", 429);
+  need2((await store2.listAuditByActions(orgId, ["flow.join"], dayAgo())).length < JOINS_A_DAY, "You have changed this many times today. Try again tomorrow.", 429);
   await write(store2, orgId, who.label, "flow.join", { pack: p.id, area, summary: `Joined as ${p.name}` });
   const first3 = !s.joined, kindChanged = s.joined?.pack !== p.id;
   if (!s.items.length) await write(store2, orgId, who.label, "flow.items", { items: SMB_KINDS.find((k) => smbId(k.id) === p.id).sample.map(([name, price2], i) => ({ id: `i${i + 1}`, name, price: price2 })), summary: "Started with a sample price list" });
@@ -10669,20 +10819,22 @@ async function joinPilot(store2, home, orgId, who, b) {
 var dayAgo = () => new Date(Date.now() - 864e5).toISOString();
 var pilotOn = async (store2, orgId) => (await store2.listAuditByActions(orgId, ["flow.pilot"])).at(-1)?.detail.on === true;
 async function dayLimit(store2, orgId) {
-  need((await store2.listAuditByActions(orgId, [...FLOW_EVENTS], dayAgo())).length < DAY_LIMIT, "You have reached today\u2019s limit. Try again tomorrow.", 429);
+  need2((await store2.listAuditByActions(orgId, [...FLOW_EVENTS, ...BILL_EVENTS], dayAgo())).length < DAY_LIMIT, "You have reached today\u2019s limit. Try again tomorrow.", 429);
 }
 async function actFlow(store2, home, who, b, local2) {
   const name = String(b.action);
-  need(Object.prototype.hasOwnProperty.call(ACTS, name), "Unknown action");
+  need2(Object.prototype.hasOwnProperty.call(ACTS, name), "Unknown action");
   await ACTS[name]({ store: store2, home, who, b, s: await loadFlow(store2, home), local: local2 });
 }
 var HOUR_MS = 36e5;
 var isLate = (c, now = Date.now()) => open(c) && now - Date.parse(c.stepAt) > pack2(c.pack).steps[c.step].hours * HOUR_MS;
+var NO_BILLS = computeBills([]);
 async function viewFlow(store2, home, local2, now = /* @__PURE__ */ new Date(), business2) {
-  const s = await loadFlow(store2, home), spend = await packSpend(store2, home, s, now), linked = new Set(s.cases.map((c) => c.jobId));
-  const shown = PACKS2.filter((p) => business2 ? p.id === s.joined?.pack : p.kind === "homsaya"), cases = s.cases.map((c) => ({ ...c, needs: open(c) ? ticksFor(pack2(c.pack), c.step) : [], late: isLate(c, now.getTime()), working: live(c, now.getTime()), byHand: c.fails >= MAX_FAILS, paid: Boolean(local2.jobs.find((j) => j.id === c.jobId)?.paid) }));
+  const s = await loadFlow(store2, home), spend = await packSpend(store2, home, s, now), bills = business2 ? await loadBills(store2, home) : NO_BILLS, linked = new Set(s.cases.map((c) => c.jobId));
+  const shown = PACKS2.filter((p) => business2 ? p.id === s.joined?.pack : p.kind === "homsaya"), cases = s.cases.map((c) => ({ ...c, needs: open(c) ? ticksFor(pack2(c.pack), c.step, owes(bills, c)) : [], late: isLate(c, now.getTime()), working: live(c, now.getTime()), byHand: c.fails >= MAX_FAILS, paid: Boolean(local2.jobs.find((j) => j.id === c.jobId)?.paid) }));
   return {
     business: business2 ?? null,
+    bills: business2 ? viewBills(bills, s.cases, indiaDay(now.getTime())) : null,
     joined: s.joined,
     items: s.items,
     members: business2 ? [] : [...s.members].reverse(),
@@ -11819,7 +11971,7 @@ function firstName(c) {
   return first3.charAt(0).toUpperCase() + first3.slice(1);
 }
 var companyOf = (c) => clean4(c.company) || clean4(c.name) || "your business";
-function kindOf(niche) {
+function kindOf2(niche) {
   const s = clean4(niche);
   const i = s.indexOf(":");
   return (i >= 0 ? s.slice(i + 1) : s).trim().toLowerCase();
@@ -11845,7 +11997,7 @@ function outboundSequence(line5, c) {
   const p = outreachPreset(line5);
   const hi = firstName(c);
   const company = companyOf(c);
-  const kind = kindOf(c.niche);
+  const kind = kindOf2(c.niche);
   const pain = painClause(c, p.pain);
   const link2 = outreachLink(line5);
   const ask3 = fill(p.ask, c);
@@ -12490,10 +12642,10 @@ function scoreMember(m, req, role2, load, hoursPerWeek = 10) {
   if (req.regions.length && !req.regions.includes(m.country)) return no("outside the regions this work needs");
   const fit = FIT[role2][m.seniority];
   if (fit <= 0) return no(`a ${ROLE_LABEL[role2].toLowerCase()} seat needs different seniority`);
-  const need9 = req.skills.length ? req.skills : [];
-  const have = need9.filter((s) => m.skills.includes(s));
-  if (need9.length && !have.length) return no("none of the skills this work needs");
-  const skill = need9.length ? have.length / need9.length : 0.5;
+  const need10 = req.skills.length ? req.skills : [];
+  const have = need10.filter((s) => m.skills.includes(s));
+  if (need10.length && !have.length) return no("none of the skills this work needs");
+  const skill = need10.length ? have.length / need10.length : 0.5;
   const outcomes = m.rating ? (m.rating - 1) / 4 : 0.6;
   const availability = Math.min(1, m.hoursPerWeek / Math.max(1, hoursPerWeek));
   const split = computeSplit(req.budgetUsd, req.source, req.roles.flatMap((r) => Array.from({ length: r.count }, (_, i) => ({ memberId: `${r.role}${i}`, role: r.role }))));
@@ -12507,7 +12659,7 @@ function scoreMember(m, req, role2, load, hoursPerWeek = 10) {
   const W = MATCH_WEIGHTS;
   const score = Math.round(W.skill * skill + W.outcomes * outcomes + W.seniority * fit + W.availability * availability + W.cost * cost + W.industry * industry + W.fairness * fairness);
   const reasons = [];
-  reasons.push(need9.length ? `${have.length} of ${need9.length} skills` : "no specific skills asked");
+  reasons.push(need10.length ? `${have.length} of ${need10.length} skills` : "no specific skills asked");
   reasons.push(SENIORITY_LABEL[m.seniority]);
   if (m.rating) reasons.push(`rated ${m.rating} from ${m.ratings} engagement${m.ratings === 1 ? "" : "s"}`);
   else reasons.push("new to the network");
@@ -12522,20 +12674,20 @@ function matchTeam(members, req, load) {
   const gaps = [];
   const seated = /* @__PURE__ */ new Set();
   const order2 = [...req.roles].sort((a5, b) => ROLES.indexOf(a5.role) - ROLES.indexOf(b.role));
-  for (const need9 of order2) {
-    for (let i = 0; i < need9.count; i++) {
+  for (const need10 of order2) {
+    for (let i = 0; i < need10.count; i++) {
       let best = null;
       for (const m of members) {
         if (seated.has(m.id)) continue;
-        const s = scoreMember(m, req, need9.role, load, need9.hoursPerWeek);
+        const s = scoreMember(m, req, need10.role, load, need10.hoursPerWeek);
         if (s.eligible && (!best || s.score > best.s.score)) best = { m, s };
       }
       if (!best) {
-        gaps.push(`No eligible member for a ${ROLE_LABEL[need9.role].toLowerCase()} seat (${need9.role})`);
+        gaps.push(`No eligible member for a ${ROLE_LABEL[need10.role].toLowerCase()} seat (${need10.role})`);
         continue;
       }
       seated.add(best.m.id);
-      team2.push({ memberId: best.m.id, role: need9.role, hoursPerWeek: need9.hoursPerWeek, score: best.s.score, reasons: best.s.reasons });
+      team2.push({ memberId: best.m.id, role: need10.role, hoursPerWeek: need10.hoursPerWeek, score: best.s.score, reasons: best.s.reasons });
     }
   }
   return { team: team2, gaps };
@@ -17474,9 +17626,9 @@ function payState(cohort2, en, today3) {
   if (!en || en.status !== "enrolled") return "none";
   if (en.payment) return "paid";
   if (today3 < cohort2.payBy) return "free";
-  return today3 <= addDays(cohort2.payBy, 7) ? "due" : "overdue";
+  return today3 <= addDays2(cohort2.payBy, 7) ? "due" : "overdue";
 }
-function addDays(day2, n) {
+function addDays2(day2, n) {
   const t = Date.parse(`${day2}T00:00:00Z`) + n * 864e5;
   return new Date(t).toISOString().slice(0, 10);
 }
@@ -17768,17 +17920,17 @@ var LOCAL_EVENTS = ["local.open", "local.job", "local.stage", "local.assign", "l
 var OWN_TEAM = ["career", "frontdesk", "office", "factory"];
 var LIMITS3 = { perUserDay: 10, perDay: 300 };
 var DAY_MS4 = 864e5;
-function need2(ok, message, status = 400) {
+function need3(ok, message, status = 400) {
   if (!ok) throw new LocalError(message, status);
 }
 var pick4 = (v, from, message) => {
   const x = from.find((k) => k === v);
-  need2(x, message);
+  need3(x, message);
   return x;
 };
 var whole = (v, min, max, message) => {
   const n = Number(v);
-  need2(v !== "" && v != null && Number.isInteger(n) && n >= min && n <= max, message);
+  need3(v !== "" && v != null && Number.isInteger(n) && n >= min && n <= max, message);
   return n;
 };
 function computeLocal(events) {
@@ -17810,10 +17962,10 @@ function computeLocal(events) {
 var loadLocal = async (store2, home) => computeLocal(await store2.listAuditByActions(home, [...LOCAL_EVENTS]));
 function checkAsk(s, b) {
   const x = business(b.biz);
-  need2(x, "Pick a service");
-  need2(!x.closed, x.closed ?? "", 409);
-  need2(s.open.includes(x.id), `${x.name} is not open yet. Please check back soon.`, 409);
-  need2(x.buyer !== "parent" || b.action === "partner" || b.parent === true, "A parent or guardian must send this request");
+  need3(x, "Pick a service");
+  need3(!x.closed, x.closed ?? "", 409);
+  need3(s.open.includes(x.id), `${x.name} is not open yet. Please check back soon.`, 409);
+  need3(x.buyer !== "parent" || b.action === "partner" || b.parent === true, "A parent or guardian must send this request");
   return { biz: x.id, area: pick4(b.area, AREAS, "Pick your area") };
 }
 function checkRequest(s, who, b) {
@@ -17821,70 +17973,70 @@ function checkRequest(s, who, b) {
   if (recent.length >= LIMITS3.perDay || recent.filter((r) => r.userId === who.userId).length >= LIMITS3.perUserDay) throw new LocalError("That is a lot for one day. Please try again tomorrow.", 429);
   if (b.action === "job" && b.lines !== void 0) {
     const lines3 = priceLines(base2.biz, b.lines);
-    need2(lines3, "Check what is in your basket");
+    need3(lines3, "Check what is in your basket");
     return { ...base2, size: lines3.reduce((n, l) => n + l.qty, 0), slot: pick4(b.slot, SLOTS, "Pick a time"), lines: lines3, ...b.parent === true ? { parent: true } : {} };
   }
   if (b.action === "job") return { ...base2, size: whole(b.size, 1, 1e5, "Check the size of the job"), slot: pick4(b.slot, SLOTS, "Pick a time"), ...b.parent === true ? { parent: true } : {} };
-  need2(!s.partners.some((p) => p.userId === who.userId && p.biz === base2.biz && p.status !== "declined"), "You have already offered this service");
+  need3(!s.partners.some((p) => p.userId === who.userId && p.biz === base2.biz && p.status !== "declined"), "You have already offered this service");
   return { ...base2, people: whole(b.people, 1, 5e3, "Check the number of people") };
 }
 var jobOf = ({ s, b }) => {
   const j = s.jobs.find((x) => x.id === b.id);
-  need2(j, "That job was not found", 404);
+  need3(j, "That job was not found", 404);
   return j;
 };
-var running = (j) => need2(j.stage !== "done" && j.stage !== "stopped", "This job is already closed");
+var running = (j) => need3(j.stage !== "done" && j.stage !== "stopped", "This job is already closed");
 var isPartner = (s, who, j) => s.partners.some((p) => p.id === j.partnerId && p.userId === who.userId && p.status === "approved");
 var ANYONE = {
   /** The customer, or SIXXAB, may stop a job that is still open. */
   async stop(x) {
     const j = jobOf(x);
-    need2(x.who.admin || j.userId === x.who.userId, "That job was not found", 404);
+    need3(x.who.admin || j.userId === x.who.userId, "That job was not found", 404);
     running(j);
     await x.write("local.stage", { id: j.id, stage: "stopped", summary: "Stopped a job" });
   },
   /** The partner doing the work may only say it is finished. */
   async finish(x) {
     const j = jobOf(x);
-    need2(isPartner(x.s, x.who, j), "That job was not found", 404);
-    need2(j.stage === "active", "Only a running job can be finished");
+    need3(isPartner(x.s, x.who, j), "That job was not found", 404);
+    need3(j.stage === "active", "Only a running job can be finished");
     await x.write("local.stage", { id: j.id, stage: "done", summary: "Partner finished a job" });
   }
 };
 var ADMIN = {
   async open({ write: write8, b }) {
     const x = business(b.biz);
-    need2(x, "Pick a service");
-    need2(typeof b.open === "boolean", "Say open or closed");
-    need2(!(b.open && x.closed), x.closed ?? "", 409);
+    need3(x, "Pick a service");
+    need3(typeof b.open === "boolean", "Say open or closed");
+    need3(!(b.open && x.closed), x.closed ?? "", 409);
     await write8("local.open", { biz: x.id, open: b.open, summary: `${x.name}: ${b.open ? "open" : "closed"}` });
   },
   async stage(x) {
     const j = jobOf(x);
     running(j);
     const next = STAGES3[STAGES3.indexOf(j.stage) + 1];
-    need2(x.b.stage === next, `The next step is: ${next}`);
+    need3(x.b.stage === next, `The next step is: ${next}`);
     const sum = basketTotal(j.lines ?? []), asked = x.b.quote === void 0 || x.b.quote === "" ? sum.quote ? void 0 : sum.total || void 0 : x.b.quote;
     const quote = next === "quoted" ? whole(asked, 1, 1e7, "Add the quoted amount in rupees") : null;
-    need2(next !== "active" || OWN_TEAM.includes(j.biz) || x.s.partners.some((p) => p.id === j.partnerId && p.status === "approved"), "Choose an approved partner to do the work first");
+    need3(next !== "active" || OWN_TEAM.includes(j.biz) || x.s.partners.some((p) => p.id === j.partnerId && p.status === "approved"), "Choose an approved partner to do the work first");
     await x.write("local.stage", { id: j.id, stage: next, quote, summary: `Job moved to ${next}` });
   },
   async assign(x) {
     const j = jobOf(x);
     running(j);
     const p = x.s.partners.find((k) => k.id === x.b.partnerId && k.status === "approved" && k.biz === j.biz);
-    need2(p, "Pick an approved partner for this service");
+    need3(p, "Pick an approved partner for this service");
     await x.write("local.assign", { id: j.id, partnerId: p.id, summary: "Chose who does a job" });
   },
   /** Notes a refund the owner has already made in Razorpay. This moves no money. */
   async refunded(x) {
     const j = jobOf(x), why = refundProblem(j, x.b.ref);
-    need2(!why, why ?? "");
+    need3(!why, why ?? "");
     await x.write("local.refunded", { id: j.id, ref: x.b.ref, summary: "Noted a refund" });
   },
   async partner_review({ write: write8, b, s }) {
     const p = s.partners.find((k) => k.id === b.id);
-    need2(p, "That partner was not found", 404);
+    need3(p, "That partner was not found", 404);
     await write8("local.partner_status", { id: p.id, status: pick4(b.status, ["approved", "declined"], "Pick approve or decline"), summary: "Reviewed a partner" });
   }
 };
@@ -17894,7 +18046,7 @@ async function saveRequest(store2, home, who, kind, record17, ref) {
 }
 async function actLocal(store2, home, who, b) {
   const name = String(b.action), has4 = (o) => Object.prototype.hasOwnProperty.call(o, name);
-  need2(has4(ANYONE) || has4(ADMIN) && who.admin, "You cannot do that", 403);
+  need3(has4(ANYONE) || has4(ADMIN) && who.admin, "You cannot do that", 403);
   await (has4(ANYONE) ? ANYONE : ADMIN)[name]({ write: writer(store2, home, who), who, b, s: await loadLocal(store2, home) });
 }
 function viewLocal(s, who, pay = { ready: false, mode: null }) {
@@ -17972,7 +18124,7 @@ var KINDS2 = ["open", "order", "stage", "pay_link", "paid", "refunded"];
 var LIMITS4 = { perUserDay: 10, perDay: 300 };
 var DAY_MS5 = 864e5;
 var PROVIDER2 = { userId: "razorpay", label: "razorpay", admin: true };
-function need3(ok, message, status = 400) {
+function need4(ok, message, status = 400) {
   if (!ok) throw new ShopError(message, status);
 }
 var eventOf = (sector, kind) => `${sector}.shop_${kind}`;
@@ -17993,44 +18145,44 @@ function computeShop(sector, events) {
 var loadShop2 = async (store2, home, sector) => computeShop(sector, await store2.listAuditByActions(home, shopEvents(sector)));
 var write3 = (store2, home, sector, who) => (kind, detail) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.admin ? who.label : `${sectorShop(sector).name} customer ${who.userId.slice(0, 8)}`, action: eventOf(sector, kind), taskId: null, detail });
 function checkOrder2(shop, s, who, b) {
-  need3(s.open, `${shop.name} is not taking orders yet. Please check back soon.`, 409);
+  need4(s.open, `${shop.name} is not taking orders yet. Please check back soon.`, 409);
   const recent = s.orders.filter((o) => Date.now() - Date.parse(o.at) < DAY_MS5);
-  need3(recent.length < LIMITS4.perDay && recent.filter((o) => o.userId === who.userId).length < LIMITS4.perUserDay, "That is a lot for one day. Please try again tomorrow.", 429);
+  need4(recent.length < LIMITS4.perDay && recent.filter((o) => o.userId === who.userId).length < LIMITS4.perUserDay, "That is a lot for one day. Please try again tomorrow.", 429);
   const role2 = shop.roles.find((r) => r.id === b.role), lines3 = priceFrom(shop.items, b.lines);
-  need3(role2, "Pick your kind of business");
-  need3(lines3, "Check what is in your basket");
+  need4(role2, "Pick your kind of business");
+  need4(lines3, "Check what is in your basket");
   return { role: role2.id, lines: lines3 };
 }
 var saveOrder = (store2, home, sector, who, record17, ref) => write3(store2, home, sector, who)("order", { record: { id: newId(), userId: who.userId, ref, ...record17 }, summary: "Ordered from the catalogue" });
 async function actShop(store2, home, sector, who, b) {
   const s = await loadShop2(store2, home, sector), save = write3(store2, home, sector, who), o = s.orders.find((x) => x.id === b.id);
   if (b.action === "stop") {
-    need3(o && (who.admin || o.userId === who.userId), "That order was not found", 404);
-    need3(o.stage !== "done" && o.stage !== "stopped", "This order is already closed");
+    need4(o && (who.admin || o.userId === who.userId), "That order was not found", 404);
+    need4(o.stage !== "done" && o.stage !== "stopped", "This order is already closed");
     await save("stage", { id: o.id, stage: "stopped", summary: "Stopped an order" });
     return (x) => x.id === o.id;
   }
-  need3(who.admin && ["open", "stage", "refunded"].includes(String(b.action)), "You cannot do that", 403);
+  need4(who.admin && ["open", "stage", "refunded"].includes(String(b.action)), "You cannot do that", 403);
   if (b.action === "open") {
-    need3(typeof b.open === "boolean", "Say open or closed");
+    need4(typeof b.open === "boolean", "Say open or closed");
     await save("open", { open: b.open, summary: `Catalogue orders ${b.open ? "open" : "closed"}` });
     return b.open ? null : () => true;
   }
-  need3(o, "That order was not found", 404);
+  need4(o, "That order was not found", 404);
   if (b.action === "refunded") {
     const why = refundProblem(o, b.ref);
-    need3(!why, why ?? "");
+    need4(!why, why ?? "");
     await save("refunded", { id: o.id, ref: b.ref, summary: "Noted a refund" });
     return null;
   }
-  need3(o.stage !== "done" && o.stage !== "stopped", "This order is already closed");
+  need4(o.stage !== "done" && o.stage !== "stopped", "This order is already closed");
   const next = SHOP_STAGES[SHOP_STAGES.indexOf(o.stage) + 1];
-  need3(b.stage === next, `The next step is: ${next}`);
+  need4(b.stage === next, `The next step is: ${next}`);
   let quote = null;
   if (next === "confirmed") {
     const sum = basketTotal(o.lines);
     quote = Number(b.quote === void 0 || b.quote === "" ? sum.quote ? NaN : sum.total : b.quote);
-    need3(Number.isInteger(quote) && quote >= 1 && quote <= 1e7, "Add the amount in rupees");
+    need4(Number.isInteger(quote) && quote >= 1 && quote <= 1e7, "Add the amount in rupees");
   }
   await save("stage", { id: o.id, stage: next, quote, summary: `Order moved to ${next}` });
   return null;
@@ -20448,21 +20600,21 @@ function clientCount(practice, net, memberId) {
   return practiceClients(practice, net, memberId).length;
 }
 var RANK_WEIGHTS = { badge: 35, seat: 15, certification: 15, industry: 10, capacity: 10, region: 5, rating: 5, brought: 5 };
-function rankForNeed(need9, net, practice) {
+function rankForNeed(need10, net, practice) {
   const out = [];
   for (const m of net.members) {
     if (m.status !== "active") continue;
-    const r = scoreForNeed(m, need9, net, practice);
+    const r = scoreForNeed(m, need10, net, practice);
     out.push({ memberId: m.id, name: m.name, ...r });
   }
   return out.sort((a5, b) => Number(b.eligible) - Number(a5.eligible) || b.score - a5.score).slice(0, 12);
 }
-function scoreForNeed(m, need9, net, practice) {
+function scoreForNeed(m, need10, net, practice) {
   const no = (blocked) => ({ score: 0, eligible: false, blocked, reasons: [] });
-  const brought = need9.preferredMemberId === m.id;
+  const brought = need10.preferredMemberId === m.id;
   if (!m.available) return no("not available");
-  const client = need9.client.trim().toLowerCase();
-  if (client && m.conflicts.some((c) => c.trim() && sameClient(c, need9.client))) return no("declared a conflict with this client");
+  const client = need10.client.trim().toLowerCase();
+  if (client && m.conflicts.some((c) => c.trim() && sameClient(c, need10.client))) return no("declared a conflict with this client");
   const n = clientCount(practice, net, m.id);
   if (n >= MAX_ACTIVE_CLIENTS) return no(`already has ${n} clients`);
   if (ord3(m.certification) < ord3("practitioner") && !(brought && ord3(m.certification) >= ord3("foundation"))) return no(`needs ${LEVEL_NAME.practitioner}`);
@@ -20470,18 +20622,18 @@ function scoreForNeed(m, need9, net, practice) {
   const prof = practice.profiles[m.id];
   const W = RANK_WEIGHTS;
   const reasons = [];
-  const badge = badges.includes(need9.role) ? 1 : 0;
-  if (badge) reasons.push(`badge: ${roleById(need9.role)?.title ?? need9.role}`);
-  const seat = prof?.primaryRole === need9.role ? 1 : prof?.secondaryRoles.includes(need9.role) ? 0.5 : 0;
+  const badge = badges.includes(need10.role) ? 1 : 0;
+  if (badge) reasons.push(`badge: ${roleById(need10.role)?.title ?? need10.role}`);
+  const seat = prof?.primaryRole === need10.role ? 1 : prof?.secondaryRoles.includes(need10.role) ? 0.5 : 0;
   if (seat === 1) reasons.push("this is their main seat");
   else if (seat) reasons.push("a second seat they offer");
   const cert = m.certification === "lead" ? 1 : m.certification === "practitioner" ? 0.7 : 0.2;
   reasons.push(LEVEL_NAME[m.certification]);
-  const industry = !need9.industry ? 0.5 : m.industries.includes(need9.industry) ? 1 : 0;
-  if (industry === 1) reasons.push(`${need9.industry} experience`);
+  const industry = !need10.industry ? 0.5 : m.industries.includes(need10.industry) ? 1 : 0;
+  if (industry === 1) reasons.push(`${need10.industry} experience`);
   const capacity = 1 - n / MAX_ACTIVE_CLIENTS;
   reasons.push(`${n} of ${MAX_ACTIVE_CLIENTS} clients now`);
-  const region = !need9.region ? 0.5 : m.country === need9.region ? 1 : 0;
+  const region = !need10.region ? 0.5 : m.country === need10.region ? 1 : 0;
   const rating = m.rating ? (m.rating - 1) / 4 : 0.6;
   if (brought) reasons.push("brought this client");
   const score = Math.round(W.badge * badge + W.seat * seat + W.certification * cert + W.industry * industry + W.capacity * capacity + W.region * region + W.rating * rating + W.brought * (brought ? 1 : 0));
@@ -20521,9 +20673,9 @@ async function addNeed(store2, orgId, input, by) {
   const c = cleanNeed(input);
   const practice = await loadPractice(store2, orgId);
   if (c.dealId && practice.needs.some((n) => n.dealId === c.dealId && n.role === c.role && n.status !== "closed")) throw new NetworkError("This deal already has an open need for that seat");
-  const need9 = { id: newId(), ...c, source: "sixxab", sourcedBy: null, preferredMemberId: null, status: "open", requestId: null, offeredTo: null, offeredAt: null, createdAt: nowIso(), by };
-  await record14(store2, orgId, by, "network.practice_need", { need: need9, summary: `Fractional need: ${need9.title} ($${need9.monthlyFeeUsd.toLocaleString("en-US")}/mo)` });
-  return need9;
+  const need10 = { id: newId(), ...c, source: "sixxab", sourcedBy: null, preferredMemberId: null, status: "open", requestId: null, offeredTo: null, offeredAt: null, createdAt: nowIso(), by };
+  await record14(store2, orgId, by, "network.practice_need", { need: need10, summary: `Fractional need: ${need10.title} ($${need10.monthlyFeeUsd.toLocaleString("en-US")}/mo)` });
+  return need10;
 }
 async function bringClient(store2, orgId, memberId, input) {
   const net = await loadNetwork(store2, orgId);
@@ -20545,7 +20697,7 @@ async function bringClient(store2, orgId, memberId, input) {
     notes: c.brief,
     niche: c.industry
   }, memberId, `${me.name} brought in ${c.client} for a fractional ${roleById(c.role).label} seat`);
-  const need9 = {
+  const need10 = {
     id: newId(),
     ...c,
     dealId,
@@ -20559,8 +20711,8 @@ async function bringClient(store2, orgId, memberId, input) {
     createdAt: nowIso(),
     by: memberId
   };
-  await record14(store2, orgId, memberId, "network.practice_need", { need: need9, summary: `${me.name} brought a fractional client: ${need9.title}` });
-  return need9;
+  await record14(store2, orgId, memberId, "network.practice_need", { need: need10, summary: `${me.name} brought a fractional client: ${need10.title}` });
+  return need10;
 }
 async function setNeedStatus(store2, orgId, needId, status, by) {
   const practice = await loadPractice(store2, orgId);
@@ -20572,36 +20724,36 @@ async function setNeedStatus(store2, orgId, needId, status, by) {
 async function offerNeed(store2, orgId, needId, memberId, by) {
   const practice = await loadPractice(store2, orgId);
   let net = await loadNetwork(store2, orgId);
-  const need9 = liveNeeds(practice, net).find((x) => x.id === needId);
-  if (!need9) throw new NetworkError("Need not found");
-  if (need9.status !== "open") throw new NetworkError(need9.status === "offered" ? "This seat is already offered; wait for the answer" : `This need is ${need9.status}`);
-  const ranked = rankForNeed(need9, net, practice).find((r) => r.memberId === memberId) ?? (() => {
+  const need10 = liveNeeds(practice, net).find((x) => x.id === needId);
+  if (!need10) throw new NetworkError("Need not found");
+  if (need10.status !== "open") throw new NetworkError(need10.status === "offered" ? "This seat is already offered; wait for the answer" : `This need is ${need10.status}`);
+  const ranked = rankForNeed(need10, net, practice).find((r) => r.memberId === memberId) ?? (() => {
     const m = net.members.find((x) => x.id === memberId);
-    return m ? { memberId, name: m.name, ...scoreForNeed(m, need9, net, practice) } : null;
+    return m ? { memberId, name: m.name, ...scoreForNeed(m, need10, net, practice) } : null;
   })();
   if (!ranked) throw new NetworkError("Pick an active member");
   if (!ranked.eligible) throw new NetworkError(`${ranked.name} can't take this seat: ${ranked.blocked}`);
-  if (need9.requestId) {
-    const old = net.requests.find((r) => r.id === need9.requestId);
+  if (need10.requestId) {
+    const old = net.requests.find((r) => r.id === need10.requestId);
     if (old && ["open", "proposed", "offered"].includes(old.status)) await setRequestStatus(store2, orgId, old.id, "cancelled", by);
   }
-  const model2 = modelById(need9.model);
+  const model2 = modelById(need10.model);
   const req = await createRequest(store2, orgId, {
-    title: need9.title,
-    client: need9.client,
-    dealId: need9.dealId,
-    industry: need9.industry,
-    brief: `${roleById(need9.role).title}, ${model2.label.toLowerCase()} (${model2.time}), $${need9.monthlyFeeUsd.toLocaleString("en-US")} a month for ${need9.months} month${need9.months === 1 ? "" : "s"}.${need9.brief ? `
+    title: need10.title,
+    client: need10.client,
+    dealId: need10.dealId,
+    industry: need10.industry,
+    brief: `${roleById(need10.role).title}, ${model2.label.toLowerCase()} (${model2.time}), $${need10.monthlyFeeUsd.toLocaleString("en-US")} a month for ${need10.months} month${need10.months === 1 ? "" : "s"}.${need10.brief ? `
 
-${need9.brief}` : ""}`,
+${need10.brief}` : ""}`,
     roles: [{ role: "lead", count: 1, hoursPerWeek: model2.hoursPerWeek }],
-    budgetUsd: need9.monthlyFeeUsd * need9.months,
-    weeks: Math.min(104, need9.months * 4),
-    source: need9.source,
-    sourcedBy: need9.sourcedBy,
+    budgetUsd: need10.monthlyFeeUsd * need10.months,
+    weeks: Math.min(104, need10.months * 4),
+    source: need10.source,
+    sourcedBy: need10.sourcedBy,
     requiredCertification: "none",
     regions: [],
-    startBy: need9.startBy
+    startBy: need10.startBy
   }, by);
   net = await loadNetwork(store2, orgId);
   const match2 = net.matches.filter((m) => m.requestId === req.id).at(-1);
@@ -20613,7 +20765,7 @@ ${need9.brief}` : ""}`,
     throw new NetworkError("The matcher approved a different team by itself; set the network_match gate back to L2 and offer again");
   }
   await sendOffers(store2, orgId, match2.id, by);
-  await record14(store2, orgId, by, "network.practice_need_offer", { needId, requestId: req.id, memberId, summary: `Offered ${need9.title} to ${ranked.name}` });
+  await record14(store2, orgId, by, "network.practice_need_offer", { needId, requestId: req.id, memberId, summary: `Offered ${need10.title} to ${ranked.name}` });
   return { requestId: req.id };
 }
 async function setBadge(store2, orgId, memberId, role2, grant, by) {
@@ -32693,7 +32845,7 @@ async function approveMatch(store2, orgId, signalId, memberId, by) {
     nextStep: "Confirm the role is still open and who is hiring",
     checkFirst: "Public hiring signal only. Confirm on their site before outreach."
   }, by, `Hiring signal: ${sig.company} (${roleById(sig.role)?.title})`);
-  const need9 = await addNeed(store2, orgId, {
+  const need10 = await addNeed(store2, orgId, {
     client: sig.company,
     dealId,
     role: sig.role,
@@ -32705,8 +32857,8 @@ async function approveMatch(store2, orgId, signalId, memberId, by) {
     brief: signalBrief(sig, r.name)
   }, by);
   await record16(store2, orgId, by, "network.signal_decision", { signalId, memberId, decision: "approved", summary: `Approved ${r.name} for ${sig.company}` });
-  await record16(store2, orgId, by, "network.signal_status", { signalId, status: "approved", needId: need9.id, dealId, memberId, summary: `${sig.company}: need opened for ${r.name}` });
-  return { needId: need9.id, dealId };
+  await record16(store2, orgId, by, "network.signal_status", { signalId, status: "approved", needId: need10.id, dealId, memberId, summary: `${sig.company}: need opened for ${r.name}` });
+  return { needId: need10.id, dealId };
 }
 async function addOutplacementProspect(store2, orgId, signalId, by) {
   const state = await loadSignals(store2, orgId);
@@ -32767,7 +32919,7 @@ var GET20 = handle(async (request) => {
   const [state, net, practice] = await Promise.all([loadSignals(store2, home), loadNetwork(store2, home), loadPractice(store2, home)]);
   return json({ ...adminSignals(state, net, practice), vocab: SIGNAL_VOCAB });
 });
-var kindOf2 = (k) => {
+var kindOf3 = (k) => {
   if (k !== "hiring" && k !== "layoff") throw new NetworkError("Pick hiring or layoff signals");
   return k;
 };
@@ -32781,9 +32933,9 @@ var POST22 = handle(async (request) => {
     const { store: store2, label: label5, home } = await admin(request);
     switch (b.action) {
       case "import":
-        return json({ ok: true, result: await importSignals(store2, home, kindOf2(b.kind), String(b.csv ?? ""), label5) });
+        return json({ ok: true, result: await importSignals(store2, home, kindOf3(b.kind), String(b.csv ?? ""), label5) });
       case "add":
-        return json({ ok: true, signal: await addSignal(store2, home, kindOf2(b.kind), b.signal ?? {}, label5) });
+        return json({ ok: true, signal: await addSignal(store2, home, kindOf3(b.kind), b.signal ?? {}, label5) });
       case "settings":
         return json({ ok: true, settings: await saveSignalSettings(store2, home, { enabled: b.enabled, minScore: b.minScore }, label5) });
       case "approve":
@@ -33747,13 +33899,13 @@ var oneOf3 = (v, list4, what) => {
   if (!list4.includes(v)) throw new EstatesError(`Pick a valid ${what}`);
   return v;
 };
-var need4 = (ok, message) => {
+var need5 = (ok, message) => {
   if (!ok) throw new EstatesError(message);
 };
 var contact = (phone, email = "") => {
-  need4(phone || email, "Add a mobile number or an email address");
-  need4(!phone || PHONE.test(phone), "That mobile number does not look right");
-  need4(!email || EMAIL5.test(email), "That email address does not look right");
+  need5(phone || email, "Add a mobile number or an email address");
+  need5(!phone || PHONE.test(phone), "That mobile number does not look right");
+  need5(!email || EMAIL5.test(email), "That email address does not look right");
 };
 function computeEstates(events) {
   let settings = NONE;
@@ -33825,10 +33977,10 @@ var openFor = (s, today3) => {
 };
 async function saveSettings3(store2, home, input, by, regionOpen = true) {
   const s = { agentNo: text22(input.agentNo, 20).toUpperCase(), agentExpiry: text22(input.agentExpiry, 10), legal: input.legal === true, privacy: input.privacy === true, gst: input.gst === true, live: input.live === true };
-  need4(!s.agentNo || AGENT_NO.test(s.agentNo), "A MahaRERA agent number starts with A");
-  need4(!s.agentNo || DAY10.test(s.agentExpiry), "Add the date the agent registration expires");
-  need4(!s.live || s.legal && s.privacy, "Going live needs the lawyer check and the approved privacy notice");
-  need4(!s.live || regionOpen, "Going live needs all six Maharashtra launch checks ticked first");
+  need5(!s.agentNo || AGENT_NO.test(s.agentNo), "A MahaRERA agent number starts with A");
+  need5(!s.agentNo || DAY10.test(s.agentExpiry), "Add the date the agent registration expires");
+  need5(!s.live || s.legal && s.privacy, "Going live needs the lawyer check and the approved privacy notice");
+  need5(!s.live || regionOpen, "Going live needs all six Maharashtra launch checks ticked first");
   await write5(store2, home, by, "estates.settings", { record: s, summary: `Estates settings saved, ${s.live ? "live" : "not live"}` });
   return s;
 }
@@ -33844,10 +33996,10 @@ async function addNeed2(store2, home, input, userId = "", now = Date.now()) {
     userId,
     consentText: input.role === "build" ? CONSENT_BUILD : CONSENT_TEXT
   };
-  need4(n.want.length >= 5, "Tell us the place, size and budget");
-  need4(n.name.length >= 2, "Please add your name");
+  need5(n.want.length >= 5, "Tell us the place, size and budget");
+  need5(n.name.length >= 2, "Please add your name");
   contact(n.phone, n.email);
-  need4(input.consent === true, "Please tick the consent box so we may contact you");
+  need5(input.consent === true, "Please tick the consent box so we may contact you");
   const recent = (await loadEstates(store2, home)).needs.filter((x) => !x.source.startsWith("import-") && now - Date.parse(x.at) < 864e5);
   if (recent.length >= LIMITS6.perDay || recent.filter((x) => now - Date.parse(x.at) < 36e5).length >= LIMITS6.perHour) throw new EstatesLimitError("We have had many requests just now. Please try again in an hour.");
   await write5(store2, home, "Estates site", "estates.need", { record: n, summary: `New ${n.role} request` });
@@ -33871,13 +34023,13 @@ async function addNeed2(store2, home, input, userId = "", now = Date.now()) {
 }
 async function withdrawNeed(store2, home, id5) {
   const n = (await loadEstates(store2, home)).needs.find((x) => x.id === id5);
-  need4(n, "That request was not found");
+  need5(n, "That request was not found");
   if (!n.withdrawn) await write5(store2, home, "Requester", "estates.need_withdraw", { id: n.id, summary: "A request was withdrawn: do not contact" });
 }
 async function eraseNeed(store2, home, id5, by) {
   const n = (await loadEstates(store2, home)).needs.find((x) => x.id === id5);
-  need4(n, "That request was not found");
-  need4(typeof store2.erasePerson === "function", "Erasing is not set up here yet");
+  need5(n, "That request was not found");
+  need5(typeof store2.erasePerson === "function", "Erasing is not set up here yet");
   if (!n.withdrawn) await write5(store2, home, by, "estates.need_withdraw", { id: n.id, summary: "Erased: do not contact" });
   const lead = (await store2.listAuditByActions(home, [LEAD_EVENT])).find((e) => e.detail.ref === n.id);
   const contactId4 = lead && typeof lead.detail.contactId === "string" ? lead.detail.contactId : void 0;
@@ -33885,26 +34037,26 @@ async function eraseNeed(store2, home, id5, by) {
 }
 async function addListing(store2, home, who, input) {
   const l = { id: newId(), userId: who.userId, by: who.label, kind: oneOf3(input.kind, ["sale", "rent"], "listing type"), title: text22(input.title, 120), place: text22(input.place, 100), price: Math.round(Number(input.price)), phone: text22(input.phone, 18) };
-  need4(l.title.length >= 5 && l.place.length >= 3, "Describe the home and add its area and city");
-  need4(l.price >= 1e3 && l.price <= 5e10, "Add a price in rupees");
+  need5(l.title.length >= 5 && l.place.length >= 3, "Describe the home and add its area and city");
+  need5(l.price >= 1e3 && l.price <= 5e10, "Add a price in rupees");
   contact(l.phone);
-  need4(input.owner === true, "Confirm that you own the home or have written authority");
-  need4(l.kind === "rent" || input.completed === true, "Only completed homes can be listed for resale");
+  need5(input.owner === true, "Confirm that you own the home or have written authority");
+  need5(l.kind === "rent" || input.completed === true, "Only completed homes can be listed for resale");
   await write5(store2, home, who.label, "estates.listing", { record: l, summary: `Home listed for ${l.kind}: ${l.place}` });
   return { ...l, at: nowIso(), status: "pending" };
 }
 async function addClaim(store2, home, who, input) {
   const c = { id: newId(), userId: who.userId, by: who.label, reraId: text22(input.reraId, 50).toUpperCase(), company: text22(input.company, 140), supplierId: text22(input.supplierId, 60), role: text22(input.role, 80), phone: text22(input.phone, 18) };
-  need4(ANY_RERA.test(c.reraId), "Add the RERA project number, for example P51800028936");
-  need4(c.company.length >= 3 && c.role.length >= 2, "Add the company and your role in it");
+  need5(ANY_RERA.test(c.reraId), "Add the RERA project number, for example P51800028936");
+  need5(c.company.length >= 3 && c.role.length >= 2, "Add the company and your role in it");
   contact(c.phone);
   await write5(store2, home, who.label, "estates.claim", { record: c, summary: `${c.company} asked to manage ${c.reraId}` });
 }
 async function addPartner(store2, home, who, input, today3) {
   const p = { id: newId(), userId: who.userId, by: who.label, name: text22(input.name, 100), agentNo: text22(input.agentNo, 20).toUpperCase(), expiry: text22(input.expiry, 10), districts: text22(input.districts, 160), phone: text22(input.phone, 18) };
-  need4(p.name.length >= 2 && p.districts.length >= 3, "Add your name and the districts you cover");
-  need4(AGENT_NO.test(p.agentNo) && DAY10.test(p.expiry), "Add your MahaRERA agent number and its expiry date");
-  need4(p.expiry >= today3, "That agent registration has expired");
+  need5(p.name.length >= 2 && p.districts.length >= 3, "Add your name and the districts you cover");
+  need5(AGENT_NO.test(p.agentNo) && DAY10.test(p.expiry), "Add your MahaRERA agent number and its expiry date");
+  need5(p.expiry >= today3, "That agent registration has expired");
   contact(p.phone);
   await write5(store2, home, who.label, "estates.partner", { record: p, summary: `${p.name} applied as a channel partner` });
 }
@@ -33913,40 +34065,40 @@ async function reviewRecord(store2, home, kind, id5, status, by, today3) {
   const st = oneOf3(status, ["pending", "approved", "declined"], "decision");
   const s = await loadEstates(store2, home);
   const rec = (k === "listing" ? s.listings : k === "claim" ? s.claims : k === "firm" ? s.firms : s.partners).find((x) => x.id === id5);
-  need4(rec, "That record was not found");
-  if (k === "partner" && st === "approved") need4(rec.expiry >= today3, "That agent registration has expired");
+  need5(rec, "That record was not found");
+  if (k === "partner" && st === "approved") need5(rec.expiry >= today3, "That agent registration has expired");
   await write5(store2, home, by, `estates.${k}_status`, { id: id5, status: st, summary: `${k} ${st}` });
 }
 async function saveSupplier(store2, home, input, by) {
   const fee2 = input.feePercent === "" || input.feePercent == null ? null : Number(input.feePercent);
   const r = { id: text22(input.id, 60), stage: oneOf3(input.stage, SUPPLIER_STAGES, "stage"), feePercent: fee2, agreementRef: text22(input.agreementRef, 200) };
-  need4(r.id, "Pick a supplier");
-  need4(fee2 === null || fee2 > 0 && fee2 <= MAX_FEE, `The fee must be between 0 and ${MAX_FEE}%`);
-  need4(r.stage !== "partner" || fee2 !== null && r.agreementRef.length >= 3, "A partner needs a signed fee agreement: add its reference and the fee");
+  need5(r.id, "Pick a supplier");
+  need5(fee2 === null || fee2 > 0 && fee2 <= MAX_FEE, `The fee must be between 0 and ${MAX_FEE}%`);
+  need5(r.stage !== "partner" || fee2 !== null && r.agreementRef.length >= 3, "A partner needs a signed fee agreement: add its reference and the fee");
   await write5(store2, home, by, "estates.supplier", { record: r, summary: `Supplier ${r.id} moved to ${r.stage}` });
 }
 async function addAgency(store2, home, who, input) {
   const a5 = { id: newId(), userId: who.userId, orgId: who.orgId, by: who.label, name: text22(input.name, 100), slug: text22(input.name, 100).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40), city: text22(input.city, 60), team: Math.min(5e3, Math.max(1, Math.round(Number(input.team)) || 1)), phone: text22(input.phone, 18) };
-  need4(a5.name.length >= 3 && a5.slug.length >= 3 && a5.city.length >= 3, "Add the agency name, in English letters, and its city");
+  need5(a5.name.length >= 3 && a5.slug.length >= 3 && a5.city.length >= 3, "Add the agency name, in English letters, and its city");
   contact(a5.phone);
   const { agencies } = await loadEstates(store2, home);
-  need4(who.orgId && who.orgId !== home, "This workspace already runs SIXXAB Estates");
-  need4(!agencies.some((x) => x.orgId === who.orgId && x.status !== "declined"), "Your agency has already asked for a desk");
-  need4(!agencies.some((x) => x.slug === a5.slug), "That name is taken: add your city to it");
+  need5(who.orgId && who.orgId !== home, "This workspace already runs SIXXAB Estates");
+  need5(!agencies.some((x) => x.orgId === who.orgId && x.status !== "declined"), "Your agency has already asked for a desk");
+  need5(!agencies.some((x) => x.slug === a5.slug), "That name is taken: add your city to it");
   await write5(store2, home, who.label, "estates.agency", { record: a5, summary: `${a5.name} asked for an agency desk` });
 }
 async function reviewAgency(store2, home, input, by, today3) {
   const status = oneOf3(input.status, ["pending", "approved", "declined"], "decision"), a5 = (await loadEstates(store2, home)).agencies.find((x) => x.id === input.id);
-  need4(a5, "That agency was not found");
+  need5(a5, "That agency was not found");
   const plan2 = status === "approved" ? oneOf3(input.plan, AGENCY_PLANS, "plan") : "", until = status === "approved" ? text22(input.until, 10) : "";
-  need4(status !== "approved" || DAY10.test(until) && until >= today3, "Add the date the plan runs to");
+  need5(status !== "approved" || DAY10.test(until) && until >= today3, "Add the date the plan runs to");
   await write5(store2, home, by, "estates.agency_status", { id: a5.id, status, plan: plan2, until, summary: `Agency desk for ${a5.name}: ${status}` });
 }
 var agencyOpen = (a5, today3) => Boolean(a5 && a5.status === "approved" && a5.until >= today3);
 async function saveDeal(store2, home, input, by, today3, regionOpen = true) {
   const s = await loadEstates(store2, home);
   const old = s.deals.find((x) => x.id === input.id);
-  need4(!input.id || old, "That deal was not found");
+  need5(!input.id || old, "That deal was not found");
   const pick6 = (k) => input[k] === void 0 ? old?.[k] : input[k];
   const d = {
     id: old?.id ?? newId(),
@@ -33963,22 +34115,22 @@ async function saveDeal(store2, home, input, by, today3, regionOpen = true) {
     agreementNo: text22(pick6("agreementNo"), 80)
   };
   const n = s.needs.find((x) => x.id === d.needId);
-  need4(n, "Pick the request this deal is for");
-  need4(d.feePercent >= 0 && d.feePercent <= MAX_FEE, `The fee must be between 0 and ${MAX_FEE}%`);
-  need4(n.role !== "build", "This is building work: start a construction job for it");
+  need5(n, "Pick the request this deal is for");
+  need5(d.feePercent >= 0 && d.feePercent <= MAX_FEE, `The fee must be between 0 and ${MAX_FEE}%`);
+  need5(n.role !== "build", "This is building work: start a construction job for it");
   if (d.stage !== "lost") {
-    need4(!n.withdrawn, "This person withdrew consent: close the deal as lost");
+    need5(!n.withdrawn, "This person withdrew consent: close the deal as lost");
     const open4 = openFor({ ...s.settings, region: regionOpen }, today3);
     const step = DEAL_STAGES2.indexOf(d.stage);
-    if (d.partnerId) need4(s.partners.some((p) => p.id === d.partnerId && p.status === "approved" && p.expiry >= today3), "That partner has no valid, approved MahaRERA registration");
-    if (d.kind === "project") need4(RERA.test(d.refId), "Add the MahaRERA project number");
-    else need4(s.listings.some((l) => l.id === d.refId && l.status === "approved" && l.kind === d.kind), "Pick an approved home");
+    if (d.partnerId) need5(s.partners.some((p) => p.id === d.partnerId && p.status === "approved" && p.expiry >= today3), "That partner has no valid, approved MahaRERA registration");
+    if (d.kind === "project") need5(RERA.test(d.refId), "Add the MahaRERA project number");
+    else need5(s.listings.some((l) => l.id === d.refId && l.status === "approved" && l.kind === d.kind), "Pick an approved home");
     if (step >= DEAL_STAGES2.indexOf("visit")) {
-      need4(d.kind === "project" ? open4.projects : open4.homes, d.kind === "project" ? "Builder visits open once our own MahaRERA agent registration is saved and Estates is live" : "Visits open once Estates is live");
-      if (d.kind === "project") need4(s.suppliers.some((x) => x.id === d.supplierId && x.stage === "partner"), "This builder has not signed a fee agreement yet");
+      need5(d.kind === "project" ? open4.projects : open4.homes, d.kind === "project" ? "Builder visits open once our own MahaRERA agent registration is saved and Estates is live" : "Visits open once Estates is live");
+      if (d.kind === "project") need5(s.suppliers.some((x) => x.id === d.supplierId && x.stage === "partner"), "This builder has not signed a fee agreement yet");
     }
-    if (step >= DEAL_STAGES2.indexOf("negotiating")) need4(d.feeDisclosed && d.feePercent > 0 && d.value > 0, "Add the deal value and the fee, and confirm both sides saw it in writing");
-    if (step >= DEAL_STAGES2.indexOf("registered")) need4(d.agreementNo.length >= 3, "Add the registered agreement number");
+    if (step >= DEAL_STAGES2.indexOf("negotiating")) need5(d.feeDisclosed && d.feePercent > 0 && d.value > 0, "Add the deal value and the fee, and confirm both sides saw it in writing");
+    if (step >= DEAL_STAGES2.indexOf("registered")) need5(d.agreementNo.length >= 3, "Add the registered agreement number");
   }
   await write5(store2, home, by, "estates.deal", { record: d, summary: `Deal moved to ${d.stage}` });
   return d;
@@ -34027,7 +34179,7 @@ var MAX_RUPEES = 5e10;
 var CONTACT_KINDS = ["message", "call", "email", "visit", "no_answer"];
 var rupees2 = (v, what, min = 0) => {
   const n = Math.round(Number(v));
-  need4(Number.isFinite(n) && n >= min && n <= MAX_RUPEES, `Check the ${what}`);
+  need5(Number.isFinite(n) && n >= min && n <= MAX_RUPEES, `Check the ${what}`);
   return n;
 };
 async function withdrawnPhones(store2, home) {
@@ -34038,8 +34190,8 @@ async function withdrawnPhones(store2, home) {
 }
 async function importLeads(store2, home, input, by) {
   const rows = Array.isArray(input.rows) ? input.rows : [];
-  need4(rows.length > 0 && rows.length <= MAX_IMPORT, `Send 1 to ${MAX_IMPORT} leads at a time`);
-  need4(input.asked === true, "Confirm that these people asked about property and expect to hear from you");
+  need5(rows.length > 0 && rows.length <= MAX_IMPORT, `Send 1 to ${MAX_IMPORT} leads at a time`);
+  need5(input.asked === true, "Confirm that these people asked about property and expect to hear from you");
   const { needs } = await loadEstates(store2, home), blocked = await withdrawnPhones(store2, home);
   const known = /* @__PURE__ */ new Set([...blocked, ...needs.filter((n) => !n.withdrawn).flatMap((n) => [last10(n.phone), n.email]).filter(Boolean)]);
   let added = 0;
@@ -34069,9 +34221,9 @@ async function importLeads(store2, home, input, by) {
 var MAX_COMPANIES = 40;
 async function addCompanies(store2, home, input, by) {
   const rows = Array.isArray(input.rows) ? input.rows : [], source = text22(input.source, 160);
-  need4(rows.length > 0 && rows.length <= MAX_COMPANIES, `Send 1 to ${MAX_COMPANIES} companies at a time`);
-  need4(source.length >= 3, "Say where this list came from");
-  need4(input.companies === true, "Confirm that these are companies, not private people");
+  need5(rows.length > 0 && rows.length <= MAX_COMPANIES, `Send 1 to ${MAX_COMPANIES} companies at a time`);
+  need5(source.length >= 3, "Say where this list came from");
+  need5(input.companies === true, "Confirm that these are companies, not private people");
   const known = new Set((await loadEstates(store2, home)).companies.map((c) => companyKey2(c.name)));
   let added = 0;
   for (const r of rows) {
@@ -34086,15 +34238,15 @@ async function addCompanies(store2, home, input, by) {
 }
 async function logContact(store2, home, input, by) {
   const n = (await loadEstates(store2, home)).needs.find((x) => x.id === input.needId);
-  need4(n, "That request was not found");
-  need4(!n.withdrawn, "This person withdrew: do not contact them");
+  need5(n, "That request was not found");
+  need5(!n.withdrawn, "This person withdrew: do not contact them");
   const c = { id: newId(), needId: n.id, kind: oneOf3(input.kind, CONTACT_KINDS, "kind of contact"), note: text22(input.note, 400), next: text22(input.next, 10), by };
-  need4(!c.next || DAY10.test(c.next), "Pick a date for the next step");
+  need5(!c.next || DAY10.test(c.next), "Pick a date for the next step");
   await write5(store2, home, by, "estates.contact", { record: c, summary: "Contact logged on a request" });
 }
 async function saveTenancy(store2, home, input, by) {
   const old = (await loadEstates(store2, home)).tenancies.find((x) => x.id === input.id);
-  need4(!input.id || old, "That rental was not found");
+  need5(!input.id || old, "That rental was not found");
   const pick6 = (k) => input[k] === void 0 ? old?.[k] : input[k];
   const t = {
     id: old?.id ?? newId(),
@@ -34111,23 +34263,23 @@ async function saveTenancy(store2, home, input, by) {
     policeDone: pick6("policeDone") === true,
     ended: pick6("ended") === true
   };
-  need4(t.place.length >= 3 && t.tenant.length >= 2, "Add the home and the tenant\u2019s name");
-  need4(PHONE.test(t.phone), "That mobile number does not look right");
-  need4(t.dueDay >= 1 && t.dueDay <= 31, "The rent day is between 1 and 31");
-  need4(DAY10.test(t.start) && DAY10.test(t.end) && t.end > t.start, "The end date must be after the start date");
+  need5(t.place.length >= 3 && t.tenant.length >= 2, "Add the home and the tenant\u2019s name");
+  need5(PHONE.test(t.phone), "That mobile number does not look right");
+  need5(t.dueDay >= 1 && t.dueDay <= 31, "The rent day is between 1 and 31");
+  need5(DAY10.test(t.start) && DAY10.test(t.end) && t.end > t.start, "The end date must be after the start date");
   const limit4 = /* @__PURE__ */ new Date(`${t.start}T00:00:00Z`);
   limit4.setUTCMonth(limit4.getUTCMonth() + MAX_MONTHS);
-  need4(t.end <= limit4.toISOString().slice(0, 10), `A leave and licence agreement runs for up to ${MAX_MONTHS} months`);
+  need5(t.end <= limit4.toISOString().slice(0, 10), `A leave and licence agreement runs for up to ${MAX_MONTHS} months`);
   await write5(store2, home, by, "estates.tenancy", { record: t, summary: `Rental ${old ? "updated" : "added"}` });
 }
 async function addRent(store2, home, input, by) {
   const t = (await loadEstates(store2, home)).tenancies.find((x) => x.id === input.tenancyId);
-  need4(t, "That rental was not found");
+  need5(t, "That rental was not found");
   await write5(store2, home, by, "estates.rent", { record: { id: newId(), tenancyId: t.id, amount: rupees2(input.amount, "amount", 1), ref: text22(input.ref, 80) }, summary: "Rent received" });
 }
 async function saveRepair(store2, home, input, by) {
   const s = await loadEstates(store2, home), old = s.repairs.find((x) => x.id === input.id);
-  need4(!input.id || old, "That repair was not found");
+  need5(!input.id || old, "That repair was not found");
   const r = {
     id: old?.id ?? newId(),
     tenancyId: old?.tenancyId ?? text22(input.tenancyId, 40),
@@ -34136,17 +34288,17 @@ async function saveRepair(store2, home, input, by) {
     done: input.done === true,
     cost: rupees2(input.cost ?? old?.cost ?? 0, "cost")
   };
-  need4(s.tenancies.some((t) => t.id === r.tenancyId), "That rental was not found");
-  need4(r.what.length >= 3, "Say what needs repair");
+  need5(s.tenancies.some((t) => t.id === r.tenancyId), "That rental was not found");
+  need5(r.what.length >= 3, "Say what needs repair");
   await write5(store2, home, by, "estates.repair", { record: r, summary: `Repair ${r.done ? "finished" : "reported"}` });
 }
 async function saveStaff(store2, root, agencyHome, input, by) {
   const a5 = (await loadEstates(store2, root)).agencies.find((x) => x.orgId === agencyHome && x.status === "approved");
-  need4(a5, "That agency was not found");
+  need5(a5, "That agency was not found");
   const emails2 = [...new Set((Array.isArray(input.emails) ? input.emails : []).map((e) => text22(e, 120).toLowerCase()).filter(Boolean))];
   const seats = AGENCY_SEATS[a5.plan] ?? 1;
   if (emails2.some((e) => !EMAIL5.test(e))) throw new EstatesError("Check the email addresses: one on each line");
-  need4(emails2.length < seats, `Your plan allows ${seats} people, including you`);
+  need5(emails2.length < seats, `Your plan allows ${seats} people, including you`);
   await write5(store2, root, by, "estates.staff", { id: a5.id, emails: emails2, summary: `${a5.name}: ${emails2.length} staff on the desk` });
 }
 async function addFirm(store2, home, who, input) {
@@ -34161,14 +34313,14 @@ async function addFirm(store2, home, who, input) {
     web: /^(?:https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/i.test(web) ? web.replace(/^(?!https?:)/i, "https://") : "",
     phone: text22(input.phone, 18)
   };
-  need4(f.name.length >= 3 && f.cities.length >= 3, "Add the firm\u2019s name and the cities you work in");
-  need4(PHONE.test(f.phone), "That mobile number does not look right");
-  need4(!(await loadEstates(store2, home)).firms.some((x) => x.userId === f.userId && companyKey2(x.name) === companyKey2(f.name) && x.status !== "declined"), "This firm has already asked to join");
+  need5(f.name.length >= 3 && f.cities.length >= 3, "Add the firm\u2019s name and the cities you work in");
+  need5(PHONE.test(f.phone), "That mobile number does not look right");
+  need5(!(await loadEstates(store2, home)).firms.some((x) => x.userId === f.userId && companyKey2(x.name) === companyKey2(f.name) && x.status !== "declined"), "This firm has already asked to join");
   await write5(store2, home, who.label, "estates.firm", { record: f, summary: `${f.kind} asked to join: ${f.name}` });
 }
 async function saveJob(store2, home, input, by) {
   const s = await loadEstates(store2, home), old = s.jobs.find((x) => x.id === input.id);
-  need4(!input.id || old, "That job was not found");
+  need5(!input.id || old, "That job was not found");
   const pick6 = (k) => input[k] === void 0 ? old?.[k] : input[k];
   const j = {
     id: old?.id ?? newId(),
@@ -34187,12 +34339,12 @@ async function saveJob(store2, home, input, by) {
     due: text22(pick6("due"), 10),
     closed: pick6("closed") === true
   };
-  need4(j.client.length >= 2 && j.place.length >= 3 && j.what.length >= 3, "Add the client, the place and the work");
-  need4(!j.phone || PHONE.test(j.phone), "That mobile number does not look right");
-  need4(!j.needId || s.needs.some((n) => n.id === j.needId && !n.withdrawn), "That request was not found or was withdrawn");
-  need4(j.stagesDone >= 0 && j.stagesDone <= BUILD_STAGES.length, "Pick a stage");
-  need4(DAY10.test(j.start) && DAY10.test(j.due) && j.due > j.start, "The finish date must be after the start date");
-  need4(j.stagesDone === 0 && j.paid === 0 || j.contractRef.length >= 3 && j.firm.length >= 3, "Add the firm and the signed contract\u2019s reference before any stage or payment");
+  need5(j.client.length >= 2 && j.place.length >= 3 && j.what.length >= 3, "Add the client, the place and the work");
+  need5(!j.phone || PHONE.test(j.phone), "That mobile number does not look right");
+  need5(!j.needId || s.needs.some((n) => n.id === j.needId && !n.withdrawn), "That request was not found or was withdrawn");
+  need5(j.stagesDone >= 0 && j.stagesDone <= BUILD_STAGES.length, "Pick a stage");
+  need5(DAY10.test(j.start) && DAY10.test(j.due) && j.due > j.start, "The finish date must be after the start date");
+  need5(j.stagesDone === 0 && j.paid === 0 || j.contractRef.length >= 3 && j.firm.length >= 3, "Add the firm and the signed contract\u2019s reference before any stage or payment");
   await write5(store2, home, by, "estates.job", { record: j, summary: `Construction job ${old ? "updated" : "added"}` });
 }
 
@@ -34225,7 +34377,7 @@ var ROLES2 = {
   local: ["customer", "partner"]
 };
 var OWN_DESK_ONLY = ["health"];
-var kitOnly = (sector) => need5(!OWN_DESK_ONLY.includes(sector), "SIXXAB Health takes requests only through its own desk", 409);
+var kitOnly = (sector) => need6(!OWN_DESK_ONLY.includes(sector), "SIXXAB Health takes requests only through its own desk", 409);
 var SectorError = class extends Error {
   constructor(message, status = 400) {
     super(message);
@@ -34233,7 +34385,7 @@ var SectorError = class extends Error {
   }
   status;
 };
-var need5 = (ok, msg, status = 400) => {
+var need6 = (ok, msg, status = 400) => {
   if (!ok) throw new SectorError(msg, status);
 };
 var text23 = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -34242,7 +34394,7 @@ var PHONE2 = /^\+?[0-9 ()-]{7,18}$/;
 var REGION = /^[a-z]{2}(-[a-z]{2})?$/;
 function checkEnquiry(input) {
   const sector = SECTORS.find((s) => s.id === text23(input.sector, 20).toLowerCase());
-  need5(sector, "Pick a SIXXAB platform");
+  need6(sector, "Pick a SIXXAB platform");
   kitOnly(sector.id);
   const roles = ROLES2[sector.id] ?? [];
   const e = {
@@ -34257,14 +34409,14 @@ function checkEnquiry(input) {
     lang: ["hi", "mr"].includes(String(input.lang)) ? input.lang : "en",
     source: text23(input.source, 40).toLowerCase().replace(/[^a-z0-9-]/g, "") || "site"
   };
-  need5(REGION.test(e.region), "Pick where you are");
-  need5(roles.includes(e.role), `Pick who you are: ${roles.join(", ").replace(/_/g, " ")}`);
-  need5(e.name.length >= 2, "Please add your name");
-  need5(e.phone || e.email, "Add a phone number or an email");
-  need5(!e.phone || PHONE2.test(e.phone), "That phone number does not look right");
-  need5(!e.email || EMAIL6.test(e.email), "That email does not look right");
-  need5(e.need.length >= 5, "Tell us in a few words what you need");
-  need5(input.consent === true, "Please tick the consent box so we may contact you");
+  need6(REGION.test(e.region), "Pick where you are");
+  need6(roles.includes(e.role), `Pick who you are: ${roles.join(", ").replace(/_/g, " ")}`);
+  need6(e.name.length >= 2, "Please add your name");
+  need6(e.phone || e.email, "Add a phone number or an email");
+  need6(!e.phone || PHONE2.test(e.phone), "That phone number does not look right");
+  need6(!e.email || EMAIL6.test(e.email), "That email does not look right");
+  need6(e.need.length >= 5, "Tell us in a few words what you need");
+  need6(input.consent === true, "Please tick the consent box so we may contact you");
   return e;
 }
 var enquiryNiche = (e) => `${SECTORS.find((s) => s.id === e.sector).line}: ${e.role.replace(/_/g, " ")} enquiry`;
@@ -34272,7 +34424,7 @@ function checkRegionChange(input, current) {
   if (input.open === true) kitOnly(current.sector);
   const checks = Object.fromEntries(CHECKS2.map((c) => [c, typeof input.checks?.[c] === "boolean" ? Boolean(input.checks[c]) : current.checks[c]]));
   const open4 = typeof input.open === "boolean" ? input.open : current.open && CHECKS2.every((c) => checks[c]);
-  need5(!open4 || CHECKS2.every((c) => checks[c]), "Finish all six launch checks first", 409);
+  need6(!open4 || CHECKS2.every((c) => checks[c]), "Finish all six launch checks first", 409);
   return { checks, open: open4 };
 }
 var LIMITS7 = { perHour: 30, perDay: 200 };
@@ -34319,7 +34471,7 @@ var SectorRestStore = class {
   }
   async setRegion(sector, region, c, by) {
     const rows = await this.req(`sixxab_sector_regions?sector=eq.${encodeURIComponent(sector)}&region=eq.${encodeURIComponent(region)}`, { method: "PATCH", body: JSON.stringify({ ...c.checks, open: c.open, changed_by: by }) });
-    need5(rows[0], "That region was not found", 404);
+    need6(rows[0], "That region was not found", 404);
     await this.log(sector, by, c.open ? "open" : "checks", region);
     return toRegion(rows[0]);
   }
@@ -34355,7 +34507,7 @@ var SectorRestStore = class {
 };
 async function eraseContact(kit, sector, id5, by, eraseLead) {
   const row = (await kit.contactsById([id5])).find((r) => r.sector === sector);
-  need5(row, "That contact was not found", 404);
+  need6(row, "That contact was not found", 404);
   const crmId = row.crm_contact_id, same3 = crmId ? await kit.contactsByCrm(crmId) : [];
   const crm = crmId ? await eraseLead(crmId) : 0, left = [row, ...same3.filter((r) => r.id !== id5)].filter((r) => !r.erased_at);
   for (const r of [...left].reverse()) await kit.erase(r.id, by);
@@ -34364,11 +34516,11 @@ async function eraseContact(kit, sector, id5, by, eraseLead) {
 async function takeEnquiry(kit, crm, input, now = Date.now(), limits = LIMITS7) {
   const e = checkEnquiry(input);
   const region = (await kit.regions(e.sector)).find((r) => r.region === e.region);
-  need5(region, "This platform does not cover that place yet");
-  need5(e.sample || region.open, "This platform is not open here yet. Please check back soon.", 409);
+  need6(region, "This platform does not cover that place yet");
+  need6(e.sample || region.open, "This platform is not open here yet. Please check back soon.", 409);
   const hour = await kit.recentCount(e.sector, new Date(now - 36e5).toISOString());
   const day2 = await kit.recentCount(e.sector, new Date(now - 864e5).toISOString());
-  need5(hour < limits.perHour && day2 < limits.perDay, "We have had many requests just now. Please try again in an hour.", 429);
+  need6(hour < limits.perHour && day2 < limits.perDay, "We have had many requests just now. Please try again in an hour.", 429);
   const name = SECTORS.find((s) => s.id === e.sector).name;
   const row = await kit.addContact(e, consentText2(name, e.lang));
   let linked = false;
@@ -34396,7 +34548,7 @@ async function takeEnquiry(kit, crm, input, now = Date.now(), limits = LIMITS7) 
 }
 async function publicStatus(kit, sector) {
   const s = SECTORS.find((x) => x.id === sector);
-  need5(s, "Pick a SIXXAB platform", 404);
+  need6(s, "Pick a SIXXAB platform", 404);
   const regions = await kit.regions(sector);
   return { sector, name: s.name, roles: ROLES2[sector] ?? [], regions: regions.map((r) => ({ region: r.region, open: r.open })), consent: { en: consentText2(s.name, "en"), hi: consentText2(s.name, "hi"), mr: consentText2(s.name, "mr"), version: CONSENT_VERSION2 } };
 }
@@ -34606,19 +34758,19 @@ var LIMITS8 = { perUserDay: 20, perDay: 400 };
 var DAY_MS6 = 864e5;
 var text24 = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
 var lines = (v, max) => typeof v === "string" ? v.replace(/[^\S\n]+/g, " ").trim().slice(0, max) : "";
-function need6(ok, message) {
+function need7(ok, message) {
   if (!ok) throw new TechError(message);
 }
 var num9 = (v, min, max, what) => {
   const n = Math.round(Number(v));
-  need6(v !== "" && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`);
+  need7(v !== "" && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`);
   return n;
 };
 var SECRET = /\b(?:password|passwd|passcode|api[ _-]?key|secret key|private key|access token)\s*(?:is|:|=)|-----BEGIN|\bAKIA[0-9A-Z]{16}\b/i;
 var PERSONAL = /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<!\d)(?:\+?\d[ -]?){10,14}(?!\d)/i;
 var shared = (v) => {
-  need6(!SECRET.test(v), "Take out the password or key. Never put one in a brief.");
-  need6(!PERSONAL.test(v), "Take out the phone number or email address. We connect you after you choose.");
+  need7(!SECRET.test(v), "Take out the password or key. Never put one in a brief.");
+  need7(!PERSONAL.test(v), "Take out the phone number or email address. We connect you after you choose.");
   return v;
 };
 function computeTech(events) {
@@ -34683,15 +34835,15 @@ function streamOpen(s, c, stream) {
   const can = country(c).can[stream];
   return isOpen2(s, c) && (can === "yes" || can === "ask" && (s.cleared[c] ?? []).includes(stream));
 }
-var mustOpen = (t, c, stream) => need6(streamOpen(t.settings, c, stream), `SIXXAB Tech is not open for this in ${country(c).n} yet`);
+var mustOpen = (t, c, stream) => need7(streamOpen(t.settings, c, stream), `SIXXAB Tech is not open for this in ${country(c).n} yet`);
 var countryId = (v) => {
-  need6(COUNTRIES.some((c) => c.id === v), "Pick a country");
+  need7(COUNTRIES.some((c) => c.id === v), "Pick a country");
   return v;
 };
 var kindId = (v) => num9(v, 0, KINDS.length - 1, "type of work");
 var active = (t, who) => {
   const x = t.companies.find((y) => y.userId === who.userId && y.status === "approved");
-  need6(x, "Your company has not been approved yet");
+  need7(x, "Your company has not been approved yet");
   return x;
 };
 function limit(t, who, now = Date.now()) {
@@ -34702,16 +34854,16 @@ var plusDays = (day2, n) => new Date(Date.parse(`${day2}T00:00:00Z`) + n * DAY_M
 var MEMBER2 = {
   async company({ store: store2, home, who, b, t }) {
     const c = countryId(b.c);
-    need6(isOpen2(t.settings, c), `SIXXAB Tech is not open in ${country(c).n} yet`);
+    need7(isOpen2(t.settings, c), `SIXXAB Tech is not open in ${country(c).n} yet`);
     limit(t, who);
-    need6(!t.companies.some((x) => x.userId === who.userId && x.status !== "declined"), "You have already sent your company");
+    need7(!t.companies.some((x) => x.userId === who.userId && x.status !== "declined"), "You have already sent your company");
     const kinds = [...new Set((Array.isArray(b.kinds) ? b.kinds : []).map(kindId))].slice(0, 5);
     const record17 = { id: newId(), userId: who.userId, by: who.label, name: text24(b.name, 100), c, city: text24(b.city, 60), web: text24(b.web, 120).replace(/^https?:\/\//i, "").toLowerCase(), regNo: text24(b.regNo, 40).toUpperCase(), reference: text24(b.reference, 200), kinds };
-    need6(record17.name.length >= 2 && record17.city.length >= 2, "Add the company name and city");
-    need6(/^[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/.test(record17.web), "Add the company website");
-    need6(record17.regNo.length >= 5, "Add the company registration number");
-    need6(record17.reference.length >= 10, "Describe one finished project we can check");
-    need6(kinds.length, "Pick at least one service");
+    need7(record17.name.length >= 2 && record17.city.length >= 2, "Add the company name and city");
+    need7(/^[a-z0-9.-]+\.[a-z]{2,}(?:\/\S*)?$/.test(record17.web), "Add the company website");
+    need7(record17.regNo.length >= 5, "Add the company registration number");
+    need7(record17.reference.length >= 10, "Describe one finished project we can check");
+    need7(kinds.length, "Pick at least one service");
     await write6(store2, home, who.label, "tech.company", { record: record17, summary: `${record17.name} asked to join SIXXAB Tech` });
   },
   async brief({ store: store2, home, who, b, t }) {
@@ -34719,54 +34871,54 @@ var MEMBER2 = {
     mustOpen(t, c, "project");
     limit(t, who);
     const need_ = shared(lines(b.need, 1200)), record17 = { id: newId(), userId: who.userId, by: who.label, c, kind: kindId(b.kind), title: need_.length > 70 ? `${need_.slice(0, 67)}\u2026` : need_, who: shared(text24(b.who, 80)), city: shared(text24(b.city, 60)), text: need_, gov, pct: gov ? 0 : 7 };
-    need6(need_.length >= 20, "Describe the problem in a sentence or two");
-    need6(record17.city.length >= 2, "Add your city");
+    need7(need_.length >= 20, "Describe the problem in a sentence or two");
+    need7(record17.city.length >= 2, "Add your city");
     await write6(store2, home, who.label, "tech.brief", { record: record17, summary: `New brief: ${record17.title}` });
   },
   async proposal({ store: store2, home, who, b, t }) {
     const co = active(t, who), p = t.briefs.find((x) => x.id === b.id);
-    need6(p && p.invited.includes(co.id), "That brief was not found");
-    need6(p.status === "open", "This brief is closed");
+    need7(p && p.invited.includes(co.id), "That brief was not found");
+    need7(p.status === "open", "This brief is closed");
     mustOpen(t, p.c, "project");
     const record17 = { id: newId(), companyId: co.id, price: num9(b.price, 1, 1e11, "price"), tax: num9(b.tax, 0, 40, "tax"), weeks: num9(b.weeks, 1, 260, "weeks"), proof: num9(b.proof, 0, 500, "number of similar projects"), care: num9(b.care, 0, 60, "support months"), gap: shared(text24(b.gap, 200)) };
-    need6(record17.gap.length >= 3, "Say what the price leaves out");
+    need7(record17.gap.length >= 3, "Say what the price leaves out");
     await write6(store2, home, who.label, "tech.proposal", { briefId: p.id, record: record17, summary: `${co.name} sent a proposal` });
   },
   async choose({ store: store2, home, who, b, t, today: today3 }) {
     const p = t.briefs.find((x) => x.id === b.id && x.userId === who.userId), q2 = p?.proposals.find((x) => x.id === b.proposalId);
-    need6(p && q2, "That proposal was not found");
-    need6(p.status === "open", "You have already chosen");
+    need7(p && q2, "That proposal was not found");
+    need7(p.status === "open", "You have already chosen");
     mustOpen(t, p.c, "project");
-    need6(t.companies.some((x) => x.id === q2.companyId && x.status === "approved"), "That company is no longer approved");
+    need7(t.companies.some((x) => x.id === q2.companyId && x.status === "approved"), "That company is no longer approved");
     const v = Math.floor(q2.price / 3), miles = ["Plan and first version", "Full version in use", "Handover"].map((n, i) => ({ n, v: i === 2 ? q2.price - 2 * v : v, due: plusDays(today3, Math.round(q2.weeks * 7 * (i + 1) / 3)), state: i ? "next" : "doing" }));
     await write6(store2, home, who.label, "tech.choose", { id: p.id, proposalId: q2.id, miles, summary: `Chose a company for ${p.title}` });
   },
   async accept({ store: store2, home, who, b, t }) {
     const p = t.briefs.find((x) => x.id === b.id && x.userId === who.userId), i = num9(b.index, 0, 20, "milestone"), m = p?.miles[i];
-    need6(p && m, "That milestone was not found");
-    need6(m.state === "doing", "This milestone is not waiting for you");
-    need6(b.paid === true, "Confirm that you have paid the company");
+    need7(p && m, "That milestone was not found");
+    need7(m.state === "doing", "This milestone is not waiting for you");
+    need7(b.paid === true, "Confirm that you have paid the company");
     await write6(store2, home, who.label, "tech.milestone", { id: p.id, index: i, state: "paid", summary: `Accepted ${m.n}` });
   },
   async bench({ store: store2, home, who, b, t }) {
     const co = active(t, who);
     mustOpen(t, co.c, "bench");
     limit(t, who);
-    need6(b.consent === true, "The engineer must agree before you add them");
+    need7(b.consent === true, "The engineer must agree before you add them");
     const record17 = { id: newId(), userId: who.userId, companyId: co.id, skill: shared(text24(b.skill, 40)), years: num9(b.years, 0, 50, "years"), city: shared(text24(b.city, 60)), rate: num9(b.rate, 1, 1e8, "monthly rate"), from: text24(b.from, 10) };
-    need6(record17.skill.length >= 2 && record17.city.length >= 2, "Add a skill and a city");
-    need6(/^\d{4}-\d{2}-\d{2}$/.test(record17.from), "Add the date they are free");
+    need7(record17.skill.length >= 2 && record17.city.length >= 2, "Add a skill and a city");
+    need7(/^\d{4}-\d{2}-\d{2}$/.test(record17.from), "Add the date they are free");
     await write6(store2, home, who.label, "tech.bench", { record: record17, summary: `${co.name} listed an engineer, with consent` });
   },
   async bench_hide({ store: store2, home, who, b, t }) {
     const x = t.bench.find((y) => y.id === b.id && y.userId === who.userId);
-    need6(x, "That profile was not found");
+    need7(x, "That profile was not found");
     await write6(store2, home, who.label, "tech.bench_status", { id: x.id, status: "hidden", summary: "Hid a bench profile" });
   },
   async bench_ask({ store: store2, home, who, b, t }) {
     const co = active(t, who), x = t.bench.find((y) => y.id === b.id && y.status === "shown"), lender = t.companies.find((y) => y.id === x?.companyId);
-    need6(x && lender?.status === "approved" && lender.id !== co.id, "That profile was not found");
-    need6(!x.askedBy, "Someone has already asked");
+    need7(x && lender?.status === "approved" && lender.id !== co.id, "That profile was not found");
+    need7(!x.askedBy, "Someone has already asked");
     mustOpen(t, co.c, "bench");
     mustOpen(t, lender.c, "bench");
     await write6(store2, home, who.label, "tech.bench_status", { id: x.id, askedBy: co.id, summary: `${co.name} asked for an engineer` });
@@ -34776,8 +34928,8 @@ var MEMBER2 = {
     mustOpen(t, co.c, "promo");
     limit(t, who);
     const record17 = { id: newId(), userId: who.userId, companyId: co.id, title: text24(b.title, 120), text: lines(b.text, 3e3) }, bad = checkAd(record17.text);
-    need6(record17.title && record17.text.length >= 20, "Write the post first");
-    need6(!bad.length, bad[0] ? `\u201C${bad[0].word}\u201D: ${bad[0].say}` : "");
+    need7(record17.title && record17.text.length >= 20, "Write the post first");
+    need7(!bad.length, bad[0] ? `\u201C${bad[0].word}\u201D: ${bad[0].say}` : "");
     await write6(store2, home, who.label, "tech.post", { record: record17, summary: `${co.name} sent a post for approval` });
   }
 };
@@ -34789,42 +34941,42 @@ var ADMIN3 = {
   },
   async company_review({ store: store2, home, who, b, t }) {
     const x = t.companies.find((y) => y.id === b.id);
-    need6(x, "That company was not found");
-    need6(b.status === "approved" || b.status === "declined", "Pick approve or decline");
-    need6(b.status !== "approved" || b.checkedReg === true && b.checkedRef === true, "Check the registration and the reference first");
+    need7(x, "That company was not found");
+    need7(b.status === "approved" || b.status === "declined", "Pick approve or decline");
+    need7(b.status !== "approved" || b.checkedReg === true && b.checkedRef === true, "Check the registration and the reference first");
     await write6(store2, home, who.label, "tech.company_status", { id: x.id, status: b.status, own: b.own === true, summary: `${x.name}: ${b.status}` });
   },
   async brief_review({ store: store2, home, who, b, t }) {
     const p = t.briefs.find((x) => x.id === b.id);
-    need6(p, "That brief was not found");
-    need6(p.status === "review" || p.status === "open", "This brief can no longer change");
+    need7(p, "That brief was not found");
+    need7(p.status === "review" || p.status === "open", "This brief can no longer change");
     if (b.status === "closed") {
       await write6(store2, home, who.label, "tech.brief_status", { id: p.id, status: "closed", summary: "Closed a brief" });
       return;
     }
     const invited = [...new Set(Array.isArray(b.invited) ? b.invited : [])].filter((id5) => t.companies.some((x) => x.id === id5 && x.status === "approved" && x.userId !== p.userId)), gov = p.gov || b.gov === true;
-    need6(invited.length >= 1 && invited.length <= MAX_INVITED, `Invite 1 to ${MAX_INVITED} approved companies`);
-    need6(p.invited.every((id5) => invited.includes(id5)), "You cannot take back an invitation");
+    need7(invited.length >= 1 && invited.length <= MAX_INVITED, `Invite 1 to ${MAX_INVITED} approved companies`);
+    need7(p.invited.every((id5) => invited.includes(id5)), "You cannot take back an invitation");
     const pct2 = gov ? 0 : p.status === "open" ? p.pct : num9(b.pct ?? p.pct, MIN_FEE, MAX_FEE2, "fee");
     await write6(store2, home, who.label, "tech.brief_status", { id: p.id, status: "open", invited, gov, pct: pct2, summary: `Invited ${invited.length} to ${p.title}` });
   },
   async invoice({ store: store2, home, who, b, t }) {
     const p = t.briefs.find((x) => x.id === b.id), i = num9(b.index, 0, 20, "milestone"), m = p?.miles[i];
-    need6(p && m, "That milestone was not found");
-    need6(!p.gov, "No fee applies to government work");
-    need6(m.state === "paid", "The customer has not paid this milestone");
+    need7(p && m, "That milestone was not found");
+    need7(!p.gov, "No fee applies to government work");
+    need7(m.state === "paid", "The customer has not paid this milestone");
     await write6(store2, home, who.label, "tech.milestone", { id: p.id, index: i, state: "invoiced", fee: fee(m.v, p.pct, p.gov), summary: `Fee invoiced on ${m.n}` });
   },
   async post_review({ store: store2, home, who, b, t }) {
     const p = t.posts.find((x) => x.id === b.id);
-    need6(p, "That post was not found");
-    need6(b.status === "approved" || b.status === "back", "Pick approve or send back");
-    need6(b.status === "back" || !checkAd(p.text).length, "This post fails the claim check");
+    need7(p, "That post was not found");
+    need7(b.status === "approved" || b.status === "back", "Pick approve or send back");
+    need7(b.status === "back" || !checkAd(p.text).length, "This post fails the claim check");
     await write6(store2, home, who.label, "tech.post_status", { id: p.id, status: b.status, summary: `${p.title}: ${b.status}` });
   },
   async leads({ store: store2, home, who, b, t }) {
     const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 41);
-    need6(rows.length >= 1 && rows.length <= 40, "Send 1 to 40 companies at a time");
+    need7(rows.length >= 1 && rows.length <= 40, "Send 1 to 40 companies at a time");
     const known = new Set(t.leads.map((l) => l.name.toLowerCase()));
     for (const r of rows) {
       const name = text24(r.name, 100), city = text24(r.city, 60);
@@ -34835,14 +34987,14 @@ var ADMIN3 = {
   },
   async lead({ store: store2, home, who, b, t }) {
     const l = t.leads.find((x) => x.id === b.id);
-    need6(l, "That company was not found");
-    need6(LEAD_STAGES.includes(b.stage), "Pick a stage");
+    need7(l, "That company was not found");
+    need7(LEAD_STAGES.includes(b.stage), "Pick a stage");
     await write6(store2, home, who.label, "tech.lead", { record: { ...l, stage: b.stage }, summary: `${l.name}: ${b.stage}` });
   }
 };
 async function actTech(store2, home, who, b, today3) {
   const name = String(b.action), own4 = (o) => Object.prototype.hasOwnProperty.call(o, name);
-  need6(own4(MEMBER2) || own4(ADMIN3) && who.admin, "You cannot do that");
+  need7(own4(MEMBER2) || own4(ADMIN3) && who.admin, "You cannot do that");
   await (own4(MEMBER2) ? MEMBER2 : ADMIN3)[name]({ store: store2, home, who, b, t: await loadTech(store2, home), today: today3 });
 }
 function viewTech(t, who, today3) {
@@ -34931,21 +35083,21 @@ var MAX_FEE3 = 10;
 var LIMITS9 = { perUserDay: 10, perDay: 300 };
 var DAY_MS7 = 864e5;
 var text25 = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
-function need7(ok, message) {
+function need8(ok, message) {
   if (!ok) throw new CampusError(message);
 }
 var PERSONAL2 = /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<!\d)(?:\+?\d[ -]?){10,14}(?!\d)/i;
 var noContact = (v) => {
-  need7(!PERSONAL2.test(v), "Take out the phone number or email address. We reply to the email you signed in with.");
+  need8(!PERSONAL2.test(v), "Take out the phone number or email address. We reply to the email you signed in with.");
   return v;
 };
 var place2 = (v, what) => {
-  need7(typeof v === "string" && /^[A-Z]{2}$/.test(v), `Pick the ${what}`);
+  need8(typeof v === "string" && /^[A-Z]{2}$/.test(v), `Pick the ${what}`);
   return v;
 };
 var link = (v, what) => {
   const u = text25(v, 200);
-  need7(/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(u), `Add ${what}, starting with https://`);
+  need8(/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:[/?#]\S*)?$/i.test(u), `Add ${what}, starting with https://`);
   return u;
 };
 function computeCampus(events) {
@@ -34991,22 +35143,22 @@ function limit2(c, who, now = Date.now()) {
   if (recent.length >= LIMITS9.perDay || recent.filter((x) => x.userId === who.userId).length >= LIMITS9.perUserDay) throw new CampusLimitError("That is a lot for one day. Please try again tomorrow.");
 }
 var accept = (desk, who) => {
-  need7(campusOpen(desk), "SIXXAB Campus is not open for requests yet");
+  need8(campusOpen(desk), "SIXXAB Campus is not open for requests yet");
   limit2(desk.c, who);
 };
 var findRequest = (c, id5) => {
   const r = c.requests.find((x) => x.id === id5 && !x.withdrawn);
-  need7(r, "That request was not found");
+  need8(r, "That request was not found");
   return r;
 };
 var ownRequest = (c, id5, who) => {
   const r = findRequest(c, id5);
-  need7(r.userId === who.userId, "That request was not found");
+  need8(r.userId === who.userId, "That request was not found");
   return r;
 };
 var approved = (c, id5) => {
   const p = c.partners.find((x) => x.id === id5 && x.status === "approved");
-  need7(p, "Pick an approved institution");
+  need8(p, "Pick an approved institution");
   return p;
 };
 async function eraseOne({ store: store2, home, kit, who }, x, kind) {
@@ -35018,25 +35170,25 @@ var findAny = (c, id5) => {
   const r = c.requests.find((x) => x.id === id5 && !x.withdrawn), p = c.partners.find((x) => x.id === id5 && x.status !== "left"), i = c.interests.find((x) => x.id === id5 && !x.erased);
   if (r) return [r, "request"];
   if (p) return [p, "partner"];
-  need7(i, "That record was not found");
+  need8(i, "That record was not found");
   return [i, "interest"];
 };
 var MEMBER3 = {
   async request({ store: store2, home, kit, who, b, desk }) {
     accept(desk, who);
-    need7(b.who === "student" || b.who === "parent", "If you are under 18, please ask a parent or guardian to send this request");
-    need7(typeof b.deal === "string" && Object.hasOwn(DEALS, b.deal), "Choose which fits");
-    need7(b.deal !== "school" || b.who === "parent", "A parent or guardian must ask about a school place");
-    need7(b.consent === true, "Please agree to be contacted first");
+    need8(b.who === "student" || b.who === "parent", "If you are under 18, please ask a parent or guardian to send this request");
+    need8(typeof b.deal === "string" && Object.hasOwn(DEALS, b.deal), "Choose which fits");
+    need8(b.deal !== "school" || b.who === "parent", "A parent or guardian must ask about a school place");
+    need8(b.consent === true, "Please agree to be contacted first");
     const want = noContact(text25(b.want, 200));
-    need7(want.length >= 3, "Add the course and start date");
+    need8(want.length >= 3, "Add the course and start date");
     const record17 = { id: newId(), userId: who.userId, contactId: "", who: b.who, from: place2(b.from, "country you live in"), country: place2(b.country, "country to study in"), deal: b.deal, inst: noContact(text25(b.inst, 160)), consent: CONSENT_VERSION2 };
     record17.contactId = await keepPerson(kit, who, record17.who, want, CAMPUS_CONSENT);
     await write7(store2, home, who, "campus.request", { record: record17, summary: "New study request" });
   },
   async agree({ store: store2, home, who, b, c }) {
     const r = ownRequest(c, b.id, who);
-    need7(r.offered.includes(b.partnerId), "That institution was not found");
+    need8(r.offered.includes(b.partnerId), "That institution was not found");
     approved(c, b.partnerId);
     await write7(store2, home, who, "campus.agree", { id: r.id, partnerId: b.partnerId, consent: CONSENT_VERSION2, summary: "Student agreed to be passed on" });
   },
@@ -35052,17 +35204,17 @@ var MEMBER3 = {
   },
   async partner({ store: store2, home, kit, who, b, c, desk }) {
     accept(desk, who);
-    need7(!c.partners.some((x) => x.userId === who.userId && (x.status === "pending" || x.status === "approved")), "You have already sent your institution");
-    need7(PARTNER_KINDS.includes(b.kind), "Pick the type");
+    need8(!c.partners.some((x) => x.userId === who.userId && (x.status === "pending" || x.status === "approved")), "You have already sent your institution");
+    need8(PARTNER_KINDS.includes(b.kind), "Pick the type");
     const record17 = { id: newId(), userId: who.userId, contactId: "", name: noContact(text25(b.name, 120)), kind: b.kind, country: place2(b.country, "country"), web: link(b.web, "the website"), proof: link(b.proof, "the regulator\u2019s or board\u2019s page that lists you") };
-    need7(record17.name.length >= 2, "Add the name");
+    need8(record17.name.length >= 2, "Add the name");
     record17.contactId = await keepPerson(kit, who, b.kind === "Coaching or tutoring" ? "coaching" : "college", noContact(text25(b.need, 200)) || "Wants to join", CAMPUS_BUSINESS_CONSENT);
     await write7(store2, home, who, "campus.partner", { record: record17, summary: `${record17.name} asked to join SIXXAB Campus` });
   },
   async interest({ store: store2, home, kit, who, b, desk }) {
     accept(desk, who);
     const want = noContact(text25(b.want, 200)), ticket = noContact(text25(b.ticket, 60));
-    need7(want.length >= 3, "Say what you are looking for");
+    need8(want.length >= 3, "Say what you are looking for");
     const record17 = { id: newId(), userId: who.userId, contactId: await keepPerson(kit, who, "investor", ticket ? `${want}. Size: ${ticket}` : want, CAMPUS_BUSINESS_CONSENT) };
     await write7(store2, home, who, "campus.interest", { record: record17, summary: "Investor interest" });
   }
@@ -35082,7 +35234,7 @@ var ADMIN4 = {
   },
   async stage({ store: store2, home, who, b, c }) {
     const r = findRequest(c, b.id);
-    need7(LEAD.includes(b.stage), "Pick a stage");
+    need8(LEAD.includes(b.stage), "Pick a stage");
     await write7(store2, home, who, "campus.stage", { id: r.id, stage: b.stage, summary: `Request moved to ${b.stage}` });
   },
   async offer({ store: store2, home, who, b, c }) {
@@ -35091,26 +35243,26 @@ var ADMIN4 = {
   },
   async partner_review({ store: store2, home, who, b, c }) {
     const p = c.partners.find((x) => x.id === b.id && x.status !== "left");
-    need7(p, "That institution was not found");
-    need7(b.status === "approved" || b.status === "declined", "Pick approve or decline");
-    need7(b.status === "declined" || b.checked === true, "Check its recognition on the regulator\u2019s page first");
+    need8(p, "That institution was not found");
+    need8(b.status === "approved" || b.status === "declined", "Pick approve or decline");
+    need8(b.status === "declined" || b.checked === true, "Check its recognition on the regulator\u2019s page first");
     await write7(store2, home, who, "campus.partner_status", { id: p.id, status: b.status, summary: `${p.name}: ${b.status}` });
   },
   async fee({ store: store2, home, who, b, c }) {
     const r = findRequest(c, b.id), p = approved(c, b.partnerId), rule = successFee(r.country, r.deal), tuition = Number(b.tuition), pct2 = Number(b.pct);
-    need7(r.stage === "enrolled", "The student has not enrolled yet");
-    need7(r.agreed.includes(p.id), "This student was not passed to that institution");
-    need7(!r.fee, "A fee is already recorded");
-    need7(rule.ok === "yes", `No success fee here. ${rule.why}`);
-    need7(c.cleared.includes(`${r.country}:${r.deal}`), "A lawyer has not cleared success fees for this route yet");
-    need7(tuition > 0 && tuition <= 1e9, "Check the first-year tuition");
-    need7(pct2 > 0 && pct2 <= MAX_FEE3, `The fee must be ${MAX_FEE3}% or less`);
+    need8(r.stage === "enrolled", "The student has not enrolled yet");
+    need8(r.agreed.includes(p.id), "This student was not passed to that institution");
+    need8(!r.fee, "A fee is already recorded");
+    need8(rule.ok === "yes", `No success fee here. ${rule.why}`);
+    need8(c.cleared.includes(`${r.country}:${r.deal}`), "A lawyer has not cleared success fees for this route yet");
+    need8(tuition > 0 && tuition <= 1e9, "Check the first-year tuition");
+    need8(pct2 > 0 && pct2 <= MAX_FEE3, `The fee must be ${MAX_FEE3}% or less`);
     await write7(store2, home, who, "campus.fee", { id: r.id, partnerId: p.id, tuition, pct: pct2, fee: Math.round(tuition * pct2 / 100), summary: `Success fee recorded for ${p.name}` });
   }
 };
 async function actCampus(store2, home, kit, who, b) {
   const name = String(b.action), member2 = Object.hasOwn(MEMBER3, name);
-  need7(member2 || Object.hasOwn(ADMIN4, name) && who.admin, "You cannot do that");
+  need8(member2 || Object.hasOwn(ADMIN4, name) && who.admin, "You cannot do that");
   const desk = await loadCampus(store2, home, kit);
   await (member2 ? MEMBER3 : ADMIN4)[name]({ store: store2, home, kit, who, b, c: desk.c, desk });
 }
@@ -35356,10 +35508,10 @@ function safeReply(v, c) {
 }
 async function addSample(s, desk, b, actor2) {
   if (!desk.sample) throw new HealthError("Only a sample desk takes sample enquiries");
-  const need9 = oneOf4(b.need, NEEDS, "service"), lang = oneOf4(b.lang, LANGS, "language"), code = crypto.randomUUID();
+  const need10 = oneOf4(b.need, NEEDS, "service"), lang = oneOf4(b.lang, LANGS, "language"), code = crypto.randomUUID();
   const c = await s.add("contacts", { country: desk.country, sample: true, name: `Sample person ${Math.floor(Math.random() * 9e3) + 1e3}`, phone: "555 0100", consent_text: CONSENT, consent_lang: "English", consent_version: CONSENT_VERSION3, withdraw_hash: await sha(code) });
   try {
-    const r = await s.add("requests", { desk_id: desk.id, contact_id: c.id, need: need9, city: desk.city, lang });
+    const r = await s.add("requests", { desk_id: desk.id, contact_id: c.id, need: need10, city: desk.city, lang });
     await log(s, actor2, "request_added", desk.id, String(r.id));
   } catch (e) {
     await s.erase(String(c.id), actor2);
@@ -35443,7 +35595,7 @@ var ACTIONS = {
     await desk("hospital", "Sample test laboratory", "Sangli");
     await desk("supplier", "Sample supplier North", "Pune");
     await desk("supplier", "Sample supplier West", "Mumbai");
-    for (const [need9, lang] of [["Bones and joints", "Marathi"], ["Physiotherapy and rehab", "Hindi"]]) await addSample(s, h, { need: need9, lang }, who.email);
+    for (const [need10, lang] of [["Bones and joints", "Marathi"], ["Physiotherapy and rehab", "Hindi"]]) await addSample(s, h, { need: need10, lang }, who.email);
     await s.add("rfqs", { desk_id: h.id, cat: 0, what: "2 patient monitors, 5-para", city: h.city, pct: SUPPLY_FEE_PCT });
     await log(s, who.email, "samples_added", null);
   },
@@ -35610,18 +35762,18 @@ var PILOT_CHECKS = ["law", "privacy", "grievance", "data"];
 var LIMITS10 = { perUserDay: 30, perDay: 600 };
 var DAY_MS8 = 864e5;
 var PERSONAL3 = /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?<!\d)(?:\+?\d[ -]?){10,14}(?!\d)/i;
-function need8(ok, message) {
+function need9(ok, message) {
   if (!ok) throw new AgriError(message);
 }
 var text27 = (v, min, max, what) => {
   const t = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
-  need8(t.length >= min, `Add the ${what}`);
-  need8(!PERSONAL3.test(t), "Take out the phone number or email address");
+  need9(t.length >= min, `Add the ${what}`);
+  need9(!PERSONAL3.test(t), "Take out the phone number or email address");
   return t;
 };
 var num11 = (v, min, max, what) => {
   const n = Math.round(Number(v));
-  need8(v !== "" && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`);
+  need9(v !== "" && v != null && Number.isFinite(n) && n >= min && n <= max, `Check the ${what}`);
   return n;
 };
 var groupCode = (userId) => userId.replace(/[^a-z0-9]/gi, "").slice(0, 8).toUpperCase();
@@ -35662,8 +35814,8 @@ function maySeePrices(d, who) {
 }
 function member(d, who) {
   const g = latestGroup(d, who);
-  need8(g?.status === "approved", "Your group has not been approved yet");
-  need8(stateOpen(d, g.state), `The price desk is not open in ${g.state}`);
+  need9(g?.status === "approved", "Your group has not been approved yet");
+  need9(stateOpen(d, g.state), `The price desk is not open in ${g.state}`);
   return g;
 }
 function limit3(d, who, now = Date.now()) {
@@ -35673,11 +35825,11 @@ function limit3(d, who, now = Date.now()) {
 var MEMBER4 = {
   async group({ write: write8, who, b, d }) {
     const state = String(b.state ?? "");
-    need8(stateOpen(d, state), "The price desk is not open in this state yet");
+    need9(stateOpen(d, state), "The price desk is not open in this state yet");
     limit3(d, who);
-    need8(b.agree === true, "Please agree to the notice first");
+    need9(b.agree === true, "Please agree to the notice first");
     const old = latestGroup(d, who);
-    need8(!old || old.status === "declined", "You have already sent your group");
+    need9(!old || old.status === "declined", "You have already sent your group");
     const record17 = { id: newId(), userId: who.userId, name: text27(b.name, 3, 100, "name of the group"), town: text27(b.town, 2, 60, "town"), district: text27(b.district, 2, 60, "district"), state, members: num11(b.members, 1, 1e5, "number of farmers") };
     await write8("agri.group", { record: record17, summary: `${record17.name} asked to join the price desk` });
   },
@@ -35685,22 +35837,22 @@ var MEMBER4 = {
     member(d, who);
     limit3(d, who);
     const crop = String(b.crop ?? "");
-    need8(CROP_ID.test(crop) && crop.length <= 80, "Pick a crop from the list");
+    need9(CROP_ID.test(crop) && crop.length <= 80, "Pick a crop from the list");
     const record17 = { id: newId(), userId: who.userId, crop, qty: num11(b.qty, 1, 1e5, "quantity"), grade: text27(b.grade, 1, 60, "grade"), ask: num11(b.ask, 1, 1e7, "price you hope for"), days: num11(b.days, 0, 365, "days until ready") };
     await write8("agri.lot", { record: record17, summary: "Saved a crop lot" });
   },
   async withdraw({ write: write8, who, b, d }) {
     const l = d.lots.find((x) => x.id === b.id && x.userId === who.userId);
-    need8(l, "That lot was not found");
-    need8(l.status === "open", "This lot is already closed");
+    need9(l, "That lot was not found");
+    need9(l.status === "open", "This lot is already closed");
     await write8("agri.withdraw", { id: l.id, summary: "Took back a crop lot" });
   },
   async sale({ write: write8, who, b, d, lookup }) {
     member(d, who);
     limit3(d, who);
     const l = d.lots.find((x) => x.id === b.id && x.userId === who.userId);
-    need8(l, "That lot was not found");
-    need8(l.status === "open", "This lot is already closed");
+    need9(l, "That lot was not found");
+    need9(l.status === "open", "This lot is already closed");
     const market = text27(b.market, 2, 120, "market"), district = text27(b.district, 2, 60, "district"), state = text27(b.state, 2, 60, "state"), got = num11(b.got, 1, 1e7, "price you were paid");
     const seen = (await lookup(l.crop).catch(() => [])).find((p) => p.m === market && p.dist === district && p.st === state);
     const record17 = { id: newId(), userId: who.userId, lotId: l.id, crop: l.crop, qty: l.qty, market, district, state, got, shown: seen?.price ?? null, shownOn: seen?.date ?? "" };
@@ -35710,20 +35862,20 @@ var MEMBER4 = {
 var ADMIN5 = {
   async checks({ write: write8, b }) {
     const p = PACKS.find((x) => x.id === b.state);
-    need8(p && readStates.includes(p), "We have not read the law in this state, so it cannot open");
+    need9(p && readStates.includes(p), "We have not read the law in this state, so it cannot open");
     const c = b.checks ?? {};
     await write8("agri.checks", { state: p.id, checks: Object.fromEntries(GATES3.map(([k]) => [k, c[k] === true])), summary: `Launch checks saved for ${p.n}` });
   },
   async group_review({ write: write8, b, d }) {
     const g = d.groups.find((x) => x.id === b.id);
-    need8(g, "That group was not found");
-    need8(b.status === "approved" || b.status === "declined", "Pick approve or decline");
+    need9(g, "That group was not found");
+    need9(b.status === "approved" || b.status === "declined", "Pick approve or decline");
     await write8("agri.group_status", { id: g.id, status: b.status, summary: `${g.name}: ${b.status}` });
   }
 };
 async function actAgri(store2, home, who, b, lookup) {
   const name = String(b.action), own4 = (o) => Object.prototype.hasOwnProperty.call(o, name);
-  need8(own4(MEMBER4) || own4(ADMIN5) && who.admin, "You cannot do that");
+  need9(own4(MEMBER4) || own4(ADMIN5) && who.admin, "You cannot do that");
   const write8 = (action, detail) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.admin ? who.label : `Agri group ${groupCode(who.userId)}`, action, taskId: null, detail });
   await (own4(MEMBER4) ? MEMBER4 : ADMIN5)[name]({ write: write8, who, b, d: await loadAgri(store2, home), lookup });
 }
@@ -35863,8 +36015,8 @@ var BazaarRestStore = class {
   async removeMember(desk, email, by) {
     await this.run("member_remove", { p_desk: desk, p_email: email, p_by: by });
   }
-  async decline(need9, desk, by) {
-    await this.run("decline", { p_need: need9, p_desk: desk, p_by: by });
+  async decline(need10, desk, by) {
+    await this.run("decline", { p_need: need10, p_desk: desk, p_by: by });
   }
   async closeDesk(desk, by) {
     await this.run("close", { p_desk: desk, p_by: by });
@@ -36114,10 +36266,10 @@ var monthStart = (now = Date.now()) => {
 var thisMonth2 = (rows) => rows.filter((r) => Date.parse(String(r.created_at)) >= monthStart());
 function draftFor(desk, r, rec) {
   if (rec.t === "stock") {
-    const need9 = reorder(rec), days = Math.floor(need9.days);
-    if (!need9.now || need9.qty <= 0) throw new BazaarError("This item does not need ordering yet", 409);
+    const need10 = reorder(rec), days = Math.floor(need10.days);
+    if (!need10.now || need10.qty <= 0) throw new BazaarError("This item does not need ordering yet", 409);
     const by = today2(Math.max(1, Math.trunc(rec.lead)));
-    return { row: { qty: need9.qty, unit: rec.unit, by_date: by, body: `You have ${amount(rec.stock)} ${rec.unit} and sell about ${amount(rec.daily)} a day, so stock lasts ${days} day${days === 1 ? "" : "s"}.${rec.coming ? ` ${amount(rec.coming)} ${rec.unit} is already on order.` : ""} Ask sellers to quote for ${amount(need9.qty)} ${rec.unit}, needed by ${longDate(by)}.` } };
+    return { row: { qty: need10.qty, unit: rec.unit, by_date: by, body: `You have ${amount(rec.stock)} ${rec.unit} and sell about ${amount(rec.daily)} a day, so stock lasts ${days} day${days === 1 ? "" : "s"}.${rec.coming ? ` ${amount(rec.coming)} ${rec.unit} is already on order.` : ""} Ask sellers to quote for ${amount(need10.qty)} ${rec.unit}, needed by ${longDate(by)}.` } };
   }
   if (rec.t === "due") {
     const late = lateDays(rec.due, today2());
@@ -36448,8 +36600,8 @@ async function postShop(d, b) {
   try {
     if (b.action === "order") {
       const record17 = checkOrder2(shop, await loadShop2(store2, home, sector), who, b);
-      const need9 = record17.lines.map((l) => `${l.qty} x ${shop.items.find((i) => i.id === l.id).name[0]}`).join(", ");
-      const { id: id5 } = await takeEnquiry(kit, { store: store2, home }, { sector, region: shop.region, role: record17.role, name: b.name, phone: b.phone, email: b.email, lang: b.lang, consent: b.consent, need: need9, source: `${sector}-shop` }, Date.now(), SIGNED_IN_LIMITS);
+      const need10 = record17.lines.map((l) => `${l.qty} x ${shop.items.find((i) => i.id === l.id).name[0]}`).join(", ");
+      const { id: id5 } = await takeEnquiry(kit, { store: store2, home }, { sector, region: shop.region, role: record17.role, name: b.name, phone: b.phone, email: b.email, lang: b.lang, consent: b.consent, need: need10, source: `${sector}-shop` }, Date.now(), SIGNED_IN_LIMITS);
       await saveOrder(store2, home, sector, who, record17, id5);
     } else if (b.action === "pay") {
       const r = await startPay(book2, who.userId, b.id, d.origin ?? "", env2, fetchImpl);
@@ -36567,6 +36719,7 @@ var flow_exports = {};
 __export(flow_exports, {
   GET: () => GET32,
   POST: () => POST33,
+  allBills: () => allBills,
   postFlow: () => postFlow,
   seenFlow: () => seenFlow
 });
@@ -36576,6 +36729,10 @@ async function seenFlow({ store: store2, home, org, live: live2 = false }) {
 }
 var SETTLE_MS = 500;
 var NO_JOBS = computeLocal([]);
+async function allBills({ store: store2, org }) {
+  if (!org) throw new HttpError(409, "Invoices are for a small business in its own workspace");
+  return { ok: true, invoices: (await loadBills(store2, org)).invoices };
+}
 async function postFlow(deps2, b) {
   const { store: store2, label: label5, runtime, org, live: live2 = false } = deps2, home = org ?? deps2.home;
   try {
@@ -36597,9 +36754,13 @@ async function postFlow(deps2, b) {
         if (done2.status !== "done") throw new Error(done2.output ?? "The task did not finish");
         return { taskId: task.id, text: done2.output ?? "" };
       });
+    } else if (BILL_ACTIONS.includes(String(b.action))) {
+      if (!who.business?.on) throw new FlowError(org ? "Your workspace is not switched on yet" : "Invoices are for a small business in its own workspace", 409);
+      const s = await loadFlow(store2, home);
+      await actBills(store2, home, label5, b, s.cases, s.items);
     } else await actFlow(store2, home, who, b, local2);
   } catch (e) {
-    if (e instanceof FlowError || e instanceof LocalError) throw new HttpError(e.status, e.message);
+    if (e instanceof FlowError || e instanceof BillError || e instanceof LocalError) throw new HttpError(e.status, e.message);
     throw e;
   }
   return { ok: true, state: await seenFlow(deps2) };
@@ -36615,7 +36776,10 @@ async function caller6(request) {
   const live2 = (await sectorStore().regions("local").catch(() => [])).some((r) => r.open);
   return { store: store2, home, label: label5, org: orgId, live: live2, runtime: () => depsFor(store2, orgId, label5) };
 }
-var GET32 = handle(async (request) => json(await seenFlow(await caller6(request))));
+var GET32 = handle(async (request) => {
+  const who = await caller6(request);
+  return json(new URL(request.url).searchParams.get("bills") === "all" ? await allBills(who) : await seenFlow(who));
+});
 var POST33 = handle(async (request) => {
   const b = await readJson(request, 8e3);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");
@@ -36924,7 +37088,7 @@ var sha2 = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256",
 var log3 = (s, actor2, action, desk, ref = null) => s.add("log", { actor: actor2, action, desk_id: desk, ref });
 var newest4 = { order: "created_at.desc" };
 var todayIndia3 = (now = Date.now()) => new Date(now + INDIA_MS).toISOString().slice(0, 10);
-var addDays2 = (day2, n) => new Date(Date.parse(day2) + n * DAY_MS9).toISOString().slice(0, 10);
+var addDays3 = (day2, n) => new Date(Date.parse(day2) + n * DAY_MS9).toISOString().slice(0, 10);
 var daysLeft = (due, today3 = todayIndia3()) => Math.round((Date.parse(due.slice(0, 10)) - Date.parse(today3)) / DAY_MS9);
 async function desksFor3(s, who) {
   if (who.admin) return await s.list("desks", { sample: "true", status: "approved" }, newest4);
@@ -36974,8 +37138,8 @@ async function adminView4(s) {
   const [countries, desks, members, entries] = await Promise.all([s.list("countries", {}), s.list("desks", {}, { ...newest4, limit: 500 }), s.list("members", {}, { limit: 1e3 }), s.list("log", {}, { order: "at.desc", limit: 50 })]);
   return { countries, checks: GATES4, desks: desks.map((d) => ({ ...d, members: members.filter((m) => m.desk_id === d.id).map((m) => m.email) })), log: entries };
 }
-function firstReply2(lang, need9) {
-  const cover = NEEDS2[need9]?.kind === "cover";
+function firstReply2(lang, need10) {
+  const cover = NEEDS2[need10]?.kind === "cover";
   if (lang === "Marathi") return `\u0928\u092E\u0938\u094D\u0915\u093E\u0930, \u0924\u0941\u092E\u091A\u0940 \u0935\u093F\u0928\u0902\u0924\u0940 \u092E\u093F\u0933\u093E\u0932\u0940. \u0915\u094B\u0923\u0924\u094D\u092F\u093E \u0926\u093F\u0935\u0936\u0940 \u0906\u0923\u093F \u0915\u094B\u0923\u0924\u094D\u092F\u093E \u0935\u0947\u0933\u0940 \u092B\u094B\u0928 \u0915\u0930\u0942? ${cover ? "\u0924\u0941\u092E\u091A\u0940 \u0938\u0927\u094D\u092F\u093E\u091A\u0940 \u092A\u0949\u0932\u093F\u0938\u0940 \u0905\u0938\u0932\u094D\u092F\u093E\u0938 \u091C\u0935\u0933 \u0920\u0947\u0935\u093E." : "\u0938\u093E\u0927\u093E\u0930\u0923 \u0915\u093F\u0924\u0940 \u0930\u0915\u092E\u0947\u091A\u0940 \u0917\u0930\u091C \u0906\u0939\u0947?"} \u0915\u0943\u092A\u092F\u093E \u0906\u0927\u093E\u0930, \u092A\u0945\u0928, \u0916\u093E\u0924\u0947 \u0915\u094D\u0930\u092E\u093E\u0902\u0915 \u0915\u093F\u0902\u0935\u093E OTP \u092A\u093E\u0920\u0935\u0942 \u0928\u0915\u093E.`;
   if (lang === "Hindi") return `\u0928\u092E\u0938\u094D\u0924\u0947, \u0906\u092A\u0915\u093E \u0905\u0928\u0941\u0930\u094B\u0927 \u092E\u093F\u0932\u093E\u0964 \u0915\u093F\u0938 \u0926\u093F\u0928 \u0914\u0930 \u0915\u093F\u0938 \u0938\u092E\u092F \u092B\u093C\u094B\u0928 \u0915\u0930\u0947\u0902? ${cover ? "\u0905\u0917\u0930 \u0905\u092D\u0940 \u0915\u094B\u0908 \u092A\u0949\u0932\u093F\u0938\u0940 \u0939\u0948 \u0924\u094B \u0909\u0938\u0947 \u092A\u093E\u0938 \u0930\u0916\u0947\u0902\u0964" : "\u0932\u0917\u092D\u0917 \u0915\u093F\u0924\u0928\u0940 \u0930\u093E\u0936\u093F \u091A\u093E\u0939\u093F\u090F?"} \u0915\u0943\u092A\u092F\u093E \u0906\u0927\u093E\u0930, \u092A\u0948\u0928, \u0916\u093E\u0924\u093E \u0928\u0902\u092C\u0930 \u092F\u093E OTP \u0928 \u092D\u0947\u091C\u0947\u0902\u0964`;
   return `Hello, we have your request. Which day and time may we call? ${cover ? "If you have a policy now, please keep it nearby." : "Roughly how much do you need?"} Please do not send Aadhaar, PAN, account numbers or any OTP.`;
@@ -37000,10 +37164,10 @@ async function samplePerson(s, desk) {
   return { contact: String(c.id), code };
 }
 async function addRequest(s, desk, b, actor2) {
-  const need9 = oneOf6(b.need, Object.keys(NEEDS2), "need"), lang = oneOf6(b.lang, LANGS3, "language"), { contact: contact3, code } = await samplePerson(s, desk);
+  const need10 = oneOf6(b.need, Object.keys(NEEDS2), "need"), lang = oneOf6(b.lang, LANGS3, "language"), { contact: contact3, code } = await samplePerson(s, desk);
   try {
-    const r = await s.add("requests", { desk_id: desk.id, contact_id: contact3, kind: NEEDS2[need9].kind, need: need9, city: desk.city, lang });
-    for (const item2 of NEEDS2[need9].papers) await s.add("papers", { request_id: r.id, item: item2 });
+    const r = await s.add("requests", { desk_id: desk.id, contact_id: contact3, kind: NEEDS2[need10].kind, need: need10, city: desk.city, lang });
+    for (const item2 of NEEDS2[need10].papers) await s.add("papers", { request_id: r.id, item: item2 });
     await log3(s, actor2, "request_added", desk.id, String(r.id));
   } catch (e) {
     await s.erase(contact3, actor2);
@@ -37016,7 +37180,7 @@ async function addRenewal(s, desk, b, actor2) {
   if (!Number.isInteger(n) || n < 0 || n > 366) throw new FinservError("Days until renewal: use 0 to 366");
   const { contact: contact3, code } = await samplePerson(s, desk);
   try {
-    const r = await s.add("renewals", { desk_id: desk.id, contact_id: contact3, policy, lang, due: addDays2(todayIndia3(), n) });
+    const r = await s.add("renewals", { desk_id: desk.id, contact_id: contact3, policy, lang, due: addDays3(todayIndia3(), n) });
     await log3(s, actor2, "renewal_added", desk.id, String(r.id));
   } catch (e) {
     await s.erase(contact3, actor2);
@@ -37104,7 +37268,7 @@ var ADMIN_ACTIONS = {
     const desk = async (name, loan_ref, irdai_reg) => await s.add("desks", { name, city: "Sangli", country: "in", loan_ref, irdai_reg, sample: true, status: "approved", approved_by: who.email });
     const both = await desk("Sample loan and insurance adviser", "SAMPLE-LENDER", "SAMPLE-IRDAI");
     await desk("Sample loan adviser", "SAMPLE-LENDER", "");
-    for (const [need9, lang] of [["Business loan", "Marathi"], ["Vehicle or tractor loan", "Hindi"], ["Health insurance", "English"]]) await addRequest(s, both, { need: need9, lang }, who.email);
+    for (const [need10, lang] of [["Business loan", "Marathi"], ["Vehicle or tractor loan", "Hindi"], ["Health insurance", "English"]]) await addRequest(s, both, { need: need10, lang }, who.email);
     for (const [policy, lang, days] of [["Motor insurance", "Marathi", 5], ["Health insurance", "English", 24]]) await addRenewal(s, both, { policy, lang, days }, who.email);
     await log3(s, who.email, "samples_added", null);
   },

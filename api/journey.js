@@ -1753,6 +1753,16 @@ var SupabaseStore = class _SupabaseStore {
   async audit(e) {
     await this.req("audit_log", { method: "POST", body: JSON.stringify(toRow(e)), headers: { prefer: "return=minimal" } });
   }
+  /** The primary key refuses a second row with the same id, so two requests at once cannot both win. */
+  async auditOnce(e) {
+    try {
+      await this.audit(e);
+      return true;
+    } catch (err) {
+      if (err instanceof Error && /^Supabase 409 /.test(err.message) && /23505|duplicate key/.test(err.message)) return false;
+      throw err;
+    }
+  }
   async auditMany(events) {
     for (let i = 0; i < events.length; i += 100) {
       await this.req("audit_log", { method: "POST", body: JSON.stringify(events.slice(i, i + 100).map(toRow)), headers: { prefer: "return=minimal" } });

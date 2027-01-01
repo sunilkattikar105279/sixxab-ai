@@ -5280,11 +5280,23 @@ var PACKS = [
   ...SMB_KINDS.map((k) => ({ ...build(k), id: smbId(k.id), name: k.name[0], kind: "business", locked: null, budgetUsd: BUSINESS_BUDGET_USD }))
 ];
 
+// core/bills.ts
+var DEFAULT_TAX = { status: "none", prefix: "INV", incl: true, days: 0 };
+function computeBills(events) {
+  const of = (action) => events.filter((e) => e.action === action), detail = (e) => e.detail;
+  const credits = new Map(of("bill.credit").reverse().map((e) => [detail(e).id, detail(e).credit])), paid = of("bill.paid");
+  return {
+    tax: of("bill.tax").at(-1)?.detail.tax ?? DEFAULT_TAX,
+    invoices: of("bill.invoice").map((e) => ({ ...detail(e).record, id: e.id, at: e.at, credit: credits.get(e.id) ?? null, payments: paid.filter((p) => detail(p).id === e.id).map((p) => ({ at: p.at, amount: detail(p).amount, method: detail(p).method })) }))
+  };
+}
+
 // core/workflow.ts
 async function agentsStopped(store2, orgId) {
   const last = (await store2.listAuditByActions(orgId, ["flow.switch"])).filter((e) => e.detail.scope === "all").pop();
   return last?.detail.on === false;
 }
+var NO_BILLS = computeBills([]);
 
 // core/runtime.ts
 async function audit(store2, orgId, actor, action, taskId, detail = {}) {
@@ -5777,6 +5789,16 @@ var SupabaseStore = class _SupabaseStore {
   }
   async audit(e) {
     await this.req("audit_log", { method: "POST", body: JSON.stringify(toRow(e)), headers: { prefer: "return=minimal" } });
+  }
+  /** The primary key refuses a second row with the same id, so two requests at once cannot both win. */
+  async auditOnce(e) {
+    try {
+      await this.audit(e);
+      return true;
+    } catch (err) {
+      if (err instanceof Error && /^Supabase 409 /.test(err.message) && /23505|duplicate key/.test(err.message)) return false;
+      throw err;
+    }
   }
   async auditMany(events) {
     for (let i = 0; i < events.length; i += 100) {

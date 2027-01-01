@@ -3,6 +3,7 @@
 import { api, getSession, isEmail, sendEmailCode, sessionFromRedirect, signOut, verifyEmailCode } from '../lib/auth';
 import { AREAS, BUSINESSES, SLOTS, STAGES, business } from '../../core/local.js';
 import { CATALOG } from '../../core/local-catalog.js';
+import { forgetPhone } from '../lib/phone-data.js';
 import { SHOP } from './shop-words.js';
 import { SIZE, WORDS } from './local-desk-words.js';
 import { samplePortal } from './local-desk-preview.js';
@@ -68,7 +69,7 @@ const FORMS = {
 };
 const TAPS = {
   tab: (id) => { tab = id; }, pick: (id) => { biz = id; },
-  async out() { await signOut(); session = null; S = null; },
+  async out() { forgetPhone(); await signOut(); session = null; S = null; },
   async stop(id) { if (sure !== id) { sure = id; return; } sure = ''; await send({ action: 'stop', id }, t('saved')); },
   async erase(id) { if (sure !== id) { sure = id; return; } sure = ''; await kit({ action: 'erase', id }); },
   async older() { const skip = (people.skip ?? 0) + 200, x = await api(`${KIT}?admin=1&s=local&skip=${skip}`), have = new Set(people.contacts.map((c) => c.id)); people = { ...people, skip, more: x.more, contacts: [...people.contacts, ...x.contacts.filter((c) => !have.has(c.id))] }; },

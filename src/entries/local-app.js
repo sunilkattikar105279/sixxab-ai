@@ -1,11 +1,13 @@
 // The Homsaya app (sixxab.ai/local/app): one installed app for customers, partners and the owner. The server decides what each person
 // may see and do (/api/local, and /api/flow for the owner). No order, name or phone number is kept on the phone.
 import { api, getSession, isEmail, sendEmailCode, sessionFromRedirect, signOut, verifyEmailCode } from '../lib/auth';
+import { CREDIT_REASONS, DUE_DAYS, METHODS, RATES, billsCsv, missingForPrint } from '../../core/bills.js';
 import { AREAS, BUSINESSES, STAGES, business } from '../../core/local.js';
 import { CATALOG } from '../../core/local-catalog.js';
 import { STEPS } from '../../core/packs.js';
 import { SMB_KINDS, smbId } from '../../core/smb-packs.js';
 import { mark } from '../../scripts/local-art.mjs';
+import { SELLER, forgetPhone } from '../lib/phone-data.js';
 import { APP } from './local-app-words.js';
 import { WORDS } from './local-desk-words.js';
 import { SHOP } from './shop-words.js';
@@ -14,12 +16,17 @@ import { samplePortal } from './local-desk-preview.js';
 const $ = (q) => document.querySelector(q), esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), inr = (n) => `₹${n.toLocaleString('en-IN')}`;
 const LANGS = ['en', 'hi', 'mr'], NAMES = ['English', 'हिन्दी', 'मराठी'], KEY = 'sixxab-local-lang', REASONS = ['fact', 'price', 'tone', 'long', 'missing'], PAGE = /^https:\/\/(rzp\.io|([a-z0-9-]+\.)?razorpay\.com)\//;
 const recall = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
-let lang = Math.max(0, LANGS.indexOf(recall())), S = null, info = null, F = null, session = null, sample = null, role = 'business', tab = 'home', codeFor = '', sure = '', failed = false, prompt = null, how = false, working = '';
+let lang = Math.max(0, LANGS.indexOf(recall())), S = null, info = null, F = null, session = null, sample = null, role = 'business', tab = 'home', codeFor = '', sure = '', failed = false, prompt = null, how = false, working = '', paper = '';
+/** The owner's own details for the invoice stay on this phone. The customer's are held in this tab until the invoice is closed. */
+const EMPTY = { name: '', address: '', gstin: '', state: '' };
+let seller = { ...EMPTY }, buyer = { ...EMPTY };
+/** One set for each signed-in person, so the next one on this phone never sees it. */
+const sellerKey = () => `${SELLER}-${session?.user?.id ?? 'sample'}`, recallSeller = () => { try { seller = { ...EMPTY, ...JSON.parse(localStorage.getItem(sellerKey())) }; } catch { seller = { ...EMPTY }; } };
 const t = (k) => (APP[k] ?? SHOP[k] ?? WORDS[k])[lang], btn = (a, id, text, cls = '', more = '') => `<button type="button" data-a="${a}" data-id="${esc(id)}" class="${cls}"${more}>${text}</button>`;
 const opts = (a, v) => a.map(([k, x]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
 const toast = (x) => { $('#toast').textContent = x; clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast').textContent = ''; }, 5000); };
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, apple = /iPhone|iPad|iPod/.test(navigator.userAgent);
-const ICON = { home: 'M4 11 12 4l8 7v9H4z', orders: 'M6 4h12v16H6zM9 9h6M9 13h6', work: 'M4 8h16v11H4zM9 8V5h6v3', cases: 'M5 12l4 4L19 6', ai: 'M12 4v6M12 14v6M4 12h6M14 12h6', me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c1-4 4-5 7-5s6 1 7 5' };
+const ICON = { home: 'M4 11 12 4l8 7v9H4z', orders: 'M6 4h12v16H6zM9 9h6M9 13h6', work: 'M4 8h16v11H4zM9 8V5h6v3', cases: 'M5 12l4 4L19 6', bills: 'M7 4h10M7 9h10M7 4c8 0 8 9 0 9l8 7', ai: 'M12 4v6M12 14v6M4 12h6M14 12h6', me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c1-4 4-5 7-5s6 1 7 5' };
 const isOpen = (id) => Boolean(S?.services.find((s) => s.id === id)?.open && info?.regions.some((r) => r.open));
 
 const homeTab = () => `<h1>${t('hello')}</h1>${BUSINESSES.some((b) => isOpen(b.id)) ? '' : `<p class="mut">${t('shut')}</p>`}${installed() ? '' : `<div class="inst"><h2>${t('install')}</h2><p>${how ? t(apple ? 'ios' : 'other') : t('installp')}</p>${how ? '' : btn('install', '', t('installgo'), 'pri')}</div>`}
@@ -43,12 +50,13 @@ function caseCard(c) {
   const tools = p.blocked ? `<p class="note">${esc(p.blocked)}.</p>` : c.byHand ? `<p class="note">${t('byhand')}</p>` : !c.draft ? btn('prepare', c.id, t(working === c.id || c.working ? 'preparing' : 'prepare'), 'pri', working === c.id || c.working ? ' disabled' : '') : '';
   return `<article class="it" id="c-${esc(c.id)}"><div><div><h2>${esc(packName(c.pack))}</h2><p class="mut">${place(c)}</p></div>${c.late ? `<span class="bad">${t('late')}</span>` : ''}</div>${bars(at, STEPS.length)}<h3>${t('stepof')} ${at + 1}/${STEPS.length}: ${t(c.step)}</h3>
 ${c.draft ? `<h3>${t('draft')}</h3><pre class="draft" lang="en">${esc(c.draft.text)}</pre><div class="row">${btn('copy', c.id, t('copy'))}</div>` : tools}
-${c.needs.length ? `<fieldset style="border:0;padding:0;margin:0"><legend><b>${t(c.step === 'pay' ? 'tick' : 'proof')}</b></legend>${c.needs.map((x) => `<label class="ck"><input type="checkbox" data-proof="${esc(c.id)}" value="${x.id}"><span${x.id === 'money' ? '' : ' lang="en"'}>${x.id === 'money' ? t('money') : esc(x.label)}</span></label>`).join('')}</fieldset>` : ''}
+${c.needs.length ? `<fieldset style="border:0;padding:0;margin:0"><legend><b>${t(c.step === 'pay' ? 'tick' : 'proof')}</b></legend>${c.needs.map((x) => `<label class="ck"><input type="checkbox" data-proof="${esc(c.id)}" value="${x.id}"><span${APP[x.id] ? '' : ' lang="en"'}>${APP[x.id] ? t(x.id) : esc(x.label)}</span></label>`).join('')}</fieldset>` : ''}
+${F.bills && c.step === 'pay' ? btn('tab', 'bills', t('bills')) : ''}
 ${held ? `<p class="note">${t('unpaid')}</p>` : c.draft ? `${btn('approve', c.id, t('approve'), 'pri')}<p class="mut">${t('nosend')}</p>` : btn('self', c.id, t('self'))}
 ${c.draft ? `<div class="row"><label>${t('why')}<select id="b-${esc(c.id)}">${opts(REASONS.map((r) => [r, t(r)]))}</select></label>${btn('back', c.id, t('back'))}</div>` : ''}<div>${btn('stopcase', c.id, t(sure === c.id ? 'sure' : 'stopcase'), 'quiet')}</div></article>`;
 }
 const joinForm = () => `<h1>${t('bizh')}</h1><p>${t('bizp')}</p><form data-f="join"><label>${t('kind')}<select id="j-pack">${opts(SMB_KINDS.map((k) => [smbId(k.id), k.name[lang]]))}</select></label><label>${t('area')}<select id="j-area">${opts(AREAS.map((a) => [a, a]), 'Wakad')}</select></label><button class="pri">${t('join')}</button></form>`;
-const priceList = () => `<form data-f="items"><h2>${t('list')}</h2><p class="mut">${t('listp')}</p>${[...F.items, { name: '', price: null }].map((x) => `<div class="price"><label>${t('itemname')}<input data-item maxlength="60" value="${esc(x.name)}"></label><label>${t('rupees')}<input data-price type="number" inputmode="numeric" min="0" value="${x.price ?? ''}"></label></div>`).join('')}<button>${t('save')}</button></form>`;
+const priceList = () => `<form data-f="items"><h2>${t('list')}</h2><p class="mut">${t('listp')}</p>${[...F.items, { name: '', price: null }].map((x) => `<div class="price"><label>${t('itemname')}<input data-item maxlength="60" value="${esc(x.name)}"></label><label>${t('rupees')}<input data-price type="number" inputmode="numeric" min="0" value="${x.price ?? ''}"></label>${F.bills.tax.status === 'regular' ? `<label>${t('hsn')}<input data-hsn inputmode="numeric" maxlength="8" value="${esc(x.hsn ?? '')}"></label><label>${t('rate')}<select data-rate>${opts([['', ''], ...RATES.map((r) => [String(r), String(r)])], x.rate === undefined ? '' : String(x.rate))}</select></label>` : ''}</div>`).join('')}<button>${t('save')}</button></form>`;
 const counts = () => `<div class="kpi"><div><b>${F.cases.filter((c) => c.draft).length}</b>${t('waiting')}</div><div><b${F.cases.some((c) => c.late) ? ' class="bad"' : ''}>${F.cases.filter((c) => c.late).length}</b>${t('late')}</div><div><b>${F.cases.length}</b>${t('openc')}</div></div>`;
 const finished = () => F.finished.map((c) => `<p class="mut"><b>${esc(packName(c.pack))}</b> ${place(c)}: ${t(c.step)}</p>`).join('');
 function bizTab() {
@@ -62,6 +70,30 @@ ${F.members.length ? `<h2>${t('members')}</h2>${F.members.map((m) => `<article c
 ${F.jobs.length ? `<h2>${t('newjobs')}</h2>${F.jobs.map((j) => `<article class="it"><div><div><h3 translate="no">${esc(business(j.biz).name)}</h3><p class="mut">${esc(j.area)}</p></div>${btn('start', j.id, t('start'), 'pri')}</div></article>`).join('')}` : ''}
 ${F.cases.map(caseCard).join('') || `<h2>${t('nocases')}</h2><p class="mut">${t('nocasesp')}</p>`}
 <form data-f="practice"><h2>${t('trynew')}</h2><label>${t('service')}<select id="p-pack">${opts(F.packs.map((p) => [p.id, p.name]), 'frontdesk')}</select></label><label>${t('area')}<select id="p-area">${opts(AREAS.map((a) => [a, a]), 'Wakad')}</select></label><button>${t('start')}</button></form>${finished()}`);
+const rs = (p) => `₹${(p / 100).toLocaleString('en-IN', { minimumFractionDigits: p % 100 ? 2 : 0, maximumFractionDigits: 2 })}`, day = (d) => `${d.slice(8)}-${d.slice(5, 7)}-${d.slice(0, 4)}`;
+const WHY = { wrong: 'wrong', returned: 'returned', cancelled: 'workcancelled' };
+const waitCard = (c) => `<form class="it" data-f="bill" data-case="${esc(c.id)}"><div><div><h3>#${c.no} ${esc(c.lines.map((l) => `${l.qty} × ${l.name}`).join(', '))}</h3>${c.sample ? `<span class="tag">${t('practice')}</span>` : ''}</div></div>${c.lines.filter((l) => l.price === null).map((l) => `<label>${esc(l.name)}: ${t('agreed')}<input data-agreed="${esc(l.id)}" type="number" inputmode="numeric" min="1" required></label>`).join('')}${F.bills.tax.status === 'composition' ? '' : `<label class="ck"><input type="checkbox" name="inter"><span>${t('inter')}</span></label>`}<label class="ck"><input type="checkbox" name="b2b"><span>${t('b2b')}</span></label><button class="pri">${t('makebill')}</button></form>`;
+const remind = (i) => `https://wa.me/?text=${encodeURIComponent(t('remindtext').replace('{code}', i.code).replace('{amount}', rs(i.owed).slice(1)).replace('{date}', day(i.dueOn)))}`;
+const billCard = (i) => `<article class="it" data-bill="${esc(i.id)}"><div><div><h3 translate="no">${esc(i.code)}</h3><p class="mut">#${i.caseNo}, ${day(i.date)}${i.owed && !i.credit ? `. ${t('by')} ${day(i.dueOn)}` : ''}</p></div><div style="text-align:end"><b>${rs(i.total)}</b><br>${i.credit ? `<span class="mut">${t('cancelled')} ${esc(i.credit.code)}</span>` : i.owed ? `<span class="${i.overdue ? 'bad' : 'mut'}">${t(i.overdue ? 'overdue' : 'due')}: ${rs(i.owed)}</span>` : `<span class="tag">${t('settled')}</span>`}</div></div>${i.credit && i.payments.length ? `<p class="note">${t('refundit')} ${rs(i.payments.reduce((n, p) => n + p.amount, 0))}</p>` : ''}
+<div class="row">${btn('paper', i.id, t('view'))}${i.owed && i.series === 'real' ? `<a class="btn" href="${esc(remind(i))}" target="_blank" rel="noopener">${t('remind')}</a>` : ''}</div>
+${i.credit ? '' : `<details><summary>${t(i.owed ? 'gotpaid' : 'cancelbill')}</summary>${i.owed ? `<form data-f="paid" data-id="${esc(i.id)}"><div class="two"><label>${t('amountgot')}<input name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" max="${i.owed / 100}" value="${i.owed / 100}" required></label><label>${t('method')}<select name="method">${opts(METHODS.map((m) => [m, t(m)]))}</select></label></div><button class="pri">${t('save')}</button></form>` : ''}<div class="row"><label>${t('why')}<select id="w-${esc(i.id)}">${opts(Object.keys(CREDIT_REASONS).map((r) => [r, t(WHY[r])]))}</select></label>${btn('credit', i.id, t(sure === `credit:${i.id}` ? 'surecancel' : 'cancelbill'))}</div></details>`}</article>`;
+const taxForm = () => { const x = F.bills.tax; return `<form data-f="tax"><h2>${t('taxh')}</h2><p class="mut">${t('taxp')}</p><label>${t('gst')}<select name="status">${opts(['none', 'regular', 'composition'].map((s) => [s, t(`st_${s}`)]), x.status)}</select></label><div class="two"><label>${t('letters')}<input name="prefix" maxlength="4" minlength="2" value="${esc(x.prefix)}" required></label><label>${t('paywhen')}<select name="days">${opts(DUE_DAYS.map((d) => [String(d), t(`d${d}`)]), String(x.days))}</select></label></div><label class="ck"><input type="checkbox" name="incl"${x.incl ? ' checked' : ''}><span>${t('incl')}</span></label><button>${t('save')}</button></form>`; };
+const billsTab = () => { const b = F.bills, m = b.totals;
+  return `<h1>${t('bills')}</h1><div class="kpi sums"><div><b>${rs(m.due)}</b>${t('due')}</div><div><b${m.overdue ? ' class="bad"' : ''}>${rs(m.overdue)}</b>${t('overdue')}</div><div><b>${rs(m.received)}</b>${t('received')}</div></div>${m.practice && b.invoices.length ? `<p class="note">${t('practicemoney')}</p>` : ''}
+${b.waiting.length ? `<h2>${t('toinvoice')}</h2>${b.waiting.map(waitCard).join('')}` : ''}${b.invoices.length ? b.invoices.map(billCard).join('') : b.waiting.length ? '' : `<h2>${t('nobills')}</h2><p class="mut">${t('nobillsp')}</p>`}${b.more ? `<p class="mut">${t('older')}</p>` : ''}${b.invoices.some((i) => i.series === 'real') ? btn('csv', '', t('csv')) : ''}${taxForm()}`; };
+/** The printed page. It is in English, as an accountant will read it. */
+const TITLE = { tax: 'Tax invoice', mixed: 'Invoice-cum-bill of supply', supply: 'Bill of supply', bill: 'Bill' };
+function sheet(i) {
+  const gst = i.kind === 'tax' || i.kind === 'mixed', p = (n) => (n / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 }), reg = i.kind !== 'bill', code = reg && i.lines.some((l) => l.hsn), who = (x, label) => `<div><p class="lbl">${label}</p><b>${esc(x.name) || '&nbsp;'}</b><p style="white-space:pre-line">${esc(x.address)}</p>${x.gstin && reg ? `<p>GSTIN: ${esc(x.gstin)}</p>` : ''}</div>`, c = i.credit, sums = [['Taxable value', i.taxable], ...(i.inter ? [['IGST', i.igst]] : [['CGST', i.cgst], ['SGST', i.sgst]])];
+  return `<section class="sheet" lang="en">${i.composition ? '<p class="top">Composition taxable person, not eligible to collect tax on supplies</p>' : ''}${i.series === 'practice' ? '<p class="top"><b>PRACTICE ONLY. This is not an invoice.</b></p>' : ''}<h2>${c ? 'Credit note' : TITLE[i.kind]}</h2>
+<div class="cols">${who(seller, 'From')}<div><p>${c ? 'Credit note' : 'Number'}: <b>${esc(c ? c.code : i.code)}</b></p><p>Date: ${day(c ? c.date : i.date)}</p>${c ? `<p>Against: ${esc(i.code)}, ${day(i.date)}</p><p>Reason: ${CREDIT_REASONS[c.reason]}</p>` : `<p>Payment due: ${day(i.dueOn)}</p>`}${gst ? `<p>Place of supply: ${esc(buyer.state)}</p><p>Reverse charge: No</p>` : ''}</div></div>${who(buyer, 'To')}
+<table><thead><tr><th>Item</th>${code ? '<th>HSN/SAC</th>' : ''}<th>Qty</th><th>${gst ? 'Taxable ₹' : 'Amount ₹'}</th>${gst ? `<th>GST</th><th>Tax ₹</th>` : ''}</tr></thead><tbody>${i.lines.map((l) => `<tr><td>${esc(l.name)}</td>${code ? `<td>${esc(l.hsn)}</td>` : ''}<td>${l.qty}</td><td>${p(l.taxable)}</td>${gst ? `<td>${l.rate}%</td><td>${p(l.cgst + l.sgst + l.igst)}</td>` : ''}</tr>`).join('')}</tbody></table>
+<div class="tot">${gst ? sums.map(([k, v]) => `<p><span>${k}</span><span>${p(v)}</span></p>`).join('') : ''}${i.roundOff ? `<p><span>Rounding</span><span>${p(i.roundOff)}</span></p>` : ''}<p><b>Total</b><b>₹${p(i.total)}</b></p>${!c && i.payments.length ? `<p><span>Received</span><span>${p(i.total - i.owed)}</span></p><p><b>Still due</b><b>₹${p(i.owed)}</b></p>` : ''}</div><p class="sign">For ${esc(seller.name)}<br><br><br>Authorised signature</p></section>`;
+}
+function paperView() {
+  const i = F.bills.invoices.find((x) => x.id === paper), reg = i.kind !== 'bill', f = (o, k, v, label, more = '') => `<label>${label}<${k === 'address' ? 'textarea rows="2"' : 'input'} data-${o}="${k}" maxlength="${k === 'address' ? 200 : k === 'gstin' ? 15 : 80}"${more}${k === 'address' ? `>${esc(v)}</textarea>` : ` value="${esc(v)}">`}</label>`, caps = ' autocapitalize="characters" autocomplete="off"';
+  return `<div class="noprint stack">${btn('unpaper', '', t('close'))}<form data-f="print"><h2>${t('seller')}</h2><p class="mut">${t('sellerp')}</p>${f('seller', 'name', seller.name, t('legal'))}${f('seller', 'address', seller.address, t('address'))}${reg ? f('seller', 'gstin', seller.gstin, t('gstin'), caps) : ''}<h2>${t('buyer')}</h2><p class="mut">${t('buyerp')}</p>${f('buyer', 'name', buyer.name, t('legal'), ' autocomplete="off"')}${f('buyer', 'address', buyer.address, t('address'), ' autocomplete="off"')}${reg && i.b2b ? f('buyer', 'gstin', buyer.gstin, t('gstin'), caps) : ''}${i.kind === 'tax' || i.kind === 'mixed' ? f('buyer', 'state', buyer.state, t('state'), ' autocomplete="off"') : ''}<button class="pri">${t('print')}</button></form></div><div id="sheet">${sheet(i)}</div>`;
+}
 const aiTab = () => `<h1>${t('aih')}</h1><p class="mut">${t('aip')}</p><div class="inst">${F.allStopped ? `<h2 class="bad">${t('alloff')}</h2>${btn('switch', 'all:on', t('startall'), 'pri')}` : `<p>${t('allp')}</p>${btn('switch', 'all:off', t(sure === 'all:off' ? 'sure' : 'stopall'))}`}</div>
 ${F.packs.map((p) => `<article class="it"><div><div><h2>${esc(packName(p.id))}</h2><p class="mut">$${p.used.toFixed(2)} ${t('used')} $${p.budget}${p.warn ? `. <span class="bad">${t('near')}</span>` : ''}</p>${p.locked ? `<p class="mut">${t('locked')}</p>` : ''}</div>${btn('switch', `${p.id}:${p.stopped ? 'on' : 'off'}`, t(p.stopped ? 'on' : 'stop'), p.stopped ? 'pri' : '')}</div>${F.business ? '' : `<div class="row"><label>${t('limit')}<input id="u-${p.id}" type="number" inputmode="numeric" min="1" max="100" value="${p.budget}"></label>${btn('budget', p.id, t('save'))}</div>`}</article>`).join('')}`;
 const meTab = () => `<h1>${t('account')}</h1><p translate="no">${esc(S.label ?? '')}</p><p class="mut">${t('deskp')}</p><div class="row"><a class="btn" href="/local/desk">${t('desk')}</a>${btn('out', '', t('out'))}</div>`;
@@ -69,8 +101,8 @@ const meTab = () => `<h1>${t('account')}</h1><p translate="no">${esc(S.label ?? 
 const signed = () => Boolean(session || sample);
 function draw() {
   document.documentElement.lang = LANGS[lang];
-  const tabs = ['home', 'orders', ...(S?.work.length || S?.offers.length ? ['work'] : []), ...(F ? ['cases', ...(!F.business || F.business.on ? ['ai'] : [])] : []), 'me']; if (!tabs.includes(tab)) tab = 'home';
-  const body = failed ? `<h1>${t('offline')}</h1>${btn('retry', '', t('retry'), 'pri')}` : tab === 'home' ? homeTab() : !signed() ? signIn() : { orders: ordersTab, work: workTab, cases: casesTab, ai: aiTab, me: meTab }[tab]();
+  const tabs = ['home', ...(F?.business?.on && !S.jobs.length ? [] : ['orders']), ...(S?.work.length || S?.offers.length ? ['work'] : []), ...(F ? ['cases', ...(F.business?.on ? ['bills'] : []), ...(!F.business || F.business.on ? ['ai'] : [])] : []), 'me']; if (!tabs.includes(tab)) tab = 'home';
+  const body = failed ? `<h1>${t('offline')}</h1>${btn('retry', '', t('retry'), 'pri')}` : tab === 'home' ? homeTab() : !signed() ? signIn() : { orders: ordersTab, work: workTab, cases: casesTab, bills: paper && F?.bills?.invoices.some((i) => i.id === paper) ? paperView : billsTab, ai: aiTab, me: meTab }[tab]();
   $('#app').innerHTML = `${sample ? `<div class="sample"><div class="w"><span>Preview with sample records. Nothing is sent or saved.</span><select id="role" aria-label="Look as">${opts([['business', 'Small business'], ['owner', 'SIXXAB owner'], ['customer', 'Customer'], ['partner', 'Partner']], role)}</select></div></div>` : ''}<header><div class="w"><a class="logo" href="/local/app" translate="no">${mark('homsaya')}Homsaya</a><select id="lang" aria-label="${t('lang')}">${opts(LANGS.map((l, i) => [l, NAMES[i]]), LANGS[lang])}</select></div></header><main class="w stack">${body}</main>`;
   const todo = F && (!F.business || F.business.on) ? F.cases.filter((c) => c.draft || c.late).length + F.jobs.length : 0;
   $('#nav').innerHTML = `<div class="w">${tabs.map((k) => `<button type="button" data-a="tab" data-id="${k}"${k === tab ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>${t(k === 'cases' && F.business ? 'biz' : k)}${k === 'cases' && todo ? `<i>${todo}</i>` : ''}</button>`).join('')}</div>`;
@@ -79,6 +111,7 @@ function draw() {
 /** Visitors browse without an account, so only a signed-in person's calls carry a token. */
 const read = async (u) => { if (session) return api(u); const r = await fetch(u); if (!r.ok) throw new Error(t('fail')); return r.json(); };
 async function load() {
+  recallSeller();
   if (sample) { [S, info, F] = [await sample.get(), sample.info(), await sample.flow()]; return; }
   [S, info] = await Promise.all([read('/api/local'), read('/api/sector?s=local')]); F = session ? await api('/api/flow').catch(() => null) : null;
 }
@@ -92,14 +125,18 @@ const FORMS = {
   async email() { const v = $('#l-email').value.trim(); if (!isEmail(v)) throw new Error(t('fail')); await sendEmailCode(v); codeFor = v; },
   async code() { session = await verifyEmailCode(codeFor, $('#l-code').value.trim()); codeFor = ''; await load(); },
   async join() { await flow({ action: 'join', pack: $('#j-pack').value, area: $('#j-area').value }); toast(t('saved')); scrollTo(0, 0); },
-  async items() { const names = [...document.querySelectorAll('[data-item]')], prices = [...document.querySelectorAll('[data-price]')]; await flow({ action: 'items', items: names.map((x, i) => ({ name: x.value, price: prices[i].value === '' ? null : Number(prices[i].value) })).filter((x) => x.name.trim()) }); toast(t('saved')); },
+  async items() { const [names, prices, hsns, rates] = ['item', 'price', 'hsn', 'rate'].map((k) => [...document.querySelectorAll(`[data-${k}]`)]), old = (i) => F.items[i] ?? {}; await flow({ action: 'items', items: names.map((x, i) => ({ name: x.value, price: prices[i].value === '' ? null : Number(prices[i].value), hsn: hsns[i]?.value ?? old(i).hsn, rate: rates[i] ? rates[i].value : old(i).rate })).filter((x) => x.name.trim()) }); toast(t('saved')); },
   async mine(e) { await flow({ action: 'start', item: $('#m-item').value, qty: Number($('#m-qty').value), sample: e.submitter?.value !== 'real' }); toast(t('saved')); },
+  async tax(e) { const d = new FormData(e.target); await flow({ action: 'tax', status: d.get('status'), prefix: d.get('prefix'), days: Number(d.get('days')), incl: d.has('incl') }); toast(t('saved')); },
+  async bill(e) { const d = new FormData(e.target); await flow({ action: 'invoice', id: e.target.dataset.case, inter: d.has('inter'), b2b: d.has('b2b'), prices: Object.fromEntries([...e.target.querySelectorAll('[data-agreed]')].map((x) => [x.dataset.agreed, Number(x.value)])) }); toast(t('saved')); },
+  async paid(e) { const d = new FormData(e.target); await flow({ action: 'paid', id: e.target.dataset.id, amount: Number(d.get('amount')), method: d.get('method') }); toast(t('saved')); },
+  async print() { const i = F.bills.invoices.find((x) => x.id === paper), lack = missingForPrint(i, seller, buyer); if (lack.length) throw new Error(t(`m_${lack[0]}`)); const was = document.title; document.title = (i.credit?.code ?? i.code).replaceAll('/', '-'); window.print(); document.title = was; return false; },
   async practice() { await flow({ action: 'start', pack: $('#p-pack').value, area: $('#p-area').value }); toast(t('saved')); },
 };
 const TAPS = {
-  tab: (id) => { tab = id; sure = ''; scrollTo(0, 0); }, async retry() { await load(); failed = false; },
+  tab: (id) => { tab = id; sure = ''; paper = ''; buyer = { ...EMPTY }; scrollTo(0, 0); }, async retry() { await load(); failed = false; },
   async install() { if (!prompt) { how = true; return; } const p = prompt; prompt = null; await p.prompt(); },
-  async out() { await signOut(); session = null; F = null; tab = 'home'; if (!sample) await load(); },
+  async out() { forgetPhone(); seller = { ...EMPTY }; buyer = { ...EMPTY }; paper = ''; await signOut(); session = null; F = null; tab = 'home'; if (!sample) await load(); },
   async stop(id) { if (twice(id)) await post({ action: 'stop', id }); }, async finish(id) { await post({ action: 'finish', id }); toast(t('saved')); },
   async pay(id) { const r = await post({ action: 'pay', id }); if (r.url) { if (!PAGE.test(r.url)) throw new Error(t('fail')); location.assign(r.url); } },
   async check(id) { const r = await post({ action: 'pay_check', id }); toast(t(!r.paid ? 'waiting' : S.jobs.find((j) => j.id === id)?.paid?.mode === 'live' ? 'paid' : 'test')); },
@@ -110,6 +147,9 @@ const TAPS = {
   back: (id) => move('back', id, { reason: document.getElementById(`b-${id}`).value }), async stopcase(id) { if (twice(id)) await move('stop', id); },
   async switch(id) { const [scope, to] = id.split(':'); if (id === 'all:off' && !twice(id)) return; await flow({ action: 'switch', scope, on: to === 'on' }); toast(t('saved')); },
   async pilot(id) { const [orgId, to] = id.split(':'); await flow({ action: 'pilot', orgId, on: to === 'on' }); toast(t('saved')); },
+  paper: (id) => { paper = id; buyer = { ...EMPTY, state: F.bills.invoices.find((i) => i.id === id).inter ? '' : 'Maharashtra (27)' }; scrollTo(0, 0); }, unpaper: () => { paper = ''; buyer = { ...EMPTY }; },
+  async credit(id) { if (!twice(`credit:${id}`)) { document.querySelector(`[data-a=credit][data-id="${CSS.escape(id)}"]`).textContent = t('surecancel'); return false; } await flow({ action: 'credit', id, reason: document.getElementById(`w-${id}`).value }); toast(t('saved')); },
+  async csv() { const { invoices } = sample ? await sample.bills() : await api('/api/flow?bills=all'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([billsCsv(invoices)], { type: 'text/csv' })); a.download = 'invoices.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000); return false; },
   async budget(id) { await flow({ action: 'budget', pack: id, usd: Number($(`#u-${id}`).value) }); toast(t('saved')); },
 };
 let busy = false;
@@ -120,6 +160,12 @@ document.addEventListener('submit', (e) => { e.preventDefault(); run(() => FORMS
 document.addEventListener('change', (e) => {
   if (e.target.id === 'lang') { lang = LANGS.indexOf(e.target.value); try { localStorage.setItem(KEY, e.target.value); } catch { /* storage can be blocked */ } draw(); }
   if (e.target.id === 'role') run(async () => { role = e.target.value; sample.as(role); await load(); tab = { business: 'cases', owner: 'cases', customer: 'orders', partner: 'work' }[role]; });
+});
+document.addEventListener('input', (e) => {
+  const d = e.target.dataset, k = d.seller ?? d.buyer; if (!k || !paper) return;
+  const v = k === 'gstin' ? e.target.value.toUpperCase().trim() : e.target.value;
+  if (d.seller) { seller = { ...seller, [k]: v }; try { localStorage.setItem(sellerKey(), JSON.stringify(seller)); } catch { /* storage can be blocked */ } } else buyer = { ...buyer, [k]: v };
+  $('#sheet').innerHTML = sheet(F.bills.invoices.find((i) => i.id === paper));
 });
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; }); addEventListener('appinstalled', () => { prompt = null; draw(); });
 (async () => {
