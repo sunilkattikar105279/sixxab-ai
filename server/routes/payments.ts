@@ -64,7 +64,7 @@ export const POST = handle(async (request) => {
     const secret = env.RAZORPAY_WEBHOOK_SECRET?.trim();
     if (!secret || !env.RAZORPAY_KEY_ID?.trim()) throw new HttpError(503, 'Razorpay is not connected');
     if (!(await verifyRazorpaySignature(raw, request.headers.get('x-razorpay-signature') ?? '', secret))) throw new HttpError(400, 'Signature check failed');
-    const event = JSON.parse(raw) as Record<string, unknown>, order = await payEvent(store(), () => findHome(store()), env, event);
+    const event = JSON.parse(raw) as Record<string, unknown>, order = await payEvent(store(), () => findHome(store()), event);
     if (order) return json({ received: true, result: order });
     const school = await schoolEvent('razorpay', event, env);
     if (school) return json({ received: true, result: school });

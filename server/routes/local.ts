@@ -7,7 +7,7 @@ import { isAdmin } from '../../core/automation.js';
 import { business } from '../../core/local.js';
 import { CATALOG } from '../../core/local-catalog.js';
 import { LocalError, actLocal, checkAsk, checkRequest, computeLocal, loadLocal, saveRequest, viewLocal, type LocalWho } from '../../core/local-desk.js';
-import { checkPay, payReady, startPay } from '../../core/local-pay.js';
+import { checkPay, closePages, payReady, startPay } from '../../core/local-pay.js';
 import type { PayEnv } from '../../core/payments.js';
 import { LIMITS, SIGNED_IN_LIMITS, SectorError, takeEnquiry, type SectorStore } from '../../core/sector-kit.js';
 import type { Store } from '../../core/store.js';
@@ -64,7 +64,11 @@ export async function postLocal(deps: Deps, b: Body) {
       const ref = await contact(deps, b, record.area, b.action === 'job' ? 'customer' : 'partner', size);
       // If this fails, the person is still on the owner's list, where they can be called back or erased.
       await saveRequest(store, home, who, b.action, record, ref);
-    } else await actLocal(store, home, who, b);
+    } else {
+      await actLocal(store, home, who, b);
+      if (b.action === 'stop') await closePages(pay, (j) => j.id === b.id);
+      if (b.action === 'open' && b.open !== true) await closePages(pay, (j) => j.biz === b.biz);
+    }
   } catch (e) { if (e instanceof LocalError || e instanceof SectorError) throw new HttpError(e.status, e.message); throw e; }
   return { ok: true, state: viewLocal(await loadLocal(store, home), who, await readiness(kit, deps.env ?? {})) };
 }

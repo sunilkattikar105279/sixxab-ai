@@ -17281,8 +17281,8 @@ function computeLocal(events) {
     else if (e.action === "local.job") jobs.set(d.record.id, { ...d.record, at: e.at, stage: "new", partnerId: null, quote: null });
     else if (e.action === "local.stage") change(d.id, { stage: d.stage, ...d.quote == null ? {} : { quote: d.quote } });
     else if (e.action === "local.assign") change(d.id, { partnerId: d.partnerId });
-    else if (e.action === "local.pay_link") money5(d.id, (j) => j.link ? {} : { link: d.link });
-    else if (e.action === "local.paid") money5(d.id, (j) => j.paid ? {} : { paid: { ref: d.ref, amount: d.amount, mode: d.mode, at: e.at } });
+    else if (e.action === "local.pay_link") money5(d.id, (j) => ({ link: d.link, tries: (j.tries ?? 0) + 1 }));
+    else if (e.action === "local.paid") money5(d.id, (j) => j.paid && !(j.paid.mode === "test" && d.mode === "live") ? {} : { paid: { ref: d.ref, amount: d.amount, mode: d.mode, at: e.at } });
     else if (e.action === "local.refunded") money5(d.id, () => ({ refunded: d.ref }));
     else if (e.action === "local.partner") partners.set(d.record.id, { ...d.record, at: e.at, status: "pending" });
     else if (e.action === "local.partner_status") {
@@ -17388,7 +17388,7 @@ function viewLocal(s, who, pay = { ready: false, mode: null }) {
   const services = BUSINESSES.map((b) => ({ id: b.id, open: s.open.includes(b.id), closed: b.closed ?? null }));
   if (!who) return { services, pay, admin: false, jobs: [], work: [], offers: [], board: null };
   const mine2 = (a5) => a5.filter((x) => x.userId === who.userId).reverse();
-  const plain = ({ ref: _ref, userId: _user, link: _link, ...j }) => j;
+  const plain = ({ ref: _ref, userId: _user, link: _link, tries: _tries, ...j }) => j;
   const workOnly = (j) => {
     const { paid: _paid, refunded: _refunded, ...x } = plain(j);
     return x;
@@ -17419,51 +17419,84 @@ var own = (s, who, id5) => {
   if (!j) throw new LocalError("That order was not found", 404);
   return j;
 };
-async function record13(store2, home, j, l, mode, who) {
-  const n = notes(l);
-  if (n.kind !== "homsaya" || n.jobId !== j.id || l.id !== j.link?.id) throw new LocalError("This payment belongs to another order", 409);
+var modeOf = (env2) => paymentSetup(env2).razorpay.mode === "live" ? "live" : "test";
+var settled = (j, mode) => Boolean(j.paid && (j.paid.mode === "live" || mode === "test"));
+async function record13(store2, home, j, l, who) {
+  const n = notes(l), link2 = j.link;
+  if (!link2 || n.kind !== "homsaya" || n.jobId !== j.id || l.id !== link2.id) throw new LocalError("This payment belongs to another order", 409);
   if (l.status !== "paid") return false;
-  if (l.currency !== "INR" || l.amount_paid !== j.link.amount * 100) throw new LocalError("The amount paid does not match this order. SIXXAB will check it.", 409);
-  if (!j.paid) await writer(store2, home, who)("local.paid", { id: j.id, ref: l.id, amount: j.link.amount, mode, summary: mode === "live" ? "Order paid" : "Test payment, no money moved" });
+  if (l.currency !== "INR" || l.amount_paid !== link2.amount * 100) throw new LocalError("The amount paid does not match this order. SIXXAB will check it.", 409);
+  if (!settled(j, link2.mode)) await writer(store2, home, who)("local.paid", { id: j.id, ref: l.id, amount: link2.amount, mode: link2.mode, summary: link2.mode === "live" ? "Order paid" : "Test payment, no money moved" });
   return true;
 }
-async function startPay(d, id5, origin) {
-  const { store: store2, home, who, env: env2, fetchImpl = fetch } = d, s = await loadLocal(store2, home), j = own(s, who, id5), b = business(j.biz);
-  if (j.paid) return { paid: true };
-  if (j.stage === "stopped") throw new LocalError("This order was stopped", 409);
-  if (!j.quote) throw new LocalError("You can pay once we have confirmed the price", 409);
-  if (b.closed || !s.open.includes(b.id) || !payReady(env2, await d.kit.regions("local")).ready) throw new LocalError("Payment is not open yet. Nothing has been charged.", 409);
-  const mode = paymentSetup(env2).razorpay.mode === "live" ? "live" : "test";
-  if (j.link) {
-    const old = await razorpayCall(env2, `/payment_links/${j.link.id}`, {}, fetchImpl);
-    if (await record13(store2, home, j, { ...old, id: j.link.id }, mode, who)) return { paid: true };
-    if (old.status === "created" && PAGE.test(j.link.url)) return { url: j.link.url };
-    throw new LocalError("This payment page has closed. Please ask SIXXAB for a new one.", 409);
+var PAGE_HOURS = 24;
+var MAX_TRIES = 3;
+var fetchLink = async (env2, id5, fetchImpl) => ({ ...await razorpayCall(env2, `/payment_links/${id5}`, {}, fetchImpl), id: id5 });
+async function makeLink(d, j, origin, ref) {
+  const { env: env2, fetchImpl = fetch } = d, b = business(j.biz), amount2 = j.quote * 100;
+  try {
+    return await razorpayCall(env2, "/payment_links", { json: {
+      amount: amount2,
+      currency: "INR",
+      accept_partial: false,
+      reference_id: ref,
+      description: `${b.name}, order ${j.id.slice(0, 8)}`,
+      expire_by: Math.floor(Date.now() / 1e3) + PAGE_HOURS * 3600,
+      notify: { sms: false, email: false },
+      reminder_enable: false,
+      notes: { kind: "homsaya", jobId: j.id },
+      callback_url: `${origin}/local/${b.id}/shop?order=${encodeURIComponent(j.id)}`,
+      callback_method: "get"
+    } }, fetchImpl);
+  } catch (e) {
+    const found = (await razorpayCall(env2, `/payment_links?reference_id=${encodeURIComponent(ref)}`, {}, fetchImpl)).payment_links?.find((l) => l.reference_id === ref && notes(l).jobId === j.id && l.amount === amount2);
+    if (!found) throw e;
+    return found;
   }
-  const l = await razorpayCall(env2, "/payment_links", { json: {
-    amount: j.quote * 100,
-    currency: "INR",
-    accept_partial: false,
-    reference_id: j.id,
-    description: `${b.name}, order ${j.id.slice(0, 8)}`,
-    notify: { sms: false, email: false },
-    reminder_enable: false,
-    notes: { kind: "homsaya", jobId: j.id },
-    callback_url: `${origin}/local/${b.id}/shop?order=${encodeURIComponent(j.id)}`,
-    callback_method: "get"
-  } }, fetchImpl);
-  if (!LINK_ID.test(l.id ?? "") || !PAGE.test(l.short_url ?? "")) throw new LocalError("The payment page did not open. Please try again.", 502);
-  await writer(store2, home, who)("local.pay_link", { id: j.id, link: { id: l.id, url: l.short_url, amount: j.quote }, summary: "Opened a payment page" });
-  return { url: l.short_url };
+}
+async function startPay(d, id5, origin) {
+  const { store: store2, home, who, env: env2, fetchImpl = fetch } = d, mode = modeOf(env2);
+  for (let i = 0; i < MAX_TRIES; i++) {
+    const s = await loadLocal(store2, home), j = own(s, who, id5), b = business(j.biz);
+    if (settled(j, mode)) return { paid: true };
+    if (j.stage === "stopped") throw new LocalError("This order was stopped", 409);
+    if (!j.quote) throw new LocalError("You can pay once we have confirmed the price", 409);
+    if (b.closed || !s.open.includes(b.id) || !payReady(env2, await d.kit.regions("local")).ready || j.link?.mode === "live" && mode === "test") throw new LocalError("Payment is not open yet. Nothing has been charged.", 409);
+    if (j.link?.mode === mode) {
+      const old = await fetchLink(env2, j.link.id, fetchImpl);
+      if (await record13(store2, home, j, old, who)) return { paid: true };
+      if (old.status === "created" && PAGE.test(j.link.url)) return { url: j.link.url };
+      if (old.status !== "expired" && old.status !== "cancelled") throw new LocalError("This payment is still being checked. Please try again in a few minutes.", 409);
+    }
+    const l = await makeLink(d, j, origin, j.tries ? `${j.id}-${j.tries + 1}` : j.id);
+    if (!LINK_ID.test(l.id ?? "") || !PAGE.test(l.short_url ?? "")) throw new LocalError("The payment page did not open. Please try again.", 502);
+    await writer(store2, home, who)("local.pay_link", { id: j.id, link: { id: l.id, url: l.short_url, amount: j.quote, mode }, summary: "Opened a payment page" });
+    if (l.status === "created") return { url: l.short_url };
+  }
+  throw new LocalError("The payment page did not open. Please try again.", 502);
 }
 async function checkPay({ store: store2, home, who, env: env2, fetchImpl = fetch }, id5) {
-  const j = own(await loadLocal(store2, home), who, id5);
-  if (j.paid) return true;
-  if (!j.link || !paymentSetup(env2).razorpay.connected) return false;
-  const l = await razorpayCall(env2, `/payment_links/${j.link.id}`, {}, fetchImpl);
-  return record13(store2, home, j, { ...l, id: j.link.id }, paymentSetup(env2).razorpay.mode === "live" ? "live" : "test", who);
+  const j = own(await loadLocal(store2, home), who, id5), mode = modeOf(env2);
+  if (settled(j, mode)) return true;
+  if (!j.link || j.link.mode !== mode || !paymentSetup(env2).razorpay.connected) return false;
+  return record13(store2, home, j, await fetchLink(env2, j.link.id, fetchImpl), who);
 }
-async function payEvent(store2, findHome2, env2, event2) {
+async function closePages({ store: store2, home, env: env2, fetchImpl = fetch }, which) {
+  const mode = modeOf(env2);
+  if (!paymentSetup(env2).razorpay.connected) return;
+  for (const j of (await loadLocal(store2, home)).jobs.filter((x) => x.link?.mode === mode && !settled(x, mode) && which(x))) {
+    try {
+      await razorpayCall(env2, `/payment_links/${j.link.id}/cancel`, { method: "POST" }, fetchImpl);
+    } catch {
+      try {
+        await record13(store2, home, j, await fetchLink(env2, j.link.id, fetchImpl), PROVIDER);
+      } catch (e) {
+        console.error("homsaya: a payment page could not be closed", j.id, e instanceof Error ? e.message : "");
+      }
+    }
+  }
+}
+async function payEvent(store2, findHome2, event2) {
   if (event2.event !== "payment_link.paid") return null;
   const l = event2.payload?.payment_link?.entity ?? {};
   if (notes(l).kind !== "homsaya") return null;
@@ -17472,7 +17505,7 @@ async function payEvent(store2, findHome2, env2, event2) {
   const j = (await loadLocal(store2, home)).jobs.find((x) => x.id === notes(l).jobId);
   if (!j) return "ignored: unknown order";
   try {
-    return await record13(store2, home, j, l, paymentSetup(env2).razorpay.mode === "live" ? "live" : "test", PROVIDER) ? "recorded order payment" : "not paid yet";
+    return await record13(store2, home, j, l, PROVIDER) ? "recorded order payment" : "not paid yet";
   } catch (e) {
     if (e instanceof LocalError) return `ignored: ${e.message}`;
     throw e;
@@ -17529,7 +17562,7 @@ var POST10 = handle(async (request) => {
     const secret = env2.RAZORPAY_WEBHOOK_SECRET?.trim();
     if (!secret || !env2.RAZORPAY_KEY_ID?.trim()) throw new HttpError(503, "Razorpay is not connected");
     if (!await verifyRazorpaySignature(raw, request.headers.get("x-razorpay-signature") ?? "", secret)) throw new HttpError(400, "Signature check failed");
-    const event2 = JSON.parse(raw), order2 = await payEvent(store(), () => findHome(store()), env2, event2);
+    const event2 = JSON.parse(raw), order2 = await payEvent(store(), () => findHome(store()), event2);
     if (order2) return json({ received: true, result: order2 });
     const school = await schoolEvent("razorpay", event2, env2);
     if (school) return json({ received: true, result: school });
@@ -35901,7 +35934,11 @@ async function postLocal(deps, b) {
       const size = "lines" in record17 && record17.lines ? `, ${record17.lines.map((l) => `${l.qty} x ${CATALOG[record17.biz].find((i) => i.id === l.id).name[0]}`).join(", ")}` : "size" in record17 ? `, size ${record17.size}, ${record17.slot.toLowerCase()}` : `, ${record17.people} people`;
       const ref = await contact2(deps, b, record17.area, b.action === "job" ? "customer" : "partner", size);
       await saveRequest(store2, home, who, b.action, record17, ref);
-    } else await actLocal(store2, home, who, b);
+    } else {
+      await actLocal(store2, home, who, b);
+      if (b.action === "stop") await closePages(pay, (j) => j.id === b.id);
+      if (b.action === "open" && b.open !== true) await closePages(pay, (j) => j.biz === b.biz);
+    }
   } catch (e) {
     if (e instanceof LocalError || e instanceof SectorError) throw new HttpError(e.status, e.message);
     throw e;
@@ -36246,7 +36283,7 @@ async function view8(s, who, wanted, today3 = todayIndia3()) {
   const base2 = { me: who, desks, desk, langs: LANGS3, consent: CONSENT2, needs: [], policies: [], admin: who.admin ? await adminView4(s) : null };
   if (!desk) return base2;
   if (!desk.sample) await log3(s, who.email, "desk_viewed", desk.id);
-  const [waiting, working, closed, renewals, settled] = await Promise.all([
+  const [waiting, working, closed, renewals, settled2] = await Promise.all([
     s.list("requests", { desk_id: desk.id, stage: "new" }, { order: "created_at.asc", limit: 500 }),
     s.list("requests", { desk_id: desk.id, stage: ["replied", "passed"] }, { order: "created_at.asc", limit: 500 }),
     s.list("requests", { desk_id: desk.id, stage: ["done", "withdrawn"] }, newest4),
@@ -36260,7 +36297,7 @@ async function view8(s, who, wanted, today3 = todayIndia3()) {
     policies: allowed(desk, "cover") ? POLICIES : [],
     requests: [...open3, ...closed].map((r) => ({ ...hide(r), papers: papers.filter((p) => p.request_id === r.id).map((p) => ({ id: p.id, item: p.item, ready: p.ready })) })),
     renewals: renewals.map((r) => ({ ...hide(r), days: daysLeft(String(r.due), today3) })),
-    settled: settled.map(hide)
+    settled: settled2.map(hide)
     // kept in view so these people can still be erased
   };
 }

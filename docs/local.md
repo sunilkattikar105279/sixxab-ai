@@ -27,7 +27,8 @@ Pages: `/local`, `/local/problems` (en, hi, mr; words and sources in `content/lo
 - Order, visit, quote, pay, running, finished. Nobody can pay before SIXXAB confirms the amount on the board.
 - Payment opens Razorpay's own page, so no card detail reaches this site. It needs the Razorpay keys in Vercel, India open with "pay" ticked, and the service open. Live keys also need `PAYMENTS_LIVE=yes`.
 - An order counts as paid only when Razorpay confirms our own link, for that order, in rupees, for the exact amount. A return to the site is not proof. Turn on the `payment_link.paid` webhook event so a closed browser still counts.
-- Test keys record "Test payment. No money moved".
+- A payment page shuts after 24 hours, when the order is stopped, or when that service is closed. Closing all of India does not cancel open pages, so close each service first. A new page is made only after the old one is shut.
+- Test keys record "Test payment. No money moved". That stops counting once live keys are in.
 - A paid order that is stopped shows "Refund being arranged". Refund it in Razorpay, then note the `rfnd_` number on the board. The site never sends a refund.
 - Homsaya Help and Homsaya Care show their catalogue but take no order.
 

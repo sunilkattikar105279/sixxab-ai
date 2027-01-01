@@ -18,8 +18,10 @@ async function setup(checks: Record<string, boolean> = {}) {
   const store = new MemoryStore(), kit = new SectorMemoryStore(), links = new Map<string, L>(), calls: string[] = [];
   await kit.setRegion('local', 'in', { checks: { ...Object.fromEntries(CHECKS.map((c) => [c, true])), ...checks } as never, open: true }, 'owner');
   const fetchImpl = (async (url: string, init: RequestInit = {}) => {
-    calls.push(`${init.method ?? 'GET'} ${url}`); const id = /payment_links\/(\w+)$/.exec(url)?.[1];
-    if (!id) { const b = JSON.parse(String(init.body)), l = { ...b, id: `plink_${links.size + 1}`, short_url: 'https://rzp.io/i/abc', status: 'created', amount_paid: 0 }; links.set(l.id, l); return new Response(JSON.stringify(l)); }
+    calls.push(`${init.method ?? 'GET'} ${url}`); const id = /payment_links\/(\w+)(\/cancel)?$/.exec(url)?.[1], ref = /reference_id=(.+)$/.exec(url)?.[1];
+    if (ref) return new Response(JSON.stringify({ payment_links: [...links.values()].filter((l) => l.reference_id === ref) }));
+    if (url.endsWith('/cancel')) { const l = links.get(id!)!; if (l.status !== 'created') return new Response('{}', { status: 400 }); l.status = 'cancelled'; return new Response(JSON.stringify(l)); }
+    if (!id) { const b = JSON.parse(String(init.body)); if ([...links.values()].some((l) => l.reference_id === b.reference_id)) return new Response(JSON.stringify({ error: { description: 'reference_id already used' } }), { status: 400 }); const l = { ...b, id: `plink_${links.size + 1}`, short_url: 'https://rzp.io/i/abc', status: 'created', amount_paid: 0 }; links.set(l.id, l); return new Response(JSON.stringify(l)); }
     return new Response(JSON.stringify(links.get(id)));
   }) as typeof fetch;
   const post = (who: LocalWho | null, b: L, e: L = env) => postLocal({ store, home: 'home', kit, who, env: e, origin: 'https://sixxab.ai', fetchImpl }, b) as Promise<L>;
@@ -50,7 +52,7 @@ test('an order is quoted at its catalogue price, then paid once', async () => {
   const l = x.links.get('plink_1')!; assert.equal(l.amount, 30_000); assert.equal(l.reference_id, id); assert.equal(l.callback_url, `https://sixxab.ai/local/press/shop?order=${id}`); assert.doesNotMatch(JSON.stringify(l), /Asha|98000|example\.com/, 'no personal detail goes to Razorpay');
   assert.equal((await x.post(asha, { action: 'pay_check', id })).paid, false); assert.equal((await x.job()).paid, undefined);
   Object.assign(l, { status: 'paid', amount_paid: 30_000 }); const r = await x.post(asha, { action: 'pay_check', id }); assert.equal(r.paid, true); assert.equal(r.state.jobs[0].paid.mode, 'test');
-  assert.equal(await payEvent(x.store, async () => 'home', env, { event: 'payment_link.paid', payload: { payment_link: { entity: l } } }), 'recorded order payment');
+  assert.equal(await payEvent(x.store, async () => 'home', { event: 'payment_link.paid', payload: { payment_link: { entity: l } } }), 'recorded order payment');
   assert.equal((await x.store.listAudit('home')).filter((e) => e.action === 'local.paid').length, 1, 'recorded once'); assert.ok(!('url' in await x.post(asha, { action: 'pay', id })));
 });
 test('payment stays shut unless Razorpay, India, the payment check and the service are all ready', async () => {
@@ -66,7 +68,7 @@ test('only the customer can pay for or look up an order', async () => {
 });
 test('a payment for another order, another amount or another currency is never recorded', async () => {
   const x = await setup(), id = await x.quoted(); await x.post(asha, { action: 'pay', id }); const l = x.links.get('plink_1')!, good = { ...l, status: 'paid', amount_paid: 30_000 };
-  const send = (e: L) => payEvent(x.store, async () => 'home', env, { event: 'payment_link.paid', payload: { payment_link: { entity: e } } });
+  const send = (e: L) => payEvent(x.store, async () => 'home', { event: 'payment_link.paid', payload: { payment_link: { entity: e } } });
   for (const bad of [{ ...good, amount_paid: 100 }, { ...good, currency: 'USD' }, { ...good, id: 'plink_9' }, { ...good, notes: { kind: 'homsaya', jobId: 'other' } }, { ...good, status: 'created' }]) { assert.match((await send(bad))!, /^ignored|^not paid/); assert.equal((await x.job()).paid, undefined); }
   assert.equal(await send({ ...good, notes: { kind: 'school' } }), null, 'School payments are left to School');
   Object.assign(l, { status: 'paid', amount_paid: 100 }); await fails(x.post(asha, { action: 'pay_check', id }), 409, /does not match/);
@@ -77,4 +79,29 @@ test('a stopped order that was paid waits for a refund, and a partner never sees
   await fails(x.post(owner, { action: 'refunded', id, ref: 'rfnd_abcdefgh' }), 400, /Stop the order first/); await x.post(asha, { action: 'stop', id });
   await fails(x.post(asha, { action: 'refunded', id, ref: 'rfnd_abcdefgh' }), 403, /cannot/); await fails(x.post(owner, { action: 'refunded', id, ref: 'yes' }), 400, /refund number/);
   await x.post(owner, { action: 'refunded', id, ref: 'rfnd_abcdefgh' }); assert.equal((await x.job()).refunded, 'rfnd_abcdefgh'); await fails(x.post(owner, { action: 'refunded', id, ref: 'rfnd_abcdefgh' }), 400, /no payment to refund/);
+});
+const live = { ...env, RAZORPAY_KEY_ID: 'rzp_live_abcdefghijkl', PAYMENTS_LIVE: 'yes' };
+test('stopping an order or closing its service shuts the payment page', async () => {
+  const x = await setup(), id = await x.quoted(); await x.post(asha, { action: 'pay', id }); await x.post(asha, { action: 'stop', id }); assert.equal(x.links.get('plink_1')!.status, 'cancelled');
+  const y = await setup(), id2 = await y.quoted(); await y.post(asha, { action: 'pay', id: id2 }); await y.post(owner, { action: 'open', biz: 'press', open: false }); assert.equal(y.links.get('plink_1')!.status, 'cancelled');
+});
+test('a payment made just before the order was stopped is recorded, so a refund is due', async () => {
+  const x = await setup(), id = await x.quoted(); await x.post(asha, { action: 'pay', id }); Object.assign(x.links.get('plink_1')!, { status: 'paid', amount_paid: 30_000 });
+  await x.post(asha, { action: 'stop', id }); assert.equal((await x.job()).paid!.amount, 300);
+});
+test('a page that expired is replaced, and only then', async () => {
+  const x = await setup(), id = await x.quoted(); await x.post(asha, { action: 'pay', id }); const l = x.links.get('plink_1')!; assert.ok(l.expire_by > Date.now() / 1000 + 3600);
+  l.status = 'partially_paid'; await fails(x.post(asha, { action: 'pay', id }), 409, /still being checked/); assert.equal(x.links.size, 1);
+  l.status = 'expired'; await x.post(asha, { action: 'pay', id }); assert.equal(x.links.size, 2); assert.equal((await x.job()).link!.id, 'plink_2'); assert.ok(x.links.get('plink_2')!.reference_id.length <= 40, 'Razorpay allows 40 characters');
+});
+test('if saving the page failed, or two taps came at once, the same page is found again', async () => {
+  const x = await setup(), id = await x.quoted(), audit = x.store.audit.bind(x.store); let down = true;
+  x.store.audit = async (e) => { if (e.action === 'local.pay_link' && down) throw new Error('database down'); return audit(e); };
+  await assert.rejects(x.post(asha, { action: 'pay', id }), /database down/); down = false; assert.ok((await x.post(asha, { action: 'pay', id })).url); assert.equal(x.links.size, 1);
+  const y = await setup(), id2 = await y.quoted(); await Promise.all([y.post(asha, { action: 'pay', id: id2 }), y.post(asha, { action: 'pay', id: id2 })]); assert.equal(y.links.size, 1);
+});
+test('a test payment does not count once the live keys are in', async () => {
+  const x = await setup(), id = await x.quoted(); await x.post(asha, { action: 'pay', id }); Object.assign(x.links.get('plink_1')!, { status: 'paid', amount_paid: 30_000 }); await x.post(asha, { action: 'pay_check', id });
+  assert.ok((await x.post(asha, { action: 'pay', id }, live)).url); assert.equal(x.links.size, 2); Object.assign(x.links.get('plink_2')!, { status: 'paid', amount_paid: 30_000 });
+  await x.post(asha, { action: 'pay_check', id }, live); assert.equal((await x.job()).paid!.mode, 'live'); assert.ok(!('url' in await x.post(asha, { action: 'pay', id }, live)));
 });
