@@ -11,7 +11,7 @@ import { SectorMemoryStore, adminView, checkRegionChange, eraseContact, publicSt
 import { loadLocal, viewLocal, type LocalWho } from '../core/local-desk.js';
 import { payReady } from '../core/pay-page.js';
 import { postLocal } from '../server/routes/local.js';
-import { postFlow, seenFlow } from '../server/routes/flow.js';
+import { allBills, postFlow, seenFlow } from '../server/routes/flow.js';
 // @ts-expect-error plain JS build helper
 import { LANGS, buildLocal } from '../scripts/build-local.mjs';
 
@@ -42,7 +42,7 @@ const server = http.createServer(async (q, r) => {
     let b = ''; for await (const c of q) b += c; const who = person(q); if (!who) return out(401, { error: 'Please sign in again' });
     const model = { async complete() { return { content: [{ type: 'text' as const, text: 'Hello [NAME], thank you for asking.' }], stopReason: 'end_turn' }; } }, org = who.admin ? undefined : `org-${who.userId}`, live = (await kit.regions('local')).some((r) => r.open);
     const deps = { store, home: 'h', label: who.label, org, live, runtime: async () => ({ store, model, integrations: {} as never }) };
-    try { return out(200, q.method === 'GET' ? await seenFlow(deps) : await postFlow(deps, JSON.parse(b))); } catch (e) { return out((e as any).status ?? 500, { error: (e as Error).message }); }
+    try { return out(200, q.method === 'GET' ? (u.searchParams.get('bills') === 'all' ? await allBills(deps) : await seenFlow(deps)) : await postFlow(deps, JSON.parse(b))); } catch (e) { return out((e as any).status ?? 500, { error: (e as Error).message }); }
   }
   const f = ['', '.html', '/index.html'].map((x) => `${dist}${u.pathname}${x}`).find((x) => fs.existsSync(x) && fs.statSync(x).isFile());
   return f ? send(200, TYPE[path.extname(f)] ?? 'text/plain', fs.readFileSync(f)) : send(404, 'text/plain', '');
@@ -117,9 +117,10 @@ await salon.waitForFunction(() => /^SAL-\d{4}-0001$/.test(document.body.dataset.
 await salon.emulateMedia({ media: 'print' }); assert.ok(await salon.isHidden('#nav')); assert.ok(await salon.isHidden('[data-f=print]')); if (shots) await salon.pdf({ path: `${shots}/invoice.pdf`, preferCSSPageSize: true }).catch(() => {}); await salon.emulateMedia({ media: 'screen' });
 assert.doesNotMatch(sent.join() + JSON.stringify(store.auditLog), /Asha <img src=x> Traders|27AAPFU|Salma Salon/, 'names and GSTINs never leave the phone'); assert.doesNotMatch(await salon.evaluate(() => JSON.stringify({ ...localStorage })), /Traders/); await salon.click('[data-a=unpaper]');
 { const [file] = await Promise.all([salon.waitForEvent('download'), salon.click('[data-a=csv]')]); assert.match(fs.readFileSync((await file.path())!, 'utf8'), /Tax invoice,SAL\/\d{4}\/0001.*285\.71,7\.14,7\.14,0\.00,300\.00,100\.50,199\.50/); }
-await salon.click('[data-bill] summary'); await salon.click('[data-a=credit]'); await salon.click('[data-a=credit]'); await salon.waitForFunction(() => /Cancelled by CN\//.test(document.querySelector('[data-bill]')!.textContent!)); for (const l of ['hi', 'mr']) { await salon.selectOption('#lang', l); await look(salon, `app-money-${l}`); } await salon.selectOption('#lang', 'en');
+await salon.click('[data-bill] summary'); await salon.click('[data-a=credit]'); await salon.click('[data-a=credit]'); await salon.waitForFunction(() => /Cancelled by CN\//.test(document.querySelector('[data-bill]')!.textContent!)); for (const l of ['hi', 'mr']) { await salon.selectOption('#lang', l); await look(salon, `app-money-${l}`); } await salon.selectOption('#lang', 'en'); assert.match(await salon.evaluate(() => Object.keys(localStorage).join()), /homsaya-seller-salma/);
 await mapp.reload(); await mapp.click('#nav [data-id=cases]'); await mapp.waitForSelector('[data-f=join]'); assert.doesNotMatch(await mapp.innerText('main'), /Bridal/); await bapp.reload(); await bapp.waitForSelector('[data-a=pilot]'); assert.doesNotMatch(await bapp.innerText('main'), /Bridal|salma/, 'SIXXAB sees only the code');
 // Without a connection the installed app still opens, and says so instead of showing old orders.
 { const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), g = await c.newPage(); await g.goto(`${base}/local/app`); await g.evaluate(async () => { await navigator.serviceWorker.register('/local/app-sw.js', { scope: '/local/' }); await navigator.serviceWorker.ready; }); await g.waitForTimeout(400); await g.reload(); await c.setOffline(true); await g.goto(`${base}/local/app`); await g.waitForFunction(() => /You are offline/.test(document.body.textContent!)); const kept = await g.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)))).flat()); assert.ok(kept.length && kept.every((p) => !p.startsWith('/api/')), 'nothing personal is kept'); await c.close(); }
 
+{ const s = await open('/local/desk', 'salma'); await s.evaluate(() => localStorage.setItem('homsaya-seller-salma', '{}')); await s.click('[data-a=out]'); await s.waitForSelector('#l-email'); assert.doesNotMatch(await s.evaluate(() => Object.keys(localStorage).join()), /homsaya-seller/, 'signing out clears the phone'); }
 assert.deepEqual(errors, []); await browser.close(); server.close(); fs.rmSync(dist, { recursive: true }); console.log('Homsaya walk passed');

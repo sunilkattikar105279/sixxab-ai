@@ -3,6 +3,7 @@
 // opens the payment page; this file only shows them. Payment happens on Razorpay's page, never here.
 import { api, getSession, isEmail, sendEmailCode, sessionFromRedirect, signOut, verifyEmailCode } from '../lib/auth';
 import { basketTotal } from '../../core/local-catalog.js';
+import { forgetPhone } from '../lib/phone-data.js';
 import { SHOP } from './shop-words.js';
 
 export const $ = (q) => document.querySelector(q);
@@ -60,7 +61,7 @@ const FORMS = {
 };
 const TAPS = {
   tab: (id) => { tab = id; checkout = false; }, more: (id) => set(id, (basket[id] ?? 0) + 1), less: (id) => set(id, (basket[id] ?? 0) - 1), checkout: () => { checkout = true; }, back: () => { checkout = false; },
-  async out() { await signOut(); session = null; await load(); },
+  async out() { forgetPhone(); await signOut(); session = null; await load(); },
   async stop(id) { if (sure !== id) { sure = id; return; } sure = ''; S = (await post({ action: 'stop', id })).state; },
   async pay(id) { const r = await post({ action: 'pay', id }); if (r.url) { if (!PAGE.test(r.url)) throw new Error(t('fail')); location.assign(r.url); } else S = r.state; },
   ...Object.fromEntries(Object.entries(c.board?.taps ?? {}).map(([k, f]) => [k, async (id) => { const r = await f(id, { sure, arm: (x) => { sure = x; }, post, S }); if (r?.state) { S = r.state; toast(t('saved')); } else if (r) { await load(); toast(t('saved')); } }])),

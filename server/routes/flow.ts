@@ -1,10 +1,11 @@
 // /api/flow: the workflow board (core/workflow.ts holds the rules; docs/workflow.md). SIXXAB admins run Homsaya's packs in the home
 // workspace; anyone else signed in is a small business and only ever reaches its own workspace, once SIXXAB has switched it on.
+// GET  ?bills=all → every invoice of the caller's own business, for the accountant's file.
 // GET  → open cases (late ones first), jobs with no case yet, agents' budgets and stop switches.
 // POST → { action: 'start', jobId } or { action: 'start', pack, area, lines? } for a practice case; 'prepare' runs the step's agent;
 //        'approve' | 'back' | 'stop' move a case; 'switch' | 'budget' control the agents. A business: 'join', 'items' (its price list)
 //        and 'start' with an item, then 'tax', 'invoice', 'paid' and 'credit' for its bills (core/bills.ts); an admin: 'pilot' lets a business in or pauses it. Nothing here sends, publishes or pays.
-import { BILL_ACTIONS, BillError, actBills } from '../../core/bills.js';
+import { BILL_ACTIONS, BillError, actBills, loadBills } from '../../core/bills.js';
 import { isAdmin } from '../../core/automation.js';
 import { LocalError, computeLocal, loadLocal } from '../../core/local-desk.js';
 import { stepGoal } from '../../core/packs.js';
@@ -27,6 +28,11 @@ export async function seenFlow({ store, home, org, live = false }: Omit<FlowDeps
 const SETTLE_MS = 500;
 const NO_JOBS = computeLocal([]);
 
+/** Every invoice of a business, for its accountant's file. The screen holds only the newest and the unpaid. */
+export async function allBills({ store, org }: Pick<FlowDeps, 'store' | 'org'>) {
+  if (!org) throw new HttpError(409, 'Invoices are for a small business in its own workspace');
+  return { ok: true, invoices: (await loadBills(store, org)).invoices };
+}
 /** Everything a POST does, apart from finding out who is asking. Tests run this with a store and a model in memory. */
 export async function postFlow(deps: FlowDeps, b: Body) {
   const { store, label, runtime, org, live = false } = deps, home = org ?? deps.home; // from here on, `home` is the workspace being changed
@@ -59,7 +65,7 @@ async function caller(request: Request): Promise<Omit<FlowDeps, 'runtime'> & { r
   const live = (await sectorStore().regions('local').catch(() => [])).some((r) => r.open);
   return { store, home, label, org: orgId, live, runtime: () => depsFor(store, orgId, label) };
 }
-export const GET = handle(async (request) => json(await seenFlow(await caller(request))));
+export const GET = handle(async (request) => { const who = await caller(request); return json(new URL(request.url).searchParams.get('bills') === 'all' ? await allBills(who) : await seenFlow(who)); });
 export const POST = handle(async (request) => {
   const b = await readJson<Body>(request, 8_000);
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw new HttpError(400, 'Invalid JSON');

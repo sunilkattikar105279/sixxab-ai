@@ -58,21 +58,19 @@ export function addUp(lines: Priced[], charge: boolean, incl: boolean, inter: bo
 }
 const kindOf = (status: TaxStatus, rates: number[]): Invoice['kind'] => (status === 'none' ? 'bill' : status === 'composition' || rates.every((r) => r === 0) ? 'supply' : rates.some((r) => r === 0) ? 'mixed' : 'tax');
 export const paidOn = (i: Invoice): number => i.payments.reduce((n, p) => n + p.amount, 0);
-export const owed = (i: Invoice): number => (i.credit ? 0 : i.total - paidOn(i));
+export const owed = (i: Invoice): number => (i.credit ? 0 : Math.max(0, i.total - paidOn(i)));
 
 // ---------- the log ----------
 
+/** Reads invoices first, then credit notes, then payments, so clocks that differ a little cannot hide a row. Every saved payment
+ *  counts, also on an invoice cancelled at the same moment: the owner has that money and must settle it. */
 export function computeBills(events: AuditEvent[]): BillState {
-  let tax = DEFAULT_TAX; const invoices = new Map<string, Invoice>();
-  for (const e of events) {
-    const d = e.detail as Record<string, any>;
-    if (e.action === 'bill.tax') tax = d.tax;
-    else if (e.action === 'bill.invoice') invoices.set(e.id, { ...d.record, id: e.id, at: e.at, payments: [], credit: null });
-    else { const i = invoices.get(d.id); if (!i) continue;
-      if (e.action === 'bill.paid' && !i.credit && d.amount <= owed(i)) invoices.set(i.id, { ...i, payments: [...i.payments, { at: e.at, amount: d.amount, method: d.method }] });
-      else if (e.action === 'bill.credit' && !i.credit) invoices.set(i.id, { ...i, credit: d.credit }); }
-  }
-  return { tax, invoices: [...invoices.values()] };
+  const of = (action: (typeof BILL_EVENTS)[number]) => events.filter((e) => e.action === action), detail = (e: AuditEvent) => e.detail as Record<string, any>;
+  const credits = new Map(of('bill.credit').reverse().map((e) => [detail(e).id, detail(e).credit as Invoice['credit']])), paid = of('bill.paid');
+  return {
+    tax: (of('bill.tax').at(-1)?.detail.tax as TaxSettings | undefined) ?? DEFAULT_TAX,
+    invoices: of('bill.invoice').map((e) => ({ ...detail(e).record, id: e.id, at: e.at, credit: credits.get(e.id) ?? null, payments: paid.filter((p) => detail(p).id === e.id).map((p) => ({ at: p.at, amount: detail(p).amount, method: detail(p).method })) })),
+  };
 }
 export const loadBills = async (store: Store, org: string): Promise<BillState> => computeBills(await store.listAuditByActions(org, [...BILL_EVENTS]));
 /** The invoice a case stands on: its newest one that was not cancelled. */
@@ -96,7 +94,7 @@ export async function actBills(store: Store, org: string, label: string, b: Inpu
   if (b.action === 'tax') {
     const t = { status: b.status, prefix: String(b.prefix ?? '').trim().toUpperCase(), incl: b.incl === true, days: Number(b.days) } as TaxSettings;
     need(['none', 'regular', 'composition'].includes(t.status), 'Pick your GST status'); need(/^[A-Z]{2,4}$/.test(t.prefix), 'Use 2 to 4 letters before the number'); need((DUE_DAYS as readonly number[]).includes(t.days), 'Pick when payment is due');
-    need(new Set(s.invoices.map((i) => i.code.split('/')[0])).size < 10 || s.tax.prefix === t.prefix, 'You have changed these letters too often', 409);
+    need(s.tax.prefix === t.prefix || !s.invoices.some((i) => i.series === 'real' && i.fy === yearOf(today)), 'These letters stay the same until the next financial year, so your numbers have no gap', 409);
     await store.audit({ id: globalThis.crypto.randomUUID(), orgId: org, at: nowIso(), actor: label, action: 'bill.tax', taskId: null, detail: { tax: t, summary: 'Invoice settings saved' } }); return;
   }
   if (b.action === 'invoice') {
@@ -105,7 +103,7 @@ export async function actBills(store: Store, org: string, label: string, b: Inpu
     need(!(inter && s.tax.status === 'composition'), 'A composition business cannot sell to another state');
     need(c.lines.length, 'This case has no items');
     const lines = c.lines.map((l): Priced => {
-      const item = items.find((i) => i.id === l.id && i.name === l.name), price = l.price ?? Number(typed[l.id]);
+      const item = items.find((i) => i.name === l.name), price = l.price ?? Number(typed[l.id]);
       need(Number.isInteger(price) && price >= 0 && price <= MAX_PRICE && (l.price !== null || price > 0), `Add the agreed price of ${l.name}`);
       need(!regular || item?.rate !== undefined, `Set the GST rate of ${l.name} in your price list first`); need(!regular || item?.hsn, `Add the HSN or SAC code of ${l.name} in your price list first`);
       return { name: l.name ?? l.id, qty: l.qty, price, hsn: item?.hsn ?? '', rate: item?.rate ?? 0 };
@@ -133,12 +131,13 @@ export const BILL_ACTIONS: readonly string[] = ['tax', 'invoice', 'paid', 'credi
 
 // ---------- what an owner sees ----------
 
-const SHOWN = 500;
+/** The newest invoices, and every older one that still has money due. */
+const SHOWN = 200;
 export function viewBills(b: BillState, cases: BillCase[], today = indiaDay(Date.now())) {
   const real = b.invoices.filter((i) => i.series === 'real'), use = real.length ? real : b.invoices, month = today.slice(0, 7), sum = (a: number[]) => a.reduce((n, x) => n + x, 0);
   return {
     tax: b.tax, waiting: cases.filter((c) => canInvoice(c, b)).map((c) => ({ id: c.id, no: c.no, sample: c.sample, lines: c.lines })),
-    invoices: b.invoices.map((i) => ({ ...i, owed: owed(i), overdue: owed(i) > 0 && i.dueOn < today })).reverse().slice(0, SHOWN), more: b.invoices.length > SHOWN,
+    invoices: b.invoices.filter((i, n) => owed(i) > 0 || n >= b.invoices.length - SHOWN).map((i) => ({ ...i, owed: owed(i), overdue: owed(i) > 0 && i.dueOn < today })).reverse(), more: b.invoices.length > SHOWN,
     totals: { due: sum(use.map(owed)), overdue: sum(use.filter((i) => i.dueOn < today).map(owed)), received: sum(use.flatMap((i) => i.payments.filter((p) => indiaDay(p.at).startsWith(month)).map((p) => p.amount))), practice: !real.length },
   };
 }
@@ -168,12 +167,12 @@ export function missingForPrint(i: Pick<Invoice, 'kind' | 'b2b' | 'total'>, sell
 }
 /** Invoices for the accountant. A cell that starts like a formula is made plain text. */
 export function billsCsv(rows: Invoice[]): string {
-  const r = (p: number) => (p / 100).toFixed(2), cell = (v: string | number) => { const s = String(v), safe = /^[=+\-@\t\r]/.test(s) && typeof v === 'string' ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
+  const r = (p: number) => (p / 100).toFixed(2), cell = (v: string | number) => { const s = typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(2) : String(v), safe = /^[=+\-@\t\r]/.test(s) && typeof v === 'string' ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
   const head = ['Document', 'Number', 'Date', 'Against invoice', 'Case', 'Buyer has GSTIN', 'Buyer GSTIN (add by hand)', 'Other state', 'Item', 'HSN/SAC', 'Quantity', 'GST rate %', 'Taxable value', 'CGST', 'SGST', 'IGST', 'Bill total', 'Paid', 'Still due'];
   const NAME = { tax: 'Tax invoice', mixed: 'Invoice-cum-bill of supply', supply: 'Bill of supply', bill: 'Bill' };
   const list = rows.filter((i) => i.series === 'real').flatMap((i) => [
     ...i.lines.map((l, n) => [NAME[i.kind], i.code, i.date, '', `#${i.caseNo}`, i.b2b ? 'Yes' : 'No', '', i.inter ? 'Yes' : 'No', l.name, l.hsn, l.qty, l.rate, r(l.taxable), r(l.cgst), r(l.sgst), r(l.igst), n ? '' : r(i.total), n ? '' : r(paidOn(i)), n ? '' : r(owed(i))]),
-    ...(i.credit ? i.lines.map((l, n) => ['Credit note', i.credit!.code, i.credit!.date, i.code, `#${i.caseNo}`, i.b2b ? 'Yes' : 'No', '', i.inter ? 'Yes' : 'No', l.name, l.hsn, l.qty, l.rate, `-${r(l.taxable)}`, `-${r(l.cgst)}`, `-${r(l.sgst)}`, `-${r(l.igst)}`, n ? '' : `-${r(i.total)}`, '', ''].map((x) => (typeof x === 'string' && /^-\d/.test(x) ? Number(x) : x))) : []),
+    ...(i.credit ? i.lines.map((l, n) => ['Credit note', i.credit!.code, i.credit!.date, i.code, `#${i.caseNo}`, i.b2b ? 'Yes' : 'No', '', i.inter ? 'Yes' : 'No', l.name, l.hsn, l.qty, l.rate, ...[l.taxable, l.cgst, l.sgst, l.igst].map((x) => 0 - x / 100), n ? '' : 0 - i.total / 100, '', '']) : []),
   ]);
   return '\ufeff' + [head, ...list].map((a) => a.map(cell).join(',')).join('\r\n') + '\r\n';
 }

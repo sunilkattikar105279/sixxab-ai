@@ -5,7 +5,7 @@ import { addUp, billsCsv, computeBills, goodGstin, indiaDay, loadBills, missingF
 import { MemoryStore } from '../core/store.js';
 import { SupabaseStore } from '../core/supabase-store.js';
 import { loadFlow } from '../core/workflow.js';
-import { postFlow } from '../server/routes/flow.js';
+import { allBills, postFlow, seenFlow } from '../server/routes/flow.js';
 
 const home = 'home', org = 'aaaaaaaa-1';
 const fails = (p: Promise<unknown>, status: number, re: RegExp) => assert.rejects(p, (e: { status: number; message: string }) => { assert.equal(e.status, status, e.message); assert.match(e.message, re); return true; });
@@ -80,10 +80,26 @@ test('before printing, the phone checks what the GST rules ask for', () => {
   assert.deepEqual(missingForPrint(i, s, none), []); assert.deepEqual(missingForPrint({ ...i, total: 5_000_000 }, s, none), ['buyer']); assert.deepEqual(missingForPrint({ ...i, b2b: true }, { ...s, gstin: '' }, { ...none, state: '' }), ['sellergstin', 'buyer', 'buyergstin', 'state']); assert.deepEqual(missingForPrint({ ...i, kind: 'bill', total: 9_000_000 }, { ...s, gstin: '' }, none), []);
 });
 test('the accountant\'s file adds up, leaves practice out and cannot run a formula', async () => {
-  const x = await shop(); await x.me({ action: 'items', items: [{ name: '=HYPERLINK("x"), part', price: 118, hsn: '8487', rate: 18 }] }); const i = await x.bill(await x.sale()); await x.bill(await x.sale('i1', 1, { sample: true })); await x.me({ action: 'credit', id: i.id, reason: 'returned' });
-  const csv = billsCsv((await loadBills(x.store, org)).invoices as Invoice[]), rows = csv.trim().split('\r\n'); assert.equal(rows.length, 3); assert.match(rows[1], /"'=HYPERLINK\(""x""\), part"/); assert.match(rows[1], /100\.00,9\.00,9\.00,0\.00,118\.00/); assert.match(rows[2], /^Credit note,.*-100,-9,-9,/); assert.doesNotMatch(csv, /PRACTICE/);
+  const x = await shop(); await x.me({ action: 'items', items: [{ name: '=HYPERLINK("x"), part', price: 118, hsn: '8487', rate: 18 }, { name: '-5 litre can', price: 118, hsn: '8487', rate: 18 }] }); const i = await x.bill(await x.sale()); await x.bill(await x.sale('i1', 1, { sample: true })); await x.me({ action: 'credit', id: i.id, reason: 'returned' });
+  const csv = billsCsv((await loadBills(x.store, org)).invoices as Invoice[]), rows = csv.trim().split('\r\n'); assert.equal(rows.length, 3); assert.match(rows[1], /"'=HYPERLINK\(""x""\), part"/); assert.match(rows[1], /100\.00,9\.00,9\.00,0\.00,118\.00/); assert.match(rows[2], /^Credit note,.*,-100,-9,-9,0,-118,/); assert.doesNotMatch(csv, /PRACTICE|NaN/); const j = await x.bill(await x.sale('i2')); await x.me({ action: 'credit', id: j.id, reason: 'returned' }); assert.equal(billsCsv((await loadBills(x.store, org)).invoices).match(/'-5 litre can/g)!.length, 2);
 });
 test('nothing in the bills names a customer, and a cancelled or paid event for an unknown invoice is ignored', async () => {
   const x = await shop(); await x.bill(await x.sale(), { buyer: 'Asha Patil', name: 'Asha Patil', gstin: '27AAPFU0939F1ZV' }); assert.doesNotMatch(JSON.stringify(x.store.auditLog), /Asha|27AAPFU/);
   assert.equal(computeBills([{ id: 'q', orgId: org, at: '', actor: '', action: 'bill.paid', taskId: null, detail: { id: 'none', amount: 1 } }]).invoices.length, 0); assert.ok((await loadFlow(x.store, org)).cases.length);
+});
+test('a payment and a cancellation saved at the same moment both stay, whatever the clocks say', async () => {
+  const x = await shop(), i = await x.bill(await x.sale()); await Promise.allSettled([x.me({ action: 'paid', id: i.id, amount: 118, method: 'upi' }), x.me({ action: 'credit', id: i.id, reason: 'wrong' })]);
+  const log = x.store.auditLog.filter((e) => e.action.startsWith('bill.')); assert.equal(log.filter((e) => e.action === 'bill.paid').length, 1);
+  for (const order of [log, [...log].reverse()]) { const [v] = computeBills(order).invoices; assert.equal(v.payments.length, 1, 'the money is not hidden'); assert.ok(v.credit); assert.equal(owed(v), 0); }
+});
+test('moving items in the price list does not stop an invoice, and two items cannot share a name', async () => {
+  const x = await shop(), id = await x.sale(); await x.me({ action: 'items', items: [{ name: 'New first', price: 9 }, { name: 'Turned part', price: 200, hsn: '848790', rate: 5 }] }); const i = await x.bill(id); assert.deepEqual([i.lines[0].price, i.lines[0].hsn, i.lines[0].rate], [118, '848790', 5]);
+  await fails(x.me({ action: 'items', items: [{ name: 'Part', price: 1 }, { name: 'part', price: 2 }] }), 400, /same name/);
+});
+test('the letters before a number are fixed once a year has an invoice', async () => {
+  const x = await shop(), set = (prefix: string) => x.me({ action: 'tax', status: 'regular', prefix, incl: false, days: 0 }); await set('ABC'); await x.bill(await x.sale()); await fails(set('XYZ'), 409, /financial year/); await set('ABC');
+});
+test('a long list keeps every unpaid invoice on the screen and every invoice in the file', async () => {
+  const x = await shop(), i = await x.bill(await x.sale()), row = x.store.auditLog.find((e) => e.id === i.id)!; for (let n = 0; n < 260; n++) { x.store.auditLog.push({ ...row, id: `old-${n}` }, { ...row, id: `p-${n}`, action: 'bill.paid', detail: { id: `old-${n}`, amount: 11800, method: 'upi' } }); }
+  const { state } = await x.sixxab({ action: 'switch', scope: 'water', on: true }); assert.equal(state.bills, null); const v = (await seenFlow({ store: x.store, home, org })).bills!; assert.ok(v.more); assert.ok(v.invoices.some((k) => k.id === i.id && k.owed > 0)); assert.ok(v.invoices.length <= 201); assert.equal((await allBills({ store: x.store, org })).invoices.length, 261); await assert.rejects(allBills({ store: x.store }));
 });

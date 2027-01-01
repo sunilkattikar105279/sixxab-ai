@@ -225,6 +225,7 @@ const ACTS: Record<string, (x: { store: Store; home: string; who: FlowWho; b: In
       need(!hsn || /^(\d{4}|\d{6}|\d{8})$/.test(hsn), `The HSN or SAC code of ${name} needs 4, 6 or 8 digits`); need(rate === undefined || (RATES as readonly number[]).includes(rate), `Pick a GST rate for ${name}`);
       return { id: `i${i + 1}`, name, price, ...(hsn ? { hsn } : {}), ...(rate === undefined ? {} : { rate }) };
     });
+    need(new Set(items.map((x) => x.name.toLowerCase())).size === items.length, 'Two items have the same name');
     await write(store, home, who.label, 'flow.items', { items, summary: `Price list saved: ${items.length} items` });
   },
   /** SIXXAB lets a small business into the pilot, or pauses it. Its AI is paid for by SIXXAB, so nobody is let in by themselves. */

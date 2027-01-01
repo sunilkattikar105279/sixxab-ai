@@ -57,7 +57,7 @@ export async function samplePortal() {
       if (b.action === 'erase') Object.assign(contacts.find((c) => c.id === b.id), { name: null, phone: null, need: null, erased_at: 'now' });
       else { Object.assign(region.checks, b.checks); region.open = (b.open ?? region.open) && Object.values(region.checks).every(Boolean); }
     },
-    flow: async () => seenFlow(),
+    flow: async () => seenFlow(), bills: async () => loadBills(store, SHOP_ORG),
     flowPost: async (b) => {
       const own = me === PEOPLE.owner ? null : SHOP_ORG, at = own ?? HOME, local = own ? { jobs: [] } : await loadLocal(store, HOME), who = { label: me.label, ...(own ? { business: { on: await pilotOn(store, own), live: true } } : {}) };
       if (b.action === 'join') await joinPilot(store, HOME, SHOP_ORG, who, b);

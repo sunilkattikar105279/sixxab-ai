@@ -5263,23 +5263,13 @@ var PACKS = [
 
 // core/bills.ts
 var DEFAULT_TAX = { status: "none", prefix: "INV", incl: true, days: 0 };
-var paidOn = (i) => i.payments.reduce((n, p) => n + p.amount, 0);
-var owed = (i) => i.credit ? 0 : i.total - paidOn(i);
 function computeBills(events) {
-  let tax = DEFAULT_TAX;
-  const invoices = /* @__PURE__ */ new Map();
-  for (const e of events) {
-    const d = e.detail;
-    if (e.action === "bill.tax") tax = d.tax;
-    else if (e.action === "bill.invoice") invoices.set(e.id, { ...d.record, id: e.id, at: e.at, payments: [], credit: null });
-    else {
-      const i = invoices.get(d.id);
-      if (!i) continue;
-      if (e.action === "bill.paid" && !i.credit && d.amount <= owed(i)) invoices.set(i.id, { ...i, payments: [...i.payments, { at: e.at, amount: d.amount, method: d.method }] });
-      else if (e.action === "bill.credit" && !i.credit) invoices.set(i.id, { ...i, credit: d.credit });
-    }
-  }
-  return { tax, invoices: [...invoices.values()] };
+  const of = (action) => events.filter((e) => e.action === action), detail = (e) => e.detail;
+  const credits = new Map(of("bill.credit").reverse().map((e) => [detail(e).id, detail(e).credit])), paid = of("bill.paid");
+  return {
+    tax: of("bill.tax").at(-1)?.detail.tax ?? DEFAULT_TAX,
+    invoices: of("bill.invoice").map((e) => ({ ...detail(e).record, id: e.id, at: e.at, credit: credits.get(e.id) ?? null, payments: paid.filter((p) => detail(p).id === e.id).map((p) => ({ at: p.at, amount: detail(p).amount, method: detail(p).method })) }))
+  };
 }
 
 // core/workflow.ts

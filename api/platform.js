@@ -10459,22 +10459,14 @@ function addUp(lines3, charge, incl, inter) {
 }
 var kindOf = (status, rates) => status === "none" ? "bill" : status === "composition" || rates.every((r) => r === 0) ? "supply" : rates.some((r) => r === 0) ? "mixed" : "tax";
 var paidOn = (i) => i.payments.reduce((n, p) => n + p.amount, 0);
-var owed = (i) => i.credit ? 0 : i.total - paidOn(i);
+var owed = (i) => i.credit ? 0 : Math.max(0, i.total - paidOn(i));
 function computeBills(events) {
-  let tax = DEFAULT_TAX;
-  const invoices = /* @__PURE__ */ new Map();
-  for (const e of events) {
-    const d = e.detail;
-    if (e.action === "bill.tax") tax = d.tax;
-    else if (e.action === "bill.invoice") invoices.set(e.id, { ...d.record, id: e.id, at: e.at, payments: [], credit: null });
-    else {
-      const i = invoices.get(d.id);
-      if (!i) continue;
-      if (e.action === "bill.paid" && !i.credit && d.amount <= owed(i)) invoices.set(i.id, { ...i, payments: [...i.payments, { at: e.at, amount: d.amount, method: d.method }] });
-      else if (e.action === "bill.credit" && !i.credit) invoices.set(i.id, { ...i, credit: d.credit });
-    }
-  }
-  return { tax, invoices: [...invoices.values()] };
+  const of = (action) => events.filter((e) => e.action === action), detail = (e) => e.detail;
+  const credits = new Map(of("bill.credit").reverse().map((e) => [detail(e).id, detail(e).credit])), paid = of("bill.paid");
+  return {
+    tax: of("bill.tax").at(-1)?.detail.tax ?? DEFAULT_TAX,
+    invoices: of("bill.invoice").map((e) => ({ ...detail(e).record, id: e.id, at: e.at, credit: credits.get(e.id) ?? null, payments: paid.filter((p) => detail(p).id === e.id).map((p) => ({ at: p.at, amount: detail(p).amount, method: detail(p).method })) }))
+  };
 }
 var loadBills = async (store2, org) => computeBills(await store2.listAuditByActions(org, [...BILL_EVENTS]));
 var invoiceFor = (b, caseId) => b.invoices.filter((i) => i.caseId === caseId && !i.credit).at(-1);
@@ -10495,7 +10487,7 @@ async function actBills(store2, org, label5, b, cases, items, today3 = indiaDay(
     need(["none", "regular", "composition"].includes(t.status), "Pick your GST status");
     need(/^[A-Z]{2,4}$/.test(t.prefix), "Use 2 to 4 letters before the number");
     need(DUE_DAYS.includes(t.days), "Pick when payment is due");
-    need(new Set(s.invoices.map((i) => i.code.split("/")[0])).size < 10 || s.tax.prefix === t.prefix, "You have changed these letters too often", 409);
+    need(s.tax.prefix === t.prefix || !s.invoices.some((i) => i.series === "real" && i.fy === yearOf(today3)), "These letters stay the same until the next financial year, so your numbers have no gap", 409);
     await store2.audit({ id: globalThis.crypto.randomUUID(), orgId: org, at: nowIso(), actor: label5, action: "bill.tax", taskId: null, detail: { tax: t, summary: "Invoice settings saved" } });
     return;
   }
@@ -10508,7 +10500,7 @@ async function actBills(store2, org, label5, b, cases, items, today3 = indiaDay(
     need(!(inter && s.tax.status === "composition"), "A composition business cannot sell to another state");
     need(c.lines.length, "This case has no items");
     const lines3 = c.lines.map((l) => {
-      const item2 = items.find((i) => i.id === l.id && i.name === l.name), price2 = l.price ?? Number(typed2[l.id]);
+      const item2 = items.find((i) => i.name === l.name), price2 = l.price ?? Number(typed2[l.id]);
       need(Number.isInteger(price2) && price2 >= 0 && price2 <= MAX_PRICE && (l.price !== null || price2 > 0), `Add the agreed price of ${l.name}`);
       need(!regular || item2?.rate !== void 0, `Set the GST rate of ${l.name} in your price list first`);
       need(!regular || item2?.hsn, `Add the HSN or SAC code of ${l.name} in your price list first`);
@@ -10544,13 +10536,13 @@ async function actBills(store2, org, label5, b, cases, items, today3 = indiaDay(
   throw new BillError("Unknown action");
 }
 var BILL_ACTIONS = ["tax", "invoice", "paid", "credit"];
-var SHOWN = 500;
+var SHOWN = 200;
 function viewBills(b, cases, today3 = indiaDay(Date.now())) {
   const real = b.invoices.filter((i) => i.series === "real"), use = real.length ? real : b.invoices, month = today3.slice(0, 7), sum = (a5) => a5.reduce((n, x) => n + x, 0);
   return {
     tax: b.tax,
     waiting: cases.filter((c) => canInvoice(c, b)).map((c) => ({ id: c.id, no: c.no, sample: c.sample, lines: c.lines })),
-    invoices: b.invoices.map((i) => ({ ...i, owed: owed(i), overdue: owed(i) > 0 && i.dueOn < today3 })).reverse().slice(0, SHOWN),
+    invoices: b.invoices.filter((i, n) => owed(i) > 0 || n >= b.invoices.length - SHOWN).map((i) => ({ ...i, owed: owed(i), overdue: owed(i) > 0 && i.dueOn < today3 })).reverse(),
     more: b.invoices.length > SHOWN,
     totals: { due: sum(use.map(owed)), overdue: sum(use.filter((i) => i.dueOn < today3).map(owed)), received: sum(use.flatMap((i) => i.payments.filter((p) => indiaDay(p.at).startsWith(month)).map((p) => p.amount))), practice: !real.length }
   };
@@ -10796,6 +10788,7 @@ var ACTS = {
       need2(rate2 === void 0 || RATES.includes(rate2), `Pick a GST rate for ${name}`);
       return { id: `i${i + 1}`, name, price: price2, ...hsn ? { hsn } : {}, ...rate2 === void 0 ? {} : { rate: rate2 } };
     });
+    need2(new Set(items.map((x) => x.name.toLowerCase())).size === items.length, "Two items have the same name");
     await write(store2, home, who.label, "flow.items", { items, summary: `Price list saved: ${items.length} items` });
   },
   /** SIXXAB lets a small business into the pilot, or pauses it. Its AI is paid for by SIXXAB, so nobody is let in by themselves. */
@@ -36726,6 +36719,7 @@ var flow_exports = {};
 __export(flow_exports, {
   GET: () => GET32,
   POST: () => POST33,
+  allBills: () => allBills,
   postFlow: () => postFlow,
   seenFlow: () => seenFlow
 });
@@ -36735,6 +36729,10 @@ async function seenFlow({ store: store2, home, org, live: live2 = false }) {
 }
 var SETTLE_MS = 500;
 var NO_JOBS = computeLocal([]);
+async function allBills({ store: store2, org }) {
+  if (!org) throw new HttpError(409, "Invoices are for a small business in its own workspace");
+  return { ok: true, invoices: (await loadBills(store2, org)).invoices };
+}
 async function postFlow(deps2, b) {
   const { store: store2, label: label5, runtime, org, live: live2 = false } = deps2, home = org ?? deps2.home;
   try {
@@ -36778,7 +36776,10 @@ async function caller6(request) {
   const live2 = (await sectorStore().regions("local").catch(() => [])).some((r) => r.open);
   return { store: store2, home, label: label5, org: orgId, live: live2, runtime: () => depsFor(store2, orgId, label5) };
 }
-var GET32 = handle(async (request) => json(await seenFlow(await caller6(request))));
+var GET32 = handle(async (request) => {
+  const who = await caller6(request);
+  return json(new URL(request.url).searchParams.get("bills") === "all" ? await allBills(who) : await seenFlow(who));
+});
 var POST33 = handle(async (request) => {
   const b = await readJson(request, 8e3);
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON");

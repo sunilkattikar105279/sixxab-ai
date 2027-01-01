@@ -7,6 +7,7 @@ import { CATALOG } from '../../core/local-catalog.js';
 import { STEPS } from '../../core/packs.js';
 import { SMB_KINDS, smbId } from '../../core/smb-packs.js';
 import { mark } from '../../scripts/local-art.mjs';
+import { SELLER, forgetPhone } from '../lib/phone-data.js';
 import { APP } from './local-app-words.js';
 import { WORDS } from './local-desk-words.js';
 import { SHOP } from './shop-words.js';
@@ -17,8 +18,10 @@ const LANGS = ['en', 'hi', 'mr'], NAMES = ['English', 'हिन्दी', 'म
 const recall = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 let lang = Math.max(0, LANGS.indexOf(recall())), S = null, info = null, F = null, session = null, sample = null, role = 'business', tab = 'home', codeFor = '', sure = '', failed = false, prompt = null, how = false, working = '', paper = '';
 /** The owner's own details for the invoice stay on this phone. The customer's are held in this tab until the invoice is closed. */
-const SELLER = 'homsaya-seller', EMPTY = { name: '', address: '', gstin: '', state: '' };
-let seller = { ...EMPTY }, buyer = { ...EMPTY }; try { seller = { ...EMPTY, ...JSON.parse(localStorage.getItem(SELLER)) }; } catch { /* storage can be blocked */ }
+const EMPTY = { name: '', address: '', gstin: '', state: '' };
+let seller = { ...EMPTY }, buyer = { ...EMPTY };
+/** One set for each signed-in person, so the next one on this phone never sees it. */
+const sellerKey = () => `${SELLER}-${session?.user?.id ?? 'sample'}`, recallSeller = () => { try { seller = { ...EMPTY, ...JSON.parse(localStorage.getItem(sellerKey())) }; } catch { seller = { ...EMPTY }; } };
 const t = (k) => (APP[k] ?? SHOP[k] ?? WORDS[k])[lang], btn = (a, id, text, cls = '', more = '') => `<button type="button" data-a="${a}" data-id="${esc(id)}" class="${cls}"${more}>${text}</button>`;
 const opts = (a, v) => a.map(([k, x]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
 const toast = (x) => { $('#toast').textContent = x; clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast').textContent = ''; }, 5000); };
@@ -77,7 +80,7 @@ ${i.credit ? '' : `<details><summary>${t(i.owed ? 'gotpaid' : 'cancelbill')}</su
 const taxForm = () => { const x = F.bills.tax; return `<form data-f="tax"><h2>${t('taxh')}</h2><p class="mut">${t('taxp')}</p><label>${t('gst')}<select name="status">${opts(['none', 'regular', 'composition'].map((s) => [s, t(`st_${s}`)]), x.status)}</select></label><div class="two"><label>${t('letters')}<input name="prefix" maxlength="4" minlength="2" value="${esc(x.prefix)}" required></label><label>${t('paywhen')}<select name="days">${opts(DUE_DAYS.map((d) => [String(d), t(`d${d}`)]), String(x.days))}</select></label></div><label class="ck"><input type="checkbox" name="incl"${x.incl ? ' checked' : ''}><span>${t('incl')}</span></label><button>${t('save')}</button></form>`; };
 const billsTab = () => { const b = F.bills, m = b.totals;
   return `<h1>${t('bills')}</h1><div class="kpi sums"><div><b>${rs(m.due)}</b>${t('due')}</div><div><b${m.overdue ? ' class="bad"' : ''}>${rs(m.overdue)}</b>${t('overdue')}</div><div><b>${rs(m.received)}</b>${t('received')}</div></div>${m.practice && b.invoices.length ? `<p class="note">${t('practicemoney')}</p>` : ''}
-${b.waiting.length ? `<h2>${t('toinvoice')}</h2>${b.waiting.map(waitCard).join('')}` : ''}${b.invoices.length ? b.invoices.map(billCard).join('') : b.waiting.length ? '' : `<h2>${t('nobills')}</h2><p class="mut">${t('nobillsp')}</p>`}${b.invoices.some((i) => i.series === 'real') ? btn('csv', '', t('csv')) : ''}${taxForm()}`; };
+${b.waiting.length ? `<h2>${t('toinvoice')}</h2>${b.waiting.map(waitCard).join('')}` : ''}${b.invoices.length ? b.invoices.map(billCard).join('') : b.waiting.length ? '' : `<h2>${t('nobills')}</h2><p class="mut">${t('nobillsp')}</p>`}${b.more ? `<p class="mut">${t('older')}</p>` : ''}${b.invoices.some((i) => i.series === 'real') ? btn('csv', '', t('csv')) : ''}${taxForm()}`; };
 /** The printed page. It is in English, as an accountant will read it. */
 const TITLE = { tax: 'Tax invoice', mixed: 'Invoice-cum-bill of supply', supply: 'Bill of supply', bill: 'Bill' };
 function sheet(i) {
@@ -108,6 +111,7 @@ function draw() {
 /** Visitors browse without an account, so only a signed-in person's calls carry a token. */
 const read = async (u) => { if (session) return api(u); const r = await fetch(u); if (!r.ok) throw new Error(t('fail')); return r.json(); };
 async function load() {
+  recallSeller();
   if (sample) { [S, info, F] = [await sample.get(), sample.info(), await sample.flow()]; return; }
   [S, info] = await Promise.all([read('/api/local'), read('/api/sector?s=local')]); F = session ? await api('/api/flow').catch(() => null) : null;
 }
@@ -132,7 +136,7 @@ const FORMS = {
 const TAPS = {
   tab: (id) => { tab = id; sure = ''; paper = ''; buyer = { ...EMPTY }; scrollTo(0, 0); }, async retry() { await load(); failed = false; },
   async install() { if (!prompt) { how = true; return; } const p = prompt; prompt = null; await p.prompt(); },
-  async out() { try { localStorage.removeItem(SELLER); } catch { /* storage can be blocked */ } seller = { ...EMPTY }; buyer = { ...EMPTY }; paper = ''; await signOut(); session = null; F = null; tab = 'home'; if (!sample) await load(); },
+  async out() { forgetPhone(); seller = { ...EMPTY }; buyer = { ...EMPTY }; paper = ''; await signOut(); session = null; F = null; tab = 'home'; if (!sample) await load(); },
   async stop(id) { if (twice(id)) await post({ action: 'stop', id }); }, async finish(id) { await post({ action: 'finish', id }); toast(t('saved')); },
   async pay(id) { const r = await post({ action: 'pay', id }); if (r.url) { if (!PAGE.test(r.url)) throw new Error(t('fail')); location.assign(r.url); } },
   async check(id) { const r = await post({ action: 'pay_check', id }); toast(t(!r.paid ? 'waiting' : S.jobs.find((j) => j.id === id)?.paid?.mode === 'live' ? 'paid' : 'test')); },
@@ -145,7 +149,7 @@ const TAPS = {
   async pilot(id) { const [orgId, to] = id.split(':'); await flow({ action: 'pilot', orgId, on: to === 'on' }); toast(t('saved')); },
   paper: (id) => { paper = id; buyer = { ...EMPTY, state: F.bills.invoices.find((i) => i.id === id).inter ? '' : 'Maharashtra (27)' }; scrollTo(0, 0); }, unpaper: () => { paper = ''; buyer = { ...EMPTY }; },
   async credit(id) { if (!twice(`credit:${id}`)) { document.querySelector(`[data-a=credit][data-id="${CSS.escape(id)}"]`).textContent = t('surecancel'); return false; } await flow({ action: 'credit', id, reason: document.getElementById(`w-${id}`).value }); toast(t('saved')); },
-  csv() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([billsCsv(F.bills.invoices)], { type: 'text/csv' })); a.download = 'invoices.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000); return false; },
+  async csv() { const { invoices } = sample ? await sample.bills() : await api('/api/flow?bills=all'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([billsCsv(invoices)], { type: 'text/csv' })); a.download = 'invoices.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10_000); return false; },
   async budget(id) { await flow({ action: 'budget', pack: id, usd: Number($(`#u-${id}`).value) }); toast(t('saved')); },
 };
 let busy = false;
@@ -160,7 +164,7 @@ document.addEventListener('change', (e) => {
 document.addEventListener('input', (e) => {
   const d = e.target.dataset, k = d.seller ?? d.buyer; if (!k || !paper) return;
   const v = k === 'gstin' ? e.target.value.toUpperCase().trim() : e.target.value;
-  if (d.seller) { seller = { ...seller, [k]: v }; try { localStorage.setItem(SELLER, JSON.stringify(seller)); } catch { /* storage can be blocked */ } } else buyer = { ...buyer, [k]: v };
+  if (d.seller) { seller = { ...seller, [k]: v }; try { localStorage.setItem(sellerKey(), JSON.stringify(seller)); } catch { /* storage can be blocked */ } } else buyer = { ...buyer, [k]: v };
   $('#sheet').innerHTML = sheet(F.bills.invoices.find((i) => i.id === paper));
 });
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; }); addEventListener('appinstalled', () => { prompt = null; draw(); });
