@@ -16,6 +16,13 @@ const FEATURED = [
   { href: 'https://school.sixxab.com/', name: 'SIXXAB School', line: 'The School of Real Life', img: 'photo-1758270704080-e3556e6794a7', alt: 'A teacher leading a class of adult learners' },
   { href: '/estates', name: 'SIXXAB Estates', line: 'Buy, rent, invest and build', img: 'photo-1775733924031-521cd86c69cc', alt: 'A modern apartment building with balconies and greenery' }
 ];
+// SIXXAB's own artwork (content/media, served from /media) for the four How it works steps, in step order.
+const STEP_ART = [
+  { src: '/media/team-functions.webp', alt: 'A founder at the centre of marketing, finance, legal and operations' },
+  { src: '/media/team-marketing-sales.webp', alt: 'AI agents working on marketing and sales screens around a founder' },
+  { src: '/media/how-boardroom.webp', alt: 'A founder approving work at a table of AI agents' },
+  { src: '/media/team-scale.webp', alt: 'A business growing step by step from one shop to a tower' }
+];
 const ALL = [
   ['https://cxo.sixxab.com/', 'CxO Network', 'SIXXAB CxO'], ['/automation', 'AI Automation', 'SIXXAB Automation'], ['/relaunch', 'SIXXAB Revive', 'SIXXAB Relaunch'],
   ['/modernize', 'SIXXAB Modernize', 'SIXXAB Modernize'], ['/workforce', 'SIXXAB Workforce AI', 'SIXXAB Workforce'],
@@ -60,12 +67,13 @@ export default function Landing(props) {
 <main>
 <section className="sx-sec" aria-label="Why SIXXAB"><div className="wrap">
 <p className="sx-eyebrow">Why SIXXAB</p>
-<p className="sx-statement"><span>Growing a business used to take a full team and a big payroll.</span> Now it takes one founder and AI agents you approve.</p>
+<div className="sx-why"><p className="sx-statement"><span>Growing a business used to take a full team and a big payroll.</span> Now it takes one founder and AI agents you approve.</p>
+<figure className="sx-why-art"><img src="/media/hero-growth.webp" width="1000" height="1241" alt="A founder guiding a team of AI agents toward growth" loading="lazy" decoding="async" /></figure></div>
 </div></section>
 <section id="how" className="sx-sec"><div className="wrap">
 <p className="sx-eyebrow">How it works</p>
 <h2 className="sx-h2">One team of agents, <em>from first customer to $10M.</em></h2>
-<ol className="sx-steps">{v.steps.map((s) => (<li key={s.n}><span className="n">{s.n}</span><h3>{s.k}</h3><p>{s.v}</p></li>))}</ol>
+<ol className="sx-steps ph">{v.steps.map((s, i) => (<li key={s.n}><span className="im"><img src={STEP_ART[i].src} width="800" height="446" alt={STEP_ART[i].alt} loading="lazy" decoding="async" /></span><span className="n">{s.n}</span><h3>{s.k}</h3><p>{s.v}</p></li>))}</ol>
 </div></section>
 <section id="explore" className="sx-sec"><div className="wrap">
 <div className="sx-head"><div><p className="sx-eyebrow">All SIXXAB</p><h2 className="sx-h2">Pick what you <em>want to grow.</em></h2></div></div>

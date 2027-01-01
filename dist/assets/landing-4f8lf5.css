@@ -195,4 +195,13 @@ html,body{overflow-x:clip}
 @media (max-width:920px){.sx .sx-pics{height:420px}}
 @media (max-width:560px){.sx .sx-pics{height:340px}.sx .sx-pics .card b{font-size:22px}.sx .sx-pics .card{padding:16px}.sx .sx-pics .card .sub{font-size:13px}.sx .sx-pics .card .row{font-size:11px}}
 
+/* Jan 1: pictures in Why SIXXAB and How it works (his ask: sections below the hero read as text) */
+.sx-why{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;align-items:center}
+.sx-why-art{margin:0;aspect-ratio:4/5;max-height:520px;border-radius:22px;overflow:hidden;border:1px solid var(--line)}
+.sx-why-art img{display:block;width:100%;height:100%;object-fit:cover}
+.sx-steps.ph li{border-top:0;padding-top:0}
+.sx-steps.ph .im{display:block;aspect-ratio:16/10;border-radius:16px;overflow:hidden;margin:0 0 18px;border:1px solid var(--line);background:#0b1b33}
+.sx-steps.ph .im img{display:block;width:100%;height:100%;object-fit:cover}
+@media (max-width:900px){.sx-why{grid-template-columns:minmax(0,1fr);gap:32px}.sx-why-art{aspect-ratio:16/10;max-height:none}}
+
 html{scroll-behavior:smooth}
