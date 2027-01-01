@@ -50,9 +50,9 @@ async function contact({ store, home, kit, who }: Deps, b: Body, area: string, r
 /** If the launch checks cannot be read, payment stays shut and the rest of the page still works. */
 const readiness = async (kit: SectorStore, env: PayEnv) => payReady(env, await kit.regions('local').catch(() => []));
 
-/** Runs the rules, tells people what changed, and returns what this person may see. */
+/** Runs the rules, tells people what changed, and returns what this person may see. Any visit does this, signed in or not, because the timed job can be hours late. A visitor still gets the page if it fails. */
 export async function current(deps: Deps) {
-  const { store, home, who, kit } = deps, { s, did } = who ? await runAutopilot(store, home) : { s: await loadLocal(store, home), did: [] as Act[] };
+  const { store, home, who, kit } = deps, { s, did } = who ? await runAutopilot(store, home) : await runAutopilot(store, home).catch(async (e) => { console.error('homsaya visit sweep failed', e instanceof Error ? e.message : 'unknown'); return { s: await loadLocal(store, home), did: [] as Act[] }; });
   await announce(deps, s, did);
   const view = viewLocal(s, who, await readiness(kit, deps.env ?? {}));
   return { ...(who ? await withPeople(view, s, (ids) => kit.contactsById(ids)).catch(() => view) : view), ...(await viewWants(store, home, who)) };

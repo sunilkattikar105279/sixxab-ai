@@ -12174,7 +12174,10 @@ async function contact({ store: store2, home, kit, who }, b, area, role2, extra 
 }
 var readiness = async (kit, env2) => payReady(env2, await kit.regions("local").catch(() => []));
 async function current(deps) {
-  const { store: store2, home, who, kit } = deps, { s, did } = who ? await runAutopilot(store2, home) : { s: await loadLocal(store2, home), did: [] };
+  const { store: store2, home, who, kit } = deps, { s, did } = who ? await runAutopilot(store2, home) : await runAutopilot(store2, home).catch(async (e) => {
+    console.error("homsaya visit sweep failed", e instanceof Error ? e.message : "unknown");
+    return { s: await loadLocal(store2, home), did: [] };
+  });
   await announce(deps, s, did);
   const view = viewLocal(s, who, await readiness(kit, deps.env ?? {}));
   return { ...who ? await withPeople(view, s, (ids) => kit.contactsById(ids)).catch(() => view) : view, ...await viewWants(store2, home, who) };

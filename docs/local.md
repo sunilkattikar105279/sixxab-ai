@@ -42,7 +42,7 @@ Orders with a day (`job.on`) run by themselves. Orders from before it keep the h
 4. **Work.** Accept, on the way, start with the customer's 4-digit code (5 tries), finish, paid in cash or UPI (`cash`) or online, rated.
 5. **Wrong turns.** "Nobody came" after the window replaces the provider and counts a no-show. Work that is not right goes to the provider for two days first. Money, safety and "talk to a person" go to the owner at once. Three no-shows in 30 days, or under 3 stars after 5 ratings, pauses a provider.
 
-It uses fixed rules, no AI, and each act has an id made from the order and its turn, so it is saved once however many people load the app. It runs on every signed-in load, after every change, and every ten minutes with the post scheduler (`/api/cron-briefing?only=posts`). The owner's switch and share (0 to 30%, default 0) are on the Control tab. The share is only shown to the provider; the app moves no money.
+It uses fixed rules, no AI, and each act has an id made from the order and its turn, so it is saved once however many people load the app. It runs on every visit to a Homsaya page that loads `/api/local` (signed in or not), after every change, each morning, and with the post scheduler (`/api/cron-briefing?only=posts`). That scheduler is set for every ten minutes, but GitHub has run it only every 4 to 8 hours, so with no visitors an order can still wait. The owner's switch and share (0 to 30%, default 0) are on the Control tab. The share is only shown to the provider; the app moves no money.
 
 **Control** lists only what needs a person (`attention`). SIXXAB still approves every provider once. `career`, `frontdesk`, `office` and `factory` are done by SIXXAB's own team, so those orders wait on Control.
 
