@@ -64,7 +64,14 @@ ${steps(u)}<section id="ask"><div class="w band${full ? ' ask' : ''}">${full ? `
   return shell({ lang, title: `${b.name}: ${t.h}`, colours: HUB, body, go, id: b.id, all, attrs: ` data-biz="${b.id}" data-thanks="${esc(u.thanks)}" data-need="${esc(all[lang].ui.consentneed ?? all.en.ui.consentneed)}" data-yes="${esc(u.yes)}" data-no="${esc(u.no)}" data-hours="${esc(u.hours)}" data-weeks="${esc(u.weeks)}"` });
 }
 // Hero photos on the hub page (free Unsplash photos, Unsplash License; Dec 31 2026, Sunil asked for hero pictures on every landing page).
-const HUB_PHOTOS = "<div class=\"hx-pics\"><div class=\"hx-ring\"></div><figure class=\"hx-pic a\"><img src=\"https://images.unsplash.com/photo-1742344334557-f37e92d9ca87?auto=format&fit=crop&w=800&h=1000&q=80\" alt=\"A man pressing clothes with a steam iron\" loading=\"eager\" fetchpriority=\"high\" decoding=\"async\" width=\"800\" height=\"1000\"></figure><figure class=\"hx-pic b\"><img src=\"https://images.unsplash.com/photo-1705955463252-e3f670e4041b?auto=format&fit=crop&w=720&h=720&q=80\" alt=\"Apartment towers in an Indian city from above\" loading=\"eager\" decoding=\"async\" width=\"720\" height=\"720\"></figure><figure class=\"hx-pic c\"><img src=\"https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=720&h=720&q=80\" alt=\"An electrician fixing wiring in a home\" loading=\"eager\" decoding=\"async\" width=\"720\" height=\"720\"></figure></div>";
+/** The three photos at the top of the home page (free Unsplash photos, Unsplash License). Each shows one service we sell, is labelled with it and opens it. */
+const HERO_PHOTOS = [
+  ['a', 'press', '1732605549016-7983a22820f0', 'fp-x=0.62&fp-y=0.5', 800, 900],
+  ['b', 'homewatch', '1714647212027-2a0ad30cb4f1', 'fp-x=0.785&fp-y=0.53&fp-z=1.7', 720, 720],
+  ['c', 'maker', '1603354351149-e97b9124020d', 'fp-x=0.56&fp-y=0.6&fp-z=1.45', 720, 720],
+];
+const heroPhotos = (businesses, lang, go) => { const words = landing[lang]?.photos;
+  return `<div class="hx-pics"><div class="hx-ring"></div>${HERO_PHOTOS.map(([at, id, photo, crop, w, h], i) => `<a class="hx-pic ${at}" href="${go(dir(id, lang))}"><img src="https://images.unsplash.com/photo-${photo}?auto=format&amp;fit=crop&amp;crop=focalpoint&amp;${esc(crop)}&amp;w=${w}&amp;h=${h}&amp;q=80" alt="${esc((words ?? landing.en.photos)[i][1])}"${words ? '' : ' lang="en"'} loading="eager"${i ? '' : ' fetchpriority="high"'} decoding="async" width="${w}" height="${h}"><span>${esc(words ? words[i][0] : businesses.find((b) => b.id === id).name)}</span></a>`).join('')}</div>`; };
 /** A problem's stock photo (free Unsplash photos, Unsplash License), cropped the same way everywhere. */
 const problemPhoto = (id, lang) => { const [url, crop, alt] = problems.photos[id], right = crop === 'right';
   // `right` asks for a taller picture, so the left edge (an emblem on the tanker) is really cut off.
@@ -95,7 +102,7 @@ function hubPage(businesses, lang, all, go) {
   const u = { ...all.en.ui, ...all[lang].ui }, x = landing[lang], biz = all[lang].biz;
   const card = (b) => `<a class="card" data-svc="${b.id}" href="${go(dir(b.id, lang))}"><div class="stage" style="--tint:${b.bg}">${scene(b.id, { a: b.accent, k: b.ink })}</div><div>${lockup(b)}<h3>${esc(biz[b.id].h)}</h3><p>${esc(biz[b.id].s)}</p>${x ? `<p class="pr"><span>${esc(x.from)} <b>${inr(b.price)}</b> ${esc(u[`per${b.per}`])}</span><em hidden>${esc(x.opennow)}</em></p>` : ''}</div></a>`;
   const hero = x ? `<h1><span>${esc(x.h1)}</span> <span class="u">${esc(x.h2)}</span></h1><p>${esc(x.lead)}</p><div class="acts"><a class="btn" href="${go('app')}">${esc(x.order)} ${ARROW}</a><a class="tlink" href="${go('app')}?tab=work">${esc(x.earn)}</a></div><p class="fine">${esc(x.fine)}</p>` : `<h1>${esc(u.hubh)}</h1><p>${esc(u.hubs)}</p><div class="acts"><a class="btn" href="${go('app')}" lang="en">${esc(landing.en.open)} ${ARROW}</a></div>`;
-  const body = `<main><section class="hero hub"><div class="w"><div class="t">${hero}</div>${HUB_PHOTOS}</div></section>
+  const body = `<main><section class="hero hub"><div class="w"><div class="t">${hero}</div>${heroPhotos(businesses, lang, go)}</div></section>
 <section id="services"><div class="w band"><h2>${esc(x ? x.svc : u.pick)}</h2><div class="cards">${businesses.map(card).join('')}</div></div></section>${steps(u)}
 ${x ? `<section><div class="w band duo"><div><h2>${esc(x.app[0])}</h2><p class="lead">${esc(x.app[1])}</p><div class="acts"><a class="btn" href="${go('app')}">${esc(x.open)} ${ARROW}</a></div></div>${phone(x.mock)}</div></section>
 <section><div class="w band"><h2>${esc(x.vows[0])}</h2><div class="sure">${x.vows[1].map(([h, p]) => `<div><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('')}</div></div></section>
