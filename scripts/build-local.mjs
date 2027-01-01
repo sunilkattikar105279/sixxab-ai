@@ -1,10 +1,10 @@
-// Builds SIXXAB Local (sixxab.ai/local): a home page and twelve service pages, each in twelve languages, plus the portal at
+// Builds Homsaya, the SIXXAB Local services (sixxab.ai/local): a home page and twelve service pages, each in twelve languages, plus the portal at
 // /local/desk. The pages are plain HTML, kept out of search, and their forms stay shut until the server says a service is open.
 // `flat` writes links with file names so the pages also open from a folder or a private preview: node scripts/build-local.mjs --flat <dir>
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { scene } from './local-art.mjs';
+import { mark, scene } from './local-art.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), src = path.join(root, 'content', 'local');
 export const LANGS = ['en', 'hi', 'mr', 'gu', 'bn', 'ta', 'te', 'kn', 'ml', 'pa', 'or', 'ur'];
@@ -26,14 +26,14 @@ const linker = (flat, from) => (to) => {
   return up + file;
 };
 
-function shell({ lang, title, colours, body, go, id, all, attrs = '', langs = LANGS }) {
+function shell({ lang, title, colours, body, go, id, all, attrs = '', langs = LANGS, script = 'local.js' }) {
   const [head, text] = FONTS[lang], q = (f, w) => `family=${f.replace(/ /g, '+')}:wght@${w}`, u = all[lang].ui;
   return `<!doctype html>
 <html lang="${lang}"${lang === 'ur' ? ' dir="rtl"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><meta name="robots" content="noindex"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${q(head, '700;800')}&${q(text, '400;600;700')}&display=swap"><link rel="stylesheet" href="${go('style.css')}"></head>
 <body style="--g:${colours.bg};--k:${colours.ink};--a:${colours.accent};--head:'${head}';--body:'${text}'"${attrs}>
-<header class="top"><div class="w"><a class="logo" href="${go(dir('', lang))}" translate="no">SIXXAB Local</a><a href="${go('desk')}">${esc(all[lang].ui.portal ?? all.en.ui.portal)}</a><details><summary>${esc(u.draft)}</summary><nav class="langs" aria-label="Language">${langs.map((l) => `<a href="${go(dir(id, l))}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="true"' : ''}>${esc(all[l].ui.draft)}</a>`).join('')}</nav></details></div></header>
+<header class="top"><div class="w"><a class="logo" href="${go(dir('', lang))}" translate="no">${mark('homsaya')}Homsaya</a><a href="${go('desk')}">${esc(all[lang].ui.portal ?? all.en.ui.portal)}</a><details><summary>${esc(u.draft)}</summary><nav class="langs" aria-label="Language">${langs.map((l) => `<a href="${go(dir(id, l))}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="true"' : ''}>${esc(all[l].ui.draft)}</a>`).join('')}</nav></details></div></header>
 ${body}
-<footer><div class="w band"><nav><a href="${go(dir('', lang))}">${esc(u.all)}</a><a href="${go('desk')}">${esc(u.portal ?? all.en.ui.portal)}</a><a href="https://sixxab.ai/">SIXXAB AI</a></nav><p>${esc(u.foot ?? all.en.ui.foot)}</p></div></footer><script type="module" src="${go('local.js')}"></script></body></html>`;
+<footer><div class="w band"><nav><a href="${go(dir('', lang))}">${esc(u.all)}</a><a href="${go('desk')}">${esc(u.portal ?? all.en.ui.portal)}</a><a href="https://sixxab.ai/">SIXXAB AI</a></nav><p>${esc(u.foot ?? all.en.ui.foot)}</p></div></footer><script type="module" src="${go(script)}"></script></body></html>`;
 }
 const steps = (u) => `<section class="how"><div class="w band"><h2>${esc(u.how)}</h2><ol>${[u.s1, u.s2, u.s3].map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div></section>`;
 
@@ -45,8 +45,8 @@ function sums(b, t, u) {
 const PARENT = { en: 'I am the child’s parent or guardian and I am over 18.', hi: 'मैं बच्चे का माता-पिता या अभिभावक हूँ और मेरी उम्र 18 से अधिक है।', mr: 'मी मुलाचा पालक आहे आणि माझे वय 18 पेक्षा जास्त आहे.' };
 /** Homsaya is a brand of its own, so its page carries its mark, its promises to homes and helpers, and common questions. */
 const homsaya = JSON.parse(fs.readFileSync(path.join(src, 'homsaya.json'), 'utf8'));
-const MARK = '<svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M32 8 50 23V39H14V23Z" fill="var(--a)"/><path d="M27 39V29a5 5 0 0 1 10 0v10Z" fill="#fff"/><path d="M6 37c2 12 12 20 26 20s24-8 26-20" fill="none" stroke="var(--k)" stroke-width="7" stroke-linecap="round"/></svg>';
-const lockup = (line) => `<div class="lockup">${MARK}<p><b translate="no">Homsaya</b><small>${esc(line)}</small></p></div>`;
+/** A service's own mark and name. The name never changes with the language. */
+const lockup = (b, line) => `<div class="lockup">${mark(b.id === 'homsaya' ? 'help' : b.id)}<p><b translate="no">${esc(b.name)}</b>${line ? `<small>${esc(line)}</small>` : ''}</p></div>`;
 const list = ([title, items]) => `<div><h2>${esc(title)}</h2><ul>${items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
 const brandSections = (t) => `<section class="kinds"><div class="w band"><h2>${esc(t.kinds[0])}</h2><ul>${t.kinds[1].map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p>${esc(t.kinds[2])}</p></div></section><section class="vows"><div class="w band">${list(t.home)}${list(t.helper)}</div></section><section class="faq"><div class="w band"><h2>${esc(t.ask[0])}</h2>${t.ask[1].map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></section>`;
 function form(b, u, areas, lang) {
@@ -55,7 +55,7 @@ function form(b, u, areas, lang) {
 }
 function servicePage(b, lang, all, go, areas) {
   const t = all[lang].biz[b.id], u = { ...all.en.ui, ...all[lang].ui }, full = FULL.includes(lang), per = u[`per${b.per}`];
-  const body = `<main><section class="hero ${LAYOUT[b.id]}"><div class="w"><div class="t">${b.id === 'homsaya' ? lockup((homsaya[lang] ?? homsaya.en).line) : ''}<h1>${esc(t.h)}</h1><p>${esc(t.s)}</p>${b.closed ? '' : `<a class="btn" href="#ask">${esc(u.form)}</a>`}</div>${scene(b.id, { a: b.accent, k: b.ink })}</div></section>
+  const body = `<main><section class="hero ${LAYOUT[b.id]}"><div class="w"><div class="t">${lockup(b, b.id === 'homsaya' ? (homsaya[lang] ?? homsaya.en).line : '')}<h1>${esc(t.h)}</h1><p>${esc(t.s)}</p><div class="acts">${b.closed ? '' : `<a class="btn" href="#ask">${esc(u.form)}</a>`}<a class="btn line" href="${go(dir(`${b.id}/shop`, full ? lang : 'en'))}">${esc(u.shop)}</a></div></div>${scene(b.id, { a: b.accent, k: b.ink })}</div></section>
 ${full ? sums(b, t, u) : ''}${b.id === 'homsaya' && full ? brandSections(homsaya[lang]) : ''}${full && b.id !== 'homsaya' ? `<section><div class="w band get"><h2>${esc(u.get)}</h2>${t.o.map((o) => `<p>${esc(o)}</p>`).join('')}</div></section>` : ''}
 ${steps(u)}<section id="ask"><div class="w band${full ? ' ask' : ''}">${full ? `<div class="price"><h2>${esc(u.price)}</h2><b>${inr(b.price)}</b><p>${esc(per)}</p></div>` : ''}${form(b, u, areas, lang)}</div></section></main>`;
   return shell({ lang, title: `${b.name}: ${t.h}`, colours: b, body, go, id: b.id, all, attrs: ` data-biz="${b.id}" data-thanks="${esc(u.thanks)}" data-need="${esc(all[lang].ui.consentneed ?? all.en.ui.consentneed)}" data-yes="${esc(u.yes)}" data-no="${esc(u.no)}" data-hours="${esc(u.hours)}" data-weeks="${esc(u.weeks)}"` });
@@ -69,12 +69,15 @@ function problemsPage(businesses, lang, all, go) {
     return `<article id="${id}"><h2>${esc(head)}</h2><p>${esc(fact)} <a class="src" href="${esc(url)}" rel="noopener nofollow" target="_blank">${esc(t.src)}: <span lang="en">${esc(paper)}</span></a></p><h3>${esc(t.do)}</h3><p>${esc(can)}</p><h3>${esc(t.not)}</h3><p>${esc(cannot)}</p>${service ? `<a class="go" href="${go(dir(service, lang))}">${esc(name(service))}</a>` : `<p class="tag">${esc(t.idea)}</p>`}</article>`;
   };
   const body = `<main><section class="hero phero"><div class="w band"><div class="t"><h1>${esc(t.h)}</h1><p>${esc(t.s)}</p><p class="soon">${esc(t.note)}</p></div></div></section><section class="plist"><div class="w band">${Object.entries(t.items).map(card).join('')}</div></section></main>`;
-  return shell({ lang, title: `SIXXAB Local: ${t.h}`, colours: HUB, body, go, id: 'problems', all, langs: FULL });
+  return shell({ lang, title: `Homsaya: ${t.h}`, colours: HUB, body, go, id: 'problems', all, langs: FULL });
 }
+/** A service's own portal: catalogue, basket, orders and payment (src/entries/local-shop.js). */
+const shopPage = (b, lang, all, go) => shell({ lang, title: `${b.name}: ${all[lang].ui.shop}`, colours: b, go, id: `${b.id}/shop`, all, langs: FULL, script: 'shop.js', attrs: ` data-shop="${b.id}"`,
+  body: `<section class="hero shero"><div class="w">${lockup(b)}<p>${esc(all[lang].biz[b.id].h)}</p></div></section><main id="shop"></main><div id="toast" role="status"></div>` });
 function hubPage(businesses, lang, all, go) {
   const u = { ...all.en.ui, ...all[lang].ui };
-  const body = `<main><section class="hero hub"><div class="w band" style="padding-bottom:clamp(34px,5vw,72px)"><div class="t"><h1>${esc(u.hubh)}</h1><p>${esc(u.hubs)}</p></div>${HUB_PHOTOS}</div></section>${problems.text[lang] ? `<section class="plink"><div class="w band"><a href="${go(dir('problems', lang))}">${esc(problems.text[lang].link)}</a></div></section>` : ''}<section class="strip" aria-label="${esc(u.pick)}">${businesses.map((b) => `<a href="${go(dir(b.id, lang))}" style="--g:${b.bg};--k:${b.ink};--a:${b.accent}"><div class="w"><div class="t"><h2>${esc(all[lang].biz[b.id].h)}</h2><p>${esc(all[lang].biz[b.id].s)}</p><u>${esc(all[lang].ui.see ?? all[lang].ui.how)}</u></div>${scene(b.id, { a: b.accent, k: b.ink })}</div></a>`).join('')}</section></main>`;
-  return shell({ lang, title: `SIXXAB Local: ${u.hubh}`, colours: HUB, body, go, id: '', all });
+  const body = `<main><section class="hero hub"><div class="w band" style="padding-bottom:clamp(34px,5vw,72px)"><div class="t"><h1>${esc(u.hubh)}</h1><p>${esc(u.hubs)}</p></div>${HUB_PHOTOS}</div></section>${problems.text[lang] ? `<section class="plink"><div class="w band"><a href="${go(dir('problems', lang))}">${esc(problems.text[lang].link)}</a></div></section>` : ''}<section class="strip" aria-label="${esc(u.pick)}">${businesses.map((b) => `<a href="${go(dir(b.id, lang))}" style="--g:${b.bg};--k:${b.ink};--a:${b.accent}"><div class="w"><div class="t">${lockup(b)}<h2>${esc(all[lang].biz[b.id].h)}</h2><p>${esc(all[lang].biz[b.id].s)}</p><u>${esc(all[lang].ui.see ?? all[lang].ui.how)}</u></div>${scene(b.id, { a: b.accent, k: b.ink })}</div></a>`).join('')}</section></main>`;
+  return shell({ lang, title: `Homsaya: ${u.hubh}`, colours: HUB, body, go, id: '', all });
 }
 
 export async function buildLocal(dist = path.join(root, 'dist'), { flat = false, preview = false } = {}) {
@@ -90,12 +93,13 @@ export async function buildLocal(dist = path.join(root, 'dist'), { flat = false,
     write('', lang, (go) => hubPage(BUSINESSES, lang, all, go));
     for (const b of BUSINESSES) write(b.id, lang, (go) => servicePage(b, lang, all, go, AREAS));
   }
+  for (const lang of FULL) for (const b of BUSINESSES) write(`${b.id}/shop`, lang, (go) => shopPage(b, lang, all, go));
   for (const lang of FULL) write('problems', lang, (go) => problemsPage(BUSINESSES, lang, all, go));
   fs.copyFileSync(path.join(src, 'style.css'), path.join(out, 'style.css'));
   const desk = fs.readFileSync(path.join(src, 'desk.html'), 'utf8');
   fs.writeFileSync(path.join(out, 'desk.html'), flat ? desk.replaceAll('/local/desk.js', './desk.js').replaceAll('href="/local"', 'href="./index.html"') : desk);
-  await bundle('src/entries/local.js', path.join(out, 'local.js')); await bundle('src/entries/local-desk.js', path.join(out, 'desk.js'));
-  return LANGS.length * (BUSINESSES.length + 1) + FULL.length;
+  await bundle('src/entries/local.js', path.join(out, 'local.js')); await bundle('src/entries/local-desk.js', path.join(out, 'desk.js')); await bundle('src/entries/local-shop.js', path.join(out, 'shop.js'));
+  return LANGS.length * (BUSINESSES.length + 1) + FULL.length * (BUSINESSES.length + 1);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

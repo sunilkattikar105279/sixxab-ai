@@ -1,15 +1,21 @@
 // The SIXXAB Local portal (sixxab.ai/local/desk): jobs customers ask for, the partners who do them, and SIXXAB's own board.
 // Records are audit events in the network home org, like SIXXAB Agri. audit_log is append-only, so a job holds no name, phone,
-// email or free text: contact details go to the erasable sector table and the job keeps only that row's id. No money moves here.
+// email or free text: contact details go to the erasable sector table and the job keeps only that row's id. Payment is in
+// core/local-pay.ts; this file only remembers that an order was paid or refunded.
 import { AREAS, BUSINESSES, SLOTS, STAGES, business, type BusinessId, type Stage } from './local.js';
+import { basketTotal, priceLines, type OrderLine } from './local-catalog.js';
 import { newId, nowIso, type Store } from './store.js';
 import type { AuditEvent } from './types.js';
 
 export class LocalError extends Error { constructor(message: string, public status = 400) { super(message); } }
-export const LOCAL_EVENTS = ['local.open', 'local.job', 'local.stage', 'local.assign', 'local.partner', 'local.partner_status'] as const;
+export const LOCAL_EVENTS = ['local.open', 'local.job', 'local.stage', 'local.assign', 'local.partner', 'local.partner_status', 'local.pay_link', 'local.paid', 'local.refunded'] as const;
 type Kind = (typeof LOCAL_EVENTS)[number];
 export interface LocalWho { userId: string; label: string; admin: boolean }
-export interface Job { id: string; at: string; userId: string; biz: BusinessId; area: string; size: number; slot: string; ref: string; stage: Stage | 'stopped'; partnerId: string | null; quote: number | null; parent?: boolean }
+export interface Job { id: string; at: string; userId: string; biz: BusinessId; area: string; size: number; slot: string; ref: string; stage: Stage | 'stopped'; partnerId: string | null; quote: number | null; parent?: boolean;
+  /** What was ordered from the catalogue, at the prices on that day. */
+  lines?: OrderLine[];
+  /** The payment page in use. A new one replaces it only after it expired, was cancelled, or was a test page. */
+  link?: { id: string; url: string; amount: number; mode: 'test' | 'live' }; tries?: number; paid?: { ref: string; amount: number; mode: 'test' | 'live'; at: string }; refunded?: string }
 export interface Partner { id: string; at: string; userId: string; biz: BusinessId; area: string; people: number; ref: string; status: 'pending' | 'approved' | 'declined' }
 export interface LocalState { open: BusinessId[]; jobs: Job[]; partners: Partner[] }
 type Input = Record<string, unknown>;
@@ -26,12 +32,16 @@ export function computeLocal(events: AuditEvent[]): LocalState {
   let open: BusinessId[] = [];
   const jobs = new Map<string, Job>(), partners = new Map<string, Partner>();
   const change = (id: string, x: Partial<Job>) => { const j = jobs.get(id); if (j && j.stage !== 'done' && j.stage !== 'stopped') jobs.set(id, { ...j, ...x }); }; // a closed job stays closed, whatever arrives late
+  const money = (id: string, x: (j: Job) => Partial<Job>) => { const j = jobs.get(id); if (j) jobs.set(id, { ...j, ...x(j) }); }; // money is remembered even on a closed job
   for (const e of events) {
     const d = e.detail as Record<string, any>;
     if (e.action === 'local.open') open = d.open ? [...open.filter((b) => b !== d.biz), d.biz] : open.filter((b) => b !== d.biz);
     else if (e.action === 'local.job') jobs.set(d.record.id, { ...d.record, at: e.at, stage: 'new', partnerId: null, quote: null });
     else if (e.action === 'local.stage') change(d.id, { stage: d.stage, ...(d.quote == null ? {} : { quote: d.quote }) });
     else if (e.action === 'local.assign') change(d.id, { partnerId: d.partnerId });
+    else if (e.action === 'local.pay_link') money(d.id, (j) => ({ link: d.link, tries: (j.tries ?? 0) + 1 }));
+    else if (e.action === 'local.paid') money(d.id, (j) => (j.paid && !(j.paid.mode === 'test' && d.mode === 'live') ? {} : { paid: { ref: d.ref, amount: d.amount, mode: d.mode, at: e.at } }));
+    else if (e.action === 'local.refunded') money(d.id, () => ({ refunded: d.ref }));
     else if (e.action === 'local.partner') partners.set(d.record.id, { ...d.record, at: e.at, status: 'pending' });
     else if (e.action === 'local.partner_status') { const p = partners.get(d.id); if (p) partners.set(d.id, { ...p, status: d.status }); }
   }
@@ -51,6 +61,10 @@ export function checkAsk(s: LocalState, b: Input): { biz: BusinessId; area: stri
 export function checkRequest(s: LocalState, who: LocalWho, b: Input) {
   const base = checkAsk(s, b), mine = [...s.jobs, ...s.partners], recent = mine.filter((r) => Date.now() - Date.parse(r.at) < DAY_MS);
   if (recent.length >= LIMITS.perDay || recent.filter((r) => r.userId === who.userId).length >= LIMITS.perUserDay) throw new LocalError('That is a lot for one day. Please try again tomorrow.', 429);
+  if (b.action === 'job' && b.lines !== undefined) {
+    const lines = priceLines(base.biz, b.lines); need(lines, 'Check what is in your basket');
+    return { ...base, size: lines.reduce((n, l) => n + l.qty, 0), slot: pick(b.slot, SLOTS, 'Pick a time'), lines, ...(b.parent === true ? { parent: true } : {}) };
+  }
   if (b.action === 'job') return { ...base, size: whole(b.size, 1, 100_000, 'Check the size of the job'), slot: pick(b.slot, SLOTS, 'Pick a time'), ...(b.parent === true ? { parent: true } : {}) };
   need(!s.partners.some((p) => p.userId === who.userId && p.biz === base.biz && p.status !== 'declined'), 'You have already offered this service');
   return { ...base, people: whole(b.people, 1, 5_000, 'Check the number of people') };
@@ -82,7 +96,9 @@ const ADMIN: Record<string, (x: Ctx) => Promise<void>> = {
   async stage(x) {
     const j = jobOf(x); running(j);
     const next = STAGES[STAGES.indexOf(j.stage as Stage) + 1]; need(x.b.stage === next, `The next step is: ${next}`);
-    const quote = next === 'quoted' ? whole(x.b.quote, 1, 10_000_000, 'Add the quoted amount in rupees') : null;
+    // An order whose items all have a price is quoted at that price unless SIXXAB types another amount.
+    const sum = basketTotal(j.lines ?? []), asked = x.b.quote === undefined || x.b.quote === '' ? (sum.quote ? undefined : sum.total || undefined) : x.b.quote;
+    const quote = next === 'quoted' ? whole(asked, 1, 10_000_000, 'Add the quoted amount in rupees') : null;
     need(next !== 'active' || OWN_TEAM.includes(j.biz) || x.s.partners.some((p) => p.id === j.partnerId && p.status === 'approved'), 'Choose an approved partner to do the work first');
     await x.write('local.stage', { id: j.id, stage: next, quote, summary: `Job moved to ${next}` });
   },
@@ -91,12 +107,18 @@ const ADMIN: Record<string, (x: Ctx) => Promise<void>> = {
     const p = x.s.partners.find((k) => k.id === x.b.partnerId && k.status === 'approved' && k.biz === j.biz); need(p, 'Pick an approved partner for this service');
     await x.write('local.assign', { id: j.id, partnerId: p.id, summary: 'Chose who does a job' });
   },
+  /** Notes a refund the owner has already made in Razorpay. This moves no money. */
+  async refunded(x) {
+    const j = jobOf(x); need(j.paid && !j.refunded, 'There is no payment to refund on this order'); need(j.stage === 'stopped', 'Stop the order first');
+    need(typeof x.b.ref === 'string' && /^rfnd_\w{6,40}$/.test(x.b.ref), 'Add the refund number from Razorpay. It starts with rfnd_');
+    await x.write('local.refunded', { id: j.id, ref: x.b.ref, summary: 'Noted a refund' });
+  },
   async partner_review({ write, b, s }) {
     const p = s.partners.find((k) => k.id === b.id); need(p, 'That partner was not found', 404);
     await write('local.partner_status', { id: p.id, status: pick(b.status, ['approved', 'declined'] as const, 'Pick approve or decline'), summary: 'Reviewed a partner' });
   },
 };
-const writer = (store: Store, home: string, who: LocalWho): Ctx['write'] => (action, detail) => store.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.admin ? who.label : `Local member ${who.userId.slice(0, 8)}`, action, taskId: null, detail });
+export const writer = (store: Store, home: string, who: LocalWho): Ctx['write'] => (action, detail) => store.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.admin ? who.label : `Local member ${who.userId.slice(0, 8)}`, action, taskId: null, detail });
 /** Saves a checked job or partner offer. `ref` is the id of the erasable contact row. */
 export async function saveRequest(store: Store, home: string, who: LocalWho, kind: 'job' | 'partner', record: ReturnType<typeof checkRequest>, ref: string): Promise<void> {
   await writer(store, home, who)(kind === 'job' ? 'local.job' : 'local.partner', { record: { id: newId(), userId: who.userId, ref, ...record }, summary: kind === 'job' ? 'Asked for a service' : 'Offered to be a partner' });
@@ -108,12 +130,14 @@ export async function actLocal(store: Store, home: string, who: LocalWho, b: Inp
 }
 
 /** What one person may see: a customer their own jobs, a partner the jobs given to them, SIXXAB everything. */
-export function viewLocal(s: LocalState, who: LocalWho | null) {
+export function viewLocal(s: LocalState, who: LocalWho | null, pay: { ready: boolean; mode: 'test' | 'live' | null } = { ready: false, mode: null }) {
   const services = BUSINESSES.map((b) => ({ id: b.id, open: s.open.includes(b.id), closed: b.closed ?? null }));
-  if (!who) return { services, admin: false, jobs: [], work: [], offers: [], board: null };
+  if (!who) return { services, pay, admin: false, jobs: [], work: [], offers: [], board: null };
   const mine = <T extends { userId: string }>(a: T[]) => a.filter((x) => x.userId === who.userId).reverse();
-  const plain = ({ ref: _ref, userId: _user, ...j }: Job) => j;
-  return { services, admin: who.admin, label: who.label, jobs: mine(s.jobs).map(plain), work: s.jobs.filter((j) => isPartner(s, who, j)).reverse().map(plain), offers: mine(s.partners).map(({ ref: _ref, userId: _user, ...p }) => p),
+  const plain = ({ ref: _ref, userId: _user, link: _link, tries: _tries, ...j }: Job) => j;
+  /** A partner needs the work, not the customer's payment. */
+  const workOnly = (j: Job) => { const { paid: _paid, refunded: _refunded, ...x } = plain(j); return x; };
+  return { services, pay, admin: who.admin, label: who.label, jobs: mine(s.jobs).map(plain), work: s.jobs.filter((j) => isPartner(s, who, j)).reverse().map(workOnly), offers: mine(s.partners).map(({ ref: _ref, userId: _user, ...p }) => p),
     board: who.admin ? { jobs: [...s.jobs].reverse(), partners: [...s.partners].reverse() } : null };
 }
 export type LocalView = ReturnType<typeof viewLocal>;

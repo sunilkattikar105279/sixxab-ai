@@ -1,11 +1,14 @@
 // SIXXAB Local: /api/local (core/local-desk.ts holds the gates; docs/local.md).
 // GET  (no sign-in)  → which services are open. Signed in: also your own jobs and work; for SIXXAB admins, the board.
 // POST (no sign-in)  → { action: 'enquiry', biz, area, name, phone, email, consent, ms, website } from a landing page.
-// POST (signed in)   → { action: 'job' | 'partner' } with contact details, or 'stop' | 'finish'; admins also 'open' | 'stage' | 'assign' | 'partner_review'.
+// POST (signed in)   → { action: 'job' | 'partner' } with contact details, or 'stop' | 'finish' | 'pay' | 'pay_check'; admins also 'open' | 'stage' | 'assign' | 'partner_review' | 'refunded'.
 // Contact details go through the shared sector kit, so the six launch checks, consent, erasure and the CRM lead all apply.
 import { isAdmin } from '../../core/automation.js';
 import { business } from '../../core/local.js';
+import { CATALOG } from '../../core/local-catalog.js';
 import { LocalError, actLocal, checkAsk, checkRequest, computeLocal, loadLocal, saveRequest, viewLocal, type LocalWho } from '../../core/local-desk.js';
+import { checkPay, closePages, payReady, startPay } from '../../core/local-pay.js';
+import type { PayEnv } from '../../core/payments.js';
 import { LIMITS, SIGNED_IN_LIMITS, SectorError, takeEnquiry, type SectorStore } from '../../core/sector-kit.js';
 import type { Store } from '../../core/store.js';
 import { HttpError, handle, json, readJson, requireUser, store as platformStore } from '../context.js';
@@ -20,7 +23,7 @@ async function caller(request: Request): Promise<{ store: Store; home: string | 
   const { store, userId, orgId, label } = await requireUser(request), admin = isAdmin(label, process.env.ADMIN_EMAILS);
   return { store, home: admin ? await claimHome(store, orgId, label) : await findHome(store), who: { userId, label, admin } };
 }
-export interface Deps { store: Store; home: string; kit: SectorStore; who: LocalWho | null }
+export interface Deps { store: Store; home: string; kit: SectorStore; who: LocalWho | null; env?: PayEnv; origin?: string; fetchImpl?: typeof fetch }
 /** Saves the person's details where they can be erased, and makes the CRM lead. The words are ours, never free text. */
 async function contact({ store, home, kit }: Deps, b: Body, area: string, role: string, extra = ''): Promise<string> {
   const x = business(b.biz)!;
@@ -31,14 +34,17 @@ async function contact({ store, home, kit }: Deps, b: Body, area: string, role: 
   return id;
 }
 
+/** If the launch checks cannot be read, payment stays shut and the rest of the page still works. */
+const readiness = async (kit: SectorStore, env: PayEnv) => payReady(env, await kit.regions('local').catch(() => []));
+
 export const GET = handle(async (request) => {
   const { store, home, who } = await caller(request);
-  return json(viewLocal(home ? await loadLocal(store, home) : computeLocal([]), who));
+  return json(viewLocal(home ? await loadLocal(store, home) : computeLocal([]), who, await readiness(sectorStore(), process.env as PayEnv)));
 });
 
 /** Everything a POST does, apart from finding out who is asking. Tests run this with stores in memory. */
 export async function postLocal(deps: Deps, b: Body) {
-  const { store, home, who } = deps;
+  const { store, home, who, kit } = deps;
   try {
     if (b.action === 'enquiry') {
       // A bot fills the hidden field: thank it and record nothing.
@@ -49,21 +55,28 @@ export async function postLocal(deps: Deps, b: Body) {
       return { ok: true };
     }
     if (!who) throw new HttpError(401, 'Please sign in');
-    if (b.action === 'job' || b.action === 'partner') {
+    const env = deps.env ?? {}, pay = { store, home, who, kit, env, fetchImpl: deps.fetchImpl };
+    if (b.action === 'pay') { const r = await startPay(pay, b.id, deps.origin ?? ''); if ('url' in r) return { ok: true, url: r.url }; }
+    else if (b.action === 'pay_check') { const paid = await checkPay(pay, b.id); return { ok: true, paid, state: viewLocal(await loadLocal(store, home), who, await readiness(kit, env)) }; }
+    else if (b.action === 'job' || b.action === 'partner') {
       const record = checkRequest(await loadLocal(store, home), who, b);
-      const size = 'size' in record ? `, size ${record.size}, ${record.slot.toLowerCase()}` : `, ${record.people} people`;
+      const size = 'lines' in record && record.lines ? `, ${record.lines.map((l) => `${l.qty} x ${CATALOG[record.biz].find((i) => i.id === l.id)!.name[0]}`).join(', ')}` : 'size' in record ? `, size ${record.size}, ${record.slot.toLowerCase()}` : `, ${record.people} people`;
       const ref = await contact(deps, b, record.area, b.action === 'job' ? 'customer' : 'partner', size);
       // If this fails, the person is still on the owner's list, where they can be called back or erased.
       await saveRequest(store, home, who, b.action, record, ref);
-    } else await actLocal(store, home, who, b);
+    } else {
+      await actLocal(store, home, who, b);
+      if (b.action === 'stop') await closePages(pay, (j) => j.id === b.id);
+      if (b.action === 'open' && b.open !== true) await closePages(pay, (j) => j.biz === b.biz);
+    }
   } catch (e) { if (e instanceof LocalError || e instanceof SectorError) throw new HttpError(e.status, e.message); throw e; }
-  return { ok: true, state: viewLocal(await loadLocal(store, home), who) };
+  return { ok: true, state: viewLocal(await loadLocal(store, home), who, await readiness(kit, deps.env ?? {})) };
 }
 
 export const POST = handle(async (request) => {
   const b = await readJson<Body>(request, 8_000);
   if (!b || typeof b !== 'object' || Array.isArray(b)) throw new HttpError(400, 'Invalid JSON');
   const { store, home, who } = await caller(request);
-  if (!home) throw new HttpError(503, 'SIXXAB Local opens soon');
-  return json(await postLocal({ store, home, who, kit: sectorStore() }, b));
+  if (!home) throw new HttpError(503, 'Homsaya opens soon');
+  return json(await postLocal({ store, home, who, kit: sectorStore(), env: process.env as PayEnv, origin: new URL(request.url).origin }, b));
 });

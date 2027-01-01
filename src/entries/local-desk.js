@@ -2,6 +2,8 @@
 // the board. Every rule is checked again by /api/local. In the private preview the same rules run on sample records in the browser.
 import { api, getSession, isEmail, sendEmailCode, sessionFromRedirect, signOut, verifyEmailCode } from '../lib/auth';
 import { AREAS, BUSINESSES, SLOTS, STAGES, business } from '../../core/local.js';
+import { CATALOG } from '../../core/local-catalog.js';
+import { SHOP } from './local-shop-words.js';
 import { SIZE, WORDS } from './local-desk-words.js';
 import { samplePortal } from './local-desk-preview.js';
 
@@ -22,7 +24,7 @@ const askTab = () => { const b = business(biz);
 ${!b ? '' : !isOpen(b.id) ? `<p><b translate="no">${esc(b.name)}</b>. ${t('notyet')}</p>` : `<form data-f="job"><h2 translate="no">${esc(b.name)}</h2><div class="two"><label>${SIZE[b.id][lang]}<input id="f-size" type="number" inputmode="numeric" min="1" max="100000" required></label><label>${t('slot')}<select id="f-slot">${opts(plain(SLOTS))}</select></label></div><label>${t('area')}<select id="f-area">${opts(plain(AREAS))}</select></label>${contact(b)}<div><button class="pri">${t('send')}</button></div></form>`}`; };
 const track = (j) => (j.stage === 'stopped' ? `<p><b>${t('stopped')}</b></p>` : `<div class="track">${STAGES.map((s, i) => { const at = STAGES.indexOf(j.stage); return `<span class="${i <= at ? 'on' : ''}${i === at ? ' now' : ''}">${t(s)}</span>`; }).join('')}</div>`);
 const live = (j) => j.stage !== 'done' && j.stage !== 'stopped';
-const head = (j) => `<h3 translate="no">${esc(nameOf(j.biz))}</h3><p>${esc(j.area)}, ${esc(j.slot)}. ${SIZE[j.biz][lang]}: ${j.size}</p>${j.quote ? `<p>${t('quote')}: <b>${inr(j.quote)}</b></p>` : ''}`;
+const head = (j) => `<h3 translate="no">${esc(nameOf(j.biz))}</h3><p>${esc(j.area)}, ${esc(j.slot)}. ${j.lines ? j.lines.map((l) => `${l.qty} × ${esc(CATALOG[j.biz].find((i) => i.id === l.id)?.name[lang] ?? l.id)}`).join(', ') : `${SIZE[j.biz][lang]}: ${j.size}`}</p>${j.quote ? `<p>${t('quote')}: <b>${inr(j.quote)}</b></p>` : ''}${j.paid ? `<p><b>${SHOP[j.refunded ? 'refunded' : j.stage === 'stopped' ? 'refund' : j.paid.mode === 'live' ? 'paid' : 'test'][lang]}</b>: ${inr(j.paid.amount)}</p>` : ''}`;
 const stopBtn = (j) => (live(j) ? btn('stop', j.id, sure === j.id ? t('confirm') : t('stop')) : '');
 const jobsTab = () => (S.jobs.length ? `<h1>${t('jobs')}</h1>${S.jobs.map((j) => `<article class="job"><div>${head(j)}</div><div>${track(j)}<p style="margin-top:12px">${stopBtn(j)}</p></div></article>`).join('')}` : `<h1>${t('nojobs')}</h1><p>${t('nojobsp')}</p>${btn('tab', 'ask', t('ask'), 'pri')}`);
 const workTab = () => { const can = BUSINESSES.filter((b) => isOpen(b.id));
@@ -35,9 +37,9 @@ const peopleList = () => `<h2 style="margin-top:36px">${t('contacts')}</h2>${peo
 const launch = () => { const r = people.regions[0]; if (!r) return ''; const all = Object.values(r.checks).every(Boolean);
   return `<h2 style="margin-top:36px">${t('checks')}</h2><p>${t('checksp')}</p><div class="sw">${Object.entries(people.checkNames).map(([k, name]) => `<label class="ck" style="padding-block:8px"><input type="checkbox" id="k-${k}" data-check="${k}"${r.checks[k] ? ' checked' : ''}><span>${esc(name)}</span></label>`).join('')}</div>${r.open ? btn('india', 'false', t('closeindia')) : `<button type="button" data-a="india" data-id="true" class="pri"${all ? '' : ' disabled'}>${t('openindia')}</button>`}`; };
 function boardJob(j) {
-  if (!live(j)) return `<article class="job"><div>${head(j)}</div>${track(j)}</article>`;
+  if (!live(j)) return `<article class="job"><div>${head(j)}</div><div>${track(j)}${j.paid && !j.refunded && j.stage === 'stopped' ? `<div class="row" style="margin-top:14px"><label>${t('refundno')}<input id="r-${esc(j.id)}" maxlength="45" placeholder="rfnd_"></label>${btn('refunded', j.id, t('refundsave'), 'pri')}</div>` : ''}</div></article>`;
   const next = STAGES[STAGES.indexOf(j.stage) + 1], fit = S.board.partners.filter((p) => p.biz === j.biz && p.status === 'approved');
-  return `<article class="job"><div>${head(j)}${contactLine(j.ref)}</div><div>${track(j)}<div class="row" style="margin-top:14px">${fit.length ? `<label>${t('who')}<select data-assign="${esc(j.id)}" id="w-${esc(j.id)}">${opts([['', t('choose')], ...fit.map((p) => [p.id, `${p.area}, ${p.people}`])], j.partnerId ?? '')}</select></label>` : ''}${next === 'quoted' ? `<label>${t('amount')}<input id="q-${esc(j.id)}" type="number" inputmode="numeric" min="1"></label>` : ''}${btn('stage', j.id, `${t('next')} ${t(next)}`, 'pri')}${stopBtn(j)}</div></div></article>`;
+  return `<article class="job"><div>${head(j)}${contactLine(j.ref)}</div><div>${track(j)}<div class="row" style="margin-top:14px">${fit.length ? `<label>${t('who')}<select data-assign="${esc(j.id)}" id="w-${esc(j.id)}">${opts([['', t('choose')], ...fit.map((p) => [p.id, `${p.area}, ${p.people}`])], j.partnerId ?? '')}</select></label>` : ''}${next === 'quoted' ? `<label>${t('amount')}<input id="q-${esc(j.id)}" type="number" inputmode="numeric" min="1"${j.lines && j.lines.every((l) => l.price !== null) ? ` value="${j.lines.reduce((s, l) => s + l.price * l.qty, 0)}"` : ''}></label>` : ''}${btn('stage', j.id, `${t('next')} ${t(next)}`, 'pri')}${stopBtn(j)}</div></div></article>`;
 }
 const boardTab = () => { const { jobs, partners } = S.board, n = (f) => jobs.filter(f), wait = partners.filter((p) => p.status === 'pending');
   return `<h1>${t('board')}</h1><div class="kpi"><div><b>${n((j) => j.stage === 'new').length}</b>${t('waiting')}</div><div><b>${n((j) => j.stage === 'active').length}</b>${t('running')}</div><div><b>${wait.length}</b>${t('partners')}</div><div><b>${inr(n((j) => j.stage === 'quoted').reduce((s, j) => s + (j.quote ?? 0), 0))}</b>${t('value')}</div></div>
@@ -74,6 +76,7 @@ const TAPS = {
   finish: (id) => send({ action: 'finish', id }, t('saved')),
   open: (id) => send({ action: 'open', biz: id, open: true }, t('saved')), close: (id) => send({ action: 'open', biz: id, open: false }, t('saved')),
   approved: (id) => send({ action: 'partner_review', id, status: 'approved' }, t('saved')), declined: (id) => send({ action: 'partner_review', id, status: 'declined' }, t('saved')),
+  refunded: (id) => send({ action: 'refunded', id, ref: document.getElementById(`r-${id}`)?.value.trim() }, t('saved')),
   stage: (id) => { const j = S.board.jobs.find((x) => x.id === id); return send({ action: 'stage', id, stage: STAGES[STAGES.indexOf(j.stage) + 1], quote: document.getElementById(`q-${id}`)?.value }, t('saved')); },
 };
 let busy = false;

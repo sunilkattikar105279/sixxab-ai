@@ -12,8 +12,8 @@ import { STAGES } from '../core/journey.js';
 // @ts-expect-error plain JS build helper
 import { CLOSED_TEXT, closedPage } from '../scripts/sector-closed.mjs';
 
-test('the standard has thirteen steps and every sector records each one', () => {
-  assert.equal(STANDARD.length, 13);
+test('the standard has fourteen steps and every sector records each one', () => {
+  assert.equal(STANDARD.length, 14);
   assert.equal(new Set(SECTORS.map((s) => s.id)).size, SECTORS.length, 'ids are unique');
   for (const s of SECTORS) {
     assert.deepEqual(Object.keys(s.steps).sort(), STANDARD.map((x) => x.id).sort(), s.id);
@@ -65,8 +65,8 @@ test('every closed sector publishes the same "opening soon" early access page in
 
 test('progress counts done steps and lists the open ones with their notes', () => {
   const e = standardProgress(SECTORS.find((s) => s.id === 'estates')!);
-  assert.equal(e.total, 13);
-  assert.equal(e.done + e.open.length, 13);
+  assert.equal(e.total, 14);
+  assert.equal(e.done + e.open.length, 14);
   assert.ok(e.open.every((o) => o.note));
 });
 

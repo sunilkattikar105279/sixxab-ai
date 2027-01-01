@@ -8,7 +8,7 @@ import type { BUSINESS_LINES } from './business-line.js';
 
 export type SectorLine = (typeof BUSINESS_LINES)[number];
 
-/** The thirteen steps of the SIXXAB platform standard, in order. */
+/** The fourteen steps of the SIXXAB platform standard, in order. */
 export const STANDARD = [
   { id: 'master', name: 'Master and prospects', what: 'A CRM business line and a prospect list for the project.' },
   { id: 'site', name: 'Site and switches', what: 'A page at sixxab.ai/name with public and liveRecords switches, out of search with a "not open yet" page until launch.' },
@@ -23,6 +23,7 @@ export const STANDARD = [
   { id: 'data', name: 'Data', what: 'Public sources only, each licence noted, no personal names or phone numbers.' },
   { id: 'launch', name: 'Docs, tests and launch', what: 'A doc and tests, then lawyer and privacy checks, a pilot, and only then the public switch.' },
   { id: 'sixs', name: '6S stages', what: 'What the platform gives its paying businesses at each 6S stage, Startup ($0) to SIXXAB ($10M a month), shown on the Home card and the platform page.' },
+  { id: 'shop', name: 'Brand, catalogue and payment', what: 'Its own mark, a catalogue with prices set on the server, orders a person confirms, and payment on a hosted page. Homsaya (/local) is the pattern.' },
 ] as const;
 export type StepId = (typeof STANDARD)[number]['id'];
 export type StepState = 'done' | 'part' | 'todo';
@@ -94,6 +95,7 @@ export const SECTORS: Sector[] = [
       growth: { state: 'done', note: 'Landing tile, Home card, live dashboard counts, one-click presets; requests land in the CRM under SIXXAB Estates.' },
       languages: { state: 'done', note: 'English, Hindi and Marathi on the main screens.' },
       design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
+      shop: { state: 'todo', note: 'Not built. It may sell desks and adverts to builders and agencies. It never takes booking money or a home payment.' },
     },
 
     climbers: 'Builders, developers and property agencies',
@@ -109,6 +111,7 @@ export const SECTORS: Sector[] = [
       erasable: noErase,
       agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
       dashboards: done, growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
+      shop: { state: 'todo', note: 'Not built. Desks and listings can be sold directly. Customer payments to IT companies need a payment partner that pays sellers out.' },
     },
 
     climbers: 'IT service and software companies',
@@ -124,6 +127,7 @@ export const SECTORS: Sector[] = [
       erasable: { state: 'done', note: 'Erasing blanks a person\'s details in one step.' },
       agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
       dashboards: done, growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
+      shop: { state: 'todo', note: 'Not built. It may sell hospital supplies and clinic desks only. Patients never pay here.' },
     },
 
     climbers: 'Clinics, hospitals and medical suppliers',
@@ -138,6 +142,7 @@ export const SECTORS: Sector[] = [
       agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
       dashboards: { state: 'part', note: 'The price desk has a group view and an admin page on real records; the other dashboards are samples.' },
       growth: growthDone, languages: { state: 'part', note: 'The price desk and preview are in English, Hindi and Marathi; a native speaker still has to read them.' }, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
+      shop: { state: 'todo', note: 'Not built. Farmers stay free, so only buyers, processors and storage partners would pay.' },
     },
 
     climbers: 'Farmer groups, processors and agri businesses',
@@ -152,6 +157,7 @@ export const SECTORS: Sector[] = [
       agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
       dashboards: { state: 'part', note: 'Role dashboards and launch checks on sample records.' },
       growth: growthDone, languages: postsOnly, design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
+      shop: { state: 'todo', note: 'Not built. It may sell the adviser desk. It never takes a loan repayment, premium, deposit or investment.' },
     },
 
     climbers: 'Advisers, small banks, NBFCs and vendors to banks',
@@ -168,6 +174,7 @@ export const SECTORS: Sector[] = [
       growth: growthDone,
       languages: { state: 'part', note: 'Closed page in Hindi and Marathi; the app screens are in English.' },
       design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
+      shop: { state: 'todo', note: 'Not built. Fixed monthly fees fit this pattern. Payments between shops and sellers need a payment partner that pays sellers out.' },
     },
 
     climbers: 'Shops, wholesalers, distributors and brands',
@@ -188,13 +195,14 @@ export const SECTORS: Sector[] = [
       growth: growthDone,
       languages: { state: 'todo', note: 'English only. Hindi and Marathi are not started.' },
       design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
+      shop: { state: 'todo', note: 'Not built. It may sell listings and campaigns to colleges. Student fees and success fees stay out until a lawyer clears them.' },
     },
 
     climbers: 'Colleges, universities and coaching centres',
     sixS: { startup: 'Free directory listing', struggle: 'Checked campaigns and fast replies to enquiries', scale: 'Campaign studio and agent desk', success: 'Admissions desk across campuses', significance: 'International partners where the fee rules allow', sixxab: 'Agents run admissions end to end with staff approval' },
   },
   {
-    id: 'local', line: 'SIXXAB Local', name: 'SIXXAB Local', path: '/local', stage: 'demo',
+    id: 'local', line: 'SIXXAB Local', name: 'Homsaya by SIXXAB', path: '/local', stage: 'demo',
     pitch: 'Neighbourhood services that start in west Pune: ironing, society water, waste, energy and office, home watch, careers, front desk, quotes and maker lab',
     events: ['local.'],
     steps: {
@@ -207,6 +215,7 @@ export const SECTORS: Sector[] = [
       dashboards: done, growth: growthDone,
       languages: { state: 'part', note: 'Full pages in English, Hindi and Marathi and short pages in nine more languages, all written by Claude; native speakers still have to read them. The portal is in English, Hindi and Marathi.' },
       design: designCheck, data: done, launch: lawyer, sixs: SIXS_STEP,
+      shop: { state: 'part', note: 'Twelve portals with catalogue, orders and payment are built. Prices wait on the owner, payment waits on the Razorpay keys and the launch checks.' },
     },
 
     climbers: 'Local service partners: pressers, plumbers, waste processors, installers and trainers',
@@ -221,7 +230,7 @@ export function sectorOf(line: string): Sector | undefined {
   return SECTORS.find((s) => s.line === line);
 }
 
-/** How far one sector is along the standard: done steps out of twelve, and the open steps with their notes. */
+/** How far one sector is along the standard: done steps out of fourteen, and the open steps with their notes. */
 export function standardProgress(s: Sector): { done: number; total: number; open: { step: string; state: StepState; note: string }[] } {
   const open = STANDARD.filter((x) => s.steps[x.id].state !== 'done').map((x) => ({ step: x.name, state: s.steps[x.id].state, note: s.steps[x.id].note ?? '' }));
   return { done: STANDARD.length - open.length, total: STANDARD.length, open };

@@ -1,5 +1,6 @@
 // The portal's words: key → [English, Hindi, Marathi]. Written by Claude; a native speaker still has to read them.
 export const WORDS = {
+  refundno: ['Refund number from Razorpay', 'Razorpay का रिफंड नंबर', 'Razorpay चा रिफंड क्रमांक'], refundsave: ['Note the refund', 'रिफंड दर्ज करें', 'रिफंड नोंदवा'],
   ask: ['Ask for a service', 'सेवा माँगें', 'सेवा मागवा'], jobs: ['My requests', 'मेरे अनुरोध', 'माझ्या विनंत्या'], work: ['Partner work', 'साझेदार का काम', 'भागीदाराचे काम'], board: ['SIXXAB board', 'SIXXAB बोर्ड', 'SIXXAB बोर्ड'],
   signin: ['Sign in to your portal', 'अपने पोर्टल में साइन-इन करें', 'तुमच्या पोर्टलमध्ये साइन-इन करा'], signinp: ['Ask for a service, follow each step, or take jobs as a partner. We email you a one-time code.', 'सेवा माँगें, हर चरण देखें या साझेदार बनकर काम लें। हम ईमेल पर एक बार का कोड भेजते हैं।', 'सेवा मागवा, प्रत्येक टप्पा पाहा किंवा भागीदार म्हणून काम घ्या. आम्ही ईमेलवर एकदाच वापरायचा कोड पाठवतो.'],
   email: ['Email', 'ईमेल', 'ईमेल'], sendcode: ['Email me a code', 'मुझे कोड भेजें', 'मला कोड पाठवा'], code: ['Code from the email', 'ईमेल में आया कोड', 'ईमेलमधील कोड'], go: ['Sign in', 'साइन-इन', 'साइन-इन'], out: ['Sign out', 'साइन-आउट', 'साइन-आउट'],
