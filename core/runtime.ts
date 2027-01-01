@@ -160,7 +160,7 @@ async function executeTool(deps: RuntimeDeps, task: Task, agent: RoleCard, use: 
 }
 
 /** Output budget per model tier: planners and workers write long plans and posts in a single tool call. */
-const MAX_TOKENS: Record<RoleCard['modelTier'], number> = { router: 1024, worker: 8192, planner: 8192 };
+const MAX_TOKENS: Record<RoleCard['modelTier'], number> = { router: 2048, worker: 8192, planner: 8192 };
 
 /** Runs the model loop until the task finishes or hits the turn limit. Gated actions are queued, not awaited. */
 export async function runTask(deps: RuntimeDeps, taskId: string): Promise<RunResult> {

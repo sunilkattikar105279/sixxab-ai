@@ -72,8 +72,12 @@ export const pack = (id: unknown): Pack | undefined => PACKS.find((p) => p.id ==
 
 /** `name` is set for a business's own items; Homsaya's come from its catalogue. */
 export interface BriefLine { id: string; qty: number; price: number | null; name?: string }
+/** The languages a draft can be written in, and how the agent is told. */
+export const DRAFT_LANGS = ['en', 'hi', 'mr'] as const;
+export type DraftLang = (typeof DRAFT_LANGS)[number];
+const IN_WORDS: Record<DraftLang, string> = { en: 'in plain English', hi: 'in simple everyday Hindi, in Devanagari script', mr: 'in simple everyday Marathi, in Devanagari script' };
 /** What one step's agent is told. It holds no name, phone or message from the customer, so none can reach the model or the log. */
-export function stepGoal(p: Pack, step: StepId, c: { area: string; lines: BriefLine[] }, sentBack: string[] = []): string {
+export function stepGoal(p: Pack, step: StepId, c: { area: string; lines: BriefLine[] }, sentBack: string[] = [], lang: DraftLang = 'en'): string {
   const named = (l: BriefLine) => l.name ?? CATALOG[p.id as BusinessId]?.find((i) => i.id === l.id)?.name[0] ?? l.id, priced = c.lines.filter((l) => l.price !== null);
   const order = c.lines.map((l) => `- ${l.qty} x ${named(l)}: ${l.price === null ? '[PRICE] after a visit' : `₹${l.price * l.qty}`}`);
   const s = p.steps[step];
@@ -82,6 +86,6 @@ export function stepGoal(p: Pack, step: StepId, c: { area: string; lines: BriefL
     `Total of the priced items: ₹${priced.reduce((n, l) => n + l.price! * l.qty, 0)}.`, `Step: ${step}. Prepare: ${s.prepares}`,
     ...(step === 'deliver' ? [`Proof needed: ${p.proof.map((x) => x.label).join('; ')}.`] : []),
     ...(sentBack.length ? [`The last draft was sent back. Fix this: ${sentBack.join('; ')}.`] : []),
-    'Write the draft itself and nothing else, in plain English, under 180 words. Use [NAME] for the customer. A person reads it before anyone else does.',
+    `Write the draft itself and nothing else, ${IN_WORDS[lang]}, under 180 words. Use [NAME] for the customer. ${lang === 'en' ? '' : 'Keep item names, numbers, ₹ amounts and anything in [BRACKETS] exactly as given. Use common English words people say every day, such as payment or booking, where that is clearer. '}A person reads it before anyone else does.`,
   ].join('\n');
 }

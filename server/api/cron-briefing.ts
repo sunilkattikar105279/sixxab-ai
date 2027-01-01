@@ -7,6 +7,8 @@
 // because Vercel Hobby runs a cron only once a day; the daily run sends any post the 10-minute job has missed.
 // The same 10-minute call also runs the AI call-backs (core/calls.ts): it reads the result of each call in progress and places
 // the ones now due, only for businesses that switched AI call-backs on, inside calling hours and never to a do-not-call number.
+// GET /api/cron-briefing?only=local is the Homsaya morning run (server/flow-run.ts), at about 6 am in India: it drafts the workflow
+// steps due that day, and nothing else. Each business's own AI limit and stop switch hold.
 // Protected by CRON_SECRET.
 import { buildBriefing } from '../../core/briefing.js';
 import { runAutofind, runAutopilot } from '../../core/autopilot.js';
@@ -17,7 +19,12 @@ import { dueNurture, dueReminders, loadAppt } from '../../core/appointments.js';
 import { isHealthcare, loadBusinessProfile } from '../../core/profile.js';
 import { feedMeta, sendApptMail, sendNurture } from '../appointments-send.js';
 import { publishDue, type PublishEnv } from '../../core/publishing.js';
+import { runMorning } from '../flow-run.js';
+import { findHome } from '../routes/network.js';
 import { runAllCallbacks, type CallEnv } from '../../core/calls.js';
+
+/** 6:00 to 6:59 am in India; the same as in vercel.json. */
+const LOCAL_SCHEDULE = '30 0 * * *';
 
 export const GET = handle(async (request) => {
   const secret = process.env.CRON_SECRET;
@@ -26,6 +33,11 @@ export const GET = handle(async (request) => {
   const key = process.env.ANTHROPIC_API_KEY;
   const model = key ? new AnthropicClient({ apiKey: key, models: modelsFromEnv(process.env) }) : undefined;
   const started = Date.now();
+  // The schedule's own header is checked too: if the query were ever dropped, this must not become a second full daily run.
+  if (new URL(request.url).searchParams.get('only') === 'local' || request.headers.get('x-vercel-cron-schedule') === LOCAL_SCHEDULE) {
+    const home = key ? await findHome(s) : null; if (!home) return json({ local: null });
+    return json({ local: await runMorning({ store: s, home, runtimeFor: async (org) => ({ ...(await depsFor(s, org, 'Morning run')), model: new AnthropicClient({ apiKey: key!, models: modelsFromEnv(process.env), timeoutMs: 45_000 }) }), budgetMs: 140_000, settleMs: 500 }) });
+  }
   const orgs = await s.listOrgIds();
   const env = process.env as PublishEnv;
   const businessName = async (orgId: string) => (await loadBusinessProfile(s, orgId))?.name?.trim() || 'our team';

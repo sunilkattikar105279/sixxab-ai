@@ -5395,7 +5395,7 @@ async function executeTool(deps, task, agent, use, inputOverride) {
     return { type: "tool_result", tool_use_id: use.id, content: `Failed: ${msg}`, is_error: true };
   }
 }
-var MAX_TOKENS = { router: 1024, worker: 8192, planner: 8192 };
+var MAX_TOKENS = { router: 2048, worker: 8192, planner: 8192 };
 async function runTask(deps, taskId) {
   let task = await deps.store.getTask(taskId);
   if (!task) throw new Error(`Task ${taskId} not found`);
@@ -5510,6 +5510,7 @@ var AnthropicClient = class {
   async complete(req) {
     const res = await this.fetchImpl(`${this.baseUrl}/v1/messages`, {
       method: "POST",
+      ...this.cfg.timeoutMs ? { signal: AbortSignal.timeout(this.cfg.timeoutMs) } : {},
       headers: {
         "content-type": "application/json",
         "x-api-key": this.cfg.apiKey,

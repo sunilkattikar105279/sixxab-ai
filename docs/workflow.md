@@ -16,6 +16,12 @@ One engine (`core/workflow.ts`) takes a customer case through seven steps: enqui
 
 **Orders, dates and renewals** (small businesses). A case holds up to ten items with quantities, and may have a fixed day: work is then due by that day, not by the usual limit. A price-list item can run for some months (a membership, a course); the case shows when it ends and can start the next term. Renewing is one log row that closes the old case and opens the new one, with only the items that run for a term. Items with different terms need a case each. A case with a term always ends with the renewal step, even in a shorter flow.
 
+**The AI works ahead.** When a person approves a step, the app asks for the next draft at once, for that case only (`prepare` with `auto: true`, which the server refuses when the setting is off). Each morning at about 6 am in India, `/api/cron-briefing?only=local` drafts real cases that are late or due within a day: at most ten for each business, inside its AI limit and stop switch (`server/flow-run.ts`). Practice cases are left out of the morning run. The AI does not try again by itself after a failure or three rejected drafts. It never approves and never sends.
+
+**Draft language.** Each workspace picks English, Hindi or Marathi for its next drafts. Names of items, numbers and prices stay as given.
+
+**Today** (`core/today.ts`). The first thing an owner sees: late cases, work for today, overdue invoices, renewals in the next seven days and drafts to check. Each case appears once. It uses no AI.
+
 **Staff** (`core/staff.ts`). Up to 50 people, each a number and a kind of work. Attendance is marked per day (present, half day, absent, leave) for today and the six days before; the month downloads as a file for salaries. Names never reach the server. No pay is worked out or stored. A case can be given to one person.
 
 **Advances** (`core/bills.ts`). An advance gets a receipt voucher (Rule 50) and is taken off the invoice. If no invoice is made, returning it gets a refund voucher (Rule 51). For a registered business that sells services, GST can be due when the advance arrives: ask the accountant.

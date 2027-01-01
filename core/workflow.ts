@@ -7,7 +7,7 @@ import { BILL_EVENTS, RATES, computeBills, indiaDay, loadBills, payState, viewBi
 import { AREAS, type BusinessId } from './local.js';
 import { CATALOG, MAX_LINES, priceLines } from './local-catalog.js';
 import type { LocalState } from './local-desk.js';
-import { BUDGET, PACKS, pack, type BriefLine, type Pack, type PackId, type Proof, type StepId } from './packs.js';
+import { BUDGET, DRAFT_LANGS, PACKS, pack, type BriefLine, type DraftLang, type Pack, type PackId, type Proof, type StepId } from './packs.js';
 import { SMB_KINDS, smbId } from './smb-packs.js';
 import { STAFF_EVENTS, loadStaff, viewStaff } from './staff.js';
 import { newId, nowIso, type Store } from './store.js';
@@ -16,7 +16,7 @@ import type { AuditEvent } from './types.js';
 export class FlowError extends Error { constructor(message: string, public status = 400) { super(message); } }
 function need(ok: unknown, message: string, status = 400): asserts ok { if (!ok) throw new FlowError(message, status); }
 
-export const FLOW_EVENTS = ['flow.start', 'flow.run', 'flow.draft', 'flow.fail', 'flow.ok', 'flow.back', 'flow.stop', 'flow.switch', 'flow.budget', 'flow.items', 'flow.join', 'flow.pilot'] as const;
+export const FLOW_EVENTS = ['flow.start', 'flow.run', 'flow.draft', 'flow.fail', 'flow.ok', 'flow.back', 'flow.stop', 'flow.switch', 'flow.budget', 'flow.items', 'flow.join', 'flow.pilot', 'flow.ai'] as const;
 type Kind = (typeof FLOW_EVENTS)[number];
 /** Why a draft went back. Fixed words, so nothing personal lands in a log that cannot be edited. */
 export const REASONS = { fact: 'A fact is wrong', price: 'A price is wrong', tone: 'The tone is wrong', long: 'It is too long', missing: 'Something is missing' } as const;
@@ -25,7 +25,9 @@ export const MAX_FAILS = 3, RUN_MINUTES = 6, MAX_OPEN = 200;
 /** Cost guards: agents working at once in a workspace, what each is assumed to cost until its real cost is known, and changes a business may make in a day. */
 export const MAX_LIVE = 2, RESERVE_USD = 0.1, DAY_LIMIT = 300, JOINS_A_DAY = 5;
 
-export interface Draft { text: string; agentId: string; taskId: string; at: string }
+export interface Draft { text: string; agentId: string; taskId: string; at: string; lang: DraftLang }
+/** How the AI works in one workspace: whether it drafts the next step by itself once a person approves the last, and the language it writes in. */
+export interface AiSetting { auto: boolean; lang: DraftLang }
 export interface FlowCase {
   /** `no` is the case number a person uses to match it with their own notes. */
   id: string; no: number; at: string; pack: PackId; sample: boolean; jobId: string | null; area: string; lines: BriefLine[];
@@ -40,7 +42,7 @@ export interface FlowCase {
 export interface Item { id: string; name: string; price: number | null; hsn?: string; rate?: number; /** How many months a membership or contract runs, so its renewal is planned. */ months?: number }
 /** A small business that asked to join, as SIXXAB's own log knows it: no name or email, only its workspace and a short code. */
 export interface Member { orgId: string; code: string; pack: PackId; area: string; at: string; on: boolean }
-export interface FlowState { items: Item[]; joined: { pack: PackId; area: string } | null; members: Member[]; cases: FlowCase[]; stopped: string[]; budgets: Partial<Record<PackId, number>>; taskPack: Record<string, PackId> }
+export interface FlowState { ai: AiSetting; items: Item[]; joined: { pack: PackId; area: string } | null; members: Member[]; cases: FlowCase[]; stopped: string[]; budgets: Partial<Record<PackId, number>>; taskPack: Record<string, PackId> }
 
 /** What a person must tick before a step can close. A small business is paid directly, so its owner confirms the money arrived,
  *  or, when an invoice has money due or an advance is held (`state`), that the rest comes later. */
@@ -60,12 +62,13 @@ const live = (c: FlowCase, now: number) => c.runAt !== null && now - Date.parse(
 /** Folds the event log, oldest first. */
 export function computeFlow(events: AuditEvent[]): FlowState {
   const cases = new Map<string, FlowCase>(), jobs = new Set<string>(), members = new Map<string, Member>();
-  let items: Item[] = [], joined: FlowState['joined'] = null;
+  let items: Item[] = [], joined: FlowState['joined'] = null, ai: AiSetting = { auto: true, lang: 'en' };
   let stopped: string[] = [], budgets: FlowState['budgets'] = {}, taskPack: FlowState['taskPack'] = {};
   for (const e of events) {
     const d = e.detail as Record<string, any>;
     if (e.action === 'flow.switch') { stopped = d.on ? stopped.filter((s) => s !== d.scope) : [...stopped.filter((s) => s !== d.scope), d.scope]; continue; }
     if (e.action === 'flow.budget') { budgets = { ...budgets, [d.pack]: d.usd }; continue; }
+    if (e.action === 'flow.ai') { ai = { auto: d.auto, lang: d.lang }; continue; }
     if (e.action === 'flow.items') { items = d.items; continue; }
     if (e.action === 'flow.join') { if (d.orgId) members.set(d.orgId, { orgId: d.orgId, code: memberCode(d.orgId), pack: d.pack, area: d.area, at: e.at, on: members.get(d.orgId)?.on ?? false }); else joined = { pack: d.pack, area: d.area }; continue; }
     if (e.action === 'flow.pilot') { const m = members.get(d.orgId); if (m) members.set(d.orgId, { ...m, on: d.on }); continue; }
@@ -84,7 +87,7 @@ export function computeFlow(events: AuditEvent[]): FlowState {
     if (d.step !== c.step) continue; // the case has moved on
     const change = (x: Partial<FlowCase>) => cases.set(c.id, { ...c, ...x });
     if (e.action === 'flow.run') { if (!c.draft && !live(c, Date.parse(e.at)) && [...cases.values()].filter((x) => live(x, Date.parse(e.at))).length < MAX_LIVE) change({ runAt: e.at, runTask: d.taskId }); } // the first claim wins; the rest never reach the model
-    else if (e.action === 'flow.draft') { if (c.runTask === d.taskId) change({ draft: { text: d.text, agentId: d.agentId, taskId: d.taskId, at: e.at }, runAt: null }); }
+    else if (e.action === 'flow.draft') { if (c.runTask === d.taskId) change({ draft: { text: d.text, agentId: d.agentId, taskId: d.taskId, at: e.at, lang: d.lang ?? 'en' }, runAt: null }); }
     else if (e.action === 'flow.fail') { if (!d.taskId || c.runTask === d.taskId) change({ fails: c.fails + 1, runAt: null, runTask: null }); }
     else if (e.action === 'flow.back') { if (c.draft?.taskId === d.taskId) change({ draft: null, back: [...c.back, d.reason] }); }
     else if (e.action === 'flow.ok') {
@@ -95,7 +98,7 @@ export function computeFlow(events: AuditEvent[]): FlowState {
       change({ ...fresh(next, e.at), proof: c.step === 'deliver' ? proof : c.proof, done: [...c.done, { step: c.step as StepId, by: e.actor, at: e.at, how: d.how }] });
     }
   }
-  return { items, joined, members: [...members.values()], cases: [...cases.values()], stopped, budgets, taskPack };
+  return { ai, items, joined, members: [...members.values()], cases: [...cases.values()], stopped, budgets, taskPack };
 }
 export const loadFlow = async (store: Store, home: string): Promise<FlowState> => computeFlow(await store.listAuditByActions(home, [...FLOW_EVENTS]));
 
@@ -176,9 +179,10 @@ async function begin(store: Store, home: string, who: FlowWho, s: FlowState, rec
 }
 
 /** Runs the step's agent. `run` is given the agent and the goal, and returns the finished text or throws. */
-export async function prepareStep(store: Store, home: string, who: FlowWho, b: Input, settleMs: number, run: (agentId: string, started: (taskId: string) => Promise<void>, c: FlowCase & { step: StepId }, p: Pack) => Promise<{ taskId: string; text: string }>): Promise<void> {
+export async function prepareStep(store: Store, home: string, who: FlowWho, b: Input, settleMs: number, run: (agentId: string, started: (taskId: string) => Promise<void>, c: FlowCase & { step: StepId }, p: Pack, lang: DraftLang) => Promise<{ taskId: string; text: string }>): Promise<void> {
   const s = await loadFlow(store, home), c = at(s, b), p = pack(c.pack)!;
   need(!who.business || who.business.on, 'Your workspace is not switched on yet', 409);
+  need(b.auto !== true || wantsDraft(s, c), 'The AI does not draft this step by itself', 409);
   need(c.fails < MAX_FAILS, 'The agent failed three times. Please do this step yourself.', 409);
   need(!c.draft, 'There is already a draft to check', 409);
   need(!live(c, Date.now()), 'The agent is already working on this', 409);
@@ -192,9 +196,9 @@ export async function prepareStep(store: Store, home: string, who: FlowWho, b: I
     need((await loadFlow(store, home)).cases.find((x) => x.id === c.id)?.runTask === id, BUSY, 409); claimed = id;
   };
   try {
-    const { taskId, text } = await run(agentId, claim, c, p);
+    const { taskId, text } = await run(agentId, claim, c, p, s.ai.lang);
     need(text.trim(), 'The agent wrote nothing');
-    await write(store, home, agentId, 'flow.draft', { id: c.id, step: c.step, taskId, agentId, text: text.trim().slice(0, 4_000), summary: `${p.name}: draft ready for ${c.step}` }, taskId);
+    await write(store, home, agentId, 'flow.draft', { id: c.id, step: c.step, taskId, agentId, text: text.trim().slice(0, 4_000), lang: s.ai.lang, summary: `${p.name}: draft ready for ${c.step}` }, taskId);
   } catch (e) {
     if (e instanceof FlowError && !claimed) throw e;
     await write(store, home, agentId, 'flow.fail', { id: c.id, step: c.step, taskId: claimed, summary: `${p.name}: draft failed for ${c.step}` });
@@ -234,6 +238,12 @@ const ACTS: Record<string, (x: { store: Store; home: string; who: FlowWho; b: In
   async switch({ store, home, who, b }) {
     const p = pack(b.scope); need(b.scope === 'all' || (p && mine(who, p)), 'Pick a service'); need(typeof b.on === 'boolean', 'Say on or off');
     await write(store, home, who.label, 'flow.switch', { scope: b.scope, on: b.on, summary: `Agents ${b.on ? 'started' : 'stopped'}: ${b.scope === 'all' ? 'everything' : pack(b.scope)!.name}` });
+  },
+  /** Turns automatic drafts on or off, and sets the language of the next drafts. Approval stays with a person either way. */
+  async ai({ store, home, who, b, s }) {
+    need(typeof b.auto === 'boolean', 'Say on or off'); const lang = DRAFT_LANGS.find((l) => l === b.lang); need(lang, 'Pick a language');
+    if (s.ai.auto === b.auto && s.ai.lang === lang) return;
+    await write(store, home, who.label, 'flow.ai', { auto: b.auto, lang, summary: `AI drafts: ${b.auto ? 'automatic' : 'on request'}, ${lang}` });
   },
   async budget({ store, home, who, b }) {
     const p = pack(b.pack), usd = Number(b.usd); need(!who.business, 'SIXXAB sets this limit', 403); need(p && mine(who, p), 'Pick a service');
@@ -296,12 +306,17 @@ export const dueAt = (c: FlowCase): number => {
   return c.step === 'deliver' ? Math.max(endOf(c.on), Date.parse(c.stepAt)) : c.step === 'review' ? Math.max(hours, endOf(c.on)) : Math.min(hours, endOf(c.on));
 };
 export const isLate = (c: FlowCase, now = Date.now()): boolean => open(c) && now > dueAt(c);
+/** May the AI draft this step without being asked? Not after a failure or two rejected drafts, and not weeks before a renewal is due. */
+const DAY = 86_400_000, MAX_SENT_BACK = 2;
+export const wantsDraft = (s: Pick<FlowState, 'ai'>, c: FlowCase, now = Date.now()): boolean => s.ai.auto && open(c) && !c.draft && !live(c, now) && c.fails === 0 && c.back.length <= MAX_SENT_BACK && !pack(c.pack)!.locked && (c.step !== 'repeat' || dueAt(c) - now <= DAY);
+/** What the morning run prepares: real cases late or due within a day, the most pressing first. */
+export const morningQueue = (s: FlowState, now = Date.now(), most = 10): FlowCase[] => s.cases.filter((c) => !c.sample && wantsDraft(s, c, now) && dueAt(c) - now <= DAY).sort((a, b) => dueAt(a) - dueAt(b)).slice(0, most);
 const NO_BILLS = computeBills([]);
 export async function viewFlow(store: Store, home: string, local: LocalState, now = new Date(), business?: { on: boolean; live: boolean; code: string }) {
   const s = await loadFlow(store, home), spend = await packSpend(store, home, s, now), bills = business ? await loadBills(store, home) : NO_BILLS, linked = new Set(s.cases.map((c) => c.jobId));
-  const shown = PACKS.filter((p) => (business ? p.id === s.joined?.pack : p.kind === 'homsaya')), cases = s.cases.map((c) => ({ ...c, needs: open(c) ? ticksFor(pack(c.pack)!, c.step as StepId, payState(bills, c.id)) : [], late: isLate(c, now.getTime()), working: live(c, now.getTime()), flow: flowOf(c), renews: renewsOn(c), byHand: c.fails >= MAX_FAILS, paid: Boolean(local.jobs.find((j) => j.id === c.jobId)?.paid) }));
+  const shown = PACKS.filter((p) => (business ? p.id === s.joined?.pack : p.kind === 'homsaya')), cases = s.cases.map((c) => ({ ...c, needs: open(c) ? ticksFor(pack(c.pack)!, c.step as StepId, payState(bills, c.id)) : [], late: isLate(c, now.getTime()), working: live(c, now.getTime()), flow: flowOf(c), renews: renewsOn(c), byHand: c.fails >= MAX_FAILS, auto: wantsDraft(s, c, now.getTime()), paid: Boolean(local.jobs.find((j) => j.id === c.jobId)?.paid) }));
   return {
-    business: business ?? null, staff: business ? viewStaff(await loadStaff(store, home), indiaDay(now.getTime())) : null, bills: business ? viewBills(bills, s.cases, indiaDay(now.getTime())) : null, joined: s.joined, items: s.items, members: business ? [] : [...s.members].reverse(),
+    ai: s.ai, today: indiaDay(now.getTime()), business: business ?? null, staff: business ? viewStaff(await loadStaff(store, home), indiaDay(now.getTime())) : null, bills: business ? viewBills(bills, s.cases, indiaDay(now.getTime())) : null, joined: s.joined, items: s.items, members: business ? [] : [...s.members].reverse(),
     cases: cases.filter(open).sort((a, b) => Number(b.late) - Number(a.late) || a.stepAt.localeCompare(b.stepAt)), finished: cases.filter((c) => !open(c)).reverse().slice(0, 30),
     jobs: local.jobs.filter((j) => !linked.has(j.id) && j.stage !== 'done' && j.stage !== 'stopped' && !pack(j.biz)!.locked).map(({ id, biz, area, at: when }) => ({ id, biz, area, at: when })),
     allStopped: s.stopped.includes('all'),

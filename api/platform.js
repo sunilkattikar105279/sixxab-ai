@@ -1475,6 +1475,7 @@ var AnthropicClient = class {
   async complete(req) {
     const res = await this.fetchImpl(`${this.baseUrl}/v1/messages`, {
       method: "POST",
+      ...this.cfg.timeoutMs ? { signal: AbortSignal.timeout(this.cfg.timeoutMs) } : {},
       headers: {
         "content-type": "application/json",
         "x-api-key": this.cfg.apiKey,
@@ -5621,14 +5622,14 @@ async function captureInbound(store2, orgId, state, lead, opts = {}) {
   return { ...r, duplicate: false };
 }
 function weeklyLeads(leads, wonIds, now, weeks = 8) {
-  const DAY12 = 864e5;
+  const DAY13 = 864e5;
   const today3 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const monday = today3 - (now.getUTCDay() + 6) % 7 * DAY12;
-  const rows = Array.from({ length: weeks }, (_, i) => ({ start: new Date(monday - (weeks - 1 - i) * 7 * DAY12).toISOString().slice(0, 10), leads: 0, won: 0 }));
-  const first3 = monday - (weeks - 1) * 7 * DAY12;
+  const monday = today3 - (now.getUTCDay() + 6) % 7 * DAY13;
+  const rows = Array.from({ length: weeks }, (_, i) => ({ start: new Date(monday - (weeks - 1 - i) * 7 * DAY13).toISOString().slice(0, 10), leads: 0, won: 0 }));
+  const first3 = monday - (weeks - 1) * 7 * DAY13;
   for (const l of leads) {
     if (l.repeat) continue;
-    const i = Math.floor((Date.parse(l.at) - first3) / (7 * DAY12));
+    const i = Math.floor((Date.parse(l.at) - first3) / (7 * DAY13));
     if (i < 0 || i >= weeks) continue;
     rows[i].leads++;
     if (wonIds.has(l.contactId)) rows[i].won++;
@@ -5639,12 +5640,12 @@ var REACHED = ["qualified", "proposal", "won"];
 function computeDashboard(o) {
   const now = o.now ?? /* @__PURE__ */ new Date();
   const t = now.getTime();
-  const DAY12 = 864e5;
+  const DAY13 = 864e5;
   const fresh2 = o.leads.leads.filter((l) => !l.repeat);
-  const in30 = fresh2.filter((l) => t - Date.parse(l.at) < 30 * DAY12);
+  const in30 = fresh2.filter((l) => t - Date.parse(l.at) < 30 * DAY13);
   const prev30 = fresh2.filter((l) => {
     const a5 = t - Date.parse(l.at);
-    return a5 >= 30 * DAY12 && a5 < 60 * DAY12;
+    return a5 >= 30 * DAY13 && a5 < 60 * DAY13;
   });
   const monthStart2 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
   const byId2 = new Map(o.crm.contacts.map((c) => [c.id, c]));
@@ -10405,7 +10406,9 @@ var PACKS2 = [
   ...SMB_KINDS.map((k) => ({ ...build(k), id: smbId(k.id), name: k.name[0], kind: "business", locked: null, budgetUsd: BUSINESS_BUDGET_USD }))
 ];
 var pack2 = (id5) => PACKS2.find((p) => p.id === id5);
-function stepGoal(p, step, c, sentBack = []) {
+var DRAFT_LANGS = ["en", "hi", "mr"];
+var IN_WORDS = { en: "in plain English", hi: "in simple everyday Hindi, in Devanagari script", mr: "in simple everyday Marathi, in Devanagari script" };
+function stepGoal(p, step, c, sentBack = [], lang = "en") {
   const named = (l) => l.name ?? CATALOG[p.id]?.find((i) => i.id === l.id)?.name[0] ?? l.id, priced = c.lines.filter((l) => l.price !== null);
   const order2 = c.lines.map((l) => `- ${l.qty} x ${named(l)}: ${l.price === null ? "[PRICE] after a visit" : `\u20B9${l.price * l.qty}`}`);
   const s = p.steps[step];
@@ -10418,7 +10421,7 @@ function stepGoal(p, step, c, sentBack = []) {
     `Step: ${step}. Prepare: ${s.prepares}`,
     ...step === "deliver" ? [`Proof needed: ${p.proof.map((x) => x.label).join("; ")}.`] : [],
     ...sentBack.length ? [`The last draft was sent back. Fix this: ${sentBack.join("; ")}.`] : [],
-    "Write the draft itself and nothing else, in plain English, under 180 words. Use [NAME] for the customer. A person reads it before anyone else does."
+    `Write the draft itself and nothing else, ${IN_WORDS[lang]}, under 180 words. Use [NAME] for the customer. ${lang === "en" ? "" : "Keep item names, numbers, \u20B9 amounts and anything in [BRACKETS] exactly as given. Use common English words people say every day, such as payment or booking, where that is clearer. "}A person reads it before anyone else does.`
   ].join("\n");
 }
 
@@ -10680,7 +10683,7 @@ var FlowError = class extends Error {
 function need3(ok, message, status = 400) {
   if (!ok) throw new FlowError(message, status);
 }
-var FLOW_EVENTS = ["flow.start", "flow.run", "flow.draft", "flow.fail", "flow.ok", "flow.back", "flow.stop", "flow.switch", "flow.budget", "flow.items", "flow.join", "flow.pilot"];
+var FLOW_EVENTS = ["flow.start", "flow.run", "flow.draft", "flow.fail", "flow.ok", "flow.back", "flow.stop", "flow.switch", "flow.budget", "flow.items", "flow.join", "flow.pilot", "flow.ai"];
 var REASONS = { fact: "A fact is wrong", price: "A price is wrong", tone: "The tone is wrong", long: "It is too long", missing: "Something is missing" };
 var MAX_FAILS = 3;
 var RUN_MINUTES = 6;
@@ -10710,7 +10713,7 @@ var fresh = (step, at2) => ({ step, stepAt: at2, draft: null, back: [], fails: 0
 var live = (c, now) => c.runAt !== null && now - Date.parse(c.runAt) <= RUN_MINUTES * 6e4;
 function computeFlow(events) {
   const cases = /* @__PURE__ */ new Map(), jobs = /* @__PURE__ */ new Set(), members = /* @__PURE__ */ new Map();
-  let items = [], joined = null;
+  let items = [], joined = null, ai = { auto: true, lang: "en" };
   let stopped = [], budgets = {}, taskPack = {};
   for (const e of events) {
     const d = e.detail;
@@ -10720,6 +10723,10 @@ function computeFlow(events) {
     }
     if (e.action === "flow.budget") {
       budgets = { ...budgets, [d.pack]: d.usd };
+      continue;
+    }
+    if (e.action === "flow.ai") {
+      ai = { auto: d.auto, lang: d.lang };
       continue;
     }
     if (e.action === "flow.items") {
@@ -10759,7 +10766,7 @@ function computeFlow(events) {
     if (e.action === "flow.run") {
       if (!c.draft && !live(c, Date.parse(e.at)) && [...cases.values()].filter((x) => live(x, Date.parse(e.at))).length < MAX_LIVE) change({ runAt: e.at, runTask: d.taskId });
     } else if (e.action === "flow.draft") {
-      if (c.runTask === d.taskId) change({ draft: { text: d.text, agentId: d.agentId, taskId: d.taskId, at: e.at }, runAt: null });
+      if (c.runTask === d.taskId) change({ draft: { text: d.text, agentId: d.agentId, taskId: d.taskId, at: e.at, lang: d.lang ?? "en" }, runAt: null });
     } else if (e.action === "flow.fail") {
       if (!d.taskId || c.runTask === d.taskId) change({ fails: c.fails + 1, runAt: null, runTask: null });
     } else if (e.action === "flow.back") {
@@ -10772,7 +10779,7 @@ function computeFlow(events) {
       change({ ...fresh(next, e.at), proof: c.step === "deliver" ? proof : c.proof, done: [...c.done, { step: c.step, by: e.actor, at: e.at, how: d.how }] });
     }
   }
-  return { items, joined, members: [...members.values()], cases: [...cases.values()], stopped, budgets, taskPack };
+  return { ai, items, joined, members: [...members.values()], cases: [...cases.values()], stopped, budgets, taskPack };
 }
 var loadFlow = async (store2, home) => computeFlow(await store2.listAuditByActions(home, [...FLOW_EVENTS]));
 async function agentsStopped(store2, orgId) {
@@ -10860,6 +10867,7 @@ async function begin(store2, home, who, s, record17) {
 async function prepareStep(store2, home, who, b, settleMs, run) {
   const s = await loadFlow(store2, home), c = at(s, b), p = pack2(c.pack);
   need3(!who.business || who.business.on, "Your workspace is not switched on yet", 409);
+  need3(b.auto !== true || wantsDraft(s, c), "The AI does not draft this step by itself", 409);
   need3(c.fails < MAX_FAILS, "The agent failed three times. Please do this step yourself.", 409);
   need3(!c.draft, "There is already a draft to check", 409);
   need3(!live(c, Date.now()), "The agent is already working on this", 409);
@@ -10875,9 +10883,9 @@ async function prepareStep(store2, home, who, b, settleMs, run) {
     claimed = id5;
   };
   try {
-    const { taskId, text: text30 } = await run(agentId, claim, c, p);
+    const { taskId, text: text30 } = await run(agentId, claim, c, p, s.ai.lang);
     need3(text30.trim(), "The agent wrote nothing");
-    await write(store2, home, agentId, "flow.draft", { id: c.id, step: c.step, taskId, agentId, text: text30.trim().slice(0, 4e3), summary: `${p.name}: draft ready for ${c.step}` }, taskId);
+    await write(store2, home, agentId, "flow.draft", { id: c.id, step: c.step, taskId, agentId, text: text30.trim().slice(0, 4e3), lang: s.ai.lang, summary: `${p.name}: draft ready for ${c.step}` }, taskId);
   } catch (e) {
     if (e instanceof FlowError && !claimed) throw e;
     await write(store2, home, agentId, "flow.fail", { id: c.id, step: c.step, taskId: claimed, summary: `${p.name}: draft failed for ${c.step}` });
@@ -10926,6 +10934,14 @@ var ACTS = {
     need3(b.scope === "all" || p && mine(who, p), "Pick a service");
     need3(typeof b.on === "boolean", "Say on or off");
     await write(store2, home, who.label, "flow.switch", { scope: b.scope, on: b.on, summary: `Agents ${b.on ? "started" : "stopped"}: ${b.scope === "all" ? "everything" : pack2(b.scope).name}` });
+  },
+  /** Turns automatic drafts on or off, and sets the language of the next drafts. Approval stays with a person either way. */
+  async ai({ store: store2, home, who, b, s }) {
+    need3(typeof b.auto === "boolean", "Say on or off");
+    const lang = DRAFT_LANGS.find((l) => l === b.lang);
+    need3(lang, "Pick a language");
+    if (s.ai.auto === b.auto && s.ai.lang === lang) return;
+    await write(store2, home, who.label, "flow.ai", { auto: b.auto, lang, summary: `AI drafts: ${b.auto ? "automatic" : "on request"}, ${lang}` });
   },
   async budget({ store: store2, home, who, b }) {
     const p = pack2(b.pack), usd = Number(b.usd);
@@ -10998,11 +11014,16 @@ var dueAt = (c) => {
   return c.step === "deliver" ? Math.max(endOf(c.on), Date.parse(c.stepAt)) : c.step === "review" ? Math.max(hours, endOf(c.on)) : Math.min(hours, endOf(c.on));
 };
 var isLate = (c, now = Date.now()) => open(c) && now > dueAt(c);
+var DAY6 = 864e5;
+var MAX_SENT_BACK = 2;
+var wantsDraft = (s, c, now = Date.now()) => s.ai.auto && open(c) && !c.draft && !live(c, now) && c.fails === 0 && c.back.length <= MAX_SENT_BACK && !pack2(c.pack).locked && (c.step !== "repeat" || dueAt(c) - now <= DAY6);
 var NO_BILLS = computeBills([]);
 async function viewFlow(store2, home, local2, now = /* @__PURE__ */ new Date(), business2) {
   const s = await loadFlow(store2, home), spend = await packSpend(store2, home, s, now), bills = business2 ? await loadBills(store2, home) : NO_BILLS, linked = new Set(s.cases.map((c) => c.jobId));
-  const shown = PACKS2.filter((p) => business2 ? p.id === s.joined?.pack : p.kind === "homsaya"), cases = s.cases.map((c) => ({ ...c, needs: open(c) ? ticksFor(pack2(c.pack), c.step, payState(bills, c.id)) : [], late: isLate(c, now.getTime()), working: live(c, now.getTime()), flow: flowOf(c), renews: renewsOn(c), byHand: c.fails >= MAX_FAILS, paid: Boolean(local2.jobs.find((j) => j.id === c.jobId)?.paid) }));
+  const shown = PACKS2.filter((p) => business2 ? p.id === s.joined?.pack : p.kind === "homsaya"), cases = s.cases.map((c) => ({ ...c, needs: open(c) ? ticksFor(pack2(c.pack), c.step, payState(bills, c.id)) : [], late: isLate(c, now.getTime()), working: live(c, now.getTime()), flow: flowOf(c), renews: renewsOn(c), byHand: c.fails >= MAX_FAILS, auto: wantsDraft(s, c, now.getTime()), paid: Boolean(local2.jobs.find((j) => j.id === c.jobId)?.paid) }));
   return {
+    ai: s.ai,
+    today: indiaDay(now.getTime()),
     business: business2 ?? null,
     staff: business2 ? viewStaff(await loadStaff(store2, home), indiaDay(now.getTime())) : null,
     bills: business2 ? viewBills(bills, s.cases, indiaDay(now.getTime())) : null,
@@ -11148,7 +11169,7 @@ async function executeTool(deps2, task, agent, use, inputOverride) {
     return { type: "tool_result", tool_use_id: use.id, content: `Failed: ${msg}`, is_error: true };
   }
 }
-var MAX_TOKENS = { router: 1024, worker: 8192, planner: 8192 };
+var MAX_TOKENS = { router: 2048, worker: 8192, planner: 8192 };
 async function runTask(deps2, taskId) {
   let task = await deps2.store.getTask(taskId);
   if (!task) throw new Error(`Task ${taskId} not found`);
@@ -11258,7 +11279,7 @@ function computeAgentProof(events, counts, agents = AGENTS7) {
 // core/governance.ts
 var EXTERNAL = ["publish_post", "reply_comment", "send_message", "send_email_campaign", "spend_money"];
 var STAGE_KEYS = ["startup", "struggle", "scale", "success", "significance", "sixxab"];
-var DAY6 = 24 * 3600 * 1e3;
+var DAY7 = 24 * 3600 * 1e3;
 var r22 = (n) => Math.round(n * 100) / 100;
 function allocate(items, amount2) {
   const total = items.reduce((s, i) => s + i.usage, 0);
@@ -11282,7 +11303,7 @@ function statusChecks(c, failed24h) {
 }
 function computeGovernance(input) {
   const now = input.now.getTime();
-  const within2 = (e, days) => now - Date.parse(e.at) <= days * DAY6;
+  const within2 = (e, days) => now - Date.parse(e.at) <= days * DAY7;
   const all = input.orgs.flatMap((o) => o.events30d);
   const rate2 = input.inrPerUsd && input.inrPerUsd > 0 ? input.inrPerUsd : DEFAULT_INR_PER_USD;
   const toUsd3 = (amount2, currency) => currency === "INR" ? amount2 / rate2 : amount2;
@@ -11428,14 +11449,14 @@ var EVENTS2 = [
   "settings.automation",
   "billing.plan"
 ];
-var DAY7 = 24 * 3600 * 1e3;
+var DAY8 = 24 * 3600 * 1e3;
 async function loadFixedCosts(store2, adminOrgId) {
   const last = (await store2.listAuditByActions(adminOrgId, ["settings.techcost"])).at(-1);
   const costs = last?.detail.costs ?? {};
   return Object.fromEntries(Object.entries(costs).map(([k, v]) => [k, Number(v)]).filter(([, v]) => Number.isFinite(v)));
 }
 async function orgSnapshot(store2, orgId, now) {
-  const since7 = new Date(now - 7 * DAY7).toISOString();
+  const since7 = new Date(now - 7 * DAY8).toISOString();
   const [profile, events, tasks, approvals, proofEvents] = await Promise.all([
     loadBusinessProfile(store2, orgId),
     store2.listAuditByActions(orgId, EVENTS2),
@@ -11456,7 +11477,7 @@ async function orgSnapshot(store2, orgId, now) {
     stepsTotal: j.steps.length,
     pendingApprovals: approvals.map((a5) => a5.createdAt),
     tasks7d: tasks.map((t) => ({ status: t.status })),
-    events30d: events.filter((e) => now - Date.parse(e.at) <= 30 * DAY7),
+    events30d: events.filter((e) => now - Date.parse(e.at) <= 30 * DAY8),
     proofEvents,
     plan: lastPlan ? { name: String(lastPlan.detail.name), monthlyFee: Number(lastPlan.detail.monthlyFee), currency: String(lastPlan.detail.currency) } : null
   };
@@ -17189,7 +17210,7 @@ __export(marketing_exports, {
 });
 
 // core/marketingflow.ts
-var DAY8 = 864e5;
+var DAY9 = 864e5;
 function unanswered(contacts) {
   return contacts.filter((c) => isInbound(c) && c.stage === "lead" && !c.lastTouch && !c.history.some((h) => h.by === "Speed-to-Lead"));
 }
@@ -17201,7 +17222,7 @@ function marketingFlow(i, now = Date.now()) {
   const drafts = i.posts.filter((p) => p.status === "draft").length;
   const sent = i.posts.filter((p) => p.status === "sent").length;
   const waitingList = unanswered(i.contacts);
-  const fresh2 = waitingList.filter((c) => now - Date.parse(c.createdAt) <= ENQUIRY_FRESH_DAYS * DAY8).length;
+  const fresh2 = waitingList.filter((c) => now - Date.parse(c.createdAt) <= ENQUIRY_FRESH_DAYS * DAY9).length;
   const inbound = i.contacts.filter(isInbound);
   const handedOff = inbound.filter((c) => c.stage !== "lead").length;
   const actions = [];
@@ -33410,7 +33431,7 @@ function sectorOfAction(action) {
 }
 
 // core/pulse.ts
-var DAY9 = 864e5;
+var DAY10 = 864e5;
 var PULSE_DAYS = 14;
 var PROPERTIES = [
   { id: "platform", name: "SIXXAB AI platform", site: "sixxab.ai", lines: ["SIXXAB AI", "SIXXAB CxO", "SIXXAB Automation", "SIXXAB Relaunch", "SIXXAB Modernize", "SIXXAB Workforce", "Other"] },
@@ -33474,7 +33495,7 @@ function crmFromEvents(events, now) {
     const l = lines3[c.line] ??= {};
     l[c.stage] = (l[c.stage] ?? 0) + 1;
   }
-  const since = now - PULSE_DAYS * DAY9;
+  const since = now - PULSE_DAYS * DAY10;
   return {
     source: "events",
     total: contacts.length,
@@ -33497,9 +33518,9 @@ function funnelOf(c, paying, note) {
 }
 function computePulse(input) {
   const { now } = input;
-  const since7 = now - 7 * DAY9;
-  const since24 = now - DAY9;
-  const days = Array.from({ length: PULSE_DAYS }, (_, i) => dayKey(now - (PULSE_DAYS - 1 - i) * DAY9));
+  const since7 = now - 7 * DAY10;
+  const since24 = now - DAY10;
+  const days = Array.from({ length: PULSE_DAYS }, (_, i) => dayKey(now - (PULSE_DAYS - 1 - i) * DAY10));
   const dayIndex = new Map(days.map((d, i) => [d, i]));
   const monthKey2 = new Date(now).toISOString().slice(0, 7);
   const events = [...input.events].sort((a5, b) => a5.at.localeCompare(b.at));
@@ -33555,7 +33576,7 @@ function computePulse(input) {
     failed7: postList.filter((p) => p.status === "failed" && p.at >= since7).length
   };
   const leadForms7 = events.filter((e) => e.action === "lead.captured" && recent(e)).length;
-  const leadForms30 = events.filter((e) => e.action === "lead.captured" && recent(e, now - 30 * DAY9)).length;
+  const leadForms30 = events.filter((e) => e.action === "lead.captured" && recent(e, now - 30 * DAY10)).length;
   const tasks = {
     running: input.tasks.filter((t) => t.status === "running" || t.status === "planned").length,
     waiting: input.tasks.filter((t) => t.status === "awaiting_approval" || t.status === "draft_for_human").length,
@@ -34103,7 +34124,7 @@ var PHONE = /^\+?[0-9][0-9 -]{8,16}$/;
 var EMAIL5 = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 var RERA = /^P[A-Z]?[0-9]{11,13}$/;
 var ANY_RERA = /^(?:P[A-Z]?[0-9]{11,13}|(?:TOR\/)?PRM\/KA\/RERA\/[0-9]{3,4}\/[0-9]{2,4}\/PR\/[0-9A-Z]{4,8}\/[0-9]{4,8})$/;
-var DAY10 = /^\d{4}-\d{2}-\d{2}$/;
+var DAY11 = /^\d{4}-\d{2}-\d{2}$/;
 var NONE = { agentNo: "", agentExpiry: "", legal: false, privacy: false, gst: false, live: false };
 var text22 = (v, max) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
 var oneOf3 = (v, list4, what) => {
@@ -34189,7 +34210,7 @@ var openFor = (s, today3) => {
 async function saveSettings3(store2, home, input, by, regionOpen = true) {
   const s = { agentNo: text22(input.agentNo, 20).toUpperCase(), agentExpiry: text22(input.agentExpiry, 10), legal: input.legal === true, privacy: input.privacy === true, gst: input.gst === true, live: input.live === true };
   need6(!s.agentNo || AGENT_NO.test(s.agentNo), "A MahaRERA agent number starts with A");
-  need6(!s.agentNo || DAY10.test(s.agentExpiry), "Add the date the agent registration expires");
+  need6(!s.agentNo || DAY11.test(s.agentExpiry), "Add the date the agent registration expires");
   need6(!s.live || s.legal && s.privacy, "Going live needs the lawyer check and the approved privacy notice");
   need6(!s.live || regionOpen, "Going live needs all six Maharashtra launch checks ticked first");
   await write5(store2, home, by, "estates.settings", { record: s, summary: `Estates settings saved, ${s.live ? "live" : "not live"}` });
@@ -34266,7 +34287,7 @@ async function addClaim(store2, home, who, input) {
 async function addPartner(store2, home, who, input, today3) {
   const p = { id: newId(), userId: who.userId, by: who.label, name: text22(input.name, 100), agentNo: text22(input.agentNo, 20).toUpperCase(), expiry: text22(input.expiry, 10), districts: text22(input.districts, 160), phone: text22(input.phone, 18) };
   need6(p.name.length >= 2 && p.districts.length >= 3, "Add your name and the districts you cover");
-  need6(AGENT_NO.test(p.agentNo) && DAY10.test(p.expiry), "Add your MahaRERA agent number and its expiry date");
+  need6(AGENT_NO.test(p.agentNo) && DAY11.test(p.expiry), "Add your MahaRERA agent number and its expiry date");
   need6(p.expiry >= today3, "That agent registration has expired");
   contact(p.phone);
   await write5(store2, home, who.label, "estates.partner", { record: p, summary: `${p.name} applied as a channel partner` });
@@ -34302,7 +34323,7 @@ async function reviewAgency(store2, home, input, by, today3) {
   const status = oneOf3(input.status, ["pending", "approved", "declined"], "decision"), a5 = (await loadEstates(store2, home)).agencies.find((x) => x.id === input.id);
   need6(a5, "That agency was not found");
   const plan2 = status === "approved" ? oneOf3(input.plan, AGENCY_PLANS, "plan") : "", until = status === "approved" ? text22(input.until, 10) : "";
-  need6(status !== "approved" || DAY10.test(until) && until >= today3, "Add the date the plan runs to");
+  need6(status !== "approved" || DAY11.test(until) && until >= today3, "Add the date the plan runs to");
   await write5(store2, home, by, "estates.agency_status", { id: a5.id, status, plan: plan2, until, summary: `Agency desk for ${a5.name}: ${status}` });
 }
 var agencyOpen = (a5, today3) => Boolean(a5 && a5.status === "approved" && a5.until >= today3);
@@ -34452,7 +34473,7 @@ async function logContact(store2, home, input, by) {
   need6(n, "That request was not found");
   need6(!n.withdrawn, "This person withdrew: do not contact them");
   const c = { id: newId(), needId: n.id, kind: oneOf3(input.kind, CONTACT_KINDS, "kind of contact"), note: text22(input.note, 400), next: text22(input.next, 10), by };
-  need6(!c.next || DAY10.test(c.next), "Pick a date for the next step");
+  need6(!c.next || DAY11.test(c.next), "Pick a date for the next step");
   await write5(store2, home, by, "estates.contact", { record: c, summary: "Contact logged on a request" });
 }
 async function saveTenancy(store2, home, input, by) {
@@ -34477,7 +34498,7 @@ async function saveTenancy(store2, home, input, by) {
   need6(t.place.length >= 3 && t.tenant.length >= 2, "Add the home and the tenant\u2019s name");
   need6(PHONE.test(t.phone), "That mobile number does not look right");
   need6(t.dueDay >= 1 && t.dueDay <= 31, "The rent day is between 1 and 31");
-  need6(DAY10.test(t.start) && DAY10.test(t.end) && t.end > t.start, "The end date must be after the start date");
+  need6(DAY11.test(t.start) && DAY11.test(t.end) && t.end > t.start, "The end date must be after the start date");
   const limit4 = /* @__PURE__ */ new Date(`${t.start}T00:00:00Z`);
   limit4.setUTCMonth(limit4.getUTCMonth() + MAX_MONTHS);
   need6(t.end <= limit4.toISOString().slice(0, 10), `A leave and licence agreement runs for up to ${MAX_MONTHS} months`);
@@ -34554,7 +34575,7 @@ async function saveJob(store2, home, input, by) {
   need6(!j.phone || PHONE.test(j.phone), "That mobile number does not look right");
   need6(!j.needId || s.needs.some((n) => n.id === j.needId && !n.withdrawn), "That request was not found or was withdrawn");
   need6(j.stagesDone >= 0 && j.stagesDone <= BUILD_STAGES.length, "Pick a stage");
-  need6(DAY10.test(j.start) && DAY10.test(j.due) && j.due > j.start, "The finish date must be after the start date");
+  need6(DAY11.test(j.start) && DAY11.test(j.due) && j.due > j.start, "The finish date must be after the start date");
   need6(j.stagesDone === 0 && j.paid === 0 || j.contractRef.length >= 3 && j.firm.length >= 3, "Add the firm and the signed contract\u2019s reference before any stage or payment");
   await write5(store2, home, by, "estates.job", { record: j, summary: `Construction job ${old ? "updated" : "added"}` });
 }
@@ -36254,8 +36275,8 @@ var BazaarRestStore = class {
 var UUID3 = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 var EMAIL8 = /^[^\s@,;"<>|]{1,80}@[^\s@,;"<>|]{1,100}\.[a-z]{2,24}$/;
 var CONTACT = /\S+@\S+\.\S+|(?:\d[\s().-]?){10,}/;
-var DAY11 = 864e5;
-var YEAR = 366 * DAY11;
+var DAY12 = 864e5;
+var YEAR = 366 * DAY12;
 var text28 = (v, what, min, max) => {
   const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
   if (s.length < min || s.length > max) throw new BazaarError(`${what}: use ${min} to ${max} characters`);
@@ -36277,7 +36298,7 @@ var oneOf5 = (v, list4, what) => {
 function day(v, what, back = 2) {
   const t = typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) ? Date.parse(`${v}T00:00:00Z`) : NaN;
   if (!Number.isFinite(t) || new Date(t).toISOString().slice(0, 10) !== v) throw new BazaarError(`${what}: pick a date`);
-  if (t < Date.now() - back * DAY11 || t > Date.now() + YEAR) throw new BazaarError(`${what}: pick a date within ${back > 366 ? "the last few years" : "a year"}`);
+  if (t < Date.now() - back * DAY12 || t > Date.now() + YEAR) throw new BazaarError(`${what}: pick a date within ${back > 366 ? "the last few years" : "a year"}`);
   return v;
 }
 var emails = (v) => {
@@ -36290,7 +36311,7 @@ function lines2(v, what, min, max) {
   if (s.length < min || s.length > max) throw new BazaarError(`${what}: use ${min} to ${max} characters`);
   return s;
 }
-var today2 = (add = 0) => new Date(Date.now() + add * DAY11).toISOString().slice(0, 10);
+var today2 = (add = 0) => new Date(Date.now() + add * DAY12).toISOString().slice(0, 10);
 
 // core/bazaar-writer.ts
 var LANGS2 = [["en", "English"], ["hi", "\u0939\u093F\u0928\u094D\u0926\u0940"], ["mr", "\u092E\u0930\u093E\u0920\u0940"]];
@@ -36401,7 +36422,7 @@ async function writeWithClaude(w, f, lang) {
 var UNITS = ["kg", "tonnes", "pieces", "boxes", "tins", "litres", "metres"];
 var DRAFT_KIND = { stock: "order", due: "reminder", camp: "campaign" };
 var BLANK2 = /\[[A-Z][A-Z ]*\]/;
-var REMIND_AGAIN = 7 * DAY11;
+var REMIND_AGAIN = 7 * DAY12;
 var MAX_RECORDS = 300;
 var HISTORY = 30;
 var YEARS_BACK = 5 * 366;
@@ -36936,6 +36957,23 @@ __export(flow_exports, {
   postFlow: () => postFlow,
   seenFlow: () => seenFlow
 });
+
+// server/flow-run.ts
+async function draftStep(store2, home, who, b, runtime, settleMs = 0) {
+  await prepareStep(store2, home, who, b, settleMs, async (agentId, started, c, p, lang) => {
+    const task = await createTask(store2, home, agentId, stepGoal(p, c.step, c, c.back.map((r) => REASONS[r]), lang));
+    await started(task.id);
+    const stopWhen = async () => {
+      const s = await loadFlow(store2, home);
+      return packBlocked({ ...s, cases: [] }, p, await packSpend(store2, home, s));
+    };
+    const { task: done2 } = await runTask({ ...await runtime(), stopWhen }, task.id);
+    if (done2.status !== "done") throw new Error(done2.output ?? "The task did not finish");
+    return { taskId: task.id, text: done2.output ?? "" };
+  });
+}
+
+// server/routes/flow.ts
 async function seenFlow({ store: store2, home, org, live: live2 = false }) {
   if (!org) return viewFlow(store2, home, await loadLocal(store2, home));
   return viewFlow(store2, org, NO_JOBS, /* @__PURE__ */ new Date(), { on: await pilotOn(store2, org), live: live2, code: memberCode(org) });
@@ -36957,17 +36995,7 @@ async function postFlow(deps2, b) {
       await joinPilot(store2, deps2.home, org, who, b);
     } else if (b.action === "start") await startCase(store2, home, who, b, local2);
     else if (b.action === "prepare") {
-      await prepareStep(store2, home, who, b, deps2.settleMs ?? 0, async (agentId, started, c, p) => {
-        const task = await createTask(store2, home, agentId, stepGoal(p, c.step, c, c.back.map((r) => REASONS[r])));
-        await started(task.id);
-        const stopWhen = async () => {
-          const s = await loadFlow(store2, home);
-          return packBlocked({ ...s, cases: [] }, p, await packSpend(store2, home, s));
-        };
-        const { task: done2 } = await runTask({ ...await runtime(), stopWhen }, task.id);
-        if (done2.status !== "done") throw new Error(done2.output ?? "The task did not finish");
-        return { taskId: task.id, text: done2.output ?? "" };
-      });
+      await draftStep(store2, home, who, b, runtime, deps2.settleMs);
     } else if (BILL_ACTIONS.includes(String(b.action))) {
       if (!who.business?.on) throw new FlowError(org ? "Your workspace is not switched on yet" : "Invoices are for a small business in its own workspace", 409);
       const s = await loadFlow(store2, home);
