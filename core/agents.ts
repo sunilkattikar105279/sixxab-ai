@@ -675,9 +675,9 @@ export function getAgent(id: string): RoleCard | undefined {
 /** The agents built for SIXXAB Brands (brands.sixxab.ai). */
 export const BRAND_AGENTS: RoleCard[] = AGENTS.filter((a) => a.product === 'brands');
 
-/** Agents the founder's planner may hand work to. The sector desk teams (Tech, Health, Agri, Finserv, Bazaar, Campus) run from
+/** Agents the founder's planner may hand work to. The sector desk teams (Tech, Health, Agri, Finserv, Bazaar, Campus) and the case agents run from
  * their own platforms, so they stay off the planner's roster and do not lengthen every plan. */
-const DESK_PRODUCTS = new Set(['tech', 'health', 'agri', 'finserv', 'bazaar', 'campus']);
+const DESK_PRODUCTS = new Set(['tech', 'health', 'agri', 'finserv', 'bazaar', 'campus', 'local']);
 export function runnableAgents(): RoleCard[] {
   return AGENTS.filter((a) => a.usesModel && a.id !== 'morning-briefing' && a.id !== 'founder-orchestrator' && !DESK_PRODUCTS.has(a.product ?? ''));
 }

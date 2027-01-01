@@ -1,0 +1,130 @@
+// The Homsaya app (sixxab.ai/local/app): one installed app for customers, partners and the owner. The server decides what each person
+// may see and do (/api/local, and /api/flow for the owner). No order, name or phone number is kept on the phone.
+import { api, getSession, isEmail, sendEmailCode, sessionFromRedirect, signOut, verifyEmailCode } from '../lib/auth';
+import { AREAS, BUSINESSES, STAGES, business } from '../../core/local.js';
+import { CATALOG } from '../../core/local-catalog.js';
+import { STEPS } from '../../core/packs.js';
+import { SMB_KINDS, smbId } from '../../core/smb-packs.js';
+import { mark } from '../../scripts/local-art.mjs';
+import { APP } from './local-app-words.js';
+import { WORDS } from './local-desk-words.js';
+import { SHOP } from './shop-words.js';
+import { samplePortal } from './local-desk-preview.js';
+
+const $ = (q) => document.querySelector(q), esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), inr = (n) => `₹${n.toLocaleString('en-IN')}`;
+const LANGS = ['en', 'hi', 'mr'], NAMES = ['English', 'हिन्दी', 'मराठी'], KEY = 'sixxab-local-lang', REASONS = ['fact', 'price', 'tone', 'long', 'missing'], PAGE = /^https:\/\/(rzp\.io|([a-z0-9-]+\.)?razorpay\.com)\//;
+const recall = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+let lang = Math.max(0, LANGS.indexOf(recall())), S = null, info = null, F = null, session = null, sample = null, role = 'business', tab = 'home', codeFor = '', sure = '', failed = false, prompt = null, how = false, working = '';
+const t = (k) => (APP[k] ?? SHOP[k] ?? WORDS[k])[lang], btn = (a, id, text, cls = '', more = '') => `<button type="button" data-a="${a}" data-id="${esc(id)}" class="${cls}"${more}>${text}</button>`;
+const opts = (a, v) => a.map(([k, x]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
+const toast = (x) => { $('#toast').textContent = x; clearTimeout(toast.t); toast.t = setTimeout(() => { $('#toast').textContent = ''; }, 5000); };
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, apple = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const ICON = { home: 'M4 11 12 4l8 7v9H4z', orders: 'M6 4h12v16H6zM9 9h6M9 13h6', work: 'M4 8h16v11H4zM9 8V5h6v3', cases: 'M5 12l4 4L19 6', ai: 'M12 4v6M12 14v6M4 12h6M14 12h6', me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c1-4 4-5 7-5s6 1 7 5' };
+const isOpen = (id) => Boolean(S?.services.find((s) => s.id === id)?.open && info?.regions.some((r) => r.open));
+
+const homeTab = () => `<h1>${t('hello')}</h1>${BUSINESSES.some((b) => isOpen(b.id)) ? '' : `<p class="mut">${t('shut')}</p>`}${installed() ? '' : `<div class="inst"><h2>${t('install')}</h2><p>${how ? t(apple ? 'ios' : 'other') : t('installp')}</p>${how ? '' : btn('install', '', t('installgo'), 'pri')}</div>`}
+${session && !F ? '' : F && !F.business ? '' : F?.business?.on ? '' : `<div class="inst"><h2>${t('bizh')}</h2><p>${t('bizp')}</p>${btn('tab', session || sample ? 'cases' : 'me', t('bizgo'))}</div>`}
+<div class="svc">${BUSINESSES.map((b) => `<a href="/local/${b.id}/shop${lang ? `/${LANGS[lang]}` : ''}" style="background:${b.bg};--a:${b.accent}">${mark(b.id === 'homsaya' ? 'help' : b.id)}<b translate="no">${esc(b.name)}</b><span>${esc(APP_HEADS[LANGS[lang]][b.id])}</span><span class="mut">${isOpen(b.id) ? t('open') : t('soon')}</span></a>`).join('')}</div>`;
+const signIn = () => `<h1>${t('signin')}</h1><p class="mut">${t('signinp')}</p><form data-f="${codeFor ? 'code' : 'email'}">${codeFor ? `<label>${t('code')}<input id="l-code" inputmode="numeric" autocomplete="one-time-code" required></label><button class="pri">${t('go')}</button>` : `<label>${t('email')}<input id="l-email" type="email" autocomplete="email" required></label><button class="pri">${t('sendcode')}</button>`}</form>`;
+const bars = (n, all) => `<div class="prog" aria-hidden="true">${Array.from({ length: all }, (_, i) => `<s class="${i <= n ? 'on' : ''}"></s>`).join('')}</div>`;
+const jobHead = (j) => `<div><div><h2 translate="no">${esc(business(j.biz).name)}</h2><p class="mut">${esc(j.area)}, ${esc(j.slot)}</p></div><span class="tag">${WORDS[j.stage][lang]}</span></div>${j.stage === 'stopped' ? '' : bars(STAGES.indexOf(j.stage), STAGES.length)}${j.lines ? `<p>${j.lines.map((l) => `${l.qty} × ${esc(CATALOG[j.biz].find((i) => i.id === l.id)?.name[lang] ?? l.id)}`).join(', ')}</p>` : ''}`;
+function money(j) {
+  if (j.paid && !(j.paid.mode === 'test' && S.pay.mode === 'live')) return `<p><b>${SHOP[j.refunded ? 'refunded' : j.stage === 'stopped' ? 'refund' : j.paid.mode === 'live' ? 'paid' : 'test'][lang]}</b>: ${inr(j.paid.amount)}</p>`;
+  if (!j.quote || j.stage === 'stopped') return '';
+  return S.pay.ready && isOpen(j.biz) ? `<div class="row">${btn('pay', j.id, `${SHOP.pay[lang]} ${inr(j.quote)}`, 'pri')}${btn('check', j.id, t('again'))}</div>` : `<p class="mut">${inr(j.quote)}. ${t('paynot')}</p>`;
+}
+const ordersTab = () => (!S.jobs.length ? `<h1>${SHOP.none[lang]}</h1>${btn('tab', 'home', t('browse'), 'pri')}` : `<h1>${t('orders')}</h1>${S.jobs.map((j) => `<article class="it">${jobHead(j)}${money(j)}${j.stage === 'done' || j.stage === 'stopped' ? '' : `<div>${btn('stop', j.id, sure === j.id ? t('confirm') : WORDS.stop[lang], 'quiet')}</div>`}</article>`).join('')}`);
+const workTab = () => `<h1>${t('work')}</h1>${S.work.length ? S.work.map((j) => `<article class="it">${jobHead(j)}${j.stage === 'active' ? btn('finish', j.id, t('finish'), 'pri') : ''}</article>`).join('') : `<p class="mut">${t('nowork')}</p>`}`;
+
+const kindName = (id) => SMB_KINDS.find((k) => smbId(k.id) === id)?.name[lang], packName = (id) => kindName(id) ?? business(id)?.name ?? id;
+const place = (c) => `#${c.no}, ${c.lines.length && c.lines[0].name ? esc(c.lines.map((l) => `${l.qty} × ${l.name}`).join(', ')) : esc(c.area)}${c.sample ? ` <span class="tag">${t('practice')}</span>` : ''}`;
+function caseCard(c) {
+  const at = STEPS.indexOf(c.step), p = F.packs.find((x) => x.id === c.pack), held = c.jobId && c.step === 'pay' && !c.paid;
+  const tools = p.blocked ? `<p class="note">${esc(p.blocked)}.</p>` : c.byHand ? `<p class="note">${t('byhand')}</p>` : !c.draft ? btn('prepare', c.id, t(working === c.id || c.working ? 'preparing' : 'prepare'), 'pri', working === c.id || c.working ? ' disabled' : '') : '';
+  return `<article class="it" id="c-${esc(c.id)}"><div><div><h2>${esc(packName(c.pack))}</h2><p class="mut">${place(c)}</p></div>${c.late ? `<span class="bad">${t('late')}</span>` : ''}</div>${bars(at, STEPS.length)}<h3>${t('stepof')} ${at + 1}/${STEPS.length}: ${t(c.step)}</h3>
+${c.draft ? `<h3>${t('draft')}</h3><pre class="draft" lang="en">${esc(c.draft.text)}</pre><div class="row">${btn('copy', c.id, t('copy'))}</div>` : tools}
+${c.needs.length ? `<fieldset style="border:0;padding:0;margin:0"><legend><b>${t(c.step === 'pay' ? 'tick' : 'proof')}</b></legend>${c.needs.map((x) => `<label class="ck"><input type="checkbox" data-proof="${esc(c.id)}" value="${x.id}"><span${x.id === 'money' ? '' : ' lang="en"'}>${x.id === 'money' ? t('money') : esc(x.label)}</span></label>`).join('')}</fieldset>` : ''}
+${held ? `<p class="note">${t('unpaid')}</p>` : c.draft ? `${btn('approve', c.id, t('approve'), 'pri')}<p class="mut">${t('nosend')}</p>` : btn('self', c.id, t('self'))}
+${c.draft ? `<div class="row"><label>${t('why')}<select id="b-${esc(c.id)}">${opts(REASONS.map((r) => [r, t(r)]))}</select></label>${btn('back', c.id, t('back'))}</div>` : ''}<div>${btn('stopcase', c.id, t(sure === c.id ? 'sure' : 'stopcase'), 'quiet')}</div></article>`;
+}
+const joinForm = () => `<h1>${t('bizh')}</h1><p>${t('bizp')}</p><form data-f="join"><label>${t('kind')}<select id="j-pack">${opts(SMB_KINDS.map((k) => [smbId(k.id), k.name[lang]]))}</select></label><label>${t('area')}<select id="j-area">${opts(AREAS.map((a) => [a, a]), 'Wakad')}</select></label><button class="pri">${t('join')}</button></form>`;
+const priceList = () => `<form data-f="items"><h2>${t('list')}</h2><p class="mut">${t('listp')}</p>${[...F.items, { name: '', price: null }].map((x) => `<div class="price"><label>${t('itemname')}<input data-item maxlength="60" value="${esc(x.name)}"></label><label>${t('rupees')}<input data-price type="number" inputmode="numeric" min="0" value="${x.price ?? ''}"></label></div>`).join('')}<button>${t('save')}</button></form>`;
+const counts = () => `<div class="kpi"><div><b>${F.cases.filter((c) => c.draft).length}</b>${t('waiting')}</div><div><b${F.cases.some((c) => c.late) ? ' class="bad"' : ''}>${F.cases.filter((c) => c.late).length}</b>${t('late')}</div><div><b>${F.cases.length}</b>${t('openc')}</div></div>`;
+const finished = () => F.finished.map((c) => `<p class="mut"><b>${esc(packName(c.pack))}</b> ${place(c)}: ${t(c.step)}</p>`).join('');
+function bizTab() {
+  if (!F.joined) return joinForm();
+  const head = `<h1>${esc(kindName(F.joined.pack))}</h1>`;
+  if (!F.business.on) return `${head}<div class="inst"><p>${t('mycode')}</p><h2 translate="no" style="letter-spacing:.08em">${esc(F.business.code)}</h2><p>${t('wait')}</p></div>${priceList()}`;
+  return `${head}${counts()}<form data-f="mine"><h2>${t('newcase')}</h2><p class="mut">${F.business.live ? t('newp') : t('onlypractice')}</p><div class="price"><label>${t('itemname')}<select id="m-item">${opts(F.items.map((x) => [x.id, `${x.name}${x.price === null ? '' : `, ${inr(x.price)}`}`]))}</select></label><label>${t('howmany')}<input id="m-qty" type="number" inputmode="numeric" min="1" max="10000" value="1" required></label></div><div class="row">${F.business.live ? `<button class="pri" value="real">${t('real')}</button>` : ''}<button value="sample">${t('trynew')}</button></div></form>${F.cases.map(caseCard).join('')}${finished()}${priceList()}`;
+}
+const casesTab = () => (F.business ? bizTab() : `<h1>${t('cases')}</h1>${counts()}
+${F.members.length ? `<h2>${t('members')}</h2>${F.members.map((m) => `<article class="it"><div><div><h3 translate="no">${esc(m.code)}</h3><p class="mut">${esc(kindName(m.pack))}, ${esc(m.area)}</p></div>${btn('pilot', `${m.orgId}:${m.on ? 'off' : 'on'}`, t(m.on ? 'pause' : 'letin'), m.on ? '' : 'pri')}</div></article>`).join('')}` : ''}
+${F.jobs.length ? `<h2>${t('newjobs')}</h2>${F.jobs.map((j) => `<article class="it"><div><div><h3 translate="no">${esc(business(j.biz).name)}</h3><p class="mut">${esc(j.area)}</p></div>${btn('start', j.id, t('start'), 'pri')}</div></article>`).join('')}` : ''}
+${F.cases.map(caseCard).join('') || `<h2>${t('nocases')}</h2><p class="mut">${t('nocasesp')}</p>`}
+<form data-f="practice"><h2>${t('trynew')}</h2><label>${t('service')}<select id="p-pack">${opts(F.packs.map((p) => [p.id, p.name]), 'frontdesk')}</select></label><label>${t('area')}<select id="p-area">${opts(AREAS.map((a) => [a, a]), 'Wakad')}</select></label><button>${t('start')}</button></form>${finished()}`);
+const aiTab = () => `<h1>${t('aih')}</h1><p class="mut">${t('aip')}</p><div class="inst">${F.allStopped ? `<h2 class="bad">${t('alloff')}</h2>${btn('switch', 'all:on', t('startall'), 'pri')}` : `<p>${t('allp')}</p>${btn('switch', 'all:off', t(sure === 'all:off' ? 'sure' : 'stopall'))}`}</div>
+${F.packs.map((p) => `<article class="it"><div><div><h2>${esc(packName(p.id))}</h2><p class="mut">$${p.used.toFixed(2)} ${t('used')} $${p.budget}${p.warn ? `. <span class="bad">${t('near')}</span>` : ''}</p>${p.locked ? `<p class="mut">${t('locked')}</p>` : ''}</div>${btn('switch', `${p.id}:${p.stopped ? 'on' : 'off'}`, t(p.stopped ? 'on' : 'stop'), p.stopped ? 'pri' : '')}</div>${F.business ? '' : `<div class="row"><label>${t('limit')}<input id="u-${p.id}" type="number" inputmode="numeric" min="1" max="100" value="${p.budget}"></label>${btn('budget', p.id, t('save'))}</div>`}</article>`).join('')}`;
+const meTab = () => `<h1>${t('account')}</h1><p translate="no">${esc(S.label ?? '')}</p><p class="mut">${t('deskp')}</p><div class="row"><a class="btn" href="/local/desk">${t('desk')}</a>${btn('out', '', t('out'))}</div>`;
+
+const signed = () => Boolean(session || sample);
+function draw() {
+  document.documentElement.lang = LANGS[lang];
+  const tabs = ['home', 'orders', ...(S?.work.length || S?.offers.length ? ['work'] : []), ...(F ? ['cases', ...(!F.business || F.business.on ? ['ai'] : [])] : []), 'me']; if (!tabs.includes(tab)) tab = 'home';
+  const body = failed ? `<h1>${t('offline')}</h1>${btn('retry', '', t('retry'), 'pri')}` : tab === 'home' ? homeTab() : !signed() ? signIn() : { orders: ordersTab, work: workTab, cases: casesTab, ai: aiTab, me: meTab }[tab]();
+  $('#app').innerHTML = `${sample ? `<div class="sample"><div class="w"><span>Preview with sample records. Nothing is sent or saved.</span><select id="role" aria-label="Look as">${opts([['business', 'Small business'], ['owner', 'SIXXAB owner'], ['customer', 'Customer'], ['partner', 'Partner']], role)}</select></div></div>` : ''}<header><div class="w"><a class="logo" href="/local/app" translate="no">${mark('homsaya')}Homsaya</a><select id="lang" aria-label="${t('lang')}">${opts(LANGS.map((l, i) => [l, NAMES[i]]), LANGS[lang])}</select></div></header><main class="w stack">${body}</main>`;
+  const todo = F && (!F.business || F.business.on) ? F.cases.filter((c) => c.draft || c.late).length + F.jobs.length : 0;
+  $('#nav').innerHTML = `<div class="w">${tabs.map((k) => `<button type="button" data-a="tab" data-id="${k}"${k === tab ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]}"/></svg>${t(k === 'cases' && F.business ? 'biz' : k)}${k === 'cases' && todo ? `<i>${todo}</i>` : ''}</button>`).join('')}</div>`;
+}
+
+/** Visitors browse without an account, so only a signed-in person's calls carry a token. */
+const read = async (u) => { if (session) return api(u); const r = await fetch(u); if (!r.ok) throw new Error(t('fail')); return r.json(); };
+async function load() {
+  if (sample) { [S, info, F] = [await sample.get(), sample.info(), await sample.flow()]; return; }
+  [S, info] = await Promise.all([read('/api/local'), read('/api/sector?s=local')]); F = session ? await api('/api/flow').catch(() => null) : null;
+}
+const post = async (b) => { const r = sample ? await sample.post(b) : await api('/api/local', { method: 'POST', body: JSON.stringify(b) }); if (r.state) S = r.state; return r; };
+const flow = async (b) => { F = (sample ? await sample.flowPost(b) : await api('/api/flow', { method: 'POST', body: JSON.stringify(b) })).state; };
+const caseOf = (id) => F.cases.find((c) => c.id === id);
+/** True on the second tap of the same button. */
+const twice = (k) => { if (sure === k) { sure = ''; return true; } sure = k; return false; };
+async function move(action, id, more = {}) { const c = caseOf(id), proof = [...document.querySelectorAll(`[data-proof="${CSS.escape(id)}"]:checked`)].map((x) => x.value); await flow({ action, id, step: c.step, taskId: c.draft?.taskId, proof, ...more }); toast(t('saved')); }
+const FORMS = {
+  async email() { const v = $('#l-email').value.trim(); if (!isEmail(v)) throw new Error(t('fail')); await sendEmailCode(v); codeFor = v; },
+  async code() { session = await verifyEmailCode(codeFor, $('#l-code').value.trim()); codeFor = ''; await load(); },
+  async join() { await flow({ action: 'join', pack: $('#j-pack').value, area: $('#j-area').value }); toast(t('saved')); scrollTo(0, 0); },
+  async items() { const names = [...document.querySelectorAll('[data-item]')], prices = [...document.querySelectorAll('[data-price]')]; await flow({ action: 'items', items: names.map((x, i) => ({ name: x.value, price: prices[i].value === '' ? null : Number(prices[i].value) })).filter((x) => x.name.trim()) }); toast(t('saved')); },
+  async mine(e) { await flow({ action: 'start', item: $('#m-item').value, qty: Number($('#m-qty').value), sample: e.submitter?.value !== 'real' }); toast(t('saved')); },
+  async practice() { await flow({ action: 'start', pack: $('#p-pack').value, area: $('#p-area').value }); toast(t('saved')); },
+};
+const TAPS = {
+  tab: (id) => { tab = id; sure = ''; scrollTo(0, 0); }, async retry() { await load(); failed = false; },
+  async install() { if (!prompt) { how = true; return; } const p = prompt; prompt = null; await p.prompt(); },
+  async out() { await signOut(); session = null; F = null; tab = 'home'; if (!sample) await load(); },
+  async stop(id) { if (twice(id)) await post({ action: 'stop', id }); }, async finish(id) { await post({ action: 'finish', id }); toast(t('saved')); },
+  async pay(id) { const r = await post({ action: 'pay', id }); if (r.url) { if (!PAGE.test(r.url)) throw new Error(t('fail')); location.assign(r.url); } },
+  async check(id) { const r = await post({ action: 'pay_check', id }); toast(t(!r.paid ? 'waiting' : S.jobs.find((j) => j.id === id)?.paid?.mode === 'live' ? 'paid' : 'test')); },
+  async start(id) { await flow({ action: 'start', jobId: id }); toast(t('saved')); },
+  async prepare(id) { working = id; draw(); try { await flow({ action: 'prepare', id, step: caseOf(id).step }); } catch (e) { await load().catch(() => {}); throw e; } finally { working = ''; } },
+  async copy(id) { await navigator.clipboard.writeText(caseOf(id).draft.text); toast(t('copied')); return false; },
+  approve: (id) => move('approve', id, { how: 'draft' }), self: (id) => move('approve', id, { how: 'self' }),
+  back: (id) => move('back', id, { reason: document.getElementById(`b-${id}`).value }), async stopcase(id) { if (twice(id)) await move('stop', id); },
+  async switch(id) { const [scope, to] = id.split(':'); if (id === 'all:off' && !twice(id)) return; await flow({ action: 'switch', scope, on: to === 'on' }); toast(t('saved')); },
+  async pilot(id) { const [orgId, to] = id.split(':'); await flow({ action: 'pilot', orgId, on: to === 'on' }); toast(t('saved')); },
+  async budget(id) { await flow({ action: 'budget', pack: id, usd: Number($(`#u-${id}`).value) }); toast(t('saved')); },
+};
+let busy = false;
+/** Runs one tap at a time. A tap that returns false leaves the page as it is, so ticked boxes stay ticked. */
+async function run(work) { if (busy) return; busy = true; let keep = false; try { keep = (await work()) === false; } catch (e) { toast(navigator.onLine ? e?.message || t('fail') : t('offline')); keep = !working && !document.querySelector('[data-a=prepare][disabled]'); } busy = false; if (!keep) draw(); }
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) run(() => TAPS[b.dataset.a](b.dataset.id)); });
+document.addEventListener('submit', (e) => { e.preventDefault(); run(() => FORMS[e.target.dataset.f](e)); });
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'lang') { lang = LANGS.indexOf(e.target.value); try { localStorage.setItem(KEY, e.target.value); } catch { /* storage can be blocked */ } draw(); }
+  if (e.target.id === 'role') run(async () => { role = e.target.value; sample.as(role); await load(); tab = { business: 'cases', owner: 'cases', customer: 'orders', partner: 'work' }[role]; });
+});
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; }); addEventListener('appinstalled', () => { prompt = null; draw(); });
+(async () => {
+  if (LOCAL_PREVIEW) { sample = await samplePortal(); sample.as(role); await load(); tab = 'cases'; return draw(); }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/local/app-sw.js', { scope: '/local/' }).catch(() => undefined);
+  draw();
+  session = (await sessionFromRedirect()) ?? (await getSession()); await load(); if (F && (!F.business || F.joined)) tab = 'cases'; draw();
+})().catch(() => { failed = true; draw(); });

@@ -2,6 +2,7 @@
 // /local/desk. The pages are plain HTML, kept out of search, and their forms stay shut until the server says a service is open.
 // `flat` writes links with file names so the pages also open from a folder or a private preview: node scripts/build-local.mjs --flat <dir>
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mark, scene } from './local-art.mjs';
@@ -91,6 +92,19 @@ function hubPage(businesses, lang, all, go) {
   return shell({ lang, title: `Homsaya: ${u.hubh}`, colours: HUB, body, go, id: '', all });
 }
 
+/** The installed app (src/entries/local-app.js): its page, icons, manifest and offline page. The offline copy holds the empty shell only. */
+export async function buildApp(out, all, bundle) {
+  const heads = Object.fromEntries(FULL.map((l) => [l, Object.fromEntries(Object.entries(all[l].biz).map(([id, x]) => [id, x.h]))]));
+  await bundle('src/entries/local-app.js', path.join(out, 'app.js'), { define: { LOCAL_PREVIEW: 'false', APP_HEADS: JSON.stringify(heads) } });
+  const page = fs.readFileSync(path.join(src, 'app.html'), 'utf8'), icons = [180, 192, 512].map((n) => `icon-${n}.png`);
+  fs.writeFileSync(path.join(out, 'app.html'), page);
+  for (const f of [...icons, 'icon-mask.png']) fs.copyFileSync(path.join(src, 'icons', f), path.join(out, f));
+  const png = (f, n, purpose) => ({ src: `/local/${f}`, sizes: `${n}x${n}`, type: 'image/png', ...(purpose ? { purpose } : {}) });
+  fs.writeFileSync(path.join(out, 'app.webmanifest'), JSON.stringify({ id: '/local/app', name: 'Homsaya', short_name: 'Homsaya', description: 'Home and society services: see prices, order and follow the work.', start_url: '/local/app', scope: '/local', display: 'standalone', background_color: '#faf9f7', theme_color: '#faf9f7', lang: 'en', icons: [png('icon-192.png', 192), png('icon-512.png', 512), png('icon-mask.png', 512, 'maskable')] }, null, 2));
+  const version = createHash('sha256').update(page + fs.readFileSync(path.join(out, 'app.js'))).digest('hex').slice(0, 10);
+  fs.writeFileSync(path.join(out, 'app-sw.js'), fs.readFileSync(path.join(src, 'app-sw.js'), 'utf8').replace('VERSION', version));
+}
+
 export async function buildLocal(dist = path.join(root, 'dist'), { flat = false, preview = false } = {}) {
   const out = flat ? dist : path.join(dist, 'local'), { build } = await import('esbuild');
   const bundle = (entry, file, extra = {}) => build({ entryPoints: [entry], outfile: file, bundle: true, minify: true, format: 'esm', target: ['es2022'], legalComments: 'none', logLevel: 'warning', absWorkingDir: root, define: { LOCAL_PREVIEW: String(preview) }, ...extra });
@@ -110,6 +124,7 @@ export async function buildLocal(dist = path.join(root, 'dist'), { flat = false,
   const desk = fs.readFileSync(path.join(src, 'desk.html'), 'utf8');
   fs.writeFileSync(path.join(out, 'desk.html'), flat ? desk.replaceAll('/local/desk.js', './desk.js').replaceAll('href="/local"', 'href="./index.html"') : desk);
   await bundle('src/entries/local.js', path.join(out, 'local.js')); await bundle('src/entries/local-desk.js', path.join(out, 'desk.js')); await bundle('src/entries/local-shop.js', path.join(out, 'shop.js'));
+  if (!flat) await buildApp(out, all, bundle);
   return LANGS.length * (BUSINESSES.length + 1) + FULL.length * (BUSINESSES.length + 1);
 }
 

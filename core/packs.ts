@@ -1,18 +1,22 @@
 // Business packs (docs/workflow.md): one checked file per business with its steps, proof, limits and the shared agent role that
 // prepares each step. Prices come from the catalogue, never from here or from an agent. Changing a pack is a code change, so an
 // agent can never rewrite its own rules.
-import { BUSINESSES, business, type BusinessId } from './local.js';
+import { BUSINESSES, type BusinessId } from './local.js';
 import { CATALOG } from './local-catalog.js';
+import { SMB_KINDS, smbId } from './smb-packs.js';
 
 export const STEPS = ['enquiry', 'visit', 'quote', 'pay', 'deliver', 'review', 'repeat'] as const;
 export type StepId = (typeof STEPS)[number];
 export type RoleId = 'flow-desk-lead' | 'flow-ops-planner' | 'flow-sales-desk' | 'flow-growth-writer' | 'flow-people-desk' | 'flow-money-desk' | 'flow-site-builder' | 'flow-site-checker';
-export type PackId = BusinessId;
+/** A Homsaya service id, or `own-<kind>` for a small business running its own work. */
+export type PackId = string;
 
 export interface Step { role: RoleId; /** Hours before the case counts as late. */ hours: number; prepares: string }
 export interface Proof { id: string; label: string }
 export interface Pack {
   id: PackId; name: string; version: number;
+  /** Who runs it: SIXXAB for Homsaya, or a small business in its own workspace. */
+  kind: 'homsaya' | 'business';
   /** Set when only made-up cases may run, with the reason in plain words. */
   locked: string | null;
   does: string; never: string; steps: Record<StepId, Step>;
@@ -28,15 +32,18 @@ export const BUDGET = { min: 1, max: 100, warn: WARN_SHARE } as const;
 const baseSteps: Record<StepId, Step> = {
   enquiry: { role: 'flow-desk-lead', hours: 4, prepares: 'What the customer needs in one line, what is still unknown, and a short reply asking only for that.' },
   visit: { role: 'flow-ops-planner', hours: 24, prepares: 'The visit or call plan: three time windows to offer, questions to ask, and what to look at.' },
-  quote: { role: 'flow-sales-desk', hours: 24, prepares: 'The quote message using only the catalogue lines and total given. An item without a price is marked [PRICE].' },
+  quote: { role: 'flow-sales-desk', hours: 24, prepares: 'The quote message using only the order lines and total given. An item without a price is marked [PRICE].' },
   pay: { role: 'flow-money-desk', hours: 72, prepares: 'A polite payment message and the invoice lines. Say [PAYMENT LINK] where the link goes.' },
   deliver: { role: 'flow-ops-planner', hours: 72, prepares: 'The work checklist for the person doing the job, in the order they will do it, ending with the proof needed.' },
   review: { role: 'flow-growth-writer', hours: 48, prepares: 'A short request for honest feedback. It asks about problems first and offers nothing in return.' },
-  repeat: { role: 'flow-sales-desk', hours: 168, prepares: 'A renewal or next-service message from the catalogue, or a note that no follow-up is right.' },
+  repeat: { role: 'flow-sales-desk', hours: 168, prepares: 'A renewal or next-service message from the price list, or a note that no follow-up is right.' },
 };
 
+/** A business in the pilot starts with a smaller limit, because SIXXAB pays for its AI. */
+const BUSINESS_BUDGET_USD = 2;
+
 interface Own { does: string; never: string; proof: [string, string][]; hours?: Partial<Record<StepId, number>> }
-const OWN: Record<PackId, Own> = {
+const OWN: Record<BusinessId, Own> = {
   press: { does: 'Collects, presses and returns clothes at housing societies.', never: 'Promise to remove stains or repair clothes.', proof: [['count-in', 'Pieces counted at pickup'], ['count-out', 'The same count at delivery']], hours: { deliver: 36 } },
   homsaya: { does: 'Arranges daily home help and a stand-in.', never: 'Recommend, rank or reject a helper, or ask about religion, caste, region or marital status.', proof: [['home-ok', 'The home confirmed the work'], ['helper-ok', 'The helper confirmed hours and pay']] },
   water: { does: 'Logs tanker trips and tank levels for a society.', never: 'Say that water is safe to drink, or accuse a supplier of theft.', proof: [['slips', 'Every tanker slip is on file'], ['report', 'The monthly report was checked against the bills']] },
@@ -51,28 +58,28 @@ const OWN: Record<PackId, Own> = {
   care: { does: 'Plans calls and visits for older parents.', never: 'Give health advice or judge how someone is doing.', proof: [['visit', 'The visit record is signed'], ['family', 'The family has the update']] },
 };
 
-export const PACKS: Pack[] = BUSINESSES.map((b) => {
-  const own = OWN[b.id];
-  return {
-    id: b.id, name: b.name, version: 1, locked: b.closed ?? null, does: own.does, never: own.never, budgetUsd: DEFAULT_BUDGET_USD,
-    steps: Object.fromEntries(STEPS.map((s) => [s, { ...baseSteps[s], hours: own.hours?.[s] ?? baseSteps[s].hours }])) as Record<StepId, Step>,
-    proof: own.proof.map(([id, label]) => ({ id, label })),
-  };
+const build = (own: Own) => ({
+  version: 1, does: own.does, never: own.never, proof: own.proof.map(([id, label]) => ({ id, label })),
+  steps: Object.fromEntries(STEPS.map((s) => [s, { ...baseSteps[s], hours: own.hours?.[s] ?? baseSteps[s].hours }])) as Record<StepId, Step>,
 });
+export const PACKS: Pack[] = [
+  ...BUSINESSES.map((b): Pack => ({ ...build(OWN[b.id]), id: b.id, name: b.name, kind: 'homsaya', locked: b.closed ?? null, budgetUsd: DEFAULT_BUDGET_USD })),
+  ...SMB_KINDS.map((k): Pack => ({ ...build(k), id: smbId(k.id), name: k.name[0], kind: 'business', locked: null, budgetUsd: BUSINESS_BUDGET_USD })),
+];
 export const pack = (id: unknown): Pack | undefined => PACKS.find((p) => p.id === id);
 
-export interface BriefLine { id: string; qty: number; price: number | null }
+/** `name` is set for a business's own items; Homsaya's come from its catalogue. */
+export interface BriefLine { id: string; qty: number; price: number | null; name?: string }
 /** What one step's agent is told. It holds no name, phone or message from the customer, so none can reach the model or the log. */
 export function stepGoal(p: Pack, step: StepId, c: { area: string; lines: BriefLine[] }, sentBack: string[] = []): string {
-  const unit = (id: string) => CATALOG[p.id].find((i) => i.id === id), priced = c.lines.filter((l) => l.price !== null);
-  const order = c.lines.map((l) => `- ${l.qty} x ${unit(l.id)?.name[0] ?? l.id}: ${l.price === null ? '[PRICE] after a visit' : `₹${l.price * l.qty}`}`);
+  const named = (l: BriefLine) => l.name ?? CATALOG[p.id as BusinessId]?.find((i) => i.id === l.id)?.name[0] ?? l.id, priced = c.lines.filter((l) => l.price !== null);
+  const order = c.lines.map((l) => `- ${l.qty} x ${named(l)}: ${l.price === null ? '[PRICE] after a visit' : `₹${l.price * l.qty}`}`);
   const s = p.steps[step];
   return [
-    `Business: ${p.name}. ${p.does}`, `Never: ${p.never}`, `Area: ${c.area}.`, ...(order.length ? ['Order, with prices from the catalogue:', ...order] : ['No catalogue items were chosen; the price is not known yet: write [PRICE].']),
+    `Business: ${p.name}. ${p.does}`, `Never: ${p.never}`, `Area: ${c.area}.`, ...(order.length ? ['Order, with prices from the price list:', ...order] : ['No items were chosen; the price is not known yet: write [PRICE].']),
     `Total of the priced items: ₹${priced.reduce((n, l) => n + l.price! * l.qty, 0)}.`, `Step: ${step}. Prepare: ${s.prepares}`,
     ...(step === 'deliver' ? [`Proof needed: ${p.proof.map((x) => x.label).join('; ')}.`] : []),
     ...(sentBack.length ? [`The last draft was sent back. Fix this: ${sentBack.join('; ')}.`] : []),
     'Write the draft itself and nothing else, in plain English, under 180 words. Use [NAME] for the customer. A person reads it before anyone else does.',
   ].join('\n');
 }
-export const isLocalPack = (id: unknown): id is PackId => Boolean(business(id));

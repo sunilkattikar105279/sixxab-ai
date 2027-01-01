@@ -1,9 +1,9 @@
 // The workflow engine: no step is skipped, nothing closes without proof, locked services stay locked, and budgets and stop switches hold.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AGENTS } from '../core/agents.js';
+import { AGENTS, runnableAgents } from '../core/agents.js';
 import { buildBriefing } from '../core/briefing.js';
-import { PACK_AGENTS } from '../core/pack-agents.js';
+import { PACK_AGENTS, isPackAgent } from '../core/pack-agents.js';
 import { PACKS, STEPS, stepGoal } from '../core/packs.js';
 import { createTask, runTask } from '../core/runtime.js';
 import { MemoryStore } from '../core/store.js';
@@ -98,4 +98,56 @@ test('a late case is listed first and reaches the morning briefing', async () =>
 test('the eight shared roles hold no tool that reaches a customer, and every pack is complete', () => {
   assert.equal(PACK_AGENTS.length, 8); for (const a of PACK_AGENTS) { assert.deepEqual(a.tools, ['recall']); assert.ok(AGENTS.includes(a)); }
   for (const p of PACKS) { assert.ok(p.proof.length >= 2, p.id); for (const s of STEPS) assert.ok(PACK_AGENTS.some((a) => a.id === p.steps[s].role) && p.steps[s].hours > 0); assert.match(stepGoal(p, 'quote', { area: 'Wakad', lines: [] }), /\[PRICE\]/); }
+});
+
+/** Two small businesses and SIXXAB on the same store, each calling as themselves. */
+function pilot(live = true) {
+  const x = setup(), model: ModelClient = { async complete() { return { content: [{ type: 'text', text: 'Draft' }], stopReason: 'end_turn' }; } };
+  const as = (org: string, open = live) => (b: Record<string, unknown>) => postFlow({ store: x.store, home, label: `${org}@example.com`, org, live: open, runtime: async () => ({ store: x.store, model, integrations: {} as never }) }, b);
+  return { ...x, as };
+}
+test('a small business works only in its own workspace, and only after SIXXAB lets it in', async () => {
+  const x = pilot(), a = x.as('aaaaaaaa-1'), b = x.as('bbbbbbbb-2'); await fails(a({ action: 'start', item: 'i1' }), 409, /kind of business first/);
+  await a({ action: 'join', pack: 'own-salon', area: 'Wakad' }); await b({ action: 'join', pack: 'own-workshop', area: 'Bhosari and Chakan' }); await fails(a({ action: 'start', item: 'i1' }), 409, /not switched on/);
+  await fails(a({ action: 'pilot', orgId: 'aaaaaaaa-1', on: true }), 403, /cannot/); await fails(a({ action: 'budget', pack: 'own-salon', usd: 100 }), 403, /SIXXAB sets/); await fails(a({ action: 'switch', scope: 'water', on: false }), 400, /Pick/); await fails(x.post({ action: 'join', pack: 'own-salon', area: 'Wakad' }), 400, /SIXXAB workspace/);
+  await x.post({ action: 'pilot', orgId: 'aaaaaaaa-1', on: true }); const { state } = await a({ action: 'start', item: 'i1', qty: 2 }); assert.equal(state.cases[0].lines[0].name, 'Haircut'); assert.deepEqual(state.packs.map((p) => p.id), ['own-salon']);
+  await fails(b({ action: 'approve', id: state.cases[0].id, step: 'enquiry', how: 'self' }), 404, /not found/); await fails(x.post({ action: 'stop', id: state.cases[0].id }), 404, /not found/);
+  const seen = (await x.post({ action: 'switch', scope: 'water', on: true })).state; assert.equal(seen.cases.length, 0); assert.deepEqual(seen.members.map((m) => [m.code, m.on]), [['BBBBBBBB', false], ['AAAAAAAA', true]]);
+  assert.doesNotMatch(JSON.stringify(x.store.auditLog.filter((e) => e.orgId === home)), /aaaaaaaa-1@|Haircut/, 'SIXXAB\'s own log holds no email or price list of a business');
+  await x.post({ action: 'pilot', orgId: 'aaaaaaaa-1', on: false }); await fails(a({ action: 'prepare', id: state.cases[0].id, step: 'enquiry' }), 409, /not switched on/);
+});
+test('a small business quotes from its own list, and its payment needs the owner\'s tick', async () => {
+  const x = pilot(), a = x.as('aaaaaaaa-1'); await a({ action: 'join', pack: 'own-clinic', area: 'Wakad' }); await x.post({ action: 'pilot', orgId: 'aaaaaaaa-1', on: true });
+  for (const bad of [[], [{ name: 'x', price: 1 }], [{ name: 'Visit', price: -1 }], [{ name: 'Visit', price: 1.5 }], Array(31).fill({ name: 'Visit', price: 1 })]) await fails(a({ action: 'items', items: bad }), 400, /./);
+  await a({ action: 'items', items: [{ name: ' Check  up ', price: 400 }, { name: 'Dressing', price: null }] }); await fails(a({ action: 'start', item: 'i9' }), 400, /price list/);
+  const { state } = await a({ action: 'start', item: 'i1' }), id = state.cases[0].id; assert.deepEqual(state.cases[0].lines, [{ id: 'i1', name: 'Check up', price: 400, qty: 1 }]);
+  for (const step of ['enquiry', 'visit', 'quote']) await a({ action: 'approve', id, step, how: 'self' }); await fails(a({ action: 'approve', id, step: 'pay', how: 'self' }), 400, /payment has arrived/);
+  assert.equal((await a({ action: 'approve', id, step: 'pay', how: 'self', proof: ['money'] })).state.cases[0].step, 'deliver');
+});
+test('before the launch checks a small business can only practise', async () => {
+  const x = pilot(false), a = x.as('aaaaaaaa-1'); await a({ action: 'join', pack: 'own-shop', area: 'Wakad' }); await x.post({ action: 'pilot', orgId: 'aaaaaaaa-1', on: true });
+  await fails(a({ action: 'start', item: 'i1' }), 409, /launch checks/); assert.equal((await a({ action: 'start', item: 'i1', sample: true })).state.cases[0].sample, true);
+});
+test('a burst of requests reaches the model once for a case, and twice at most for a workspace', async () => {
+  const x = pilot(); let calls = 0; const model: ModelClient = { async complete() { calls++; await new Promise((r) => setTimeout(r, 20)); return { content: [{ type: 'text', text: 'Draft' }], stopReason: 'end_turn' }; } };
+  const a = (b: Record<string, unknown>) => postFlow({ store: x.store, home, label: 'a', org: 'aaaaaaaa-1', live: true, settleMs: 5, runtime: async () => ({ store: x.store, model, integrations: {} as never }) }, b);
+  await a({ action: 'join', pack: 'own-salon', area: 'Wakad' }); await x.post({ action: 'pilot', orgId: 'aaaaaaaa-1', on: true }); for (let i = 0; i < 4; i++) await a({ action: 'start', item: 'i1' });
+  const ids = (await loadFlow(x.store, 'aaaaaaaa-1')).cases.map((c) => c.id);
+  await Promise.allSettled(Array.from({ length: 30 }, () => a({ action: 'prepare', id: ids[0], step: 'enquiry' }))); assert.equal(calls, 1);
+  calls = 0; await Promise.allSettled(ids.slice(1).flatMap((id) => Array.from({ length: 5 }, () => a({ action: 'prepare', id, step: 'enquiry' })))); assert.equal(calls, 2);
+  assert.ok((await loadFlow(x.store, 'aaaaaaaa-1')).cases.every((c) => c.fails === 0), 'losing a race is not a failure');
+});
+test('changing the kind of business does not give a second budget, and joining again and again is stopped', async () => {
+  const x = pilot(), a = x.as('aaaaaaaa-1'); await a({ action: 'join', pack: 'own-salon', area: 'Wakad' }); await x.post({ action: 'pilot', orgId: 'aaaaaaaa-1', on: true });
+  const at = new Date().toISOString(), log = (action: string, taskId: string | null, detail: object) => x.store.audit({ id: 'z', orgId: 'aaaaaaaa-1', at, actor: 'x', action, taskId, detail: detail as Record<string, unknown> });
+  await log('flow.run', 't1', { id: 'gone', step: 'enquiry', pack: 'own-salon', taskId: 't1' }); await log('model.usage', 't1', { costUsd: 2 });
+  await a({ action: 'join', pack: 'own-shop', area: 'Wakad' }); const { state } = await a({ action: 'start', item: 'i1' }); await fails(a({ action: 'prepare', id: state.cases[0].id, step: 'enquiry' }), 409, /AI budget/);
+  await a({ action: 'stop', id: state.cases[0].id }); const homeJoins = () => x.store.auditLog.filter((e) => e.orgId === home && e.action === 'flow.join').length, before = homeJoins();
+  for (const area of ['Ravet', 'Wakad', 'Ravet']) await a({ action: 'join', pack: 'own-shop', area }); assert.equal(homeJoins(), before, 'a new area stays in its own log'); await fails(a({ action: 'join', pack: 'own-shop', area: 'Wakad' }), 429, /tomorrow/);
+  for (let i = 0; i < 300; i++) await log('flow.switch', null, { scope: 'none', on: true }); await fails(a({ action: 'start', item: 'i1' }), 429, /limit/);
+});
+test('item names cannot carry a phone number or an email, and the case agents cannot be called from outside a case', async () => {
+  const x = pilot(), a = x.as('aaaaaaaa-1'); await a({ action: 'join', pack: 'own-salon', area: 'Wakad' });
+  for (const name of ['Joshi 98220 12345', 'asha@example.com trim']) await fails(a({ action: 'items', items: [{ name, price: 1 }] }), 400, /phone numbers and emails/);
+  assert.ok(PACK_AGENTS.every((p) => isPackAgent(p.id) && !runnableAgents().some((r) => r.id === p.id)));
 });
