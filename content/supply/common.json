@@ -1,0 +1,272 @@
+{
+ "en": {
+  "soon": "{n} is opening soon",
+  "see": "See plans and prices",
+  "join": "Join early access",
+  "signin": "Sign in",
+  "account": "One sixxab.ai account works on every SIXXAB platform.",
+  "fine": "You can see every price now. Orders and payment open after our legal and tax checks.",
+  "nav": [
+   "Plans",
+   "How it works",
+   "Questions"
+  ],
+  "sumnav": "Calculator",
+  "month": "a month",
+  "how": "From question to running desk",
+  "steps": [
+   [
+    "Pick a plan",
+    "Add it to your basket and see the total. Sign in with a code sent to your email."
+   ],
+   [
+    "We confirm it with you",
+    "A person calls you, checks the plan fits and confirms the price. You pay nothing before this."
+   ],
+   [
+    "Pay, then start",
+    "Pay by UPI, card or netbanking on a secure Razorpay page. Then we set up your desk."
+   ]
+  ],
+  "aih": "AI prepares the work. You approve it.",
+  "ai": [
+   [
+    "Matches suppliers",
+    "By service, place and checked papers, with the reason shown. Nobody can pay to come first."
+   ],
+   [
+    "Lines up quotes",
+    "Tax, days and warranty on one basis, so you compare like with like."
+   ],
+   [
+    "Drafts your adverts",
+    "From facts you give, checked against the advert rules for your trade."
+   ],
+   [
+    "Chases what went quiet",
+    "It writes the follow-up. It goes out only after your yes."
+   ]
+  ],
+  "calcnote": "Your own figures. An estimate, not a promise.",
+  "calcnone": "Not at these numbers",
+  "years": "years",
+  "months": "months",
+  "line": "What stays with you",
+  "keep": [
+   [
+    "Your money",
+    "You and your supplier pay each other directly. We never hold the money."
+   ],
+   [
+    "Your choice",
+    "You see the reasons and the quotes. You pick."
+   ],
+   [
+    "Your approval",
+    "Nothing is sent, ordered or published until you approve it."
+   ]
+  ],
+  "ask": "Questions",
+  "faq": [
+   [
+    "Can I order today?",
+    "Not yet. You can look at the plans and add up a price. Join early access for a sixxab.ai account at no charge while we finish the checks."
+   ],
+   [
+    "Is this a separate login?",
+    "No. Your sixxab.ai account opens every SIXXAB platform, and your orders sit under the same email."
+   ],
+   [
+    "Does my plan renew by itself?",
+    "No. You pay for the months you choose. Nothing is taken again unless you order again."
+   ],
+   [
+    "Can I stop an order?",
+    "Yes, from My orders, until it is finished. If you have already paid, your order shows that a refund is being arranged."
+   ]
+  ],
+  "foot": "Prices are proposals and may change before we open.",
+  "home": "{n} home",
+  "shop": "Plans and prices"
+ },
+ "hi": {
+  "soon": "{n} जल्द शुरू हो रहा है",
+  "see": "प्लान और कीमतें देखें",
+  "join": "अर्ली एक्सेस लें",
+  "signin": "साइन-इन",
+  "account": "एक ही sixxab.ai खाता हर SIXXAB प्लैटफ़ॉर्म पर चलता है।",
+  "fine": "सभी कीमतें अभी देख सकते हैं। ऑर्डर और भुगतान हमारी कानूनी और कर जाँच के बाद खुलेंगे।",
+  "nav": [
+   "प्लान",
+   "कैसे काम करता है",
+   "सवाल"
+  ],
+  "sumnav": "हिसाब",
+  "month": "प्रति माह",
+  "how": "सवाल से चालू डेस्क तक",
+  "steps": [
+   [
+    "प्लान चुनें",
+    "टोकरी में जोड़ें और कुल कीमत देखें। ईमेल पर आए कोड से साइन-इन करें।"
+   ],
+   [
+    "हम आपसे पक्का करते हैं",
+    "हमारा व्यक्ति फ़ोन करके देखता है कि प्लान सही है और कीमत पक्की करता है। इससे पहले कुछ नहीं देना है।"
+   ],
+   [
+    "भुगतान करें, फिर शुरू करें",
+    "Razorpay के सुरक्षित पेज पर UPI, कार्ड या नेटबैंकिंग से भुगतान करें। फिर हम आपका डेस्क तैयार करते हैं।"
+   ]
+  ],
+  "aih": "AI काम तैयार करता है। मंज़ूरी आप देते हैं।",
+  "ai": [
+   [
+    "सप्लायर मिलाता है",
+    "सेवा, जगह और जाँचे गए कागज़ों के आधार पर, वजह के साथ। पैसे देकर कोई आगे नहीं आ सकता।"
+   ],
+   [
+    "कोटेशन बराबरी पर रखता है",
+    "कर, दिन और वारंटी एक ही आधार पर, ताकि तुलना सही हो।"
+   ],
+   [
+    "विज्ञापन का मसौदा बनाता है",
+    "आपके दिए तथ्यों से, आपके व्यापार के विज्ञापन नियमों से जाँचकर।"
+   ],
+   [
+    "रुकी बातचीत आगे बढ़ाता है",
+    "फ़ॉलो-अप लिखता है। आपकी हाँ के बाद ही जाता है।"
+   ]
+  ],
+  "calcnote": "आपके अपने आँकड़े। यह अनुमान है, वादा नहीं।",
+  "calcnone": "इन आँकड़ों पर नहीं",
+  "years": "साल",
+  "months": "महीने",
+  "line": "जो आपके हाथ में रहता है",
+  "keep": [
+   [
+    "आपका पैसा",
+    "आप और आपका सप्लायर सीधे एक-दूसरे को भुगतान करते हैं। पैसा हम कभी नहीं रखते।"
+   ],
+   [
+    "आपकी पसंद",
+    "आप वजह और कोटेशन देखते हैं। चुनते आप हैं।"
+   ],
+   [
+    "आपकी मंज़ूरी",
+    "आपकी मंज़ूरी के बिना कुछ भी भेजा, ऑर्डर या प्रकाशित नहीं होता।"
+   ]
+  ],
+  "ask": "सवाल",
+  "faq": [
+   [
+    "क्या मैं आज ऑर्डर कर सकता हूँ?",
+    "अभी नहीं। आप प्लान देख सकते हैं और कीमत जोड़ सकते हैं। जाँच पूरी होने तक अर्ली एक्सेस से मुफ़्त sixxab.ai खाता लें।"
+   ],
+   [
+    "क्या इसका लॉगिन अलग है?",
+    "नहीं। आपका sixxab.ai खाता हर SIXXAB प्लैटफ़ॉर्म खोलता है, और ऑर्डर उसी ईमेल पर रहते हैं।"
+   ],
+   [
+    "क्या प्लान अपने आप आगे बढ़ता है?",
+    "नहीं। आप जितने महीने चुनते हैं, उतने का भुगतान करते हैं। दोबारा ऑर्डर किए बिना फिर पैसे नहीं लिए जाते।"
+   ],
+   [
+    "क्या मैं ऑर्डर रोक सकता हूँ?",
+    "हाँ, पूरा होने तक “मेरे ऑर्डर” से। अगर भुगतान हो चुका है, तो ऑर्डर में पैसे वापसी की तैयारी दिखेगी।"
+   ]
+  ],
+  "foot": "कीमतें प्रस्तावित हैं और शुरू होने से पहले बदल सकती हैं।",
+  "home": "{n} होम",
+  "shop": "प्लान और कीमतें"
+ },
+ "mr": {
+  "soon": "{n} लवकरच सुरू होत आहे",
+  "see": "योजना आणि किमती पाहा",
+  "join": "अर्ली ॲक्सेस मिळवा",
+  "signin": "साइन-इन",
+  "account": "एकच sixxab.ai खाते प्रत्येक SIXXAB प्लॅटफॉर्मवर चालते.",
+  "fine": "सर्व किमती आत्ता पाहू शकता. ऑर्डर आणि पेमेंट आमच्या कायदेशीर आणि कर तपासण्यांनंतर सुरू होईल.",
+  "nav": [
+   "योजना",
+   "कसे चालते",
+   "प्रश्न"
+  ],
+  "sumnav": "हिशेब",
+  "month": "दर महिना",
+  "how": "प्रश्नापासून चालू डेस्कपर्यंत",
+  "steps": [
+   [
+    "योजना निवडा",
+    "बास्केटमध्ये जोडा आणि एकूण किंमत पाहा. ईमेलवर आलेल्या कोडने साइन-इन करा."
+   ],
+   [
+    "आम्ही तुमच्याशी खात्री करतो",
+    "आमची व्यक्ती फोन करून योजना योग्य आहे का ते पाहते आणि किंमत निश्चित करते. त्याआधी काही भरायचे नाही."
+   ],
+   [
+    "पैसे भरा, मग सुरू करा",
+    "Razorpay च्या सुरक्षित पेजवर UPI, कार्ड किंवा नेटबँकिंगने पैसे भरा. मग आम्ही तुमचा डेस्क तयार करतो."
+   ]
+  ],
+  "aih": "AI काम तयार करते. मंजुरी तुम्ही देता.",
+  "ai": [
+   [
+    "पुरवठादार जुळवते",
+    "सेवा, ठिकाण आणि तपासलेली कागदपत्रे यांनुसार, कारणासह. पैसे देऊन कोणी पुढे येऊ शकत नाही."
+   ],
+   [
+    "कोटेशन एका पातळीवर आणते",
+    "कर, दिवस आणि वॉरंटी एकाच पायावर, म्हणजे तुलना योग्य होते."
+   ],
+   [
+    "जाहिरातीचा मसुदा तयार करते",
+    "तुम्ही दिलेल्या माहितीवरून, तुमच्या व्यवसायाच्या जाहिरात नियमांनुसार तपासून."
+   ],
+   [
+    "थांबलेले काम पुढे नेते",
+    "फॉलो-अप लिहिते. तुमच्या होकारानंतरच तो जातो."
+   ]
+  ],
+  "calcnote": "तुमचेच आकडे. हा अंदाज आहे, वचन नाही.",
+  "calcnone": "या आकड्यांवर नाही",
+  "years": "वर्षे",
+  "months": "महिने",
+  "line": "जे तुमच्या हातात राहते",
+  "keep": [
+   [
+    "तुमचे पैसे",
+    "तुम्ही आणि तुमचा पुरवठादार थेट एकमेकांना पैसे देता. पैसे आम्ही कधीच ठेवत नाही."
+   ],
+   [
+    "तुमची निवड",
+    "तुम्ही कारणे आणि कोटेशन पाहता. निवड तुमची."
+   ],
+   [
+    "तुमची मंजुरी",
+    "तुमच्या मंजुरीशिवाय काहीही पाठवले, ऑर्डर किंवा प्रकाशित होत नाही."
+   ]
+  ],
+  "ask": "प्रश्न",
+  "faq": [
+   [
+    "मी आज ऑर्डर देऊ शकतो का?",
+    "अजून नाही. तुम्ही योजना पाहू शकता आणि किंमत मोजू शकता. तपासण्या पूर्ण होईपर्यंत अर्ली ॲक्सेसमधून मोफत sixxab.ai खाते घ्या."
+   ],
+   [
+    "याचे लॉगिन वेगळे आहे का?",
+    "नाही. तुमचे sixxab.ai खाते प्रत्येक SIXXAB प्लॅटफॉर्म उघडते आणि ऑर्डर त्याच ईमेलवर राहतात."
+   ],
+   [
+    "योजना आपोआप पुढे सुरू राहते का?",
+    "नाही. तुम्ही निवडलेल्या महिन्यांचेच पैसे भरता. पुन्हा ऑर्डर दिल्याशिवाय पुन्हा पैसे घेतले जात नाहीत."
+   ],
+   [
+    "मी ऑर्डर थांबवू शकतो का?",
+    "हो, पूर्ण होईपर्यंत “माझ्या ऑर्डर” मधून. पैसे भरले असतील तर ऑर्डरमध्ये पैसे परत करण्याची तयारी दिसेल."
+   ]
+  ],
+  "foot": "किमती प्रस्तावित आहेत आणि सुरू होण्यापूर्वी बदलू शकतात.",
+  "home": "{n} होम",
+  "shop": "योजना आणि किमती"
+ }
+}

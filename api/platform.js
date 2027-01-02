@@ -904,11 +904,11 @@ async function acceptBackedOffer(store2, orgId, by) {
 // core/billing.ts
 var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 var CURRENCIES = ["USD", "INR"];
-async function setPlan(store2, orgId, plan2, by) {
-  const name = String(plan2.name ?? "").trim().slice(0, 60);
-  const fee2 = Number(plan2.monthlyFee);
-  if (!name || !Number.isFinite(fee2) || fee2 < 0 || !CURRENCIES.includes(plan2.currency)) throw new Error("A plan needs a name, a monthly fee of zero or more, and USD or INR");
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "billing.plan", taskId: null, detail: { name, monthlyFee: fee2, currency: plan2.currency, summary: `Plan set: ${name}, ${fee2} ${plan2.currency} a month` } });
+async function setPlan(store2, orgId, plan3, by) {
+  const name = String(plan3.name ?? "").trim().slice(0, 60);
+  const fee2 = Number(plan3.monthlyFee);
+  if (!name || !Number.isFinite(fee2) || fee2 < 0 || !CURRENCIES.includes(plan3.currency)) throw new Error("A plan needs a name, a monthly fee of zero or more, and USD or INR");
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "billing.plan", taskId: null, detail: { name, monthlyFee: fee2, currency: plan3.currency, summary: `Plan set: ${name}, ${fee2} ${plan3.currency} a month` } });
 }
 async function loadPlan(store2, orgId) {
   const last = (await store2.listAuditByActions(orgId, ["billing.plan"])).at(-1);
@@ -947,22 +947,22 @@ async function draftInvoice(store2, orgId, period, by) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) throw new Error("period must look like 2026-11");
   const existing = (await listInvoices(store2, orgId)).find((i) => i.period === period && i.status !== "void");
   if (existing) return existing;
-  const plan2 = await loadPlan(store2, orgId);
-  if (!plan2) throw new Error("Set a plan for this business before invoicing");
+  const plan3 = await loadPlan(store2, orgId);
+  if (!plan3) throw new Error("Set a plan for this business before invoicing");
   const id5 = newId();
   const number = `SIX-${period.replace("-", "")}-${orgId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
-  const lines3 = [{ description: `${plan2.name} plan, ${MONTHS[Number(period.slice(5)) - 1]} ${period.slice(0, 4)}`, amount: plan2.monthlyFee }];
+  const lines3 = [{ description: `${plan3.name} plan, ${MONTHS[Number(period.slice(5)) - 1]} ${period.slice(0, 4)}`, amount: plan3.monthlyFee }];
   const onInvoices = new Set((await store2.listAuditByActions(orgId, ["invoice.drafted"])).flatMap((e) => Array.isArray(e.detail.extras) ? e.detail.extras.map(String) : []));
   const extras = [];
   for (const e of await store2.listAuditByActions(orgId, ["os.outcome.billed", "os.guarantee.credit"])) {
-    if (onInvoices.has(e.id) || e.detail.currency !== plan2.currency) continue;
+    if (onInvoices.has(e.id) || e.detail.currency !== plan3.currency) continue;
     const m = String(e.detail.month);
     const when = `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
     lines3.push(e.action === "os.outcome.billed" ? { description: `Pay per booking, ${when}: ${Number(e.detail.count)} bookings`, amount: Number(e.detail.amount) } : { description: `"Answered or it's free" credit, ${when}`, amount: -Number(e.detail.amount) });
     extras.push(e.id);
   }
   const total = Math.max(0, lines3.reduce((s2, l) => s2 + l.amount, 0));
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "invoice.drafted", taskId: null, detail: { invoiceId: id5, number, period, currency: plan2.currency, lines: lines3, total, extras, summary: `Invoice ${number} drafted: ${total} ${plan2.currency}` } });
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "invoice.drafted", taskId: null, detail: { invoiceId: id5, number, period, currency: plan3.currency, lines: lines3, total, extras, summary: `Invoice ${number} drafted: ${total} ${plan3.currency}` } });
   return (await listInvoices(store2, orgId)).find((i) => i.id === id5);
 }
 async function setInvoiceStatus(store2, orgId, invoiceId, status, by) {
@@ -1180,10 +1180,10 @@ function checkShop(input, productLimit) {
   }
   return { ok: true, shop: { name, slug: slug2, tagline: line(input.tagline, 120), about: clean2(input.about, 800), city: line(input.city, 60), whatsapp, upiId, upiName: line(input.upiName, 60) || name, payLink, products } };
 }
-function publishBlocker(shop, limits) {
+function publishBlocker(shop2, limits) {
   if (!limits.publish) return "Publishing your store comes with the Store plan. You can keep building and previewing it on Free.";
-  if (!shop.products.length) return "Add at least one product before you publish.";
-  if (!shop.whatsapp) return "Add the WhatsApp number orders should go to before you publish.";
+  if (!shop2.products.length) return "Add at least one product before you publish.";
+  if (!shop2.whatsapp) return "Add the WhatsApp number orders should go to before you publish.";
   return null;
 }
 async function loadShop(store2, orgId) {
@@ -1202,10 +1202,10 @@ async function loadShop(store2, orgId) {
     return null;
   }
 }
-async function saveShop(store2, orgId, shop) {
+async function saveShop(store2, orgId, shop2) {
   const version = newId().replace(/-/g, "").slice(0, 12);
   const pages = [[]];
-  for (const p of shop.products) {
+  for (const p of shop2.products) {
     const cur = pages[pages.length - 1];
     if (cur.length && JSON.stringify([...cur, p]).length > PAGE_CHARS) pages.push([p]);
     else cur.push(p);
@@ -1215,15 +1215,15 @@ async function saveShop(store2, orgId, shop) {
     await store2.remember({ id: newId(), orgId, kind: "note", text: `${PRODUCTS_PREFIX}${version} ${i}
 ${JSON.stringify(page5)}`, agentId: null, at: at2 });
   }
-  const { products: _skip, ...meta } = shop;
+  const { products: _skip, ...meta } = shop2;
   await store2.remember({ id: newId(), orgId, kind: "note", text: `${SHOP_PREFIX}${JSON.stringify({ ...meta, version, pages: pages.length })}`, agentId: null, at: at2 });
 }
 async function findShopOrg(store2, slug2) {
   if (!isValidSlug(slug2)) return null;
   const orgId = await store2.orgWithMemoryText(`${SHOP_LINK_PREFIX}${slug2}`);
   if (!orgId) return null;
-  const shop = await loadShop(store2, orgId);
-  return shop?.slug === slug2 ? orgId : null;
+  const shop2 = await loadShop(store2, orgId);
+  return shop2?.slug === slug2 ? orgId : null;
 }
 async function saveShopForm(store2, orgId, input, tier2, by) {
   const checked = checkShop(input, TIER_LIMITS[tier2].products);
@@ -1234,41 +1234,41 @@ async function saveShopForm(store2, orgId, input, tier2, by) {
     if (owner && owner !== orgId) throw new Error("Another store already uses that link. Pick another one.");
     await store2.remember({ id: newId(), orgId, kind: "note", text: `${SHOP_LINK_PREFIX}${checked.shop.slug}`, agentId: null, at: nowIso() });
   }
-  const shop = { ...checked.shop, status: before?.status ?? "draft", publishedAt: before?.publishedAt ?? null, updatedAt: nowIso(), admin: before?.admin };
-  if (shop.status === "live" && publishBlocker(shop, TIER_LIMITS[tier2])) shop.status = "draft";
-  await saveShop(store2, orgId, shop);
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.store.saved", taskId: null, detail: { slug: shop.slug, products: shop.products.length, summary: `Store saved: ${shop.name}, ${shop.products.length} products` } });
-  return shop;
+  const shop2 = { ...checked.shop, status: before?.status ?? "draft", publishedAt: before?.publishedAt ?? null, updatedAt: nowIso(), admin: before?.admin };
+  if (shop2.status === "live" && publishBlocker(shop2, TIER_LIMITS[tier2])) shop2.status = "draft";
+  await saveShop(store2, orgId, shop2);
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "brands.store.saved", taskId: null, detail: { slug: shop2.slug, products: shop2.products.length, summary: `Store saved: ${shop2.name}, ${shop2.products.length} products` } });
+  return shop2;
 }
 async function setShopStatus(store2, orgId, status, tier2, by, admin3 = false) {
-  const shop = await loadShop(store2, orgId);
-  if (!shop) throw new Error("Build your store first.");
+  const shop2 = await loadShop(store2, orgId);
+  if (!shop2) throw new Error("Build your store first.");
   if (status === "live") {
-    const why = publishBlocker(shop, TIER_LIMITS[tier2]);
+    const why = publishBlocker(shop2, TIER_LIMITS[tier2]);
     if (why) throw new Error(why);
   }
-  const next = { ...shop, status, updatedAt: nowIso(), publishedAt: status === "live" ? shop.publishedAt ?? nowIso() : shop.publishedAt, admin: status === "live" ? admin3 : shop.admin };
+  const next = { ...shop2, status, updatedAt: nowIso(), publishedAt: status === "live" ? shop2.publishedAt ?? nowIso() : shop2.publishedAt, admin: status === "live" ? admin3 : shop2.admin };
   await saveShop(store2, orgId, next);
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: status === "live" ? "brands.store.published" : "brands.store.unpublished", taskId: null, detail: { slug: shop.slug, summary: status === "live" ? `Store published at /s/${shop.slug}` : "Store taken offline" } });
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: status === "live" ? "brands.store.published" : "brands.store.unpublished", taskId: null, detail: { slug: shop2.slug, summary: status === "live" ? `Store published at /s/${shop2.slug}` : "Store taken offline" } });
   return next;
 }
 async function publicShop(store2, slug2) {
   const orgId = await findShopOrg(store2, slug2);
   if (!orgId) return null;
-  const shop = await loadShop(store2, orgId);
-  if (!shop || shop.status !== "live") return null;
-  const tier2 = await brandTier(store2, orgId, shop.admin === true);
+  const shop2 = await loadShop(store2, orgId);
+  if (!shop2 || shop2.status !== "live") return null;
+  const tier2 = await brandTier(store2, orgId, shop2.admin === true);
   const limits = TIER_LIMITS[tier2];
   if (!limits.publish) return null;
-  const { name, tagline, about, city, whatsapp, upiId, upiName } = shop;
-  return { orgId, shop: { name, slug: shop.slug, tagline, about, city, whatsapp, upiId, upiName, payLink: payLinkOf(shop.payLink), badge: limits.badge, products: shop.products.slice(0, limits.products) } };
+  const { name, tagline, about, city, whatsapp, upiId, upiName } = shop2;
+  return { orgId, shop: { name, slug: shop2.slug, tagline, about, city, whatsapp, upiId, upiName, payLink: payLinkOf(shop2.payLink), badge: limits.badge, products: shop2.products.slice(0, limits.products) } };
 }
 var ORDER_STATUSES = ["new", "confirmed", "paid", "shipped", "delivered", "cancelled"];
-function checkOrder(shop, body) {
+function checkOrder(shop2, body) {
   const raw = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
   const items = [];
   for (const it of raw) {
-    const p = shop.products.find((x) => x.id === it?.id && x.inStock);
+    const p = shop2.products.find((x) => x.id === it?.id && x.inStock);
     const qty = Math.floor(Number(it?.qty));
     if (!p || !(qty >= 1 && qty <= 99)) continue;
     const had = items.find((x) => x.id === p.id);
@@ -1341,12 +1341,12 @@ var OrderLimiter = class {
     return this.take(`v:${visitor}`, 36e5, this.perVisitorHour, now) && this.take(`s:${slug2}`, 864e5, this.perStoreDay, now);
   }
 };
-function orderMessage(shop, o) {
-  return [`Hi ${shop.name}, I'd like to order (order ${o.number}):`, ...o.items.map((x) => `- ${x.qty} x ${x.name} (\u20B9${x.price})`), `Total: \u20B9${o.total}`, `Name: ${o.customer}`, ...o.area ? [`Area: ${o.area}`] : [], ...o.note ? [`Note: ${o.note}`] : []].join("\n");
+function orderMessage(shop2, o) {
+  return [`Hi ${shop2.name}, I'd like to order (order ${o.number}):`, ...o.items.map((x) => `- ${x.qty} x ${x.name} (\u20B9${x.price})`), `Total: \u20B9${o.total}`, `Name: ${o.customer}`, ...o.area ? [`Area: ${o.area}`] : [], ...o.note ? [`Note: ${o.note}`] : []].join("\n");
 }
-function upiLink(shop, o) {
-  if (!shop.upiId) return null;
-  const q2 = new URLSearchParams({ pa: shop.upiId, pn: shop.upiName || shop.name, am: o.total.toFixed(2), cu: "INR", tn: `Order ${o.number}` });
+function upiLink(shop2, o) {
+  if (!shop2.upiId) return null;
+  const q2 = new URLSearchParams({ pa: shop2.upiId, pn: shop2.upiName || shop2.name, am: o.total.toFixed(2), cu: "INR", tn: `Order ${o.number}` });
   return `upi://pay?${q2.toString().replace(/\+/g, "%20")}`;
 }
 var SUPPLIER_STATUSES = ["shortlisted", "contacted", "sampling", "approved", "dropped"];
@@ -1401,7 +1401,7 @@ async function recordChat(store2, orgId, conversationId, first3, by) {
 }
 async function brandHome(store2, orgId, admin3 = false, now = Date.now()) {
   const tier2 = await brandTier(store2, orgId, admin3);
-  const [chat, shop, orders, suppliers] = await Promise.all([
+  const [chat, shop2, orders, suppliers] = await Promise.all([
     chatUsage(store2, orgId, tier2, now),
     loadShop(store2, orgId),
     loadOrders(store2, orgId, new Date(now - 30 * 864e5).toISOString()),
@@ -1413,7 +1413,7 @@ async function brandHome(store2, orgId, admin3 = false, now = Date.now()) {
     features: BRAND_TIER_FEATURES[tier2].includes,
     limits: TIER_LIMITS[tier2],
     chat,
-    store: shop ? { status: shop.status, name: shop.name, slug: shop.slug, products: shop.products.length } : { status: "none", name: "", slug: "", products: 0 },
+    store: shop2 ? { status: shop2.status, name: shop2.name, slug: shop2.slug, products: shop2.products.length } : { status: "none", name: "", slug: "", products: 0 },
     orders30: { count: orders.filter((o) => o.status !== "cancelled").length, total: Math.round(orders.filter((o) => o.status !== "cancelled").reduce((s2, o) => s2 + o.total, 0) * 100) / 100 },
     suppliers: suppliers.length
   };
@@ -2796,7 +2796,7 @@ var BUSINESS_LINES = [
   "SIXXAB Kitchens",
   "SIXXAB Junction"
 ];
-var PLANNED_SECTOR_LINES = ["SIXXAB Energy", "SIXXAB Labs", "SIXXAB Freight", "SIXXAB Skills", "SIXXAB Kitchens", "SIXXAB Junction"];
+var PLANNED_SECTOR_LINES = [];
 var OTHER_LINE = "Other";
 var ALL_LINES = "all";
 var ALIASES = {
@@ -4113,9 +4113,9 @@ async function customerOf(store2, orgId, contactId4) {
 async function saveOnboarding(store2, orgId, contactId4, input, by) {
   const c2 = await customerOf(store2, orgId, contactId4);
   if (c2.stage !== "won") throw new Error(`${label3(c2)} is not a won customer yet (stage ${c2.stage}). Onboarding starts after the win.`);
-  const plan2 = { id: newId(), ...cleanOnboarding(input) };
-  await record4(store2, orgId, by, "crm.onboarding", { contactId: c2.id, onboarding: plan2, summary: `${label3(c2)}: onboarding plan saved` });
-  return `Saved an onboarding plan with ${plan2.steps.length} steps${plan2.welcome ? " and a welcome email draft" : ""} on ${label3(c2)}. Nothing was sent.`;
+  const plan3 = { id: newId(), ...cleanOnboarding(input) };
+  await record4(store2, orgId, by, "crm.onboarding", { contactId: c2.id, onboarding: plan3, summary: `${label3(c2)}: onboarding plan saved` });
+  return `Saved an onboarding plan with ${plan3.steps.length} steps${plan3.welcome ? " and a welcome email draft" : ""} on ${label3(c2)}. Nothing was sent.`;
 }
 async function saveAccountReview(store2, orgId, contactId4, input, by) {
   const c2 = await customerOf(store2, orgId, contactId4);
@@ -4549,13 +4549,13 @@ function pickChannels(a5) {
   return out.slice(0, 4);
 }
 function draftThirtyDayPlan(a5, planId, currency = "USD") {
-  const plan2 = getMarketingPlan(planId);
+  const plan3 = getMarketingPlan(planId);
   const channels = pickChannels(a5);
   const r = scoreReadiness(a5);
   const cpl = costPerLead(a5);
   const budget = num3(a5, "adBudget") ?? 0;
-  const images = plan2.images || 40;
-  const videos = plan2.videos || 8;
+  const images = plan3.images || 40;
+  const videos = plan3.videos || 8;
   const money6 = (n) => `${currency === "INR" ? "\u20B9" : "$"}${Math.round(n).toLocaleString("en-US")}`;
   const paid = planId !== "starter" && budget > 0;
   const weeks = [
@@ -4628,21 +4628,21 @@ async function saveTailoredPlan(store2, orgId, input, by) {
   }).filter((w) => w.focus && w.actions.length);
   const summary = text6(input.summary, 1500);
   if (!summary || weeks.length < 4) throw new Error("A 30-day plan needs a summary and four weeks, each with a focus and actions.");
-  const plan2 = { summary, channels: list4(input.channels, 6, 60), weeks, kpis: list4(input.kpis, 6) };
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "marketing.plan", taskId: null, detail: { plan: plan2, summary: "CMO agent saved a tailored 30-day marketing plan" } });
+  const plan3 = { summary, channels: list4(input.channels, 6, 60), weeks, kpis: list4(input.kpis, 6) };
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "marketing.plan", taskId: null, detail: { plan: plan3, summary: "CMO agent saved a tailored 30-day marketing plan" } });
   return "Saved the tailored 30-day plan. The owner sees it on the Marketing tab; nothing was posted or spent.";
 }
 var PROVIDER_LABEL = { stripe: "card", paypal: "PayPal", razorpay: "Razorpay" };
 async function recordPayment(store2, orgId, p, by) {
-  const plan2 = getMarketingPlan(p.planId);
-  if (!plan2 || !plan2.checkout) throw new Error("Unknown plan");
+  const plan3 = getMarketingPlan(p.planId);
+  if (!plan3 || !plan3.checkout) throw new Error("Unknown plan");
   if (!p.ref) throw new Error("A payment needs its reference");
   const done2 = await store2.listAuditByActions(orgId, ["marketing.payment"]);
   if (done2.some((e) => e.detail.provider === p.provider && e.detail.ref === p.ref)) return { recorded: false };
   const at2 = nowIso();
-  await store2.audit({ id: newId(), orgId, at: at2, actor: by, action: "marketing.payment", taskId: null, detail: { ...p, summary: `${p.mode === "test" ? "Test payment" : "Payment"} received: Marketing ${plan2.name}, ${p.amount} ${p.currency} by ${PROVIDER_LABEL[p.provider] ?? p.provider}` } });
+  await store2.audit({ id: newId(), orgId, at: at2, actor: by, action: "marketing.payment", taskId: null, detail: { ...p, summary: `${p.mode === "test" ? "Test payment" : "Payment"} received: Marketing ${plan3.name}, ${p.amount} ${p.currency} by ${PROVIDER_LABEL[p.provider] ?? p.provider}` } });
   if (p.mode === "live") {
-    await setPlan(store2, orgId, { name: `Marketing ${plan2.name}`, monthlyFee: p.amount, currency: p.currency }, by);
+    await setPlan(store2, orgId, { name: `Marketing ${plan3.name}`, monthlyFee: p.amount, currency: p.currency }, by);
     const inv = await draftInvoice(store2, orgId, at2.slice(0, 7), by);
     if (inv.status !== "paid") await setInvoiceStatus(store2, orgId, inv.id, "paid", by);
   }
@@ -4673,10 +4673,10 @@ function computeMarketing(events, profile, inrPerUsd = 85) {
   let subscription = null;
   if (last) {
     const first3 = payments.find((p) => p.subscriptionId === last.subscriptionId && p.provider === last.provider) ?? last;
-    const plan2 = getMarketingPlan(last.planId);
+    const plan3 = getMarketingPlan(last.planId);
     subscription = {
       planId: last.planId,
-      planName: plan2?.name ?? last.planId,
+      planName: plan3?.name ?? last.planId,
       provider: last.provider,
       subscriptionId: last.subscriptionId,
       mode: last.mode,
@@ -4722,9 +4722,9 @@ function assessorGoal(a5) {
 }
 function cmoPlanGoal(m, sales = "") {
   const a5 = m.answers;
-  const plan2 = getMarketingPlan(m.subscription?.planId ?? m.recommended.planId);
+  const plan3 = getMarketingPlan(m.subscription?.planId ?? m.recommended.planId);
   return [
-    `Tailor a 30-day marketing plan for this business on the ${plan2.name} plan (${plan2.images} images and ${plan2.videos} short videos a month).`,
+    `Tailor a 30-day marketing plan for this business on the ${plan3.name} plan (${plan3.images} images and ${plan3.videos} short videos a month).`,
     `Readiness ${m.readiness.score}/100. Top gaps: ${m.readiness.gaps.slice(0, 3).join("; ") || "none"}.`,
     line2("Offer", a5.services),
     line2("Average first sale", a5.averageSale),
@@ -4748,7 +4748,7 @@ async function syncAgencySales(store2, adminOrgId, orgIds, names, by) {
   let added = 0;
   for (const { orgId, first: first3 } of firsts) {
     if (!first3) continue;
-    const plan2 = getMarketingPlan(first3.planId);
+    const plan3 = getMarketingPlan(first3.planId);
     const name = await names(orgId) ?? "Marketing customer";
     const test = first3.mode === "test";
     const contactId4 = await addNewContact(store2, adminOrgId, {
@@ -4756,10 +4756,10 @@ async function syncAgencySales(store2, adminOrgId, orgIds, names, by) {
       company: name,
       email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(first3.payer ?? "") ? first3.payer : "",
       source: "website",
-      sourceDetail: `Marketing ${plan2?.name ?? ""} plan checkout`.replace("  ", " "),
+      sourceDetail: `Marketing ${plan3?.name ?? ""} plan checkout`.replace("  ", " "),
       value: first3.amount,
       nextStep: "Plan onboarding",
-      notes: `Paid for the Marketing ${plan2?.name ?? first3.planId} plan by ${PROVIDER_LABEL[first3.provider] ?? first3.provider}${test ? " in test mode; remove this deal when you are done testing" : ""}.`
+      notes: `Paid for the Marketing ${plan3?.name ?? first3.planId} plan by ${PROVIDER_LABEL[first3.provider] ?? first3.provider}${test ? " in test mode; remove this deal when you are done testing" : ""}.`
     }, by, `Marketing customer added: ${name}`);
     await setDealStage(store2, adminOrgId, contactId4, "won", by);
     await store2.audit({ id: newId(), orgId: adminOrgId, at: nowIso(), actor: by, action: "marketing.synced", taskId: null, detail: { customerOrgId: orgId, contactId: contactId4, summary: `${name} added to the CRM as a won deal` } });
@@ -4834,15 +4834,15 @@ function computeCreatives(events, planId, now = /* @__PURE__ */ new Date(), unli
   const creatives = [...map.values()].reverse();
   const month = now.toISOString().slice(0, 7);
   const thisMonth3 = creatives.filter((c2) => c2.requestedAt.startsWith(month) && c2.status !== "failed");
-  const plan2 = planId ? getMarketingPlan(planId) : void 0;
+  const plan3 = planId ? getMarketingPlan(planId) : void 0;
   const big = 9999;
   const allowance = {
-    images: unlimited ? big : plan2?.images ?? 0,
-    videos: unlimited ? big : plan2?.videos ?? 0,
+    images: unlimited ? big : plan3?.images ?? 0,
+    videos: unlimited ? big : plan3?.videos ?? 0,
     usedImages: thisMonth3.filter((c2) => c2.kind === "image").length,
     usedVideos: thisMonth3.filter((c2) => c2.kind !== "image").length,
     month,
-    planName: unlimited ? "SIXXAB admin" : plan2?.name ?? null
+    planName: unlimited ? "SIXXAB admin" : plan3?.name ?? null
   };
   return {
     creatives,
@@ -6871,9 +6871,9 @@ function cleanAdsPlan(raw, approved2, budget) {
   return { summary: text11(i.summary, 600), campaigns, total, budget };
 }
 async function saveAdsPlan(store2, orgId, raw, approved2, budget, by) {
-  const plan2 = cleanAdsPlan(raw, approved2, budget);
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: ADS_EVENT, taskId: null, detail: { plan: plan2, summary: `Paid ads plan saved: ${plan2.campaigns.length} campaign${plan2.campaigns.length === 1 ? "" : "s"}, ${plan2.total} of ${plan2.budget} a month. Nothing launched or paid` } });
-  return `Saved the paid ads plan: ${plan2.campaigns.length} campaign(s), ${plan2.total} of the ${plan2.budget} monthly budget. Nothing is launched; the owner sets each campaign up.`;
+  const plan3 = cleanAdsPlan(raw, approved2, budget);
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: ADS_EVENT, taskId: null, detail: { plan: plan3, summary: `Paid ads plan saved: ${plan3.campaigns.length} campaign${plan3.campaigns.length === 1 ? "" : "s"}, ${plan3.total} of ${plan3.budget} a month. Nothing launched or paid` } });
+  return `Saved the paid ads plan: ${plan3.campaigns.length} campaign(s), ${plan3.total} of the ${plan3.budget} monthly budget. Nothing is launched; the owner sets each campaign up.`;
 }
 async function loadAdsPlan(store2, orgId) {
   const last = (await store2.listAuditByActions(orgId, [ADS_EVENT])).at(-1);
@@ -7457,8 +7457,8 @@ var GET2 = handle(async (request) => {
   requireAdmin(label5);
   const ids = await store2.listOrgIds();
   const businesses = await Promise.all(ids.map(async (orgId) => {
-    const [profile, plan2, invoices] = await Promise.all([loadBusinessProfile(store2, orgId), loadPlan(store2, orgId), listInvoices(store2, orgId)]);
-    return { orgId, name: profile?.name ?? null, location: profile?.location ?? null, plan: plan2, invoices };
+    const [profile, plan3, invoices] = await Promise.all([loadBusinessProfile(store2, orgId), loadPlan(store2, orgId), listInvoices(store2, orgId)]);
+    return { orgId, name: profile?.name ?? null, location: profile?.location ?? null, plan: plan3, invoices };
   }));
   return json({ businesses });
 });
@@ -8013,6 +8013,70 @@ var CAMPUS_BUSINESS_CONSENT = "By sending this you agree that SIXXAB may contact
 var PARTNER_KINDS = ["University or college", "School", "Coaching or tutoring", "Online course or skills", "Study consultant", "Student housing or service"];
 var nameKey = (v) => v.toLowerCase().replace(/&/g, " and ").replace(/[^\p{L}\p{M}\d ]/gu, " ").replace(/\bthe\b/g, " ").replace(/\s+/g, " ").trim();
 
+// core/supply-kit.ts
+var EVERYWHERE = [
+  [/\b(guarantee[ds]?|assured|sure[- ]shot|risk[- ]?free)\b|\b100\s?%/i, "Remove the guarantee. Say what you do and what it costs."],
+  [/\b(best|no\.?\s?1|number one|cheapest|lowest price|leading|most trusted|world[- ]class)\b/i, "Remove the claim, or replace it with a fact you can prove."],
+  [/\b(hurry|last chance|act now|only \d+ left|today only)\b/i, "Remove the pressure. Give the real end date or count."],
+  [/सबसे (अच्छ|सस्त|बेहतर)|सर्वात (चांगल|स्वस्त)|सर्वोत्तम|सर्वश्रेष्ठ|नंबर (1|१|वन)/, "Remove the claim, or replace it with a fact you can prove."],
+  [/गारंटी|हमखास|खात्रीशीर|(100|१००)\s?(%|टक्के|प्रतिशत)/, "Remove the guarantee. Say what you do and what it costs."],
+  [/जल्दी करें|त्वरा करा|घाई करा|आखिरी मौका|शेवटची संधी/, "Remove the pressure. Give the real end date or count."]
+];
+var MAX_ADVERT2 = 5e3;
+var advertCheck = (own4) => (text30) => [...EVERYWHERE, ...own4].reduce((found, [re, why]) => {
+  const word = re.exec(text30.slice(0, MAX_ADVERT2))?.[0].trim();
+  return word && !found.some((f) => f[0] === word) ? [...found, [word, why]] : found;
+}, []);
+var supplyTeam = (w) => [
+  { id: "desk", name: "Desk Manager", job: "Reads every request, quote and follow-up and ranks the day\u2019s work.", never: "Contacts anyone", starter: "Write today\u2019s desk plan: the five jobs that matter most, who does each, and what needs the owner." },
+  { id: "scout", name: "Supplier Scout", job: `Finds ${w.suppliers} in public registers and lists the owner provides.`, never: "Collects personal phone numbers", starter: `Write a checklist for finding 20 ${w.suppliers} in one city: where to look, what to record, what to skip.` },
+  { id: "clerk", name: "Papers Clerk", job: `Asks suppliers for ${w.papers} and flags what is missing.`, never: "Marks a licence as valid; a person does that", starter: `Write a check sheet for a new supplier: ${w.papers}, address, references and warning signs.` },
+  { id: "match", name: "Matching Agent", job: `Lines up suppliers for ${w.buyers} by service, place and checked papers, and gives the reasons.`, never: "Lets a payment change the order", starter: `Explain to ${w.buyers} how to choose between three suppliers, and what to ask each one.` },
+  { id: "quote", name: "Quote Agent", job: "Puts quotes on the same basis, with tax, time and warranty, and shows the difference.", never: "Chooses for the buyer", starter: `Draft a quote request for ${w.quote} that makes three answers easy to compare.` },
+  { id: "numbers", name: "Numbers Agent", job: `Works out ${w.numbers} from the customer\u2019s own figures.`, never: "Promises a saving, a profit or a result", starter: `Show how to work out ${w.numbers} step by step, listing every figure the customer must supply.` },
+  { id: "studio", name: "Campaign Studio", job: "Drafts adverts and posts from facts the business gave, and checks them against the advert rules.", never: "Invents a result, price or review", starter: `Write a three-post campaign for ${w.campaign}, using only facts marked as supplied or [CHECK].` },
+  { id: "follow", name: "Follow-up Agent", job: "Drafts a reply when a request, quote or enquiry has gone quiet.", never: "Sends without a yes", starter: "Draft three follow-ups for a quote that is 2, 5 and 10 days old: friendly, useful, final." }
+];
+
+// core/energy.ts
+var checkAd5 = advertCheck([
+  [/\b(free (solar|electricity|power)|zero (electricity )?bill|government approved)\b/i, "Savings and subsidy depend on the home. Say \u201Cmay qualify\u201D and link to the scheme."],
+  [/(मुफ़्त|मुफ्त|मोफत) (सोलर|सौर|बिजली|वीज)|शून्य बिल/, "Savings and subsidy depend on the home. Say \u201Cmay qualify\u201D and link to the scheme."]
+]);
+var AGENTS7 = supplyTeam({ buyers: "homes, housing societies and factories", suppliers: "solar installers, charger firms and battery suppliers", papers: "the scheme vendor number or state electrical licence", quote: "a 30 kW rooftop solar system for a housing society", campaign: "a rooftop solar installer", numbers: "solar payback in years" });
+
+// core/labs.ts
+var checkAd6 = advertCheck([
+  [/\b(cure[sd]?|painless|success rate|patients? (say|stor)|testimonial|discount|\d+\s?% off|free (test|check-?up)|refer(ral)? (bonus|reward|fee))\b/i, "Health adverts cannot use cures, patient stories, discounts or referral rewards."],
+  [/इलाज पक्का|दर्दरहित|वेदनारहित|छूट|सवलत|मुफ़्त जांच|मोफत तपासणी/, "Health adverts cannot use cures, patient stories, discounts or referral rewards."]
+]);
+var AGENTS8 = supplyTeam({ buyers: "diagnostic labs", suppliers: "lab equipment, software and sample-transport firms", papers: "the medical device licence and service terms", quote: "a biochemistry analyser with reagents and service for three years", campaign: "a lab equipment supplier that sells to labs, not to patients", numbers: "the months until an analyser has paid for itself" });
+
+// core/freight.ts
+var checkAd7 = advertCheck([
+  [/\b(never late|zero damage|any goods|always on time)\b/i, "Delivery promises need terms. Give your usual transit time instead."],
+  [/कभी देर नहीं|कधीही उशीर नाही|शून्य नुकसान/, "Delivery promises need terms. Give your usual transit time instead."]
+]);
+var AGENTS9 = supplyTeam({ buyers: "manufacturers, online sellers and farms", suppliers: "transporters, warehouses and cold-chain firms", papers: "carrier registration, GST number, vehicle papers and insurance", quote: "a weekly 9-tonne load from Kolhapur to Chennai", campaign: "a cold-chain transporter", numbers: "the cost of a tonne for each kilometre" });
+
+// core/skills.ts
+var checkAd8 = advertCheck([
+  [/\b(job (guarantee|offer|security)|placement|selection|rank ?holders?|toppers?|pass rate)\b/i, "Job, rank and selection claims need proof, the course name and how long the learner studied. Leave them out."],
+  [/पक्की नौकरी|नोकरी पक्की|चयन|निवड निश्चित|टॉपर/, "Job, rank and selection claims need proof, the course name and how long the learner studied. Leave them out."]
+]);
+var AGENTS10 = supplyTeam({ buyers: "employers, colleges and adult learners", suppliers: "trainers, academies and learning-tool firms", papers: "trainer certificates and awarding-body approvals", quote: "food-safety training for 24 kitchen staff", campaign: "an electrician course with an open batch", numbers: "how many learners a batch needs to cover its cost" });
+
+// core/kitchens.ts
+var checkAd9 = advertCheck([
+  [/\b(healthiest|cures?|immunity|chemical[- ]free|diabetic|weight loss)\b/i, "Food adverts cannot make health claims without proof."],
+  [/रोग बरा|बीमारी ठीक|रोगप्रतिकार|मधुमेह/, "Food adverts cannot make health claims without proof."]
+]);
+var AGENTS11 = supplyTeam({ buyers: "cloud kitchens, home chefs and canteens", suppliers: "kitchen landlords, equipment, ingredient and packaging firms", papers: "the FSSAI number, GST number and trade licence", quote: "a two-burner range, fryer and exhaust for a 250 sq ft kitchen", campaign: "a cloud kitchen with a new lunch menu", numbers: "the profit left on each order" });
+
+// core/junction.ts
+var checkAd10 = advertCheck([[/\b(turnkey at any cost|on time,? every time)\b/i, "Say who does each part and on what terms."]]);
+var AGENTS12 = supplyTeam({ buyers: "businesses whose plan needs several trades", suppliers: "partners for each part of a plan", papers: "the licence each part of the plan needs", quote: "solar panels, two chargers and driver training for one warehouse", campaign: "an industrial park with units to let", numbers: "the whole budget with a reserve for surprises" });
+
 // core/sector-agents.ts
 var SHARED = `Be specific and brief. Use the company profile above and "recall" before asking for facts.
 Give the source and date for every figure or rule you find; if you cannot find an official source, say so. Where a fact is missing write [CHECK] and say who can confirm it.
@@ -8025,7 +8089,13 @@ var HOUSE = {
   agri: { name: "SIXXAB Agri, an agriculture marketplace for India", rules: "Nothing is ever taken from a farmer's payment: the buyer pays any commission. Never name a pesticide or a dose, never forecast a price and never tell anyone to hold or sell. SIXXAB introduces buyers and sellers; it is not a licensed trading platform." },
   finserv: { name: "SIXXAB Finserv, a banking and insurance platform, India first", rules: "The bank or NBFC pays, never the borrower, and loan money never passes through us. Order offers by yearly cost only. No insurance quotes or sales without a registered partner. Never ask for Aadhaar, PAN, OTPs, passwords or account numbers, and make no decision about a person." },
   bazaar: { name: "SIXXAB Bazaar, a retail and wholesale trade platform, India first", rules: "Sellers pay fixed monthly fees. SIXXAB holds no stock and collects no payment. Matching goes by category, distance and checked papers, never by who pays. Never promise profit or invent a discount." },
-  campus: { name: "SIXXAB Campus, an education marketplace", rules: "Never promise admission, a job or a placement, and never quote a ranking we have not checked. Anyone under 18 needs a parent contact. Success fees apply only where the country's rules allow them." }
+  campus: { name: "SIXXAB Campus, an education marketplace", rules: "Never promise admission, a job or a placement, and never quote a ranking we have not checked. Anyone under 18 needs a parent contact. Success fees apply only where the country's rules allow them." },
+  energy: { name: "SIXXAB Energy, a solar, EV charging and battery platform, India first", rules: "We sell fixed monthly plans. We do not install, sell power or hold project money. Never promise a saving or a subsidy, and never take a fee on a subsidy: say a home may qualify and point to the official scheme." },
+  labs: { name: "SIXXAB Labs, a supply platform for diagnostic labs, India first", rules: "Business supplies only. Never ask for, store or repeat patient names, samples, results or referrals, and never give medical advice. No commission, lead fee or paid ranking on patients or tests." },
+  freight: { name: "SIXXAB Freight, a transport, storage and cold-chain platform, India first", rules: "We compare quotes and do not book trips, hold freight money or take charge of goods. Shipper and carrier contract with each other. Never promise a delivery time; give the carrier's usual transit time." },
+  skills: { name: "SIXXAB Skills, a training platform for employers, colleges and adult learners, India first", rules: "Never promise a job, selection or rank. Never pass on a learner's phone number or steer a learner for a fee. Anyone under 18 is handled through a parent or the college." },
+  kitchens: { name: "SIXXAB Kitchens, a supply platform for cloud kitchens, India first", rules: "We take no food orders. Every food seller must show a valid FSSAI number. Never make a health claim for food and never promise a profit." },
+  junction: { name: "SIXXAB Junction, which plans projects that need several SIXXAB platforms", rules: "Split a plan into parts and pass each part to its own platform, under that platform's rules. Each supplier signs with and is paid by the customer directly. SIXXAB is never the main contractor and never holds project money." }
 };
 var card2 = (p, a5, director) => {
   const id5 = `${p}-${a5.id}`;
@@ -8054,7 +8124,13 @@ var SECTOR_AGENTS = [
   ...team("agri", fromA(AGENTS3), "director"),
   ...team("finserv", fromA(AGENTS4), "director"),
   ...team("bazaar", AGENTS5.map((a5) => ({ id: String(a5.id), name: String(a5.name), job: String(a5.job), starter: String(a5.starter) })), "desk"),
-  ...team("campus", AGENTS6.map((a5) => ({ id: a5.id, name: a5.name, job: a5.job, starter: a5.starter })), "desk")
+  ...team("campus", AGENTS6.map((a5) => ({ id: a5.id, name: a5.name, job: a5.job, starter: a5.starter })), "desk"),
+  ...team("energy", AGENTS7, "desk"),
+  ...team("labs", AGENTS8, "desk"),
+  ...team("freight", AGENTS9, "desk"),
+  ...team("skills", AGENTS10, "desk"),
+  ...team("kitchens", AGENTS11, "desk"),
+  ...team("junction", AGENTS12, "desk")
 ];
 
 // core/agents.ts
@@ -8064,7 +8140,7 @@ To post, message, email or spend, call that action's tool with the finished cont
 Never invent offers, prices, discounts, free trials, guarantees, customer names or statistics. Use only what the company profile or memory states; where a post needs one, write [OFFER] or [PRICE] for the founder to fill in.
 When other facts are missing, make a sensible assumption, say which one in your summary, and still produce the work.
 When the task is done, reply with a short summary of what you did and what is still open.`;
-var AGENTS7 = [
+var AGENTS13 = [
   // ---- Always-on platform core ----
   {
     id: "founder-orchestrator",
@@ -9405,13 +9481,13 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
   // ---- SIXXAB Estates (sixxab.ai/estates): property agencies in Maharashtra ----
   ...ESTATE_AGENTS,
   ...PACK_AGENTS,
-  // Sector platforms (core/sectors.ts): Tech, Health, Agri, Finserv, Bazaar and Campus teams, drafts only.
+  // Sector platforms (core/sectors.ts): Tech, Health, Agri, Finserv, Bazaar, Campus, Energy, Labs, Freight, Skills, Kitchens and Junction teams, drafts only.
   ...SECTOR_AGENTS
 ];
 function getAgent(id5) {
-  return AGENTS7.find((a5) => a5.id === id5);
+  return AGENTS13.find((a5) => a5.id === id5);
 }
-var BRAND_AGENTS = AGENTS7.filter((a5) => a5.product === "brands");
+var BRAND_AGENTS = AGENTS13.filter((a5) => a5.product === "brands");
 
 // core/journey-steps.ts
 var has = (k) => (c2) => Boolean(c2.profile?.[k]);
@@ -10880,12 +10956,12 @@ async function loadAccess(store2, orgId, now = Date.now()) {
 var PlanError = class extends OsError {
 };
 async function startTrial(store2, orgId, planId, by, now = Date.now(), days) {
-  const plan2 = planById(planId);
-  if (!plan2 || plan2.trialDays <= 0) throw new PlanError("Free trials are for AI Employee, AI Team and Partner");
+  const plan3 = planById(planId);
+  if (!plan3 || plan3.trialDays <= 0) throw new PlanError("Free trials are for AI Employee, AI Team and Partner");
   const access = await loadAccess(store2, orgId, now);
   if (access.status === "active") throw new PlanError(`You are already on ${access.plan.name}`);
   if (access.trialUsed) throw new PlanError("This business has already used its free trial");
-  const length = days != null && days > 0 && days <= 90 ? Math.round(days) : plan2.trialDays;
+  const length = days != null && days > 0 && days <= 90 ? Math.round(days) : plan3.trialDays;
   const endsAt = new Date(now + length * DAY_MS).toISOString();
   const saved = await store2.auditOnce({
     id: await stableId(`os.trial:${orgId}`),
@@ -10894,25 +10970,25 @@ async function startTrial(store2, orgId, planId, by, now = Date.now(), days) {
     actor: by,
     action: "os.trial",
     taskId: null,
-    detail: { plan: plan2.id, endsAt, summary: `${plan2.name} free trial started: ${length} days, ends ${endsAt.slice(0, 10)}` }
+    detail: { plan: plan3.id, endsAt, summary: `${plan3.name} free trial started: ${length} days, ends ${endsAt.slice(0, 10)}` }
   });
   if (!saved) throw new PlanError("This business has already used its free trial");
   return loadAccess(store2, orgId, now);
 }
 async function activatePlan(store2, orgId, planId, currency, on, by) {
-  const plan2 = planById(planId);
-  if (!plan2 || plan2.id === "free") throw new PlanError("Pick a paid plan");
-  const fee2 = currency === "INR" ? plan2.inr : plan2.usd;
-  if (on && fee2 == null) throw new PlanError(`${plan2.name} has no set rupee price; set the plan in Billing instead`);
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "os.plan", taskId: null, detail: { plan: plan2.id, on, summary: `${plan2.name} ${on ? "switched on" : "switched off"}` } });
-  await setPlan(store2, orgId, on ? { name: plan2.name, monthlyFee: fee2, currency } : { name: `${plan2.name} (off)`, monthlyFee: 0, currency }, by);
+  const plan3 = planById(planId);
+  if (!plan3 || plan3.id === "free") throw new PlanError("Pick a paid plan");
+  const fee2 = currency === "INR" ? plan3.inr : plan3.usd;
+  if (on && fee2 == null) throw new PlanError(`${plan3.name} has no set rupee price; set the plan in Billing instead`);
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "os.plan", taskId: null, detail: { plan: plan3.id, on, summary: `${plan3.name} ${on ? "switched on" : "switched off"}` } });
+  await setPlan(store2, orgId, on ? { name: plan3.name, monthlyFee: fee2, currency } : { name: `${plan3.name} (off)`, monthlyFee: 0, currency }, by);
   return loadAccess(store2, orgId);
 }
 var hasModule = (a5, m) => a5.modules.includes(m);
 function getOsPayable(id5) {
   const m = typeof id5 === "string" ? /^os-(employee|team|partner)$/.exec(id5) : null;
-  const plan2 = m ? planById(m[1]) : void 0;
-  return plan2 && plan2.inr != null ? { id: `os-${plan2.id}`, name: plan2.name, priceUsd: plan2.usd, priceInr: plan2.inr, checkout: true } : void 0;
+  const plan3 = m ? planById(m[1]) : void 0;
+  return plan3 && plan3.inr != null ? { id: `os-${plan3.id}`, name: plan3.name, priceUsd: plan3.usd, priceInr: plan3.inr, checkout: true } : void 0;
 }
 async function recordOsPayment(store2, orgId, p, by) {
   const payable = getOsPayable(p.planId);
@@ -10957,10 +11033,10 @@ async function recordOsCancellation(store2, orgId, planId, provider, subscriptio
   if (events.some((e) => e.action === "os.cancelled" && e.detail.subscriptionId === subscriptionId)) return;
   await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "os.cancelled", taskId: null, detail: { provider, subscriptionId, summary: "Business OS subscription cancelled" } });
   if (currentSubscription(events) !== subscriptionId) return;
-  const plan2 = planById(planId.replace(/^os-/, ""));
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "os.plan", taskId: null, detail: { plan: plan2?.id ?? "free", on: false, subscriptionId, summary: `${plan2?.name ?? "Plan"} switched off: subscription cancelled` } });
+  const plan3 = planById(planId.replace(/^os-/, ""));
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "os.plan", taskId: null, detail: { plan: plan3?.id ?? "free", on: false, subscriptionId, summary: `${plan3?.name ?? "Plan"} switched off: subscription cancelled` } });
   const bill = await loadPlan(store2, orgId);
-  if (plan2 && bill?.name === plan2.name) await setPlan(store2, orgId, { name: `${plan2.name} (off)`, monthlyFee: 0, currency: bill.currency === "INR" ? "INR" : "USD" }, by);
+  if (plan3 && bill?.name === plan3.name) await setPlan(store2, orgId, { name: `${plan3.name} (off)`, monthlyFee: 0, currency: bill.currency === "INR" ? "INR" : "USD" }, by);
 }
 var TRIAL_MAIL_EVENT = "os.trial.mail";
 function dueTrialMail(events, now = Date.now()) {
@@ -10977,7 +11053,7 @@ function dueTrialMail(events, now = Date.now()) {
   return stage2 ? { stage: stage2, to, access } : null;
 }
 function trialMail(stage2, a5, business2, appUrl, brand) {
-  const plan2 = planById(a5.trialPlan ?? "")?.name ?? "AI Employee";
+  const plan3 = planById(a5.trialPlan ?? "")?.name ?? "AI Employee";
   const end = a5.trialEndsAt ? new Date(a5.trialEndsAt).toDateString() : "";
   const sign = brand ? `
 
@@ -10986,9 +11062,9 @@ Powered by SIXXAB AI` : "\n\nSunil Kattikar\nFounder, SIXXAB AI\nsixxab.ai";
   const open4 = `Open your Business OS: ${appUrl}`;
   switch (stage2) {
     case "welcome":
-      return { subject: `Your ${plan2} free trial has started`, text: `Hi,
+      return { subject: `Your ${plan3} free trial has started`, text: `Hi,
 
-Your ${Math.max(1, a5.daysLeft)}-day ${plan2} trial for ${business2} is on. No card, nothing charged.
+Your ${Math.max(1, a5.daysLeft)}-day ${plan3} trial for ${business2} is on. No card, nothing charged.
 
 Three things to do first:
 1. Apply your industry edition (HVAC, dental/clinic, real estate, D2C brand or IT services) so the Front Desk asks the right questions.
@@ -10997,13 +11073,13 @@ Three things to do first:
 
 ${open4}${sign}` };
     case "day10":
-      return { subject: `${plan2} trial: 4 days left`, text: `Hi,
+      return { subject: `${plan3} trial: 4 days left`, text: `Hi,
 
-Your ${plan2} trial for ${business2} ends on ${end}. To keep your inbox, reviews and pages running, choose a plan in the Business OS tab before then.
+Your ${plan3} trial for ${business2} ends on ${end}. To keep your inbox, reviews and pages running, choose a plan in the Business OS tab before then.
 
 ${open4}${sign}` };
     case "lastday":
-      return { subject: `${plan2} trial ends tomorrow`, text: `Hi,
+      return { subject: `${plan3} trial ends tomorrow`, text: `Hi,
 
 Your trial ends on ${end}. After that ${business2} moves to Free OS: your CRM, one page and one booking link stay, and the inbox and reviews pause until you choose a plan.
 
@@ -11011,7 +11087,7 @@ ${open4}${sign}` };
     default:
       return { subject: "Your free trial has ended", text: `Hi,
 
-Your ${plan2} trial for ${business2} has ended and you're on Free OS. Nothing was charged. Pick a plan any time in the Business OS tab to switch everything back on.
+Your ${plan3} trial for ${business2} has ended and you're on Free OS. Nothing was charged. Pick a plan any time in the Business OS tab to switch everything back on.
 
 ${open4}${sign}` };
   }
@@ -11039,22 +11115,22 @@ function paymentSetup(env2) {
 var isBrand = (p) => p.id.startsWith("brand-");
 var isOs = (p) => p.id.startsWith("os-");
 var checkoutPlan = (planId) => {
-  const plan2 = getMarketingPlan(planId) ?? getBrandPlan(planId) ?? getOsPayable(planId);
-  if (!plan2) throw new Error("Pick a plan");
-  if (!plan2.checkout) throw new Error(`${plan2.name} is set up with you on a call, not at checkout`);
-  return plan2;
+  const plan3 = getMarketingPlan(planId) ?? getBrandPlan(planId) ?? getOsPayable(planId);
+  if (!plan3) throw new Error("Pick a plan");
+  if (!plan3.checkout) throw new Error(`${plan3.name} is set up with you on a call, not at checkout`);
+  return plan3;
 };
 var usdPlan = (planId) => {
-  const plan2 = checkoutPlan(planId);
-  if (!(plan2.priceUsd > 0)) throw new Error(`${planName(plan2)} is paid in rupees for now: use UPI, card or netbanking on Razorpay`);
-  return plan2;
+  const plan3 = checkoutPlan(planId);
+  if (!(plan3.priceUsd > 0)) throw new Error(`${planName(plan3)} is paid in rupees for now: use UPI, card or netbanking on Razorpay`);
+  return plan3;
 };
 var yearly = (p) => isBrand(p) && p.period === "yearly";
 var planName = (p) => isOs(p) ? `SIXXAB ${p.name}` : `SIXXAB ${isBrand(p) ? "Brands" : "Marketing"} ${p.name}${yearly(p) ? " (yearly)" : ""}`;
-async function recordFor(store2, orgId, plan2, p, by) {
-  if (isBrand(plan2)) await recordBrandPayment(store2, orgId, { ...p, planId: plan2.id }, by);
-  else if (isOs(plan2)) await recordOsPayment(store2, orgId, { ...p, planId: plan2.id }, by);
-  else await recordPayment(store2, orgId, { ...p, planId: plan2.id }, by);
+async function recordFor(store2, orgId, plan3, p, by) {
+  if (isBrand(plan3)) await recordBrandPayment(store2, orgId, { ...p, planId: plan3.id }, by);
+  else if (isOs(plan3)) await recordOsPayment(store2, orgId, { ...p, planId: plan3.id }, by);
+  else await recordPayment(store2, orgId, { ...p, planId: plan3.id }, by);
 }
 async function cancelFor(store2, orgId, planId, provider, subscriptionId, by) {
   if (getOsPayable(planId)) return recordOsCancellation(store2, orgId, String(planId), provider, subscriptionId, by);
@@ -11077,19 +11153,19 @@ async function stripeCall(key3, path, init, fetchImpl) {
 async function createStripeCheckout(env2, o, fetchImpl = fetch) {
   const setup = paymentSetup(env2).stripe;
   if (!setup.connected) throw new Error(setup.note);
-  const plan2 = usdPlan(o.planId);
+  const plan3 = usdPlan(o.planId);
   const form3 = {
     mode: "subscription",
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "usd",
-    "line_items[0][price_data][unit_amount]": String(plan2.priceUsd * 100),
-    "line_items[0][price_data][recurring][interval]": yearly(plan2) ? "year" : "month",
-    "line_items[0][price_data][product_data][name]": planName(plan2),
+    "line_items[0][price_data][unit_amount]": String(plan3.priceUsd * 100),
+    "line_items[0][price_data][recurring][interval]": yearly(plan3) ? "year" : "month",
+    "line_items[0][price_data][product_data][name]": planName(plan3),
     client_reference_id: o.orgId,
     "metadata[orgId]": o.orgId,
-    "metadata[plan]": plan2.id,
+    "metadata[plan]": plan3.id,
     "subscription_data[metadata][orgId]": o.orgId,
-    "subscription_data[metadata][plan]": plan2.id,
+    "subscription_data[metadata][plan]": plan3.id,
     success_url: o.successUrl,
     cancel_url: o.cancelUrl,
     allow_promotion_codes: "false"
@@ -11109,12 +11185,12 @@ async function confirmStripeSession(store2, env2, orgId, sessionId, by, fetchImp
 async function recordStripeSession(store2, s2, orgId, by) {
   if (s2.client_reference_id !== orgId || s2.metadata?.orgId !== orgId) throw new Error("This checkout belongs to another workspace");
   if (s2.status !== "complete" || !["paid", "no_payment_required"].includes(String(s2.payment_status))) return false;
-  const plan2 = checkoutPlan(s2.metadata?.plan);
-  await recordFor(store2, orgId, plan2, {
+  const plan3 = checkoutPlan(s2.metadata?.plan);
+  await recordFor(store2, orgId, plan3, {
     provider: "stripe",
     ref: s2.id,
     subscriptionId: s2.subscription ?? s2.id,
-    amount: typeof s2.amount_total === "number" ? s2.amount_total / 100 : plan2.priceUsd,
+    amount: typeof s2.amount_total === "number" ? s2.amount_total / 100 : plan3.priceUsd,
     currency: (s2.currency ?? "usd").toUpperCase(),
     mode: s2.livemode ? "live" : "test",
     kind: "first",
@@ -11154,12 +11230,12 @@ async function handleStripeEvent(store2, event2, orgIds) {
     const subMeta = parent.subscription_details?.metadata ?? o.subscription_details?.metadata ?? {};
     const orgId = subMeta.orgId ?? "";
     if (!orgIds.includes(orgId)) return "ignored: unknown workspace";
-    const plan2 = checkoutPlan(subMeta.plan);
-    await recordFor(store2, orgId, plan2, {
+    const plan3 = checkoutPlan(subMeta.plan);
+    await recordFor(store2, orgId, plan3, {
       provider: "stripe",
       ref: String(o.id),
       subscriptionId: String(parent.subscription_details?.subscription ?? o.subscription ?? ""),
-      amount: Number(o.amount_paid ?? plan2.priceUsd * 100) / 100,
+      amount: Number(o.amount_paid ?? plan3.priceUsd * 100) / 100,
       currency: String(o.currency ?? "usd").toUpperCase(),
       mode: event2.livemode ? "live" : "test",
       kind: "renewal",
@@ -11202,24 +11278,24 @@ async function paypalCall(env2, token2, path, init, fetchImpl) {
   if (!res.ok && res.status !== 404) throw new Error(`PayPal ${res.status}: ${String(body.message ?? "request failed").slice(0, 200)}`);
   return { status: res.status, body };
 }
-async function ensurePaypalPlan(env2, token2, plan2, fetchImpl) {
-  const productId = isOs(plan2) ? PAYPAL_OS_PRODUCT_ID : isBrand(plan2) ? PAYPAL_BRANDS_PRODUCT_ID : PAYPAL_PRODUCT_ID;
+async function ensurePaypalPlan(env2, token2, plan3, fetchImpl) {
+  const productId = isOs(plan3) ? PAYPAL_OS_PRODUCT_ID : isBrand(plan3) ? PAYPAL_BRANDS_PRODUCT_ID : PAYPAL_PRODUCT_ID;
   const product = await paypalCall(env2, token2, `/v1/catalogs/products/${productId}`, {}, fetchImpl);
   if (product.status === 404) {
-    await paypalCall(env2, token2, "/v1/catalogs/products", { json: { id: productId, name: isOs(plan2) ? "SIXXAB Business OS" : isBrand(plan2) ? "SIXXAB Brands" : "SIXXAB AI Marketing Agency", type: "SERVICE", category: "SOFTWARE" }, requestId: `sixxab-product-${productId}` }, fetchImpl);
+    await paypalCall(env2, token2, "/v1/catalogs/products", { json: { id: productId, name: isOs(plan3) ? "SIXXAB Business OS" : isBrand(plan3) ? "SIXXAB Brands" : "SIXXAB AI Marketing Agency", type: "SERVICE", category: "SOFTWARE" }, requestId: `sixxab-product-${productId}` }, fetchImpl);
   }
-  const name = `${planName(plan2)} ${plan2.priceUsd} USD`;
+  const name = `${planName(plan3)} ${plan3.priceUsd} USD`;
   const list4 = await paypalCall(env2, token2, `/v1/billing/plans?product_id=${productId}&page_size=20`, {}, fetchImpl);
   const found = (list4.body.plans ?? []).find((p) => p.name === name && p.status === "ACTIVE");
   if (found) return found.id;
   const created = await paypalCall(env2, token2, "/v1/billing/plans", {
-    requestId: `sixxab-plan-${plan2.id}-${plan2.priceUsd}`,
+    requestId: `sixxab-plan-${plan3.id}-${plan3.priceUsd}`,
     json: {
       product_id: productId,
       name,
       status: "ACTIVE",
-      description: `${plan2.name} plan, billed monthly`,
-      billing_cycles: [{ frequency: { interval_unit: yearly(plan2) ? "YEAR" : "MONTH", interval_count: 1 }, tenure_type: "REGULAR", sequence: 1, total_cycles: 0, pricing_scheme: { fixed_price: { value: String(plan2.priceUsd), currency_code: "USD" } } }],
+      description: `${plan3.name} plan, billed monthly`,
+      billing_cycles: [{ frequency: { interval_unit: yearly(plan3) ? "YEAR" : "MONTH", interval_count: 1 }, tenure_type: "REGULAR", sequence: 1, total_cycles: 0, pricing_scheme: { fixed_price: { value: String(plan3.priceUsd), currency_code: "USD" } } }],
       payment_preferences: { auto_bill_outstanding: true, setup_fee_failure_action: "CANCEL", payment_failure_threshold: 2 }
     }
   }, fetchImpl);
@@ -11229,13 +11305,13 @@ async function ensurePaypalPlan(env2, token2, plan2, fetchImpl) {
 async function createPaypalSubscription(env2, o, fetchImpl = fetch) {
   const setup = paymentSetup(env2).paypal;
   if (!setup.connected) throw new Error(setup.note);
-  const plan2 = usdPlan(o.planId);
+  const plan3 = usdPlan(o.planId);
   const token2 = await paypalToken(env2, fetchImpl);
-  const paypalPlanId = await ensurePaypalPlan(env2, token2, plan2, fetchImpl);
+  const paypalPlanId = await ensurePaypalPlan(env2, token2, plan3, fetchImpl);
   const sub = await paypalCall(env2, token2, "/v1/billing/subscriptions", {
     json: {
       plan_id: paypalPlanId,
-      custom_id: `${o.orgId}|${plan2.id}`,
+      custom_id: `${o.orgId}|${plan3.id}`,
       application_context: { brand_name: "SIXXAB AI", user_action: "SUBSCRIBE_NOW", shipping_preference: "NO_SHIPPING", return_url: o.returnUrl, cancel_url: o.cancelUrl }
     }
   }, fetchImpl);
@@ -11251,13 +11327,13 @@ async function recordPaypalSubscription(store2, env2, s2, orgId, ref, kind, by) 
   const c2 = customOrg(s2.custom_id);
   if (c2.orgId !== orgId) throw new Error("This subscription belongs to another workspace");
   if (s2.status !== "ACTIVE") return false;
-  const plan2 = checkoutPlan(c2.planId);
+  const plan3 = checkoutPlan(c2.planId);
   const last = s2.billing_info?.last_payment?.amount;
-  await recordFor(store2, orgId, plan2, {
+  await recordFor(store2, orgId, plan3, {
     provider: "paypal",
     ref,
     subscriptionId: s2.id,
-    amount: last?.value ? Number(last.value) : plan2.priceUsd,
+    amount: last?.value ? Number(last.value) : plan3.priceUsd,
     currency: last?.currency_code ?? "USD",
     mode: paymentSetup(env2).paypal.mode === "live" ? "live" : "test",
     kind,
@@ -11336,15 +11412,15 @@ async function razorpayCall(env2, path, init, fetchImpl) {
   return body;
 }
 var rzpNotes = (n) => n && !Array.isArray(n) && typeof n === "object" ? n : {};
-async function ensureRazorpayPlan(env2, plan2, fetchImpl) {
-  const amount3 = Math.round(plan2.priceInr * 100);
-  if (!(amount3 > 0)) throw new Error(`${plan2.name} has no INR price yet`);
+async function ensureRazorpayPlan(env2, plan3, fetchImpl) {
+  const amount3 = Math.round(plan3.priceInr * 100);
+  if (!(amount3 > 0)) throw new Error(`${plan3.name} has no INR price yet`);
   const list4 = await razorpayCall(env2, "/plans?count=100", {}, fetchImpl);
-  const period = yearly(plan2) ? "yearly" : "monthly";
-  const found = (list4.items ?? []).find((p) => p.period === period && p.interval === 1 && p.item?.amount === amount3 && p.item?.currency === "INR" && rzpNotes(p.notes).sixxab_plan === plan2.id);
+  const period = yearly(plan3) ? "yearly" : "monthly";
+  const found = (list4.items ?? []).find((p) => p.period === period && p.interval === 1 && p.item?.amount === amount3 && p.item?.currency === "INR" && rzpNotes(p.notes).sixxab_plan === plan3.id);
   if (found) return found.id;
   const created = await razorpayCall(env2, "/plans", {
-    json: { period, interval: 1, item: { name: planName(plan2), amount: amount3, currency: "INR", description: `${plan2.name} plan, billed ${period}` }, notes: { sixxab_plan: plan2.id } }
+    json: { period, interval: 1, item: { name: planName(plan3), amount: amount3, currency: "INR", description: `${plan3.name} plan, billed ${period}` }, notes: { sixxab_plan: plan3.id } }
   }, fetchImpl);
   if (!created.id || !/^plan_\w+$/.test(created.id)) throw new Error("Razorpay did not create the plan");
   return created.id;
@@ -11352,10 +11428,10 @@ async function ensureRazorpayPlan(env2, plan2, fetchImpl) {
 async function createRazorpaySubscription(env2, o, fetchImpl = fetch) {
   const setup = paymentSetup(env2).razorpay;
   if (!setup.connected) throw new Error(setup.note);
-  const plan2 = checkoutPlan(o.planId);
-  const rzpPlan = await ensureRazorpayPlan(env2, plan2, fetchImpl);
+  const plan3 = checkoutPlan(o.planId);
+  const rzpPlan = await ensureRazorpayPlan(env2, plan3, fetchImpl);
   const sub = await razorpayCall(env2, "/subscriptions", {
-    json: { plan_id: rzpPlan, total_count: yearly(plan2) ? RAZORPAY_YEARLY_COUNT : RAZORPAY_TOTAL_COUNT, quantity: 1, customer_notify: 1, notes: { orgId: o.orgId, plan: plan2.id } }
+    json: { plan_id: rzpPlan, total_count: yearly(plan3) ? RAZORPAY_YEARLY_COUNT : RAZORPAY_TOTAL_COUNT, quantity: 1, customer_notify: 1, notes: { orgId: o.orgId, plan: plan3.id } }
   }, fetchImpl);
   const url2 = sub.short_url ?? "";
   if (!/^sub_\w+$/.test(sub.id ?? "") || !RZP_PAGE.test(url2)) throw new Error("Razorpay did not return a payment page");
@@ -11365,12 +11441,12 @@ async function recordRazorpay(store2, env2, s2, orgId, o, by) {
   const notes2 = rzpNotes(s2.notes);
   if (notes2.orgId !== orgId) throw new Error("This subscription belongs to another workspace");
   if (!((s2.paid_count ?? 0) >= 1)) return false;
-  const plan2 = checkoutPlan(notes2.plan);
-  await recordFor(store2, orgId, plan2, {
+  const plan3 = checkoutPlan(notes2.plan);
+  await recordFor(store2, orgId, plan3, {
     provider: "razorpay",
     ref: o.ref,
     subscriptionId: s2.id,
-    amount: typeof o.payment?.amount === "number" ? o.payment.amount / 100 : plan2.priceInr,
+    amount: typeof o.payment?.amount === "number" ? o.payment.amount / 100 : plan3.priceInr,
     currency: (o.payment?.currency ?? "INR").toUpperCase(),
     mode: paymentSetup(env2).razorpay.mode === "live" ? "live" : "test",
     kind: o.kind,
@@ -12591,7 +12667,7 @@ function proofGoal(a5) {
 
 ${starterFor(a5)}` : null;
 }
-function computeAgentProof(events, counts, agents = AGENTS7) {
+function computeAgentProof(events, counts, agents = AGENTS13) {
   const done2 = /* @__PURE__ */ new Map();
   for (const e of events) {
     if (e.action !== "task.done") continue;
@@ -12733,10 +12809,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2027-01-02T10:42:04.913Z",
-  "files": 356,
-  "lines": 61148,
-  "tests": 941,
+  "builtAt": "2027-01-02T12:50:26.751Z",
+  "files": 365,
+  "lines": 61679,
+  "tests": 964,
   "e2e": 19,
   "rlsTables": 21,
   "cspHeader": true,
@@ -13446,7 +13522,7 @@ var OUTREACH_PRESETS = [
   {
     line: "SIXXAB Energy",
     short: "Energy",
-    landing: "https://sixxab.ai/",
+    landing: "https://sixxab.ai/energy",
     who: "SIXXAB Energy, a platform that matches solar, EV charging and battery projects with buyers, sites and suppliers, with AI agents for quotes and follow-up",
     value: "Installers use it to find better-fit projects and to get quotes and follow-up out faster, with the owner approving each step.",
     pain: "quotes and follow-up on commercial projects take too long",
@@ -13456,7 +13532,7 @@ var OUTREACH_PRESETS = [
   {
     line: "SIXXAB Labs",
     short: "Labs",
-    landing: "https://sixxab.ai/",
+    landing: "https://sixxab.ai/labs",
     who: "SIXXAB Labs, a platform that matches diagnostic labs with equipment, software and partners, with AI agents for quotes and follow-up",
     value: "Labs and suppliers use it to compare options on payback and to keep quotes and follow-up moving, with a person approving each step.",
     pain: "quotes, equipment choices and partner follow-up take more time than they should",
@@ -13466,7 +13542,7 @@ var OUTREACH_PRESETS = [
   {
     line: "SIXXAB Freight",
     short: "Freight",
-    landing: "https://sixxab.ai/",
+    landing: "https://sixxab.ai/freight",
     who: "SIXXAB Freight, a platform that matches loads, routes and storage with carriers and shippers, with AI agents for quotes and tracking updates",
     value: "Carriers and brokers use it to answer quotes faster and keep shippers updated without extra staff, with a person approving each step.",
     pain: "quotes and shipment updates take hours of manual work",
@@ -13476,7 +13552,7 @@ var OUTREACH_PRESETS = [
   {
     line: "SIXXAB Skills",
     short: "Skills",
-    landing: "https://sixxab.ai/",
+    landing: "https://sixxab.ai/skills",
     who: "SIXXAB Skills, a platform that helps training and coaching businesses fill batches and run enrollment and follow-up with AI agents",
     value: "Training providers use it to fill each batch sooner and keep learners engaged, with the owner approving each step.",
     pain: "batches start half full and enquiries are followed up late",
@@ -13486,7 +13562,7 @@ var OUTREACH_PRESETS = [
   {
     line: "SIXXAB Kitchens",
     short: "Kitchens",
-    landing: "https://sixxab.ai/",
+    landing: "https://sixxab.ai/kitchens",
     who: "SIXXAB Kitchens, a platform that matches cloud kitchens and restaurant groups with space, equipment and suppliers, with AI agents for quotes and orders",
     value: "Operators use it to compare suppliers and see profit per order before they open a new kitchen, with a person approving each step.",
     pain: "supplier quotes and margins per order are hard to keep on top of",
@@ -13496,7 +13572,7 @@ var OUTREACH_PRESETS = [
   {
     line: "SIXXAB Junction",
     short: "Junction",
-    landing: "https://sixxab.ai/",
+    landing: "https://sixxab.ai/junction",
     who: "SIXXAB Junction, one place to plan projects that need several sectors at once, with AI agents that match partners and suppliers across energy, freight, kitchens and skills",
     value: "Developers and engineering firms use it to line up partners for each part of a project in one place, with a person approving each step.",
     pain: "finding and lining up partners for each part of a project takes weeks",
@@ -16277,7 +16353,7 @@ async function runCoach(store2, orgId, by, now = Date.now()) {
     if (!dropped && !rework) return;
     const { steps, weakest } = draftSteps(card3);
     const reason = dropped ? `Score fell from ${then} to ${card3.score} this quarter${weakest.length ? `, mostly ${weakest.join(" and ").toLowerCase()}` : ""}` : "A QA review sent work back for changes in the last 30 days";
-    const plan2 = {
+    const plan3 = {
       id: newId(),
       subject,
       subjectId,
@@ -16293,8 +16369,8 @@ async function runCoach(store2, orgId, by, now = Date.now()) {
       closedAt: null,
       note: ""
     };
-    await record11(store2, orgId, "network-coach", "network.plan", { plan: plan2, requestedBy: by, summary: `Drafted an improvement plan for ${name}` }, now);
-    drafted.push(plan2);
+    await record11(store2, orgId, "network-coach", "network.plan", { plan: plan3, requestedBy: by, summary: `Drafted an improvement plan for ${name}` }, now);
+    drafted.push(plan3);
   };
   for (const m of net.members.filter((x) => x.status === "active")) {
     const ids = new Set([...t5.entries()].filter(([, team2]) => team2.includes(m.id)).map(([id5]) => id5));
@@ -16312,7 +16388,7 @@ async function requestPlan(store2, orgId, memberId, note, now = Date.now()) {
   if (all.league.plans.some((p) => p.subject === "member" && p.subjectId === memberId && (p.status === "draft" || p.status === "agreed"))) throw new NetworkError("You already have an open plan");
   const card3 = personScore(all, memberId, now);
   const { steps } = draftSteps(card3);
-  const plan2 = {
+  const plan3 = {
     id: newId(),
     subject: "member",
     subjectId: memberId,
@@ -16328,8 +16404,8 @@ async function requestPlan(store2, orgId, memberId, note, now = Date.now()) {
     closedAt: null,
     note: ""
   };
-  await record11(store2, orgId, "network-coach", "network.plan", { plan: plan2, requestedBy: memberId, summary: "Drafted an improvement plan on request" }, now);
-  return plan2;
+  await record11(store2, orgId, "network-coach", "network.plan", { plan: plan3, requestedBy: memberId, summary: "Drafted an improvement plan on request" }, now);
+  return plan3;
 }
 async function agreePlan(store2, orgId, planId, memberId, now = Date.now()) {
   const { net, league } = await loadEverything(store2, orgId, now);
@@ -16588,14 +16664,14 @@ async function grantAward(store2, orgId, podId, splits, by, now = Date.now()) {
   if (s2.total === null || s2.total < LEAGUE.awardMinScore) throw new NetworkError("The award is for Gold and Platinum pods (75 and up)");
   const members = pod.memberIds.filter((id5) => all.net.members.some((m) => m.id === id5 && m.status === "active"));
   if (!members.length) throw new NetworkError("The pod has no active members");
-  let plan2 = (splits ?? []).filter((x) => members.includes(x.memberId)).map((x) => ({ memberId: x.memberId, credits: Math.max(0, Math.round(Number(x.credits) || 0)) }));
-  if (!plan2.length) {
+  let plan3 = (splits ?? []).filter((x) => members.includes(x.memberId)).map((x) => ({ memberId: x.memberId, credits: Math.max(0, Math.round(Number(x.credits) || 0)) }));
+  if (!plan3.length) {
     const each = Math.floor(LEAGUE.awardCredits / members.length);
-    plan2 = members.map((id5, i) => ({ memberId: id5, credits: each + (i < LEAGUE.awardCredits - each * members.length ? 1 : 0) }));
+    plan3 = members.map((id5, i) => ({ memberId: id5, credits: each + (i < LEAGUE.awardCredits - each * members.length ? 1 : 0) }));
   }
-  if (plan2.reduce((n, x) => n + x.credits, 0) > LEAGUE.awardCredits) throw new NetworkError(`The split can't pass ${LEAGUE.awardCredits} Credits`);
+  if (plan3.reduce((n, x) => n + x.credits, 0) > LEAGUE.awardCredits) throw new NetworkError(`The split can't pass ${LEAGUE.awardCredits} Credits`);
   const given = [];
-  for (const x of plan2) given.push({ memberId: x.memberId, credits: x.credits ? await grantCapped(store2, orgId, all.net, x.memberId, x.credits, "bonus", `${q2.id} league award (${pod.name})`, by, now) : 0 });
+  for (const x of plan3) given.push({ memberId: x.memberId, credits: x.credits ? await grantCapped(store2, orgId, all.net, x.memberId, x.credits, "bonus", `${q2.id} league award (${pod.name})`, by, now) : 0 });
   const award = { id: newId(), quarter: q2.id, podId, credits: given.reduce((n, x) => n + x.credits, 0), splits: given, at: new Date(now).toISOString(), by };
   await record11(store2, orgId, by, "network.award", { award, summary: `${q2.id} award to ${pod.name}: ${award.credits} Credits` }, now);
   return award;
@@ -18384,8 +18460,8 @@ var pubEnv = () => process.env;
 var rate = () => journeyOptions().inrPerUsd ?? 85;
 function monthlySpend(m) {
   const sub = m.subscription?.status === "active" ? m.subscription : null;
-  const plan2 = !sub ? 0 : sub.currency === m.currency ? sub.amount : m.currency === "INR" ? Math.round(sub.amount * rate()) : Math.round(sub.amount / rate());
-  return { plan: plan2, ads: num3(m.answers, "adBudget") ?? 0 };
+  const plan3 = !sub ? 0 : sub.currency === m.currency ? sub.amount : m.currency === "INR" ? Math.round(sub.amount * rate()) : Math.round(sub.amount / rate());
+  return { plan: plan3, ads: num3(m.answers, "adBudget") ?? 0 };
 }
 async function agencyCustomers(store2, adminOrgId, by) {
   const ids = await store2.listOrgIds();
@@ -18453,7 +18529,7 @@ async function view(store2, orgId, label5, origin = "https://sixxab.ai") {
     await markAdminStudio(store2, orgId, creatives, label5);
     creatives = await loadCreatives(store2, orgId, planId, admin3);
   }
-  const plan2 = marketing.tailored ?? marketing.plan30;
+  const plan3 = marketing.tailored ?? marketing.plan30;
   const a5 = marketing.answers;
   const setup = publishSetup(pubEnv());
   const link2 = await loadPublishLink(store2, orgId);
@@ -18477,9 +18553,9 @@ async function view(store2, orgId, label5, origin = "https://sixxab.ai") {
   const goals = {
     assessor: assessorGoal(marketing.answers),
     cmo: cmoPlanGoal(marketing, sales),
-    creatives: creativesGoal({ business: profile?.name ?? "", offer: a5.services ?? "", bestCustomer: a5.bestCustomer ?? "", voice: a5.voice ?? "", avoid: a5.avoid ?? "", channels: plan2.channels, weekFocus: plan2.weeks[0]?.focus ?? "", allowance: creatives.allowance }),
-    publishing: publishingGoal({ business: profile?.name ?? "", voice: a5.voice ?? "", avoid: a5.avoid ?? "", creatives: creatives.creatives, posts: publishing.posts, networks: linked.length ? linked : channelNetworks(plan2.channels) }),
-    ads: adsGoal({ business: profile?.name ?? "", offer: a5.services ?? "", bestCustomer: a5.bestCustomer ?? "", area: a5.location ?? "", currency: marketing.currency, budget: spend.ads, ceiling: marketing.cpl.ceiling, leadsTarget: marketing.cpl.leadsTarget, channels: plan2.channels, approved: approved2, sales })
+    creatives: creativesGoal({ business: profile?.name ?? "", offer: a5.services ?? "", bestCustomer: a5.bestCustomer ?? "", voice: a5.voice ?? "", avoid: a5.avoid ?? "", channels: plan3.channels, weekFocus: plan3.weeks[0]?.focus ?? "", allowance: creatives.allowance }),
+    publishing: publishingGoal({ business: profile?.name ?? "", voice: a5.voice ?? "", avoid: a5.avoid ?? "", creatives: creatives.creatives, posts: publishing.posts, networks: linked.length ? linked : channelNetworks(plan3.channels) }),
+    ads: adsGoal({ business: profile?.name ?? "", offer: a5.services ?? "", bestCustomer: a5.bestCustomer ?? "", area: a5.location ?? "", currency: marketing.currency, budget: spend.ads, ceiling: marketing.cpl.ceiling, leadsTarget: marketing.cpl.leadsTarget, channels: plan3.channels, approved: approved2, sales })
   };
   const payments = paymentSetup(payEnv());
   const flow = marketingFlow({
@@ -18653,23 +18729,23 @@ var POST9 = handle(async (request) => {
       return json(await view(store2, orgId, label5, new URL(request.url).origin));
     }
     if (b.action === "checkout") {
-      const plan2 = getMarketingPlan(b.planId);
-      if (!plan2) throw new HttpError(400, "Pick a plan");
+      const plan3 = getMarketingPlan(b.planId);
+      if (!plan3) throw new HttpError(400, "Pick a plan");
       const base2 = returnBase(request, b.app);
       const cancelUrl = `${base2}?marketing=cancelled`;
       if (b.provider === "stripe") {
-        const s2 = await createStripeCheckout(payEnv(), { planId: plan2.id, orgId, email: label5.includes("@") ? label5 : void 0, successUrl: `${base2}?marketing=stripe&ref={CHECKOUT_SESSION_ID}`, cancelUrl });
-        await store2.audit({ id: crypto.randomUUID(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: label5, action: "marketing.checkout", taskId: null, detail: { provider: "stripe", planId: plan2.id, ref: s2.id, summary: `Opened card checkout for the Marketing ${plan2.name} plan` } });
+        const s2 = await createStripeCheckout(payEnv(), { planId: plan3.id, orgId, email: label5.includes("@") ? label5 : void 0, successUrl: `${base2}?marketing=stripe&ref={CHECKOUT_SESSION_ID}`, cancelUrl });
+        await store2.audit({ id: crypto.randomUUID(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: label5, action: "marketing.checkout", taskId: null, detail: { provider: "stripe", planId: plan3.id, ref: s2.id, summary: `Opened card checkout for the Marketing ${plan3.name} plan` } });
         return json({ url: s2.url });
       }
       if (b.provider === "paypal") {
-        const s2 = await createPaypalSubscription(payEnv(), { planId: plan2.id, orgId, returnUrl: `${base2}?marketing=paypal`, cancelUrl });
-        await store2.audit({ id: crypto.randomUUID(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: label5, action: "marketing.checkout", taskId: null, detail: { provider: "paypal", planId: plan2.id, ref: s2.id, summary: `Opened PayPal checkout for the Marketing ${plan2.name} plan` } });
+        const s2 = await createPaypalSubscription(payEnv(), { planId: plan3.id, orgId, returnUrl: `${base2}?marketing=paypal`, cancelUrl });
+        await store2.audit({ id: crypto.randomUUID(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: label5, action: "marketing.checkout", taskId: null, detail: { provider: "paypal", planId: plan3.id, ref: s2.id, summary: `Opened PayPal checkout for the Marketing ${plan3.name} plan` } });
         return json({ url: s2.url });
       }
       if (b.provider === "razorpay") {
-        const s2 = await createRazorpaySubscription(payEnv(), { planId: plan2.id, orgId });
-        await store2.audit({ id: crypto.randomUUID(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: label5, action: "marketing.checkout", taskId: null, detail: { provider: "razorpay", planId: plan2.id, ref: s2.id, summary: `Opened Razorpay checkout for the Marketing ${plan2.name} plan in INR` } });
+        const s2 = await createRazorpaySubscription(payEnv(), { planId: plan3.id, orgId });
+        await store2.audit({ id: crypto.randomUUID(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: label5, action: "marketing.checkout", taskId: null, detail: { provider: "razorpay", planId: plan3.id, ref: s2.id, summary: `Opened Razorpay checkout for the Marketing ${plan3.name} plan in INR` } });
         return json({ url: s2.url });
       }
       throw new HttpError(400, "Pay by card, PayPal or Razorpay");
@@ -18965,10 +19041,102 @@ function localBook(store2, home, kit, who = PROVIDER) {
   };
 }
 
-// core/sector-catalog.ts
+// core/supply-catalog.ts
 var MONTHS2 = 12;
 var plan = (id5, price2, name, about) => ({ id: id5, price: price2, unit: "month", max: MONTHS2, name, about });
+var shop = (id5, name, roles, items) => ({ region: "in", name: `SIXXAB ${name}`, path: `/${id5}/shop`, roles, items });
+var SUPPLY_SHOPS = {
+  energy: shop("energy", "Energy", [
+    { id: "home", name: ["Home", "\u0918\u0930", "\u0918\u0930"] },
+    { id: "society", name: ["Housing society", "\u0939\u093E\u0909\u0938\u093F\u0902\u0917 \u0938\u094B\u0938\u093E\u092F\u091F\u0940", "\u0917\u0943\u0939\u0928\u093F\u0930\u094D\u092E\u093E\u0923 \u0938\u094B\u0938\u093E\u092F\u091F\u0940"] },
+    { id: "factory", name: ["Factory or shop", "\u092B\u093C\u0948\u0915\u094D\u091F\u0930\u0940 \u092F\u093E \u0926\u0941\u0915\u093E\u0928", "\u0915\u093E\u0930\u0916\u093E\u0928\u093E \u0915\u093F\u0902\u0935\u093E \u0926\u0941\u0915\u093E\u0928"] },
+    { id: "charging_site", name: ["Charging site or fleet", "\u091A\u093E\u0930\u094D\u091C\u093F\u0902\u0917 \u0938\u093E\u0907\u091F \u092F\u093E \u092B\u093C\u094D\u0932\u0940\u091F", "\u091A\u093E\u0930\u094D\u091C\u093F\u0902\u0917 \u0938\u093E\u0907\u091F \u0915\u093F\u0902\u0935\u093E \u092B\u094D\u0932\u0940\u091F"] },
+    { id: "installer", name: ["Installer", "\u0907\u0902\u0938\u094D\u091F\u0949\u0932\u0930", "\u0907\u0928\u094D\u0938\u094D\u091F\u0949\u0932\u0930"] },
+    { id: "supplier", name: ["Charger, vehicle or battery supplier", "\u091A\u093E\u0930\u094D\u091C\u0930, \u0935\u093E\u0939\u0928 \u092F\u093E \u092C\u0948\u091F\u0930\u0940 \u0938\u092A\u094D\u0932\u093E\u092F\u0930", "\u091A\u093E\u0930\u094D\u091C\u0930, \u0935\u093E\u0939\u0928 \u0915\u093F\u0902\u0935\u093E \u092C\u0945\u091F\u0930\u0940 \u092A\u0941\u0930\u0935\u0920\u093E\u0926\u093E\u0930"] }
+  ], [
+    plan("society-solar", 1499, ["Society solar desk", "\u0938\u094B\u0938\u093E\u092F\u091F\u0940 \u0938\u094B\u0932\u0930 \u0921\u0947\u0938\u094D\u0915", "\u0938\u094B\u0938\u093E\u092F\u091F\u0940 \u0938\u094B\u0932\u0930 \u0921\u0947\u0938\u094D\u0915"], ["Quotes compared on one page for your committee, with the payback worked out", "\u0938\u092E\u093F\u0924\u093F \u0915\u0947 \u0932\u093F\u090F \u090F\u0915 \u092A\u0947\u091C \u092A\u0930 \u0915\u094B\u091F\u0947\u0936\u0928 \u0915\u0940 \u0924\u0941\u0932\u0928\u093E, \u0935\u0938\u0942\u0932\u0940 \u0915\u0947 \u0939\u093F\u0938\u093E\u092C \u0915\u0947 \u0938\u093E\u0925", "\u0938\u092E\u093F\u0924\u0940\u0938\u093E\u0920\u0940 \u090F\u0915\u093E \u092A\u093E\u0928\u093E\u0935\u0930 \u0915\u094B\u091F\u0947\u0936\u0928\u091A\u0940 \u0924\u0941\u0932\u0928\u093E, \u0935\u0938\u0941\u0932\u0940\u091A\u094D\u092F\u093E \u0939\u093F\u0936\u0947\u092C\u093E\u0938\u0939"]),
+    plan("factory-power", 3999, ["Factory power desk", "\u092B\u093C\u0948\u0915\u094D\u091F\u0930\u0940 \u092C\u093F\u091C\u0932\u0940 \u0921\u0947\u0938\u094D\u0915", "\u0915\u093E\u0930\u0916\u093E\u0928\u093E \u0935\u0940\u091C \u0921\u0947\u0938\u094D\u0915"], ["Solar, battery and charging plans from your bills, with suppliers lined up", "\u0906\u092A\u0915\u0947 \u092C\u093F\u0932 \u0938\u0947 \u0938\u094B\u0932\u0930, \u092C\u0948\u091F\u0930\u0940 \u0914\u0930 \u091A\u093E\u0930\u094D\u091C\u093F\u0902\u0917 \u0915\u093E \u092A\u094D\u0932\u093E\u0928, \u0938\u092A\u094D\u0932\u093E\u092F\u0930 \u0915\u0947 \u0938\u093E\u0925", "\u0924\u0941\u092E\u091A\u094D\u092F\u093E \u092C\u093F\u0932\u093E\u0902\u0935\u0930\u0942\u0928 \u0938\u094B\u0932\u0930, \u092C\u0945\u091F\u0930\u0940 \u0906\u0923\u093F \u091A\u093E\u0930\u094D\u091C\u093F\u0902\u0917\u091A\u0940 \u092F\u094B\u091C\u0928\u093E, \u092A\u0941\u0930\u0935\u0920\u093E\u0926\u093E\u0930\u093E\u0902\u0938\u0939"]),
+    plan("charging-site", 3999, ["Charging site desk", "\u091A\u093E\u0930\u094D\u091C\u093F\u0902\u0917 \u0938\u093E\u0907\u091F \u0921\u0947\u0938\u094D\u0915", "\u091A\u093E\u0930\u094D\u091C\u093F\u0902\u0917 \u0938\u093E\u0907\u091F \u0921\u0947\u0938\u094D\u0915"], ["Load check list, charger quotes and daily use tracked for one site", "\u090F\u0915 \u0938\u093E\u0907\u091F \u0915\u0947 \u0932\u093F\u090F \u0932\u094B\u0921 \u0938\u0942\u091A\u0940, \u091A\u093E\u0930\u094D\u091C\u0930 \u0915\u094B\u091F\u0947\u0936\u0928 \u0914\u0930 \u0930\u094B\u091C\u093C \u0915\u093E \u0909\u092A\u092F\u094B\u0917", "\u090F\u0915\u093E \u0938\u093E\u0907\u091F\u0938\u093E\u0920\u0940 \u0932\u094B\u0921 \u092F\u093E\u0926\u0940, \u091A\u093E\u0930\u094D\u091C\u0930 \u0915\u094B\u091F\u0947\u0936\u0928 \u0906\u0923\u093F \u0930\u094B\u091C\u091A\u093E \u0935\u093E\u092A\u0930"]),
+    plan("installer-desk", 2999, ["Installer desk", "\u0907\u0902\u0938\u094D\u091F\u0949\u0932\u0930 \u0921\u0947\u0938\u094D\u0915", "\u0907\u0928\u094D\u0938\u094D\u091F\u0949\u0932\u0930 \u0921\u0947\u0938\u094D\u0915"], ["Site visits, quotes and follow-ups drafted for you to approve", "\u0938\u093E\u0907\u091F \u0935\u093F\u091C\u093C\u093F\u091F, \u0915\u094B\u091F\u0947\u0936\u0928 \u0914\u0930 \u092B\u093C\u0949\u0932\u094B-\u0905\u092A \u0915\u0947 \u092E\u0938\u094C\u0926\u0947, \u092E\u0902\u091C\u093C\u0942\u0930\u0940 \u0906\u092A\u0915\u0940", "\u0938\u093E\u0907\u091F \u092D\u0947\u091F\u0940, \u0915\u094B\u091F\u0947\u0936\u0928 \u0906\u0923\u093F \u092B\u0949\u0932\u094B-\u0905\u092A\u091A\u0947 \u092E\u0938\u0941\u0926\u0947, \u092E\u0902\u091C\u0941\u0930\u0940 \u0924\u0941\u092E\u091A\u0940"]),
+    plan("energy-campaign", 4999, ["Local solar campaign", "\u0938\u094D\u0925\u093E\u0928\u0940\u092F \u0938\u094B\u0932\u0930 \u092A\u094D\u0930\u091A\u093E\u0930", "\u0938\u094D\u0925\u093E\u0928\u093F\u0915 \u0938\u094B\u0932\u0930 \u092A\u094D\u0930\u091A\u093E\u0930"], ["A checked campaign each month, with replies drafted for you. Ad spend is separate", "\u0939\u0930 \u092E\u0939\u0940\u0928\u0947 \u091C\u093E\u0901\u091A\u093E \u0939\u0941\u0906 \u092A\u094D\u0930\u091A\u093E\u0930, \u091C\u0935\u093E\u092C\u094B\u0902 \u0915\u0947 \u092E\u0938\u094C\u0926\u0947 \u0915\u0947 \u0938\u093E\u0925\u0964 \u0935\u093F\u091C\u094D\u091E\u093E\u092A\u0928 \u0916\u0930\u094D\u091A \u0905\u0932\u0917", "\u0926\u0930 \u092E\u0939\u093F\u0928\u094D\u092F\u093E\u0932\u093E \u0924\u092A\u093E\u0938\u0932\u0947\u0932\u093E \u092A\u094D\u0930\u091A\u093E\u0930, \u0909\u0924\u094D\u0924\u0930\u093E\u0902\u091A\u094D\u092F\u093E \u092E\u0938\u0941\u0926\u094D\u092F\u093E\u0902\u0938\u0939. \u091C\u093E\u0939\u093F\u0930\u093E\u0924 \u0916\u0930\u094D\u091A \u0935\u0947\u0917\u0933\u093E"]),
+    plan("supplier-listing", 1999, ["Charger, vehicle or battery listing", "\u091A\u093E\u0930\u094D\u091C\u0930, \u0935\u093E\u0939\u0928 \u092F\u093E \u092C\u0948\u091F\u0930\u0940 \u0932\u093F\u0938\u094D\u091F\u093F\u0902\u0917", "\u091A\u093E\u0930\u094D\u091C\u0930, \u0935\u093E\u0939\u0928 \u0915\u093F\u0902\u0935\u093E \u092C\u0945\u091F\u0930\u0940 \u0928\u094B\u0902\u0926"], ["Shown beside matching requests once your papers are checked", "\u0915\u093E\u0917\u091C\u093C \u091C\u093E\u0901\u091A\u0928\u0947 \u0915\u0947 \u092C\u093E\u0926 \u092E\u0947\u0932 \u0916\u093E\u0924\u0947 \u0905\u0928\u0941\u0930\u094B\u0927\u094B\u0902 \u0915\u0947 \u0938\u093E\u0925 \u0926\u093F\u0916\u0947\u0917\u0940", "\u0915\u093E\u0917\u0926\u092A\u0924\u094D\u0930\u0947 \u0924\u092A\u093E\u0938\u0932\u094D\u092F\u093E\u0935\u0930 \u091C\u0941\u0933\u0923\u093E\u0931\u094D\u092F\u093E \u0935\u093F\u0928\u0902\u0924\u094D\u092F\u093E\u0902\u0938\u094B\u092C\u0924 \u0926\u093F\u0938\u0947\u0932"])
+  ]),
+  labs: shop("labs", "Labs", [
+    { id: "lab", name: ["Diagnostic lab", "\u0921\u093E\u092F\u0917\u094D\u0928\u094B\u0938\u094D\u091F\u093F\u0915 \u0932\u0948\u092C", "\u0921\u093E\u092F\u0917\u094D\u0928\u094B\u0938\u094D\u091F\u093F\u0915 \u0932\u0945\u092C"] },
+    { id: "hospital_lab", name: ["Hospital lab", "\u0905\u0938\u094D\u092A\u0924\u093E\u0932 \u0915\u0940 \u0932\u0948\u092C", "\u0930\u0941\u0917\u094D\u0923\u093E\u0932\u092F\u093E\u091A\u0940 \u0932\u0945\u092C"] },
+    { id: "equipment", name: ["Equipment or reagent firm", "\u0909\u092A\u0915\u0930\u0923 \u092F\u093E \u0930\u0940\u090F\u091C\u0947\u0902\u091F \u0915\u0902\u092A\u0928\u0940", "\u0909\u092A\u0915\u0930\u0923 \u0915\u093F\u0902\u0935\u093E \u0930\u0940\u090F\u091C\u0902\u091F \u0915\u0902\u092A\u0928\u0940"] },
+    { id: "software", name: ["Lab software firm", "\u0932\u0948\u092C \u0938\u0949\u092B\u093C\u094D\u091F\u0935\u0947\u092F\u0930 \u0915\u0902\u092A\u0928\u0940", "\u0932\u0945\u092C \u0938\u0949\u092B\u094D\u091F\u0935\u0947\u0905\u0930 \u0915\u0902\u092A\u0928\u0940"] },
+    { id: "collection", name: ["Sample transport firm", "\u0938\u0948\u0902\u092A\u0932 \u092A\u0930\u093F\u0935\u0939\u0928 \u0915\u0902\u092A\u0928\u0940", "\u0928\u092E\u0941\u0928\u093E \u0935\u093E\u0939\u0924\u0942\u0915 \u0915\u0902\u092A\u0928\u0940"] }
+  ], [
+    plan("lab-desk", 2999, ["Lab buying desk", "\u0932\u0948\u092C \u0916\u093C\u0930\u0940\u0926 \u0921\u0947\u0938\u094D\u0915", "\u0932\u0945\u092C \u0916\u0930\u0947\u0926\u0940 \u0921\u0947\u0938\u094D\u0915"], ["Equipment and reagent quotes compared, with service dates remembered", "\u0909\u092A\u0915\u0930\u0923 \u0914\u0930 \u0930\u0940\u090F\u091C\u0947\u0902\u091F \u0915\u094B\u091F\u0947\u0936\u0928 \u0915\u0940 \u0924\u0941\u0932\u0928\u093E, \u0938\u0930\u094D\u0935\u093F\u0938 \u0915\u0940 \u0924\u093E\u0930\u0940\u0916\u093C \u092F\u093E\u0926 \u0930\u0916\u0940 \u091C\u093E\u0924\u0940 \u0939\u0948", "\u0909\u092A\u0915\u0930\u0923 \u0906\u0923\u093F \u0930\u0940\u090F\u091C\u0902\u091F \u0915\u094B\u091F\u0947\u0936\u0928\u091A\u0940 \u0924\u0941\u0932\u0928\u093E, \u0938\u0930\u094D\u0935\u094D\u0939\u093F\u0938\u091A\u094D\u092F\u093E \u0924\u093E\u0930\u0916\u093E \u0932\u0915\u094D\u0937\u093E\u0924 \u0920\u0947\u0935\u0932\u094D\u092F\u093E \u091C\u093E\u0924\u093E\u0924"]),
+    plan("lab-papers", 4999, ["Accreditation paperwork desk", "\u092E\u093E\u0928\u094D\u092F\u0924\u093E \u0915\u093E\u0917\u091C\u093C\u0940 \u0921\u0947\u0938\u094D\u0915", "\u092E\u093E\u0928\u094D\u092F\u0924\u093E \u0915\u093E\u0917\u0926\u092A\u0924\u094D\u0930 \u0921\u0947\u0938\u094D\u0915"], ["Checklists, calibration reminders and document drafts. The accrediting body decides", "\u091A\u0947\u0915\u0932\u093F\u0938\u094D\u091F, \u0915\u0948\u0932\u093F\u092C\u094D\u0930\u0947\u0936\u0928 \u0930\u093F\u092E\u093E\u0907\u0902\u0921\u0930 \u0914\u0930 \u0926\u0938\u094D\u0924\u093E\u0935\u0947\u091C\u093C \u0915\u0947 \u092E\u0938\u094C\u0926\u0947\u0964 \u092B\u093C\u0948\u0938\u0932\u093E \u092E\u093E\u0928\u094D\u092F\u0924\u093E \u0938\u0902\u0938\u094D\u0925\u093E \u0915\u093E", "\u091A\u0947\u0915\u0932\u093F\u0938\u094D\u091F, \u0915\u0945\u0932\u093F\u092C\u094D\u0930\u0947\u0936\u0928 \u0938\u094D\u092E\u0930\u0923\u092A\u0924\u094D\u0930\u0947 \u0906\u0923\u093F \u0915\u093E\u0917\u0926\u092A\u0924\u094D\u0930\u093E\u0902\u091A\u0947 \u092E\u0938\u0941\u0926\u0947. \u0928\u093F\u0930\u094D\u0923\u092F \u092E\u093E\u0928\u094D\u092F\u0924\u093E \u0938\u0902\u0938\u094D\u0925\u0947\u091A\u093E"]),
+    plan("equipment-desk", 4999, ["Equipment seller desk", "\u0909\u092A\u0915\u0930\u0923 \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u093E \u0921\u0947\u0938\u094D\u0915", "\u0909\u092A\u0915\u0930\u0923 \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u093E \u0921\u0947\u0938\u094D\u0915"], ["Answer lab requests, track quotes and plan service visits", "\u0932\u0948\u092C \u0915\u0947 \u0905\u0928\u0941\u0930\u094B\u0927\u094B\u0902 \u0915\u093E \u091C\u0935\u093E\u092C, \u0915\u094B\u091F\u0947\u0936\u0928 \u092A\u0930 \u0928\u091C\u093C\u0930 \u0914\u0930 \u0938\u0930\u094D\u0935\u093F\u0938 \u0935\u093F\u091C\u093C\u093F\u091F \u0915\u0940 \u092F\u094B\u091C\u0928\u093E", "\u0932\u0945\u092C\u091A\u094D\u092F\u093E \u0935\u093F\u0928\u0902\u0924\u094D\u092F\u093E\u0902\u0928\u093E \u0909\u0924\u094D\u0924\u0930, \u0915\u094B\u091F\u0947\u0936\u0928\u0935\u0930 \u0932\u0915\u094D\u0937 \u0906\u0923\u093F \u0938\u0930\u094D\u0935\u094D\u0939\u093F\u0938 \u092D\u0947\u091F\u0940\u0902\u091A\u0947 \u0928\u093F\u092F\u094B\u091C\u0928"]),
+    plan("labs-campaign", 6999, ["Campaign to labs", "\u0932\u0948\u092C \u0915\u0947 \u0932\u093F\u090F \u092A\u094D\u0930\u091A\u093E\u0930", "\u0932\u0945\u092C\u0938\u093E\u0920\u0940 \u092A\u094D\u0930\u091A\u093E\u0930"], ["Adverts and emails to lab owners, checked before they run. Never to patients. Ad spend is separate", "\u0932\u0948\u092C \u092E\u093E\u0932\u093F\u0915\u094B\u0902 \u0915\u0947 \u0932\u093F\u090F \u091C\u093E\u0901\u091A\u0947 \u0939\u0941\u090F \u0935\u093F\u091C\u094D\u091E\u093E\u092A\u0928 \u0914\u0930 \u0908\u092E\u0947\u0932\u0964 \u092E\u0930\u0940\u091C\u093C\u094B\u0902 \u0915\u094B \u0915\u092D\u0940 \u0928\u0939\u0940\u0902\u0964 \u0935\u093F\u091C\u094D\u091E\u093E\u092A\u0928 \u0916\u0930\u094D\u091A \u0905\u0932\u0917", "\u0932\u0945\u092C \u092E\u093E\u0932\u0915\u093E\u0902\u0938\u093E\u0920\u0940 \u0924\u092A\u093E\u0938\u0932\u0947\u0932\u094D\u092F\u093E \u091C\u093E\u0939\u093F\u0930\u093E\u0924\u0940 \u0906\u0923\u093F \u0908\u092E\u0947\u0932. \u0930\u0941\u0917\u094D\u0923\u093E\u0902\u0928\u093E \u0915\u0927\u0940\u091A \u0928\u093E\u0939\u0940. \u091C\u093E\u0939\u093F\u0930\u093E\u0924 \u0916\u0930\u094D\u091A \u0935\u0947\u0917\u0933\u093E"]),
+    plan("software-listing", 1999, ["Lab software listing", "\u0932\u0948\u092C \u0938\u0949\u092B\u093C\u094D\u091F\u0935\u0947\u092F\u0930 \u0932\u093F\u0938\u094D\u091F\u093F\u0902\u0917", "\u0932\u0945\u092C \u0938\u0949\u092B\u094D\u091F\u0935\u0947\u0905\u0930 \u0928\u094B\u0902\u0926"], ["Compared on features, price and data terms", "\u0938\u0941\u0935\u093F\u0927\u093E, \u0915\u0940\u092E\u0924 \u0914\u0930 \u0921\u0947\u091F\u093E \u0936\u0930\u094D\u0924\u094B\u0902 \u092A\u0930 \u0924\u0941\u0932\u0928\u093E", "\u0938\u0941\u0935\u093F\u0927\u093E, \u0915\u093F\u0902\u092E\u0924 \u0906\u0923\u093F \u0921\u0947\u091F\u093E \u0905\u091F\u0940\u0902\u0935\u0930 \u0924\u0941\u0932\u0928\u093E"]),
+    plan("transport-listing", 1999, ["Sample transport listing", "\u0938\u0948\u0902\u092A\u0932 \u092A\u0930\u093F\u0935\u0939\u0928 \u0932\u093F\u0938\u094D\u091F\u093F\u0902\u0917", "\u0928\u092E\u0941\u0928\u093E \u0935\u093E\u0939\u0924\u0942\u0915 \u0928\u094B\u0902\u0926"], ["Shown to labs in the towns you cover", "\u0906\u092A\u0915\u0947 \u0936\u0939\u0930\u094B\u0902 \u0915\u0940 \u0932\u0948\u092C \u0915\u094B \u0926\u093F\u0916\u0947\u0917\u0940", "\u0924\u0941\u092E\u091A\u094D\u092F\u093E \u0936\u0939\u0930\u093E\u0902\u0924\u0940\u0932 \u0932\u0945\u092C\u0928\u093E \u0926\u093F\u0938\u0947\u0932"])
+  ]),
+  freight: shop("freight", "Freight", [
+    { id: "shipper", name: ["Shipper: maker, seller or farm", "\u092E\u093E\u0932 \u092D\u0947\u091C\u0928\u0947 \u0935\u093E\u0932\u093E: \u0928\u093F\u0930\u094D\u092E\u093E\u0924\u093E, \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u093E \u092F\u093E \u0915\u093F\u0938\u093E\u0928", "\u092E\u093E\u0932 \u092A\u093E\u0920\u0935\u0923\u093E\u0930\u093E: \u0909\u0924\u094D\u092A\u093E\u0926\u0915, \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u093E \u0915\u093F\u0902\u0935\u093E \u0936\u0947\u0924\u0915\u0930\u0940"] },
+    { id: "transporter", name: ["Transporter", "\u091F\u094D\u0930\u093E\u0902\u0938\u092A\u094B\u0930\u094D\u091F\u0930", "\u0935\u093E\u0939\u0924\u0942\u0915\u0926\u093E\u0930"] },
+    { id: "warehouse", name: ["Warehouse", "\u0917\u094B\u0926\u093E\u092E", "\u0917\u094B\u0926\u093E\u092E"] },
+    { id: "cold_chain", name: ["Cold-chain firm", "\u0915\u094B\u0932\u094D\u0921 \u091A\u0947\u0928 \u0915\u0902\u092A\u0928\u0940", "\u0915\u094B\u0932\u094D\u0921 \u091A\u0947\u0928 \u0915\u0902\u092A\u0928\u0940"] }
+  ], [
+    plan("shipper-desk", 2499, ["Shipper desk", "\u092E\u093E\u0932 \u092D\u0947\u091C\u0928\u0947 \u0935\u093E\u0932\u094B\u0902 \u0915\u093E \u0921\u0947\u0938\u094D\u0915", "\u092E\u093E\u0932 \u092A\u093E\u0920\u0935\u0923\u093E\u0931\u094D\u092F\u093E\u0902\u091A\u093E \u0921\u0947\u0938\u094D\u0915"], ["Your routes, rates and quotes in one place, checked against averages", "\u0906\u092A\u0915\u0947 \u0930\u0942\u091F, \u0926\u0930\u0947\u0902 \u0914\u0930 \u0915\u094B\u091F\u0947\u0936\u0928 \u090F\u0915 \u091C\u0917\u0939, \u0914\u0938\u0924 \u0938\u0947 \u092E\u093F\u0932\u093E\u0928 \u0915\u0947 \u0938\u093E\u0925", "\u0924\u0941\u092E\u091A\u0947 \u092E\u093E\u0930\u094D\u0917, \u0926\u0930 \u0906\u0923\u093F \u0915\u094B\u091F\u0947\u0936\u0928 \u090F\u0915\u093E \u0920\u093F\u0915\u093E\u0923\u0940, \u0938\u0930\u093E\u0938\u0930\u0940\u0936\u0940 \u0924\u0941\u0932\u0928\u0947\u0938\u0939"]),
+    plan("yearly-tender", 9999, ["Yearly rate desk", "\u0938\u093E\u0932\u093E\u0928\u093E \u0926\u0930 \u0921\u0947\u0938\u094D\u0915", "\u0935\u093E\u0930\u094D\u0937\u093F\u0915 \u0926\u0930 \u0921\u0947\u0938\u094D\u0915"], ["We prepare a rate request for your routes and line up the answers", "\u0906\u092A\u0915\u0947 \u0930\u0942\u091F \u0915\u0947 \u0932\u093F\u090F \u0926\u0930 \u0905\u0928\u0941\u0930\u094B\u0927 \u0924\u0948\u092F\u093E\u0930 \u0915\u0930\u0924\u0947 \u0939\u0948\u0902 \u0914\u0930 \u091C\u0935\u093E\u092C\u094B\u0902 \u0915\u0940 \u0924\u0941\u0932\u0928\u093E \u0915\u0930\u0924\u0947 \u0939\u0948\u0902", "\u0924\u0941\u092E\u091A\u094D\u092F\u093E \u092E\u093E\u0930\u094D\u0917\u093E\u0902\u0938\u093E\u0920\u0940 \u0926\u0930 \u0935\u093F\u0928\u0902\u0924\u0940 \u0924\u092F\u093E\u0930 \u0915\u0930\u0924\u094B \u0906\u0923\u093F \u0909\u0924\u094D\u0924\u0930\u093E\u0902\u091A\u0940 \u0924\u0941\u0932\u0928\u093E \u0915\u0930\u0924\u094B"]),
+    plan("cold-desk", 4999, ["Cold chain desk", "\u0915\u094B\u0932\u094D\u0921 \u091A\u0947\u0928 \u0921\u0947\u0938\u094D\u0915", "\u0915\u094B\u0932\u094D\u0921 \u091A\u0947\u0928 \u0921\u0947\u0938\u094D\u0915"], ["Routes, temperature records and carrier papers for chilled goods", "\u0920\u0902\u0921\u0947 \u092E\u093E\u0932 \u0915\u0947 \u0930\u0942\u091F, \u0924\u093E\u092A\u092E\u093E\u0928 \u0930\u093F\u0915\u0949\u0930\u094D\u0921 \u0914\u0930 \u091F\u094D\u0930\u093E\u0902\u0938\u092A\u094B\u0930\u094D\u091F\u0930 \u0915\u0947 \u0915\u093E\u0917\u091C\u093C", "\u0925\u0902\u0921 \u092E\u093E\u0932\u093E\u091A\u0947 \u092E\u093E\u0930\u094D\u0917, \u0924\u093E\u092A\u092E\u093E\u0928 \u0928\u094B\u0902\u0926\u0940 \u0906\u0923\u093F \u0935\u093E\u0939\u0924\u0942\u0915\u0926\u093E\u0930\u093E\u091A\u0940 \u0915\u093E\u0917\u0926\u092A\u0924\u094D\u0930\u0947"]),
+    plan("transporter-desk", 2999, ["Transporter desk", "\u091F\u094D\u0930\u093E\u0902\u0938\u092A\u094B\u0930\u094D\u091F\u0930 \u0921\u0947\u0938\u094D\u0915", "\u0935\u093E\u0939\u0924\u0942\u0915\u0926\u093E\u0930 \u0921\u0947\u0938\u094D\u0915"], ["Quotes, paper dates and payment reminders drafted for you", "\u0915\u094B\u091F\u0947\u0936\u0928, \u0915\u093E\u0917\u091C\u093C \u0915\u0940 \u0924\u093E\u0930\u0940\u0916\u093C\u0947\u0902 \u0914\u0930 \u092D\u0941\u0917\u0924\u093E\u0928 \u0930\u093F\u092E\u093E\u0907\u0902\u0921\u0930 \u0915\u0947 \u092E\u0938\u094C\u0926\u0947", "\u0915\u094B\u091F\u0947\u0936\u0928, \u0915\u093E\u0917\u0926\u092A\u0924\u094D\u0930\u093E\u0902\u091A\u094D\u092F\u093E \u0924\u093E\u0930\u0916\u093E \u0906\u0923\u093F \u092A\u0947\u092E\u0947\u0902\u091F \u0938\u094D\u092E\u0930\u0923\u092A\u0924\u094D\u0930\u093E\u0902\u091A\u0947 \u092E\u0938\u0941\u0926\u0947"]),
+    plan("warehouse-listing", 1999, ["Warehouse listing", "\u0917\u094B\u0926\u093E\u092E \u0932\u093F\u0938\u094D\u091F\u093F\u0902\u0917", "\u0917\u094B\u0926\u093E\u092E \u0928\u094B\u0902\u0926"], ["Free space shown to shippers near you once your papers are checked", "\u0915\u093E\u0917\u091C\u093C \u091C\u093E\u0901\u091A\u0928\u0947 \u0915\u0947 \u092C\u093E\u0926 \u0916\u093E\u0932\u0940 \u091C\u0917\u0939 \u092A\u093E\u0938 \u0915\u0947 \u0917\u094D\u0930\u093E\u0939\u0915\u094B\u0902 \u0915\u094B \u0926\u093F\u0916\u0947\u0917\u0940", "\u0915\u093E\u0917\u0926\u092A\u0924\u094D\u0930\u0947 \u0924\u092A\u093E\u0938\u0932\u094D\u092F\u093E\u0935\u0930 \u0930\u093F\u0915\u093E\u092E\u0940 \u091C\u093E\u0917\u093E \u091C\u0935\u0933\u091A\u094D\u092F\u093E \u0917\u094D\u0930\u093E\u0939\u0915\u093E\u0902\u0928\u093E \u0926\u093F\u0938\u0947\u0932"]),
+    plan("freight-campaign", 4999, ["Transport campaign", "\u092A\u0930\u093F\u0935\u0939\u0928 \u092A\u094D\u0930\u091A\u093E\u0930", "\u0935\u093E\u0939\u0924\u0942\u0915 \u092A\u094D\u0930\u091A\u093E\u0930"], ["A checked campaign each month for your routes. Ad spend is separate", "\u0906\u092A\u0915\u0947 \u0930\u0942\u091F \u0915\u0947 \u0932\u093F\u090F \u0939\u0930 \u092E\u0939\u0940\u0928\u0947 \u091C\u093E\u0901\u091A\u093E \u0939\u0941\u0906 \u092A\u094D\u0930\u091A\u093E\u0930\u0964 \u0935\u093F\u091C\u094D\u091E\u093E\u092A\u0928 \u0916\u0930\u094D\u091A \u0905\u0932\u0917", "\u0924\u0941\u092E\u091A\u094D\u092F\u093E \u092E\u093E\u0930\u094D\u0917\u093E\u0902\u0938\u093E\u0920\u0940 \u0926\u0930 \u092E\u0939\u093F\u0928\u094D\u092F\u093E\u0932\u093E \u0924\u092A\u093E\u0938\u0932\u0947\u0932\u093E \u092A\u094D\u0930\u091A\u093E\u0930. \u091C\u093E\u0939\u093F\u0930\u093E\u0924 \u0916\u0930\u094D\u091A \u0935\u0947\u0917\u0933\u093E"])
+  ]),
+  skills: shop("skills", "Skills", [
+    { id: "employer", name: ["Employer", "\u0928\u093F\u092F\u094B\u0915\u094D\u0924\u093E", "\u0928\u093F\u092F\u094B\u0915\u094D\u0924\u093E"] },
+    { id: "college", name: ["College or school", "\u0915\u0949\u0932\u0947\u091C \u092F\u093E \u0938\u094D\u0915\u0942\u0932", "\u092E\u0939\u093E\u0935\u093F\u0926\u094D\u092F\u093E\u0932\u092F \u0915\u093F\u0902\u0935\u093E \u0936\u093E\u0933\u093E"] },
+    { id: "training_firm", name: ["Training firm", "\u091F\u094D\u0930\u0947\u0928\u093F\u0902\u0917 \u0915\u0902\u092A\u0928\u0940", "\u092A\u094D\u0930\u0936\u093F\u0915\u094D\u0937\u0923 \u0938\u0902\u0938\u094D\u0925\u093E"] },
+    { id: "trainer", name: ["Trainer", "\u091F\u094D\u0930\u0947\u0928\u0930", "\u092A\u094D\u0930\u0936\u093F\u0915\u094D\u0937\u0915"] },
+    { id: "learning_tool", name: ["Learning software firm", "\u0932\u0930\u094D\u0928\u093F\u0902\u0917 \u0938\u0949\u092B\u093C\u094D\u091F\u0935\u0947\u092F\u0930 \u0915\u0902\u092A\u0928\u0940", "\u0936\u093F\u0915\u094D\u0937\u0923 \u0938\u0949\u092B\u094D\u091F\u0935\u0947\u0905\u0930 \u0915\u0902\u092A\u0928\u0940"] }
+  ], [
+    plan("trainer-listing", 999, ["Trainer listing", "\u091F\u094D\u0930\u0947\u0928\u0930 \u0932\u093F\u0938\u094D\u091F\u093F\u0902\u0917", "\u092A\u094D\u0930\u0936\u093F\u0915\u094D\u0937\u0915 \u0928\u094B\u0902\u0926"], ["Your subjects, certificates and dates, shown to employers", "\u0906\u092A\u0915\u0947 \u0935\u093F\u0937\u092F, \u0938\u0930\u094D\u091F\u093F\u092B\u093C\u093F\u0915\u0947\u091F \u0914\u0930 \u0924\u093E\u0930\u0940\u0916\u093C\u0947\u0902, \u0928\u093F\u092F\u094B\u0915\u094D\u0924\u093E\u0913\u0902 \u0915\u094B \u0926\u093F\u0916\u0947\u0902\u0917\u0940", "\u0924\u0941\u092E\u091A\u0947 \u0935\u093F\u0937\u092F, \u092A\u094D\u0930\u092E\u093E\u0923\u092A\u0924\u094D\u0930\u0947 \u0906\u0923\u093F \u0924\u093E\u0930\u0916\u093E, \u0928\u093F\u092F\u094B\u0915\u094D\u0924\u094D\u092F\u093E\u0902\u0928\u093E \u0926\u093F\u0938\u0924\u0940\u0932"]),
+    plan("training-desk", 2999, ["Training firm desk", "\u091F\u094D\u0930\u0947\u0928\u093F\u0902\u0917 \u0915\u0902\u092A\u0928\u0940 \u0921\u0947\u0938\u094D\u0915", "\u092A\u094D\u0930\u0936\u093F\u0915\u094D\u0937\u0923 \u0938\u0902\u0938\u094D\u0925\u093E \u0921\u0947\u0938\u094D\u0915"], ["Enquiries, batches and attendance, with replies drafted for you", "\u092A\u0942\u091B\u0924\u093E\u091B, \u092C\u0948\u091A \u0914\u0930 \u0939\u093E\u091C\u093C\u093F\u0930\u0940, \u091C\u0935\u093E\u092C\u094B\u0902 \u0915\u0947 \u092E\u0938\u094C\u0926\u0947 \u0915\u0947 \u0938\u093E\u0925", "\u091A\u094C\u0915\u0936\u0940, \u092C\u0945\u091A \u0906\u0923\u093F \u0939\u091C\u0947\u0930\u0940, \u0909\u0924\u094D\u0924\u0930\u093E\u0902\u091A\u094D\u092F\u093E \u092E\u0938\u0941\u0926\u094D\u092F\u093E\u0902\u0938\u0939"]),
+    plan("batch-campaign", 4999, ["Batch campaign", "\u092C\u0948\u091A \u092A\u094D\u0930\u091A\u093E\u0930", "\u092C\u0945\u091A \u092A\u094D\u0930\u091A\u093E\u0930"], ["Honest adverts for one open batch a month. Ad spend is separate", "\u0939\u0930 \u092E\u0939\u0940\u0928\u0947 \u090F\u0915 \u0916\u0941\u0932\u0947 \u092C\u0948\u091A \u0915\u0947 \u0908\u092E\u093E\u0928\u0926\u093E\u0930 \u0935\u093F\u091C\u094D\u091E\u093E\u092A\u0928\u0964 \u0935\u093F\u091C\u094D\u091E\u093E\u092A\u0928 \u0916\u0930\u094D\u091A \u0905\u0932\u0917", "\u0926\u0930 \u092E\u0939\u093F\u0928\u094D\u092F\u093E\u0932\u093E \u090F\u0915\u093E \u0916\u0941\u0932\u094D\u092F\u093E \u092C\u0945\u091A\u091A\u094D\u092F\u093E \u092A\u094D\u0930\u093E\u092E\u093E\u0923\u093F\u0915 \u091C\u093E\u0939\u093F\u0930\u093E\u0924\u0940. \u091C\u093E\u0939\u093F\u0930\u093E\u0924 \u0916\u0930\u094D\u091A \u0935\u0947\u0917\u0933\u093E"]),
+    plan("employer-desk", 7999, ["Employer training desk", "\u0928\u093F\u092F\u094B\u0915\u094D\u0924\u093E \u091F\u094D\u0930\u0947\u0928\u093F\u0902\u0917 \u0921\u0947\u0938\u094D\u0915", "\u0928\u093F\u092F\u094B\u0915\u094D\u0924\u093E \u092A\u094D\u0930\u0936\u093F\u0915\u094D\u0937\u0923 \u0921\u0947\u0938\u094D\u0915"], ["Skill gaps listed, trainers compared, people tested before and after", "\u0939\u0941\u0928\u0930 \u0915\u0940 \u0915\u092E\u0940 \u0915\u0940 \u0938\u0942\u091A\u0940, \u091F\u094D\u0930\u0947\u0928\u0930 \u0915\u0940 \u0924\u0941\u0932\u0928\u093E, \u092A\u0939\u0932\u0947 \u0914\u0930 \u092C\u093E\u0926 \u092E\u0947\u0902 \u091C\u093E\u0901\u091A", "\u0915\u094C\u0936\u0932\u094D\u092F\u093E\u0924\u0940\u0932 \u0915\u092E\u0924\u0930\u0924\u0947\u091A\u0940 \u092F\u093E\u0926\u0940, \u092A\u094D\u0930\u0936\u093F\u0915\u094D\u0937\u0915\u093E\u0902\u091A\u0940 \u0924\u0941\u0932\u0928\u093E, \u0906\u0927\u0940 \u0906\u0923\u093F \u0928\u0902\u0924\u0930 \u091A\u093E\u091A\u0923\u0940"]),
+    plan("college-desk", 4999, ["College skills desk", "\u0915\u0949\u0932\u0947\u091C \u0938\u094D\u0915\u093F\u0932 \u0921\u0947\u0938\u094D\u0915", "\u092E\u0939\u093E\u0935\u093F\u0926\u094D\u092F\u093E\u0932\u092F \u0915\u094C\u0936\u0932\u094D\u092F \u0921\u0947\u0938\u094D\u0915"], ["Short courses planned with local employers for your students", "\u0906\u092A\u0915\u0947 \u091B\u093E\u0924\u094D\u0930\u094B\u0902 \u0915\u0947 \u0932\u093F\u090F \u0938\u094D\u0925\u093E\u0928\u0940\u092F \u0928\u093F\u092F\u094B\u0915\u094D\u0924\u093E\u0913\u0902 \u0915\u0947 \u0938\u093E\u0925 \u091B\u094B\u091F\u0947 \u0915\u094B\u0930\u094D\u0938", "\u0924\u0941\u092E\u091A\u094D\u092F\u093E \u0935\u093F\u0926\u094D\u092F\u093E\u0930\u094D\u0925\u094D\u092F\u093E\u0902\u0938\u093E\u0920\u0940 \u0938\u094D\u0925\u093E\u0928\u093F\u0915 \u0928\u093F\u092F\u094B\u0915\u094D\u0924\u094D\u092F\u093E\u0902\u0938\u0939 \u091B\u094B\u091F\u0947 \u0915\u094B\u0930\u094D\u0938"]),
+    plan("tool-listing", 1999, ["Learning tool listing", "\u0932\u0930\u094D\u0928\u093F\u0902\u0917 \u091F\u0942\u0932 \u0932\u093F\u0938\u094D\u091F\u093F\u0902\u0917", "\u0936\u093F\u0915\u094D\u0937\u0923 \u0938\u093E\u0927\u0928 \u0928\u094B\u0902\u0926"], ["Compared on features, price and data terms", "\u0938\u0941\u0935\u093F\u0927\u093E, \u0915\u0940\u092E\u0924 \u0914\u0930 \u0921\u0947\u091F\u093E \u0936\u0930\u094D\u0924\u094B\u0902 \u092A\u0930 \u0924\u0941\u0932\u0928\u093E", "\u0938\u0941\u0935\u093F\u0927\u093E, \u0915\u093F\u0902\u092E\u0924 \u0906\u0923\u093F \u0921\u0947\u091F\u093E \u0905\u091F\u0940\u0902\u0935\u0930 \u0924\u0941\u0932\u0928\u093E"])
+  ]),
+  kitchens: shop("kitchens", "Kitchens", [
+    { id: "kitchen", name: ["Cloud kitchen or canteen", "\u0915\u094D\u0932\u093E\u0909\u0921 \u0915\u093F\u091A\u0928 \u092F\u093E \u0915\u0948\u0902\u091F\u0940\u0928", "\u0915\u094D\u0932\u093E\u0909\u0921 \u0915\u093F\u091A\u0928 \u0915\u093F\u0902\u0935\u093E \u0915\u0901\u091F\u0940\u0928"] },
+    { id: "home_chef", name: ["Home chef", "\u0939\u094B\u092E \u0936\u0947\u092B\u093C", "\u0939\u094B\u092E \u0936\u0947\u092B"] },
+    { id: "landlord", name: ["Kitchen space owner", "\u0915\u093F\u091A\u0928 \u0915\u0940 \u091C\u0917\u0939 \u0915\u093E \u092E\u093E\u0932\u093F\u0915", "\u0915\u093F\u091A\u0928 \u091C\u093E\u0917\u0947\u091A\u093E \u092E\u093E\u0932\u0915"] },
+    { id: "equipment", name: ["Equipment firm", "\u0909\u092A\u0915\u0930\u0923 \u0915\u0902\u092A\u0928\u0940", "\u0909\u092A\u0915\u0930\u0923 \u0915\u0902\u092A\u0928\u0940"] },
+    { id: "ingredients", name: ["Ingredient seller", "\u0938\u093E\u092E\u0917\u094D\u0930\u0940 \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u093E", "\u0938\u093E\u0939\u093F\u0924\u094D\u092F \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u093E"] },
+    { id: "packaging", name: ["Packaging firm", "\u092A\u0948\u0915\u0947\u091C\u093F\u0902\u0917 \u0915\u0902\u092A\u0928\u0940", "\u092A\u0945\u0915\u0947\u091C\u093F\u0902\u0917 \u0915\u0902\u092A\u0928\u0940"] }
+  ], [
+    plan("kitchen-desk", 1999, ["Kitchen desk", "\u0915\u093F\u091A\u0928 \u0921\u0947\u0938\u094D\u0915", "\u0915\u093F\u091A\u0928 \u0921\u0947\u0938\u094D\u0915"], ["Profit for each dish, supplier orders and licence dates in one place", "\u0939\u0930 \u0921\u093F\u0936 \u0915\u093E \u092E\u0941\u0928\u093E\u092B\u093C\u093E, \u0938\u092A\u094D\u0932\u093E\u092F\u0930 \u0911\u0930\u094D\u0921\u0930 \u0914\u0930 \u0932\u093E\u0907\u0938\u0947\u0902\u0938 \u0915\u0940 \u0924\u093E\u0930\u0940\u0916\u093C\u0947\u0902 \u090F\u0915 \u091C\u0917\u0939", "\u092A\u094D\u0930\u0924\u094D\u092F\u0947\u0915 \u092A\u0926\u093E\u0930\u094D\u0925\u093E\u091A\u093E \u0928\u092B\u093E, \u092A\u0941\u0930\u0935\u0920\u093E\u0926\u093E\u0930 \u0911\u0930\u094D\u0921\u0930 \u0906\u0923\u093F \u092A\u0930\u0935\u093E\u0928\u094D\u092F\u093E\u091A\u094D\u092F\u093E \u0924\u093E\u0930\u0916\u093E \u090F\u0915\u093E \u0920\u093F\u0915\u093E\u0923\u0940"]),
+    plan("new-kitchen", 4999, ["New kitchen planner", "\u0928\u092F\u093E \u0915\u093F\u091A\u0928 \u092A\u094D\u0932\u093E\u0928\u0930", "\u0928\u0935\u0940\u0928 \u0915\u093F\u091A\u0928 \u0928\u093F\u092F\u094B\u091C\u0915"], ["Space, equipment and licence steps for a kitchen you want to open", "\u0916\u094B\u0932\u0928\u0947 \u0935\u093E\u0932\u0947 \u0915\u093F\u091A\u0928 \u0915\u0947 \u0932\u093F\u090F \u091C\u0917\u0939, \u0909\u092A\u0915\u0930\u0923 \u0914\u0930 \u0932\u093E\u0907\u0938\u0947\u0902\u0938 \u0915\u0947 \u0915\u0926\u092E", "\u0938\u0941\u0930\u0942 \u0915\u0930\u093E\u092F\u091A\u094D\u092F\u093E \u0915\u093F\u091A\u0928\u0938\u093E\u0920\u0940 \u091C\u093E\u0917\u093E, \u0909\u092A\u0915\u0930\u0923\u0947 \u0906\u0923\u093F \u092A\u0930\u0935\u093E\u0928\u094D\u092F\u093E\u091A\u0940 \u092A\u093E\u0935\u0932\u0947"]),
+    plan("menu-campaign", 4999, ["Menu campaign", "\u092E\u0947\u0928\u094D\u092F\u0942 \u092A\u094D\u0930\u091A\u093E\u0930", "\u092E\u0947\u0928\u0942 \u092A\u094D\u0930\u091A\u093E\u0930"], ["A checked campaign each month for your menu. Ad spend is separate", "\u0906\u092A\u0915\u0947 \u092E\u0947\u0928\u094D\u092F\u0942 \u0915\u0947 \u0932\u093F\u090F \u0939\u0930 \u092E\u0939\u0940\u0928\u0947 \u091C\u093E\u0901\u091A\u093E \u0939\u0941\u0906 \u092A\u094D\u0930\u091A\u093E\u0930\u0964 \u0935\u093F\u091C\u094D\u091E\u093E\u092A\u0928 \u0916\u0930\u094D\u091A \u0905\u0932\u0917", "\u0924\u0941\u092E\u091A\u094D\u092F\u093E \u092E\u0947\u0928\u0942\u0938\u093E\u0920\u0940 \u0926\u0930 \u092E\u0939\u093F\u0928\u094D\u092F\u093E\u0932\u093E \u0924\u092A\u093E\u0938\u0932\u0947\u0932\u093E \u092A\u094D\u0930\u091A\u093E\u0930. \u091C\u093E\u0939\u093F\u0930\u093E\u0924 \u0916\u0930\u094D\u091A \u0935\u0947\u0917\u0933\u093E"]),
+    plan("space-listing", 1999, ["Kitchen space listing", "\u0915\u093F\u091A\u0928 \u091C\u0917\u0939 \u0932\u093F\u0938\u094D\u091F\u093F\u0902\u0917", "\u0915\u093F\u091A\u0928 \u091C\u093E\u0917\u093E \u0928\u094B\u0902\u0926"], ["Your kitchen shown to people looking in that area", "\u0909\u0938 \u0907\u0932\u093E\u0915\u093C\u0947 \u092E\u0947\u0902 \u0916\u094B\u091C\u0928\u0947 \u0935\u093E\u0932\u094B\u0902 \u0915\u094B \u0906\u092A\u0915\u093E \u0915\u093F\u091A\u0928 \u0926\u093F\u0916\u0947\u0917\u093E", "\u0924\u094D\u092F\u093E \u092D\u093E\u0917\u093E\u0924 \u0936\u094B\u0927\u0923\u093E\u0931\u094D\u092F\u093E\u0902\u0928\u093E \u0924\u0941\u092E\u091A\u0947 \u0915\u093F\u091A\u0928 \u0926\u093F\u0938\u0947\u0932"]),
+    plan("kit-seller", 3999, ["Equipment seller desk", "\u0909\u092A\u0915\u0930\u0923 \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u093E \u0921\u0947\u0938\u094D\u0915", "\u0909\u092A\u0915\u0930\u0923 \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u093E \u0921\u0947\u0938\u094D\u0915"], ["Answer requests, track quotes and plan service visits", "\u0905\u0928\u0941\u0930\u094B\u0927\u094B\u0902 \u0915\u093E \u091C\u0935\u093E\u092C, \u0915\u094B\u091F\u0947\u0936\u0928 \u092A\u0930 \u0928\u091C\u093C\u0930 \u0914\u0930 \u0938\u0930\u094D\u0935\u093F\u0938 \u0935\u093F\u091C\u093C\u093F\u091F \u0915\u0940 \u092F\u094B\u091C\u0928\u093E", "\u0935\u093F\u0928\u0902\u0924\u094D\u092F\u093E\u0902\u0928\u093E \u0909\u0924\u094D\u0924\u0930, \u0915\u094B\u091F\u0947\u0936\u0928\u0935\u0930 \u0932\u0915\u094D\u0937 \u0906\u0923\u093F \u0938\u0930\u094D\u0935\u094D\u0939\u093F\u0938 \u092D\u0947\u091F\u0940\u0902\u091A\u0947 \u0928\u093F\u092F\u094B\u091C\u0928"]),
+    plan("food-supplier", 2999, ["Ingredient and packaging desk", "\u0938\u093E\u092E\u0917\u094D\u0930\u0940 \u0914\u0930 \u092A\u0948\u0915\u0947\u091C\u093F\u0902\u0917 \u0921\u0947\u0938\u094D\u0915", "\u0938\u093E\u0939\u093F\u0924\u094D\u092F \u0906\u0923\u093F \u092A\u0945\u0915\u0947\u091C\u093F\u0902\u0917 \u0921\u0947\u0938\u094D\u0915"], ["Repeat orders, samples and payment reminders for suppliers", "\u0938\u092A\u094D\u0932\u093E\u092F\u0930 \u0915\u0947 \u0932\u093F\u090F \u0926\u094B\u092C\u093E\u0930\u093E \u0911\u0930\u094D\u0921\u0930, \u0928\u092E\u0942\u0928\u0947 \u0914\u0930 \u092D\u0941\u0917\u0924\u093E\u0928 \u0930\u093F\u092E\u093E\u0907\u0902\u0921\u0930", "\u092A\u0941\u0930\u0935\u0920\u093E\u0926\u093E\u0930\u093E\u0902\u0938\u093E\u0920\u0940 \u092A\u0941\u0928\u094D\u0939\u093E \u0911\u0930\u094D\u0921\u0930, \u0928\u092E\u0941\u0928\u0947 \u0906\u0923\u093F \u092A\u0947\u092E\u0947\u0902\u091F \u0938\u094D\u092E\u0930\u0923\u092A\u0924\u094D\u0930\u0947"])
+  ]),
+  junction: shop("junction", "Junction", [
+    { id: "project_owner", name: ["Business with a project", "\u092A\u094D\u0930\u094B\u091C\u0947\u0915\u094D\u091F \u0935\u093E\u0932\u093E \u0935\u094D\u092F\u0935\u0938\u093E\u092F", "\u092A\u094D\u0930\u0915\u0932\u094D\u092A \u0905\u0938\u0932\u0947\u0932\u093E \u0935\u094D\u092F\u0935\u0938\u093E\u092F"] },
+    { id: "developer", name: ["Developer or industrial park", "\u0921\u0947\u0935\u0932\u092A\u0930 \u092F\u093E \u0914\u0926\u094D\u092F\u094B\u0917\u093F\u0915 \u092A\u093E\u0930\u094D\u0915", "\u0935\u093F\u0915\u093E\u0938\u0915 \u0915\u093F\u0902\u0935\u093E \u0914\u0926\u094D\u092F\u094B\u0917\u093F\u0915 \u092A\u093E\u0930\u094D\u0915"] },
+    { id: "partner", name: ["Supplier or contractor", "\u0938\u092A\u094D\u0932\u093E\u092F\u0930 \u092F\u093E \u0920\u0947\u0915\u0947\u0926\u093E\u0930", "\u092A\u0941\u0930\u0935\u0920\u093E\u0926\u093E\u0930 \u0915\u093F\u0902\u0935\u093E \u0915\u0902\u0924\u094D\u0930\u093E\u091F\u0926\u093E\u0930"] },
+    { id: "association", name: ["Industry association", "\u0909\u0926\u094D\u092F\u094B\u0917 \u0938\u0902\u0918", "\u0909\u0926\u094D\u092F\u094B\u0917 \u0938\u0902\u0918\u091F\u0928\u093E"] }
+  ], [
+    plan("project-desk", 9999, ["Project desk", "\u092A\u094D\u0930\u094B\u091C\u0947\u0915\u094D\u091F \u0921\u0947\u0938\u094D\u0915", "\u092A\u094D\u0930\u0915\u0932\u094D\u092A \u0921\u0947\u0938\u094D\u0915"], ["One plan split into parts, with quotes, dates and next steps", "\u090F\u0915 \u092A\u094D\u0932\u093E\u0928 \u0939\u093F\u0938\u094D\u0938\u094B\u0902 \u092E\u0947\u0902, \u0915\u094B\u091F\u0947\u0936\u0928, \u0924\u093E\u0930\u0940\u0916\u093C\u0947\u0902 \u0914\u0930 \u0905\u0917\u0932\u0947 \u0915\u0926\u092E \u0915\u0947 \u0938\u093E\u0925", "\u090F\u0915 \u092F\u094B\u091C\u0928\u093E \u092D\u093E\u0917\u093E\u0902\u0924, \u0915\u094B\u091F\u0947\u0936\u0928, \u0924\u093E\u0930\u0916\u093E \u0906\u0923\u093F \u092A\u0941\u0922\u0940\u0932 \u092A\u093E\u0935\u0932\u093E\u0902\u0938\u0939"]),
+    plan("partner-search", 14999, ["Partner search", "\u0938\u093E\u091D\u0947\u0926\u093E\u0930 \u0916\u094B\u091C", "\u092D\u093E\u0917\u0940\u0926\u093E\u0930 \u0936\u094B\u0927"], ["We look for suppliers for each part of your plan. No number is promised", "\u0906\u092A\u0915\u0947 \u092A\u094D\u0932\u093E\u0928 \u0915\u0947 \u0939\u0930 \u0939\u093F\u0938\u094D\u0938\u0947 \u0915\u0947 \u0932\u093F\u090F \u0938\u092A\u094D\u0932\u093E\u092F\u0930 \u0915\u0940 \u0916\u094B\u091C\u0964 \u0938\u0902\u0916\u094D\u092F\u093E \u0915\u093E \u0935\u093E\u0926\u093E \u0928\u0939\u0940\u0902", "\u0924\u0941\u092E\u091A\u094D\u092F\u093E \u092F\u094B\u091C\u0928\u0947\u091A\u094D\u092F\u093E \u092A\u094D\u0930\u0924\u094D\u092F\u0947\u0915 \u092D\u093E\u0917\u093E\u0938\u093E\u0920\u0940 \u092A\u0941\u0930\u0935\u0920\u093E\u0926\u093E\u0930 \u0936\u094B\u0927. \u0938\u0902\u0916\u094D\u092F\u0947\u091A\u0947 \u0935\u091A\u0928 \u0928\u093E\u0939\u0940"]),
+    plan("sites-desk", 24999, ["Many-site desk", "\u0915\u0908 \u0938\u093E\u0907\u091F \u0921\u0947\u0938\u094D\u0915", "\u0905\u0928\u0947\u0915 \u0938\u093E\u0907\u091F \u0921\u0947\u0938\u094D\u0915"], ["The same plan repeated across up to ten sites", "\u090F\u0915 \u0939\u0940 \u092A\u094D\u0932\u093E\u0928 \u0926\u0938 \u0938\u093E\u0907\u091F \u0924\u0915", "\u090F\u0915\u091A \u092F\u094B\u091C\u0928\u093E \u0926\u0939\u093E \u0938\u093E\u0907\u091F\u092A\u0930\u094D\u092F\u0902\u0924"]),
+    plan("park-desk", 19999, ["Industrial park desk", "\u0914\u0926\u094D\u092F\u094B\u0917\u093F\u0915 \u092A\u093E\u0930\u094D\u0915 \u0921\u0947\u0938\u094D\u0915", "\u0914\u0926\u094D\u092F\u094B\u0917\u093F\u0915 \u092A\u093E\u0930\u094D\u0915 \u0921\u0947\u0938\u094D\u0915"], ["Shared power, transport and training requests from your tenants", "\u0915\u093F\u0930\u093E\u090F\u0926\u093E\u0930\u094B\u0902 \u0915\u0947 \u0938\u093E\u091D\u093E \u092C\u093F\u091C\u0932\u0940, \u092A\u0930\u093F\u0935\u0939\u0928 \u0914\u0930 \u091F\u094D\u0930\u0947\u0928\u093F\u0902\u0917 \u0905\u0928\u0941\u0930\u094B\u0927", "\u092D\u093E\u0921\u0947\u0915\u0930\u0942\u0902\u091A\u094D\u092F\u093E \u0938\u093E\u092E\u093E\u0908\u0915 \u0935\u0940\u091C, \u0935\u093E\u0939\u0924\u0942\u0915 \u0906\u0923\u093F \u092A\u094D\u0930\u0936\u093F\u0915\u094D\u0937\u0923 \u0935\u093F\u0928\u0902\u0924\u094D\u092F\u093E"]),
+    plan("partner-listing", 1999, ["Partner listing", "\u0938\u093E\u091D\u0947\u0926\u093E\u0930 \u0932\u093F\u0938\u094D\u091F\u093F\u0902\u0917", "\u092D\u093E\u0917\u0940\u0926\u093E\u0930 \u0928\u094B\u0902\u0926"], ["Shown for the parts of a plan you can do, once your papers are checked", "\u0915\u093E\u0917\u091C\u093C \u091C\u093E\u0901\u091A\u0928\u0947 \u0915\u0947 \u092C\u093E\u0926 \u0906\u092A\u0915\u0947 \u0915\u093E\u092E \u0935\u093E\u0932\u0947 \u0939\u093F\u0938\u094D\u0938\u094B\u0902 \u092E\u0947\u0902 \u0926\u093F\u0916\u0947\u0917\u0940", "\u0915\u093E\u0917\u0926\u092A\u0924\u094D\u0930\u0947 \u0924\u092A\u093E\u0938\u0932\u094D\u092F\u093E\u0935\u0930 \u0924\u0941\u092E\u091A\u094D\u092F\u093E \u0915\u093E\u092E\u093E\u091A\u094D\u092F\u093E \u092D\u093E\u0917\u093E\u0902\u0924 \u0926\u093F\u0938\u0947\u0932"]),
+    plan("project-campaign", 6999, ["Project campaign", "\u092A\u094D\u0930\u094B\u091C\u0947\u0915\u094D\u091F \u092A\u094D\u0930\u091A\u093E\u0930", "\u092A\u094D\u0930\u0915\u0932\u094D\u092A \u092A\u094D\u0930\u091A\u093E\u0930"], ["A checked campaign each month for your project. Ad spend is separate", "\u0906\u092A\u0915\u0947 \u092A\u094D\u0930\u094B\u091C\u0947\u0915\u094D\u091F \u0915\u0947 \u0932\u093F\u090F \u0939\u0930 \u092E\u0939\u0940\u0928\u0947 \u091C\u093E\u0901\u091A\u093E \u0939\u0941\u0906 \u092A\u094D\u0930\u091A\u093E\u0930\u0964 \u0935\u093F\u091C\u094D\u091E\u093E\u092A\u0928 \u0916\u0930\u094D\u091A \u0905\u0932\u0917", "\u0924\u0941\u092E\u091A\u094D\u092F\u093E \u092A\u094D\u0930\u0915\u0932\u094D\u092A\u093E\u0938\u093E\u0920\u0940 \u0926\u0930 \u092E\u0939\u093F\u0928\u094D\u092F\u093E\u0932\u093E \u0924\u092A\u093E\u0938\u0932\u0947\u0932\u093E \u092A\u094D\u0930\u091A\u093E\u0930. \u091C\u093E\u0939\u093F\u0930\u093E\u0924 \u0916\u0930\u094D\u091A \u0935\u0947\u0917\u0933\u093E"])
+  ])
+};
+
+// core/sector-catalog.ts
+var MONTHS3 = 12;
+var plan2 = (id5, price2, name, about) => ({ id: id5, price: price2, unit: "month", max: MONTHS3, name, about });
 var SECTOR_SHOPS = {
+  ...SUPPLY_SHOPS,
   bazaar: {
     region: "in",
     name: "SIXXAB Bazaar",
@@ -18981,12 +19149,12 @@ var SECTOR_SHOPS = {
       { id: "transport", name: ["Transport or storage", "\u092A\u0930\u093F\u0935\u0939\u0928 \u092F\u093E \u092D\u0902\u0921\u093E\u0930\u0923", "\u0935\u093E\u0939\u0924\u0942\u0915 \u0915\u093F\u0902\u0935\u093E \u0938\u093E\u0920\u0935\u0923"] }
     ],
     items: [
-      plan("shop-desk", 499, ["Shop desk", "\u0926\u0941\u0915\u093E\u0928 \u0921\u0947\u0938\u094D\u0915", "\u0926\u0941\u0915\u093E\u0928 \u0921\u0947\u0938\u094D\u0915"], ["Reorder list, credit book and offer posters", "\u0926\u094B\u092C\u093E\u0930\u093E \u0911\u0930\u094D\u0921\u0930 \u0915\u0940 \u0938\u0942\u091A\u0940, \u0909\u0927\u093E\u0930 \u0916\u093E\u0924\u093E \u0914\u0930 \u0911\u092B\u093C\u0930 \u092A\u094B\u0938\u094D\u091F\u0930", "\u092A\u0941\u0928\u094D\u0939\u093E \u092E\u093E\u0917\u0935\u093E\u092F\u091A\u0940 \u092F\u093E\u0926\u0940, \u0909\u0927\u093E\u0930\u0940 \u0935\u0939\u0940 \u0906\u0923\u093F \u0911\u092B\u0930 \u092A\u094B\u0938\u094D\u091F\u0930"]),
-      plan("shop-campaign", 4999, ["Local shop campaign", "\u0938\u094D\u0925\u093E\u0928\u0940\u092F \u0926\u0941\u0915\u093E\u0928 \u092A\u094D\u0930\u091A\u093E\u0930", "\u0938\u094D\u0925\u093E\u0928\u093F\u0915 \u0926\u0941\u0915\u093E\u0928 \u092A\u094D\u0930\u091A\u093E\u0930"], ["A checked campaign each month, with replies drafted for you. Ad spend is separate", "\u0939\u0930 \u092E\u0939\u0940\u0928\u0947 \u091C\u093E\u0901\u091A\u093E \u0939\u0941\u0906 \u092A\u094D\u0930\u091A\u093E\u0930, \u091C\u0935\u093E\u092C\u094B\u0902 \u0915\u0947 \u092E\u0938\u094C\u0926\u0947 \u0915\u0947 \u0938\u093E\u0925\u0964 \u0935\u093F\u091C\u094D\u091E\u093E\u092A\u0928 \u0916\u0930\u094D\u091A \u0905\u0932\u0917", "\u0926\u0930 \u092E\u0939\u093F\u0928\u094D\u092F\u093E\u0932\u093E \u0924\u092A\u093E\u0938\u0932\u0947\u0932\u093E \u092A\u094D\u0930\u091A\u093E\u0930, \u0909\u0924\u094D\u0924\u0930\u093E\u0902\u091A\u094D\u092F\u093E \u092E\u0938\u0941\u0926\u094D\u092F\u093E\u0902\u0938\u0939. \u091C\u093E\u0939\u093F\u0930\u093E\u0924 \u0916\u0930\u094D\u091A \u0935\u0947\u0917\u0933\u093E"]),
-      plan("wholesaler-desk", 4999, ["Wholesaler desk", "\u0925\u094B\u0915 \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u093E \u0921\u0947\u0938\u094D\u0915", "\u0918\u093E\u090A\u0915 \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u093E \u0921\u0947\u0938\u094D\u0915"], ["Answer buying requests, track orders and remind late payers", "\u0916\u0930\u0940\u0926 \u0905\u0928\u0941\u0930\u094B\u0927\u094B\u0902 \u0915\u093E \u091C\u0935\u093E\u092C, \u0911\u0930\u094D\u0921\u0930 \u092A\u0930 \u0928\u091C\u093C\u0930 \u0914\u0930 \u092C\u0915\u093E\u092F\u093E \u0915\u0940 \u092F\u093E\u0926", "\u0916\u0930\u0947\u0926\u0940 \u0935\u093F\u0928\u0902\u0924\u094D\u092F\u093E\u0902\u0928\u093E \u0909\u0924\u094D\u0924\u0930, \u0911\u0930\u094D\u0921\u0930\u0935\u0930 \u0932\u0915\u094D\u0937 \u0906\u0923\u093F \u0925\u0915\u092C\u093E\u0915\u0940\u091A\u0940 \u0906\u0920\u0935\u0923"]),
-      plan("brand-dealers", 14999, ["Dealer search for brands", "\u092C\u094D\u0930\u093E\u0902\u0921 \u0915\u0947 \u0932\u093F\u090F \u0921\u0940\u0932\u0930 \u0916\u094B\u091C", "\u092C\u094D\u0930\u0901\u0921\u0938\u093E\u0920\u0940 \u0921\u0940\u0932\u0930 \u0936\u094B\u0927"], ["We look for dealers in the districts you choose. No number of dealers is promised", "\u0906\u092A\u0915\u0947 \u091A\u0941\u0928\u0947 \u091C\u093C\u093F\u0932\u094B\u0902 \u092E\u0947\u0902 \u0921\u0940\u0932\u0930 \u0915\u0940 \u0916\u094B\u091C\u0964 \u0921\u0940\u0932\u0930\u094B\u0902 \u0915\u0940 \u0938\u0902\u0916\u094D\u092F\u093E \u0915\u093E \u0935\u093E\u0926\u093E \u0928\u0939\u0940\u0902", "\u0924\u0941\u092E\u094D\u0939\u0940 \u0928\u093F\u0935\u0921\u0932\u0947\u0932\u094D\u092F\u093E \u091C\u093F\u0932\u094D\u0939\u094D\u092F\u093E\u0902\u0924 \u0921\u0940\u0932\u0930 \u0936\u094B\u0927. \u0921\u0940\u0932\u0930\u091A\u094D\u092F\u093E \u0938\u0902\u0916\u094D\u092F\u0947\u091A\u0947 \u0935\u091A\u0928 \u0928\u093E\u0939\u0940"]),
-      plan("association-desk", 9999, ["Market association desk", "\u092C\u093E\u091C\u093C\u093E\u0930 \u0938\u0902\u0918 \u0921\u0947\u0938\u094D\u0915", "\u092C\u093E\u091C\u093E\u0930 \u0938\u0902\u0918\u091F\u0928\u093E \u0921\u0947\u0938\u094D\u0915"], ["A member directory and a shared request desk", "\u0938\u0926\u0938\u094D\u092F \u0928\u093F\u0930\u094D\u0926\u0947\u0936\u093F\u0915\u093E \u0914\u0930 \u0938\u093E\u091D\u093E \u0905\u0928\u0941\u0930\u094B\u0927 \u0921\u0947\u0938\u094D\u0915", "\u0938\u0926\u0938\u094D\u092F \u092F\u093E\u0926\u0940 \u0906\u0923\u093F \u0938\u093E\u092E\u093E\u0908\u0915 \u0935\u093F\u0928\u0902\u0924\u0940 \u0921\u0947\u0938\u094D\u0915"]),
-      plan("transport-listing", 1999, ["Transport or storage listing", "\u092A\u0930\u093F\u0935\u0939\u0928 \u092F\u093E \u092D\u0902\u0921\u093E\u0930\u0923 \u0932\u093F\u0938\u094D\u091F\u093F\u0902\u0917", "\u0935\u093E\u0939\u0924\u0942\u0915 \u0915\u093F\u0902\u0935\u093E \u0938\u093E\u0920\u0935\u0923 \u0928\u094B\u0902\u0926"], ["Shown beside live buying requests", "\u091A\u093E\u0932\u0942 \u0916\u0930\u0940\u0926 \u0905\u0928\u0941\u0930\u094B\u0927\u094B\u0902 \u0915\u0947 \u0938\u093E\u0925 \u0926\u093F\u0916\u0947\u0917\u0940", "\u091A\u093E\u0932\u0942 \u0916\u0930\u0947\u0926\u0940 \u0935\u093F\u0928\u0902\u0924\u094D\u092F\u093E\u0902\u0938\u094B\u092C\u0924 \u0926\u093F\u0938\u0947\u0932"])
+      plan2("shop-desk", 499, ["Shop desk", "\u0926\u0941\u0915\u093E\u0928 \u0921\u0947\u0938\u094D\u0915", "\u0926\u0941\u0915\u093E\u0928 \u0921\u0947\u0938\u094D\u0915"], ["Reorder list, credit book and offer posters", "\u0926\u094B\u092C\u093E\u0930\u093E \u0911\u0930\u094D\u0921\u0930 \u0915\u0940 \u0938\u0942\u091A\u0940, \u0909\u0927\u093E\u0930 \u0916\u093E\u0924\u093E \u0914\u0930 \u0911\u092B\u093C\u0930 \u092A\u094B\u0938\u094D\u091F\u0930", "\u092A\u0941\u0928\u094D\u0939\u093E \u092E\u093E\u0917\u0935\u093E\u092F\u091A\u0940 \u092F\u093E\u0926\u0940, \u0909\u0927\u093E\u0930\u0940 \u0935\u0939\u0940 \u0906\u0923\u093F \u0911\u092B\u0930 \u092A\u094B\u0938\u094D\u091F\u0930"]),
+      plan2("shop-campaign", 4999, ["Local shop campaign", "\u0938\u094D\u0925\u093E\u0928\u0940\u092F \u0926\u0941\u0915\u093E\u0928 \u092A\u094D\u0930\u091A\u093E\u0930", "\u0938\u094D\u0925\u093E\u0928\u093F\u0915 \u0926\u0941\u0915\u093E\u0928 \u092A\u094D\u0930\u091A\u093E\u0930"], ["A checked campaign each month, with replies drafted for you. Ad spend is separate", "\u0939\u0930 \u092E\u0939\u0940\u0928\u0947 \u091C\u093E\u0901\u091A\u093E \u0939\u0941\u0906 \u092A\u094D\u0930\u091A\u093E\u0930, \u091C\u0935\u093E\u092C\u094B\u0902 \u0915\u0947 \u092E\u0938\u094C\u0926\u0947 \u0915\u0947 \u0938\u093E\u0925\u0964 \u0935\u093F\u091C\u094D\u091E\u093E\u092A\u0928 \u0916\u0930\u094D\u091A \u0905\u0932\u0917", "\u0926\u0930 \u092E\u0939\u093F\u0928\u094D\u092F\u093E\u0932\u093E \u0924\u092A\u093E\u0938\u0932\u0947\u0932\u093E \u092A\u094D\u0930\u091A\u093E\u0930, \u0909\u0924\u094D\u0924\u0930\u093E\u0902\u091A\u094D\u092F\u093E \u092E\u0938\u0941\u0926\u094D\u092F\u093E\u0902\u0938\u0939. \u091C\u093E\u0939\u093F\u0930\u093E\u0924 \u0916\u0930\u094D\u091A \u0935\u0947\u0917\u0933\u093E"]),
+      plan2("wholesaler-desk", 4999, ["Wholesaler desk", "\u0925\u094B\u0915 \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u093E \u0921\u0947\u0938\u094D\u0915", "\u0918\u093E\u090A\u0915 \u0935\u093F\u0915\u094D\u0930\u0947\u0924\u093E \u0921\u0947\u0938\u094D\u0915"], ["Answer buying requests, track orders and remind late payers", "\u0916\u0930\u0940\u0926 \u0905\u0928\u0941\u0930\u094B\u0927\u094B\u0902 \u0915\u093E \u091C\u0935\u093E\u092C, \u0911\u0930\u094D\u0921\u0930 \u092A\u0930 \u0928\u091C\u093C\u0930 \u0914\u0930 \u092C\u0915\u093E\u092F\u093E \u0915\u0940 \u092F\u093E\u0926", "\u0916\u0930\u0947\u0926\u0940 \u0935\u093F\u0928\u0902\u0924\u094D\u092F\u093E\u0902\u0928\u093E \u0909\u0924\u094D\u0924\u0930, \u0911\u0930\u094D\u0921\u0930\u0935\u0930 \u0932\u0915\u094D\u0937 \u0906\u0923\u093F \u0925\u0915\u092C\u093E\u0915\u0940\u091A\u0940 \u0906\u0920\u0935\u0923"]),
+      plan2("brand-dealers", 14999, ["Dealer search for brands", "\u092C\u094D\u0930\u093E\u0902\u0921 \u0915\u0947 \u0932\u093F\u090F \u0921\u0940\u0932\u0930 \u0916\u094B\u091C", "\u092C\u094D\u0930\u0901\u0921\u0938\u093E\u0920\u0940 \u0921\u0940\u0932\u0930 \u0936\u094B\u0927"], ["We look for dealers in the districts you choose. No number of dealers is promised", "\u0906\u092A\u0915\u0947 \u091A\u0941\u0928\u0947 \u091C\u093C\u093F\u0932\u094B\u0902 \u092E\u0947\u0902 \u0921\u0940\u0932\u0930 \u0915\u0940 \u0916\u094B\u091C\u0964 \u0921\u0940\u0932\u0930\u094B\u0902 \u0915\u0940 \u0938\u0902\u0916\u094D\u092F\u093E \u0915\u093E \u0935\u093E\u0926\u093E \u0928\u0939\u0940\u0902", "\u0924\u0941\u092E\u094D\u0939\u0940 \u0928\u093F\u0935\u0921\u0932\u0947\u0932\u094D\u092F\u093E \u091C\u093F\u0932\u094D\u0939\u094D\u092F\u093E\u0902\u0924 \u0921\u0940\u0932\u0930 \u0936\u094B\u0927. \u0921\u0940\u0932\u0930\u091A\u094D\u092F\u093E \u0938\u0902\u0916\u094D\u092F\u0947\u091A\u0947 \u0935\u091A\u0928 \u0928\u093E\u0939\u0940"]),
+      plan2("association-desk", 9999, ["Market association desk", "\u092C\u093E\u091C\u093C\u093E\u0930 \u0938\u0902\u0918 \u0921\u0947\u0938\u094D\u0915", "\u092C\u093E\u091C\u093E\u0930 \u0938\u0902\u0918\u091F\u0928\u093E \u0921\u0947\u0938\u094D\u0915"], ["A member directory and a shared request desk", "\u0938\u0926\u0938\u094D\u092F \u0928\u093F\u0930\u094D\u0926\u0947\u0936\u093F\u0915\u093E \u0914\u0930 \u0938\u093E\u091D\u093E \u0905\u0928\u0941\u0930\u094B\u0927 \u0921\u0947\u0938\u094D\u0915", "\u0938\u0926\u0938\u094D\u092F \u092F\u093E\u0926\u0940 \u0906\u0923\u093F \u0938\u093E\u092E\u093E\u0908\u0915 \u0935\u093F\u0928\u0902\u0924\u0940 \u0921\u0947\u0938\u094D\u0915"]),
+      plan2("transport-listing", 1999, ["Transport or storage listing", "\u092A\u0930\u093F\u0935\u0939\u0928 \u092F\u093E \u092D\u0902\u0921\u093E\u0930\u0923 \u0932\u093F\u0938\u094D\u091F\u093F\u0902\u0917", "\u0935\u093E\u0939\u0924\u0942\u0915 \u0915\u093F\u0902\u0935\u093E \u0938\u093E\u0920\u0935\u0923 \u0928\u094B\u0902\u0926"], ["Shown beside live buying requests", "\u091A\u093E\u0932\u0942 \u0916\u0930\u0940\u0926 \u0905\u0928\u0941\u0930\u094B\u0927\u094B\u0902 \u0915\u0947 \u0938\u093E\u0925 \u0926\u093F\u0916\u0947\u0917\u0940", "\u091A\u093E\u0932\u0942 \u0916\u0930\u0947\u0926\u0940 \u0935\u093F\u0928\u0902\u0924\u094D\u092F\u093E\u0902\u0938\u094B\u092C\u0924 \u0926\u093F\u0938\u0947\u0932"])
     ]
   }
 };
@@ -19025,11 +19193,11 @@ function computeShop(sector, events) {
 }
 var loadShop2 = async (store2, home, sector) => computeShop(sector, await store2.listAuditByActions(home, shopEvents(sector)));
 var write3 = (store2, home, sector, who) => (kind, detail) => store2.audit({ id: newId(), orgId: home, at: nowIso(), actor: who.admin ? who.label : `${sectorShop(sector).name} customer ${who.userId.slice(0, 8)}`, action: eventOf(sector, kind), taskId: null, detail });
-function checkOrder2(shop, s2, who, b) {
-  need5(s2.open, `${shop.name} is not taking orders yet. Please check back soon.`, 409);
+function checkOrder2(shop2, s2, who, b) {
+  need5(s2.open, `${shop2.name} is not taking orders yet. Please check back soon.`, 409);
   const recent = s2.orders.filter((o) => Date.now() - Date.parse(o.at) < DAY_MS6);
   need5(recent.length < LIMITS4.perDay && recent.filter((o) => o.userId === who.userId).length < LIMITS4.perUserDay, "That is a lot for one day. Please try again tomorrow.", 429);
-  const role2 = shop.roles.find((r) => r.id === b.role), lines3 = priceFrom(shop.items, b.lines);
+  const role2 = shop2.roles.find((r) => r.id === b.role), lines3 = priceFrom(shop2.items, b.lines);
   need5(role2, "Pick your kind of business");
   need5(lines3, "Check what is in your basket");
   return { role: role2.id, lines: lines3 };
@@ -19070,13 +19238,13 @@ async function actShop(store2, home, sector, who, b) {
 }
 var SHOP_KIND = (sector) => `shop-${sector}`;
 function shopBook(store2, home, sector, kit, who = PROVIDER2) {
-  const shop = sectorShop(sector);
+  const shop2 = sectorShop(sector);
   return {
     kind: SHOP_KIND(sector),
     orders: async () => (await loadShop2(store2, home, sector)).orders,
-    open: async () => (await loadShop2(store2, home, sector)).open && Boolean((await kit?.regions(sector))?.some((r) => r.region === shop.region && r.open && r.checks.pay)),
-    title: () => shop.name,
-    back: () => shop.path,
+    open: async () => (await loadShop2(store2, home, sector)).open && Boolean((await kit?.regions(sector))?.some((r) => r.region === shop2.region && r.open && r.checks.pay)),
+    title: () => shop2.name,
+    back: () => shop2.path,
     save: (what, detail, byProvider) => write3(store2, home, sector, byProvider ? PROVIDER2 : who)(what, detail)
   };
 }
@@ -20173,12 +20341,12 @@ var LINE_PRESETS = [
     goal: "calls",
     painPoints: "Expensive leads, quotes chased by hand, long sales cycles on commercial projects",
     voice: "Plain and practical, business to business. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
-    avoid: "No made-up results, no income or savings promises, no red arrows. The platform is not open yet, so invite people to a free strategy call, not to sign up",
+    avoid: "No made-up results, no income or savings promises, no red arrows. The page shows plans and prices but orders are not open yet, so invite people to a free strategy call, not to buy",
     presenter: "A solar business owner in their 40s on a rooftop with solar panels at sunset",
     split: { google: 40, meta: 35, linkedin: 25 },
     maxCostPerLeadUsd: 80,
     dailyUsd: 25,
-    landing: "https://sixxab.ai/"
+    landing: "https://sixxab.ai/energy"
   },
   {
     line: "SIXXAB Labs",
@@ -20190,12 +20358,12 @@ var LINE_PRESETS = [
     goal: "calls",
     painPoints: "Slow quotes, equipment decisions without clear payback, manual follow-up with clinics and partners",
     voice: "Plain and practical, business to business. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
-    avoid: "No made-up results, no income or savings promises, no red arrows. The platform is not open yet, so invite people to a free strategy call, not to sign up",
+    avoid: "No made-up results, no income or savings promises, no red arrows. The page shows plans and prices but orders are not open yet, so invite people to a free strategy call, not to buy",
     presenter: "A lab director in their 40s in a clean diagnostic laboratory with analysers behind",
     split: { linkedin: 45, google: 35, meta: 20 },
     maxCostPerLeadUsd: 90,
     dailyUsd: 25,
-    landing: "https://sixxab.ai/"
+    landing: "https://sixxab.ai/labs"
   },
   {
     line: "SIXXAB Freight",
@@ -20207,12 +20375,12 @@ var LINE_PRESETS = [
     goal: "calls",
     painPoints: "Quotes done by hand, shippers chasing updates, empty miles and unused storage",
     voice: "Plain and practical, business to business. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
-    avoid: "No made-up results, no income or savings promises, no red arrows. The platform is not open yet, so invite people to a free strategy call, not to sign up",
+    avoid: "No made-up results, no income or savings promises, no red arrows. The page shows plans and prices but orders are not open yet, so invite people to a free strategy call, not to buy",
     presenter: "A logistics manager in their 40s in a warehouse with trucks at the loading docks",
     split: { linkedin: 40, google: 35, meta: 25 },
     maxCostPerLeadUsd: 70,
     dailyUsd: 25,
-    landing: "https://sixxab.ai/"
+    landing: "https://sixxab.ai/freight"
   },
   {
     line: "SIXXAB Skills",
@@ -20224,12 +20392,12 @@ var LINE_PRESETS = [
     goal: "calls",
     painPoints: "Half-empty batches, slow follow-up with enquiries, learners who drop off after the first class",
     voice: "Plain and practical, business to business. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
-    avoid: "No made-up results, no income or savings promises, no red arrows. The platform is not open yet, so invite people to a free strategy call, not to sign up",
+    avoid: "No made-up results, no income or savings promises, no red arrows. The page shows plans and prices but orders are not open yet, so invite people to a free strategy call, not to buy",
     presenter: "A training company founder in their 40s leading a small workshop in a modern classroom",
     split: { meta: 45, linkedin: 30, google: 25 },
     maxCostPerLeadUsd: 50,
     dailyUsd: 20,
-    landing: "https://sixxab.ai/"
+    landing: "https://sixxab.ai/skills"
   },
   {
     line: "SIXXAB Kitchens",
@@ -20241,12 +20409,12 @@ var LINE_PRESETS = [
     goal: "calls",
     painPoints: "Thin margins per order, supplier quotes chased by hand, new locations that are slow to set up",
     voice: "Plain and practical, business to business. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
-    avoid: "No made-up results, no income or savings promises, no red arrows. The platform is not open yet, so invite people to a free strategy call, not to sign up",
+    avoid: "No made-up results, no income or savings promises, no red arrows. The page shows plans and prices but orders are not open yet, so invite people to a free strategy call, not to buy",
     presenter: "A restaurant group owner in their 40s in a busy commercial kitchen with chefs behind",
     split: { meta: 50, google: 30, linkedin: 20 },
     maxCostPerLeadUsd: 60,
     dailyUsd: 20,
-    landing: "https://sixxab.ai/"
+    landing: "https://sixxab.ai/kitchens"
   },
   {
     line: "SIXXAB Junction",
@@ -20258,12 +20426,12 @@ var LINE_PRESETS = [
     goal: "calls",
     painPoints: "Partners found one by one, projects that stall between trades, numbers spread across spreadsheets",
     voice: "Plain and practical, business to business. Use the One founder, ten jobs poster frame with the FREE STRATEGY CALL band",
-    avoid: "No made-up results, no income or savings promises, no red arrows. The platform is not open yet, so invite people to a free strategy call, not to sign up",
+    avoid: "No made-up results, no income or savings promises, no red arrows. The page shows plans and prices but orders are not open yet, so invite people to a free strategy call, not to buy",
     presenter: "A project developer in their 50s on an industrial site with solar panels, trucks and a new building",
     split: { linkedin: 55, google: 30, meta: 15 },
     maxCostPerLeadUsd: 120,
     dailyUsd: 30,
-    landing: "https://sixxab.ai/"
+    landing: "https://sixxab.ai/junction"
   }
 ];
 var INR_PER_USD = 80;
@@ -32681,7 +32849,7 @@ function labAgentCards() {
 function labAgentsByModule(learnerSeat) {
   return Object.fromEntries(ALL_MODULES.map((m) => [m.id, moduleAgents(m, learnerSeat)]));
 }
-var ACADEMY_AGENT_IDS = AGENTS7.filter((a5) => a5.id in LAB_AGENT_PROMPTS).map((a5) => a5.id);
+var ACADEMY_AGENT_IDS = AGENTS13.filter((a5) => a5.id in LAB_AGENT_PROMPTS).map((a5) => a5.id);
 
 // core/practice-ai.ts
 var AI_USAGE_EVENT = "network.practice_ai";
@@ -33058,23 +33226,23 @@ var POST18 = handle(async (request) => {
   const b = await readJson(request, 4e3);
   try {
     if (b.action === "checkout") {
-      const plan2 = getBrandPlan(b.planId);
-      if (!plan2) throw new HttpError(400, "Pick Store or Pro");
+      const plan3 = getBrandPlan(b.planId);
+      if (!plan3) throw new HttpError(400, "Pick Store or Pro");
       const base2 = returnBase2(request, b.back);
       const cancelUrl = `${base2}?brands=cancelled`;
-      const audit2 = (provider, ref, how) => store2.audit({ id: crypto.randomUUID(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: label5, action: "brands.checkout", taskId: null, detail: { provider, planId: plan2.id, ref, summary: `Opened ${how} checkout for the Brands ${plan2.name} plan (${plan2.period})` } });
+      const audit2 = (provider, ref, how) => store2.audit({ id: crypto.randomUUID(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: label5, action: "brands.checkout", taskId: null, detail: { provider, planId: plan3.id, ref, summary: `Opened ${how} checkout for the Brands ${plan3.name} plan (${plan3.period})` } });
       if (b.provider === "stripe") {
-        const s2 = await createStripeCheckout(payEnv2(), { planId: plan2.id, orgId, email: label5.includes("@") ? label5 : void 0, successUrl: `${base2}?brands=stripe&ref={CHECKOUT_SESSION_ID}`, cancelUrl });
+        const s2 = await createStripeCheckout(payEnv2(), { planId: plan3.id, orgId, email: label5.includes("@") ? label5 : void 0, successUrl: `${base2}?brands=stripe&ref={CHECKOUT_SESSION_ID}`, cancelUrl });
         await audit2("stripe", s2.id, "card");
         return json({ url: s2.url });
       }
       if (b.provider === "paypal") {
-        const s2 = await createPaypalSubscription(payEnv2(), { planId: plan2.id, orgId, returnUrl: `${base2}?brands=paypal`, cancelUrl });
+        const s2 = await createPaypalSubscription(payEnv2(), { planId: plan3.id, orgId, returnUrl: `${base2}?brands=paypal`, cancelUrl });
         await audit2("paypal", s2.id, "PayPal");
         return json({ url: s2.url });
       }
       if (b.provider === "razorpay") {
-        const s2 = await createRazorpaySubscription(payEnv2(), { planId: plan2.id, orgId });
+        const s2 = await createRazorpaySubscription(payEnv2(), { planId: plan3.id, orgId });
         await audit2("razorpay", s2.id, "Razorpay (INR)");
         return json({ url: s2.url });
       }
@@ -33106,7 +33274,7 @@ __export(brandhub_exports, {
   POST: () => POST19
 });
 async function view4(store2, orgId, admin3) {
-  const [home, shop, suppliers, orders, brandStart, profile, backed, milestones, fee2, offer2] = await Promise.all([
+  const [home, shop2, suppliers, orders, brandStart, profile, backed, milestones, fee2, offer2] = await Promise.all([
     brandHome(store2, orgId, admin3),
     loadShop(store2, orgId),
     loadSuppliers(store2, orgId),
@@ -33119,14 +33287,14 @@ async function view4(store2, orgId, admin3) {
     loadBackedOffer(store2, orgId)
   ]);
   const backedOffer = offer2?.sharedAt ? offer2 : null;
-  return { home, shop, suppliers, orders: orders.slice(0, 100), categories: BRAND_CATEGORIES, brandStart, businessName: profile?.name ?? "", admin: admin3, backed, milestones, fee: fee2, backedOffer };
+  return { home, shop: shop2, suppliers, orders: orders.slice(0, 100), categories: BRAND_CATEGORIES, brandStart, businessName: profile?.name ?? "", admin: admin3, backed, milestones, fee: fee2, backedOffer };
 }
 async function chatFacts(store2, orgId) {
-  const [brandStart, profile, shop, suppliers] = await Promise.all([loadBrandStart(store2, orgId), loadBusinessProfile(store2, orgId), loadShop(store2, orgId), loadSuppliers(store2, orgId)]);
+  const [brandStart, profile, shop2, suppliers] = await Promise.all([loadBrandStart(store2, orgId), loadBusinessProfile(store2, orgId), loadShop(store2, orgId), loadSuppliers(store2, orgId)]);
   const out = [];
   if (profile?.name) out.push(`Brand: ${profile.name}${profile.offer ? `, selling ${profile.offer}` : ""}${profile.location ? `, based in ${profile.location}` : ""}`);
   if (brandStart) out.push(`Brand start answers: ${Object.entries(brandStart).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("; ")}`);
-  if (shop) out.push(`Store: ${shop.name} (${shop.status}), ${shop.products.length} products${shop.products.length ? `: ${shop.products.slice(0, 8).map((p) => `${p.name} \u20B9${p.price}`).join(", ")}` : ""}`);
+  if (shop2) out.push(`Store: ${shop2.name} (${shop2.status}), ${shop2.products.length} products${shop2.products.length ? `: ${shop2.products.slice(0, 8).map((p) => `${p.name} \u20B9${p.price}`).join(", ")}` : ""}`);
   if (suppliers.length) out.push(`Makers on their list: ${suppliers.slice(0, 8).map((s2) => `${s2.name}${s2.city ? ` (${s2.city})` : ""}, ${s2.status}`).join("; ")}`);
   return out.join("\n");
 }
@@ -33857,6 +34025,22 @@ var postsOnly = { state: "part", note: "Closed page and drafted posts in Hindi a
 var designCheck = { state: "part", note: "Own colours and fonts; a look against the four design kits is still to do." };
 var SIXS_STEP = { state: "part", note: "Offers per 6S stage are written and on the Home card; prices and the page section wait on the owner." };
 var lawyer = { state: "part", note: "Doc and tests done; lawyer, privacy, pilot and the public switch are the owner's decisions." };
+var supplySteps = (never) => ({
+  master: done,
+  site: { state: "done", note: "Landing page, calculator and catalogue in English, Hindi and Marathi, out of search." },
+  rules: done,
+  server: { state: "part", note: "Orders through /api/shop and launch checks and enquiries through /api/sector, both on the sixxab.ai sign-in, shut until the region opens. Matching requests with suppliers is still done by hand." },
+  erasable: { state: "part", note: "Contacts sit in the shared erasable table once migration 0010 runs." },
+  agents: { state: "done", note: "In core/agents.ts through core/sector-agents.ts, drafts only." },
+  dashboards: { state: "part", note: "An owner's desk with the six launch checks, enquiries, rules and advert checker; desks for suppliers and customers are still to do." },
+  growth: { state: "done", note: "Landing tile, Home card, live dashboard counts, one-click presets that land on its own page; enquiries and orders reach the CRM in its own line." },
+  languages: { state: "part", note: "The site is in English, Hindi and Marathi; a native speaker still has to read it. The owner's desk is in English." },
+  design: { state: "part", note: "The clean SIXXAB style shared with Health and Bazaar; a look against the four design kits is still to do." },
+  data: { state: "done", note: "The calculators use published figures with their source. The charging, lab and freight location lists from the December previews are not published yet." },
+  launch: lawyer,
+  sixs: SIXS_STEP,
+  shop: { state: "part", note: `Six monthly plans with orders and hosted payment are built. Prices wait on the owner, payment waits on the Razorpay keys and the launch checks. ${never}` }
+});
 var SECTORS = [
   {
     id: "estates",
@@ -34073,6 +34257,78 @@ var SECTORS = [
     },
     climbers: "Local service partners: pressers, plumbers, waste processors, installers and trainers",
     sixS: { startup: "Free partner profile, checked by a person", struggle: "First jobs in one society at a time", scale: "Fixed routes across ten or more societies", success: "Several services sold to the same society", significance: "New cities with trained local partners", sixxab: "Agents plan routes, quotes and follow-up, people approve" }
+  },
+  {
+    id: "energy",
+    line: "SIXXAB Energy",
+    name: "SIXXAB Energy",
+    path: "/energy",
+    stage: "demo",
+    pitch: "Solar, EV charging, electric fleets and batteries with comparable quotes; fixed monthly plans, no fee on a subsidy",
+    events: ["energy."],
+    steps: supplySteps("It never sells panels, holds project money or takes a fee on a subsidy."),
+    climbers: "Installers, charging sites and energy suppliers",
+    sixS: { startup: "Supplier listing and a solar payback calculator at no charge", struggle: "Installer desk: visits, quotes and follow-ups drafted", scale: "Local solar campaign plus charging and battery listings", success: "Factory and fleet projects across cities", significance: "An installer network under one brand across states", sixxab: "Agents run quotes, follow-up and campaigns, people approve" }
+  },
+  {
+    id: "labs",
+    line: "SIXXAB Labs",
+    name: "SIXXAB Labs",
+    path: "/labs",
+    stage: "demo",
+    pitch: "Equipment, software and sample transport for diagnostic labs; fixed monthly plans, nothing from patients or referrals",
+    events: ["labs."],
+    steps: supplySteps("It never charges for patients, tests, referrals or results."),
+    climbers: "Diagnostic labs and the firms that supply them",
+    sixS: { startup: "Supplier listing and an analyser payback calculator at no charge", struggle: "Lab buying desk with service dates remembered", scale: "Equipment seller desk and campaigns to labs", success: "Accreditation paperwork across branches", significance: "A supply network for labs in several states", sixxab: "Agents run buying, service and supplies, people approve" }
+  },
+  {
+    id: "freight",
+    line: "SIXXAB Freight",
+    name: "SIXXAB Freight",
+    path: "/freight",
+    stage: "demo",
+    pitch: "Transport, storage and cold chain with quotes checked against average route costs; fixed monthly plans, no trip booking",
+    events: ["freight."],
+    steps: supplySteps("It never books a trip, holds freight money or takes charge of goods."),
+    climbers: "Shippers, transporters, warehouses and cold-chain firms",
+    sixS: { startup: "Warehouse listing and a route cost calculator at no charge", struggle: "Shipper or transporter desk with quotes and reminders", scale: "Transport campaign and cold chain desk", success: "Yearly rate requests across many routes", significance: "A carrier network across states", sixxab: "Agents run quotes, papers and reminders, people approve" }
+  },
+  {
+    id: "skills",
+    line: "SIXXAB Skills",
+    name: "SIXXAB Skills",
+    path: "/skills",
+    stage: "demo",
+    pitch: "Trainers, courses and learning tools for employers and colleges; fixed monthly plans, no job promises and no selling of learner contacts",
+    events: ["skills."],
+    steps: supplySteps("It never sells learner contacts or takes a fee for steering a learner."),
+    climbers: "Training firms, trainers, employers and colleges",
+    sixS: { startup: "Trainer listing and a batch break-even calculator at no charge", struggle: "Training firm desk: enquiries, batches, attendance", scale: "Batch campaigns that fill open seats", success: "Employer and college contracts", significance: "Training centres across cities under one brand", sixxab: "Agents run enrolment, follow-up and testing, people approve" }
+  },
+  {
+    id: "kitchens",
+    line: "SIXXAB Kitchens",
+    name: "SIXXAB Kitchens",
+    path: "/kitchens",
+    stage: "demo",
+    pitch: "Space, equipment, ingredients and packaging for cloud kitchens; fixed monthly plans, no food orders",
+    events: ["kitchens."],
+    steps: supplySteps("It never takes food orders from diners or a share of a meal."),
+    climbers: "Cloud kitchens, home chefs and their suppliers",
+    sixS: { startup: "Kitchen space listing and a profit-per-order calculator at no charge", struggle: "Kitchen desk: dish costs, supplier orders, licence dates", scale: "New kitchen planner and menu campaigns", success: "Several kitchens run on one desk", significance: "A kitchen brand across cities through SIXXAB Brands", sixxab: "Agents run orders, supplies and campaigns, people approve" }
+  },
+  {
+    id: "junction",
+    line: "SIXXAB Junction",
+    name: "SIXXAB Junction",
+    path: "/junction",
+    stage: "demo",
+    pitch: "One plan across energy, freight, kitchens, labs and skills, split into parts with partners for each; fixed monthly plans",
+    events: ["junction."],
+    steps: supplySteps("It is never the main contractor and never holds project money."),
+    climbers: "Project owners, developers, industrial parks and partners",
+    sixS: { startup: "Partner listing and a whole-plan calculator at no charge", struggle: "Project desk: parts, quotes, dates and next steps", scale: "Partner search for each part of a plan", success: "Many-site desk for up to ten sites", significance: "Industrial parks that share power, transport and training", sixxab: "Agents run every part of a project, people approve" }
   }
 ];
 function sectorOfAction(action) {
@@ -34971,9 +35227,9 @@ async function addAgency(store2, home, who, input) {
 async function reviewAgency(store2, home, input, by, today3) {
   const status = oneOf3(input.status, ["pending", "approved", "declined"], "decision"), a5 = (await loadEstates(store2, home)).agencies.find((x) => x.id === input.id);
   need6(a5, "That agency was not found");
-  const plan2 = status === "approved" ? oneOf3(input.plan, AGENCY_PLANS, "plan") : "", until = status === "approved" ? text22(input.until, 10) : "";
+  const plan3 = status === "approved" ? oneOf3(input.plan, AGENCY_PLANS, "plan") : "", until = status === "approved" ? text22(input.until, 10) : "";
   need6(status !== "approved" || DAY12.test(until) && until >= today3, "Add the date the plan runs to");
-  await write5(store2, home, by, "estates.agency_status", { id: a5.id, status, plan: plan2, until, summary: `Agency desk for ${a5.name}: ${status}` });
+  await write5(store2, home, by, "estates.agency_status", { id: a5.id, status, plan: plan3, until, summary: `Agency desk for ${a5.name}: ${status}` });
 }
 var agencyOpen = (a5, today3) => Boolean(a5 && a5.status === "approved" && a5.until >= today3);
 async function saveDeal(store2, home, input, by, today3, regionOpen = true) {
@@ -35255,7 +35511,13 @@ var ROLES2 = {
   finserv: ["customer", "adviser", "bank", "vendor"],
   bazaar: ["shop", "wholesaler", "brand", "association", "transport"],
   campus: ["student", "parent", "college", "coaching"],
-  local: ["customer", "partner"]
+  local: ["customer", "partner"],
+  energy: ["home", "society", "factory", "charging_site", "installer", "supplier"],
+  labs: ["lab", "hospital_lab", "equipment", "software", "collection"],
+  freight: ["shipper", "transporter", "warehouse", "cold_chain"],
+  skills: ["employer", "college", "training_firm", "trainer", "learning_tool"],
+  kitchens: ["kitchen", "home_chef", "landlord", "equipment", "ingredients", "packaging"],
+  junction: ["project_owner", "developer", "partner", "association"]
 };
 var OWN_DESK_ONLY = ["health"];
 var kitOnly = (sector) => need7(!OWN_DESK_ONLY.includes(sector), "SIXXAB Health takes requests only through its own desk", 409);
@@ -37329,8 +37591,8 @@ async function addNeed3(s2, d, b, by) {
 }
 async function openNeed(s2, d, v) {
   const n = (await s2.list("needs", { id: id3(v), stage: "open", grp: String(d.grp) }))[0];
-  const shop = n && (await s2.list("desks", { id: String(n.desk_id), kind: "shop", sample: String(d.sample), status: "approved" }))[0];
-  if (!n || !shop || expired(n)) throw new BazaarError("This request is no longer open", 409);
+  const shop2 = n && (await s2.list("desks", { id: String(n.desk_id), kind: "shop", sample: String(d.sample), status: "approved" }))[0];
+  if (!n || !shop2 || expired(n)) throw new BazaarError("This request is no longer open", 409);
   return n;
 }
 async function addQuote(s2, d, b, by) {
@@ -37374,14 +37636,14 @@ var ACTIONS2 = {
     needAdmin2(who);
     if ((await s2.list("desks", { sample: "true", status: "approved" }, { limit: 1 })).length) throw new BazaarError("The sample desks are already there", 409);
     const desk = async (kind, name, city, grp) => await s2.add("desks", { kind, name, city, state: "Maharashtra", grp, sample: true, approved_by: who.email });
-    const shop = await desk("shop", "Sample kirana, Sangli", "Sangli", 0);
+    const shop2 = await desk("shop", "Sample kirana, Sangli", "Sangli", 0);
     await desk("shop", "Sample garment shop, Kolhapur", "Kolhapur", 1);
     const one2 = await desk("wholesaler", "Sample traders, Sangli", "Sangli", 0), two = await desk("wholesaler", "Sample traders, Pune", "Pune", 0);
     await desk("brand", "Sample textile mill, Ichalkaranji", "Ichalkaranji", 1);
-    const n = await addNeed3(s2, shop, { want: "Toor dal, machine cleaned", qty: 500, unit: "kg", by_date: today2(7) }, who.email);
+    const n = await addNeed3(s2, shop2, { want: "Toor dal, machine cleaned", qty: 500, unit: "kg", by_date: today2(7) }, who.email);
     await addQuote(s2, one2, { id: n.id, price: 118, gst: 0, freight: 0, days: 0, waste: 1, deliver_on: today2(3) }, who.email);
     await addQuote(s2, two, { id: n.id, price: 112, gst: 0, freight: 3500, days: 0, waste: 3, deliver_on: today2(5) }, who.email);
-    await ifReady(() => sampleWork(s2, shop, who.email));
+    await ifReady(() => sampleWork(s2, shop2, who.email));
     await log2(s2, who.email, "samples_added");
   },
   async desk_add(s2, who, b) {
@@ -37473,16 +37735,16 @@ async function shopState({ store: store2, home, kit, who, sector, env: env2 }) {
   return viewShop(s2, who, payReady(env2, regions), regions.some((r) => r.open), people);
 }
 async function postShop(d, b) {
-  const { store: store2, home, kit, who, sector, env: env2, fetchImpl } = d, shop = sectorShop(sector);
+  const { store: store2, home, kit, who, sector, env: env2, fetchImpl } = d, shop2 = sectorShop(sector);
   let extra = {};
   if (!who) throw new HttpError(401, "Please sign in");
-  if (!home) throw new HttpError(503, `${shop.name} opens soon`);
+  if (!home) throw new HttpError(503, `${shop2.name} opens soon`);
   const book2 = shopBook(store2, home, sector, kit, who);
   try {
     if (b.action === "order") {
-      const record17 = checkOrder2(shop, await loadShop2(store2, home, sector), who, b);
-      const need12 = record17.lines.map((l) => `${l.qty} x ${shop.items.find((i) => i.id === l.id).name[0]}`).join(", ");
-      const { id: id5 } = await takeEnquiry(kit, { store: store2, home }, { sector, region: shop.region, role: record17.role, name: b.name, phone: b.phone, email: b.email, lang: b.lang, consent: b.consent, need: need12, source: `${sector}-shop` }, Date.now(), SIGNED_IN_LIMITS);
+      const record17 = checkOrder2(shop2, await loadShop2(store2, home, sector), who, b);
+      const need12 = record17.lines.map((l) => `${l.qty} x ${shop2.items.find((i) => i.id === l.id).name[0]}`).join(", ");
+      const { id: id5 } = await takeEnquiry(kit, { store: store2, home }, { sector, region: shop2.region, role: record17.role, name: b.name, phone: b.phone, email: b.email, lang: b.lang, consent: b.consent, need: need12, source: `${sector}-shop` }, Date.now(), SIGNED_IN_LIMITS);
       await saveOrder(store2, home, sector, who, record17, id5);
     } else if (b.action === "pay") {
       const r = await startPay(book2, who.userId, b.id, d.origin ?? "", env2, fetchImpl);
@@ -37923,6 +38185,12 @@ var PORTALS = [
   { id: "agri", name: "SIXXAB Agri", facts: `${SIXXAB} SIXXAB Agri is not open yet; the team is finishing legal and privacy checks. For crop problems in India, the free Kisan Call Centre is on 1800-180-1551.` },
   { id: "tech", name: "SIXXAB Tech", facts: `${SIXXAB} At sixxab.ai/tech people can write a brief for an IT problem, see a likely price and search a public list of IT companies. Sending a brief and company sign-up are not open yet. A listed company has not joined unless the page says so. IT companies that want to be among the first ten can write to support@sunilkattikar.com.` },
   { id: "bazaar", name: "SIXXAB Bazaar", facts: `${SIXXAB} SIXXAB Bazaar is not open yet; the team is finishing legal and tax checks for shops, wholesalers and brands. The plans and their proposed prices can be seen at sixxab.ai/bazaar/shop: shop desk \u20B9499, local shop campaign \u20B94,999, wholesaler desk \u20B94,999, dealer search for brands \u20B914,999, market association desk \u20B99,999 and transport or storage listing \u20B91,999, each a month. Orders and payment are not open yet. Plans do not renew by themselves.` },
+  { id: "energy", name: "SIXXAB Energy", facts: `${SIXXAB} SIXXAB Energy (sixxab.ai/energy) compares rooftop solar, EV charging, electric vehicles and batteries for homes, societies and factories in India. The solar calculator on the page gives an estimate, not a promise. Never promise a subsidy or a saving; the government decides who qualifies. It is opening soon: orders and payment are not open yet. Proposed prices, each a month, at sixxab.ai/energy/shop: society solar desk \u20B91,499, factory power desk \u20B93,999, charging site desk \u20B93,999, installer desk \u20B92,999, local solar campaign \u20B94,999, charger, vehicle or battery listing \u20B91,999. Plans do not renew by themselves. The same sixxab.ai account works here.` },
+  { id: "labs", name: "SIXXAB Labs", health: true, facts: `${SIXXAB} SIXXAB Labs (sixxab.ai/labs) helps diagnostic labs compare equipment, software and sample transport. It is for labs and their suppliers, not patients: no test booking, no results, no medical advice. Anyone who is unwell should see a doctor. It is opening soon: orders and payment are not open yet. Proposed prices, each a month, at sixxab.ai/labs/shop: lab buying desk \u20B92,999, accreditation paperwork desk \u20B94,999, equipment seller desk \u20B94,999, campaign to labs \u20B96,999, lab software listing \u20B91,999, sample transport listing \u20B91,999. Plans do not renew by themselves. The same sixxab.ai account works here.` },
+  { id: "freight", name: "SIXXAB Freight", facts: `${SIXXAB} SIXXAB Freight (sixxab.ai/freight) compares transport, storage and cold chain for businesses in India and shows the average cost of a route. It does not book trips or hold freight money. It is opening soon: orders and payment are not open yet. Proposed prices, each a month, at sixxab.ai/freight/shop: shipper desk \u20B92,499, yearly rate desk \u20B99,999, cold chain desk \u20B94,999, transporter desk \u20B92,999, warehouse listing \u20B91,999, transport campaign \u20B94,999. Plans do not renew by themselves. The same sixxab.ai account works here.` },
+  { id: "skills", name: "SIXXAB Skills", facts: `${SIXXAB} SIXXAB Skills (sixxab.ai/skills) connects employers, colleges and training firms with trainers, courses and learning tools. Nobody can promise a job or a selection. To choose a college, use sixxab.ai/campus. It is opening soon: orders and payment are not open yet. Proposed prices, each a month, at sixxab.ai/skills/shop: trainer listing \u20B9999, training firm desk \u20B92,999, batch campaign \u20B94,999, employer training desk \u20B97,999, college skills desk \u20B94,999, learning tool listing \u20B91,999. Plans do not renew by themselves. The same sixxab.ai account works here.` },
+  { id: "kitchens", name: "SIXXAB Kitchens", facts: `${SIXXAB} SIXXAB Kitchens (sixxab.ai/kitchens) helps cloud kitchens, home chefs and canteens find space, equipment, ingredients and packaging, with a profit-per-order calculator. It does not take food orders. It is opening soon: orders and payment are not open yet. Proposed prices, each a month, at sixxab.ai/kitchens/shop: kitchen desk \u20B91,999, new kitchen planner \u20B94,999, menu campaign \u20B94,999, kitchen space listing \u20B91,999, equipment seller desk \u20B93,999, ingredient and packaging desk \u20B92,999. Plans do not renew by themselves. The same sixxab.ai account works here.` },
+  { id: "junction", name: "SIXXAB Junction", facts: `${SIXXAB} SIXXAB Junction (sixxab.ai/junction) plans projects that need several SIXXAB platforms at once, such as opening a cloud kitchen or putting solar on a warehouse. Each supplier signs with and is paid by the customer; SIXXAB is not the contractor. It is opening soon: orders and payment are not open yet. Proposed prices, each a month, at sixxab.ai/junction/shop: project desk \u20B99,999, partner search \u20B914,999, many-site desk \u20B924,999, industrial park desk \u20B919,999, partner listing \u20B91,999, project campaign \u20B96,999. Plans do not renew by themselves. The same sixxab.ai account works here.` },
   { id: "relaunch", name: "SIXXAB Revive", facts: `${SIXXAB} SIXXAB Revive (relaunch your business): AI agents audit how customers find a business on Google, in AI answers and on its website, then SIXXAB relaunches it in about 30 days, and the owner approves every change. Prices are on the page; do not quote numbers.` },
   { id: "modernize", name: "SIXXAB Modernize", facts: `${SIXXAB} SIXXAB Modernize (sixxab.ai/modernize) rebuilds aging apps, databases and servers with AI for small and mid-size businesses, and proves the new systems work before the switch: assess, plan the waves, rebuild and move, then test old and new side by side in the Test Lab. AI drafts and engineers review every line. Free tools on the page: the Modernization Scan, Rewrite Studio, Test Lab and Project Desk; the scan, Test Lab and Project Desk keep entries on the visitor's device, and the Rewrite Studio sends only what is pasted (remove passwords and keys first). Prices on the page: free scan; Assessment $2,500, credited to the next step; Business case and roadmap $7,500; Pilot from $15,000; Wave from $35,000. Estimates use the visitor's own figures and are not promises. A free call is booked with Book a free call.` },
   { id: "workforce", name: "SIXXAB Workforce AI", facts: `${SIXXAB} SIXXAB Workforce AI (sixxab.ai/workforce) puts supervised AI teams on the repeat work in customer support, finance operations, sales operations, marketing, HR administration, operations and IT, for US companies with 20 to 500 staff. Every AI team has a named supervisor and people keep every approval; agents never move money, sign anything or make employment decisions on their own. Steps: a free 10-minute Workforce AI Check in the browser, an assessment ($2,500 to $6,000, 2 to 3 weeks, credited to a pilot booked within 30 days), a function pilot ($9,000 plus 15% of first-year value saved, $25,000 at most, 6 to 8 weeks, go or stop on the results), rollout ($27,000 to $72,000 plus 15% of first-year value saved) and managed teams from $2,500 per function a month. Savings shown are estimates, not results. If systems are not ready for agents, SIXXAB Modernize can come first. A call is booked with Book a call.` },
@@ -39622,7 +39890,7 @@ function need11(a5, m) {
   if (!hasModule(a5, m)) throw new HttpError(402, a5.trialUsed ? `This needs a paid plan. You are on ${a5.plan.name}.` : "This comes with AI Employee and above. Start your free 14-day trial to use it.");
 }
 async function revenueState(store2, orgId, now = Date.now()) {
-  const [crm, appt, quotes, reviews, plan2, wallet, guaranteeEv, outcomeEv, applied, usage, tasks] = await Promise.all([
+  const [crm, appt, quotes, reviews, plan3, wallet, guaranteeEv, outcomeEv, applied, usage, tasks] = await Promise.all([
     loadCrm(store2, orgId, now),
     loadAppt(store2, orgId),
     loadQuotes(store2, orgId),
@@ -39642,15 +39910,15 @@ async function revenueState(store2, orgId, now = Date.now()) {
       appts: appt.appts,
       quotes,
       reviews: reviews.reviews,
-      currency: plan2?.currency,
+      currency: plan3?.currency,
       agentTasks: tasks.filter((t5) => t5.status === "done" && (t5.updatedAt ?? t5.createdAt ?? "").startsWith(month)).length,
       aiCostUsd: usage.filter((e) => e.at.startsWith(month)).reduce((n, e) => n + Number(e.detail.costUsd ?? 0), 0)
     }, month);
-    return { outcomes: o, kpis: kpiBoard(o, kpiTargets), guarantee: guaranteeReview(crm.contacts, month, plan2?.monthlyFee ?? 0, guaranteeEv.map((e) => String(e.detail.month)), now) };
+    return { outcomes: o, kpis: kpiBoard(o, kpiTargets), guarantee: guaranteeReview(crm.contacts, month, plan3?.monthlyFee ?? 0, guaranteeEv.map((e) => String(e.detail.month)), now) };
   });
   const { terms, billed } = computeOutcomeTerms(outcomeEv);
   const bills = terms?.on ? lastMonths(2, now).map((month) => ({ month, ...outcomeBill(terms, appt.appts, month), billed: billed.includes(month) })) : [];
-  return { months, wallet, plan: plan2 ? { name: plan2.name, monthlyFee: plan2.monthlyFee, currency: plan2.currency } : null, outcomeTerms: terms, outcomeBills: bills };
+  return { months, wallet, plan: plan3 ? { name: plan3.name, monthlyFee: plan3.monthlyFee, currency: plan3.currency } : null, outcomeTerms: terms, outcomeBills: bills };
 }
 async function studioState(store2, orgId, access, c2) {
   const cards2 = await loadStudio(store2, orgId);
@@ -39795,8 +40063,8 @@ async function osAction(store2, orgId, label5, b, origin, isAdmin2) {
       const t5 = target(), month = str8("month");
       const r = (await revenueState(store2, t5)).months.find((m) => m.guarantee.month === month)?.guarantee;
       if (!r) throw new HttpError(400, "Pick this month or last month");
-      const plan2 = await loadPlan(store2, t5);
-      await applyGuaranteeCredit(store2, t5, r, plan2?.currency ?? "USD", label5);
+      const plan3 = await loadPlan(store2, t5);
+      await applyGuaranteeCredit(store2, t5, r, plan3?.currency ?? "USD", label5);
       return { ok: true };
     }
     case "outcome.terms": {

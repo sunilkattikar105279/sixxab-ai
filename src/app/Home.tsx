@@ -26,6 +26,8 @@ const kpi = (p: PulseView, id: string, label: string) => p.properties.find((x) =
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const leads = (p: PulseView, line: string) => plural(p.lineLeads?.[line]?.prospects ?? 0, 'prospect');
 
+/** Sector platforms with an owner's desk at /<id>/desk, on the same sign-in as this workspace. */
+const WITH_DESK = new Set(['tech', 'health', 'energy', 'labs', 'freight', 'skills', 'kitchens', 'junction']);
 const LINES: Line[] = [
   { line: 'SIXXAB AI', name: 'sixxab.ai', site: 'sixxab.ai', href: 'https://sixxab.ai/', stat: (p) => `${kpi(p, 'platform', 'Prospects in CRM') ?? '0'} prospects · ${p.sales.openDeals.toLocaleString('en-US')} in the CRM across all lines` },
   {
@@ -76,7 +78,7 @@ const LINES: Line[] = [
       const state = x.stage === 'open' ? 'open, out of search' : x.stage === 'demo' ? 'demo' : 'not open yet';
       return `${r ? plural(r.prospects, 'prospect') : '0 prospects'} · ${state}`;
     },
-    ...(x.id === 'tech' ? { extra: { label: 'Desk', href: '/tech/desk' } } : x.id === 'health' ? { extra: { label: 'Desk', href: '/health/desk' } } : {}),
+    ...(WITH_DESK.has(x.id) ? { extra: { label: 'Desk', href: `/${x.id}/desk` } } : {}),
   })),
   // Sector masters: a CRM line, prospects and one-click presets, before their platform pages are built.
   ...PLANNED_SECTOR_LINES.map((line): Line => ({ line, name: line, site: 'CRM master · page not built yet', stat: (p) => leads(p, line) })),

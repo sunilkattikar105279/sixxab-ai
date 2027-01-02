@@ -3567,6 +3567,70 @@ var AGENTS6 = [
   ["learn", "Learning Agent", "Compares what people edited or rejected and improves the prompts.", "Write a weekly review form that turns rejected drafts into better instructions for the other agents."]
 ].map(([id, name, job, starter]) => ({ id, name, job, starter }));
 
+// core/supply-kit.ts
+var EVERYWHERE = [
+  [/\b(guarantee[ds]?|assured|sure[- ]shot|risk[- ]?free)\b|\b100\s?%/i, "Remove the guarantee. Say what you do and what it costs."],
+  [/\b(best|no\.?\s?1|number one|cheapest|lowest price|leading|most trusted|world[- ]class)\b/i, "Remove the claim, or replace it with a fact you can prove."],
+  [/\b(hurry|last chance|act now|only \d+ left|today only)\b/i, "Remove the pressure. Give the real end date or count."],
+  [/सबसे (अच्छ|सस्त|बेहतर)|सर्वात (चांगल|स्वस्त)|सर्वोत्तम|सर्वश्रेष्ठ|नंबर (1|१|वन)/, "Remove the claim, or replace it with a fact you can prove."],
+  [/गारंटी|हमखास|खात्रीशीर|(100|१००)\s?(%|टक्के|प्रतिशत)/, "Remove the guarantee. Say what you do and what it costs."],
+  [/जल्दी करें|त्वरा करा|घाई करा|आखिरी मौका|शेवटची संधी/, "Remove the pressure. Give the real end date or count."]
+];
+var MAX_ADVERT = 5e3;
+var advertCheck = (own2) => (text14) => [...EVERYWHERE, ...own2].reduce((found, [re, why]) => {
+  const word = re.exec(text14.slice(0, MAX_ADVERT))?.[0].trim();
+  return word && !found.some((f) => f[0] === word) ? [...found, [word, why]] : found;
+}, []);
+var supplyTeam = (w) => [
+  { id: "desk", name: "Desk Manager", job: "Reads every request, quote and follow-up and ranks the day\u2019s work.", never: "Contacts anyone", starter: "Write today\u2019s desk plan: the five jobs that matter most, who does each, and what needs the owner." },
+  { id: "scout", name: "Supplier Scout", job: `Finds ${w.suppliers} in public registers and lists the owner provides.`, never: "Collects personal phone numbers", starter: `Write a checklist for finding 20 ${w.suppliers} in one city: where to look, what to record, what to skip.` },
+  { id: "clerk", name: "Papers Clerk", job: `Asks suppliers for ${w.papers} and flags what is missing.`, never: "Marks a licence as valid; a person does that", starter: `Write a check sheet for a new supplier: ${w.papers}, address, references and warning signs.` },
+  { id: "match", name: "Matching Agent", job: `Lines up suppliers for ${w.buyers} by service, place and checked papers, and gives the reasons.`, never: "Lets a payment change the order", starter: `Explain to ${w.buyers} how to choose between three suppliers, and what to ask each one.` },
+  { id: "quote", name: "Quote Agent", job: "Puts quotes on the same basis, with tax, time and warranty, and shows the difference.", never: "Chooses for the buyer", starter: `Draft a quote request for ${w.quote} that makes three answers easy to compare.` },
+  { id: "numbers", name: "Numbers Agent", job: `Works out ${w.numbers} from the customer\u2019s own figures.`, never: "Promises a saving, a profit or a result", starter: `Show how to work out ${w.numbers} step by step, listing every figure the customer must supply.` },
+  { id: "studio", name: "Campaign Studio", job: "Drafts adverts and posts from facts the business gave, and checks them against the advert rules.", never: "Invents a result, price or review", starter: `Write a three-post campaign for ${w.campaign}, using only facts marked as supplied or [CHECK].` },
+  { id: "follow", name: "Follow-up Agent", job: "Drafts a reply when a request, quote or enquiry has gone quiet.", never: "Sends without a yes", starter: "Draft three follow-ups for a quote that is 2, 5 and 10 days old: friendly, useful, final." }
+];
+
+// core/energy.ts
+var checkAd = advertCheck([
+  [/\b(free (solar|electricity|power)|zero (electricity )?bill|government approved)\b/i, "Savings and subsidy depend on the home. Say \u201Cmay qualify\u201D and link to the scheme."],
+  [/(मुफ़्त|मुफ्त|मोफत) (सोलर|सौर|बिजली|वीज)|शून्य बिल/, "Savings and subsidy depend on the home. Say \u201Cmay qualify\u201D and link to the scheme."]
+]);
+var AGENTS7 = supplyTeam({ buyers: "homes, housing societies and factories", suppliers: "solar installers, charger firms and battery suppliers", papers: "the scheme vendor number or state electrical licence", quote: "a 30 kW rooftop solar system for a housing society", campaign: "a rooftop solar installer", numbers: "solar payback in years" });
+
+// core/labs.ts
+var checkAd2 = advertCheck([
+  [/\b(cure[sd]?|painless|success rate|patients? (say|stor)|testimonial|discount|\d+\s?% off|free (test|check-?up)|refer(ral)? (bonus|reward|fee))\b/i, "Health adverts cannot use cures, patient stories, discounts or referral rewards."],
+  [/इलाज पक्का|दर्दरहित|वेदनारहित|छूट|सवलत|मुफ़्त जांच|मोफत तपासणी/, "Health adverts cannot use cures, patient stories, discounts or referral rewards."]
+]);
+var AGENTS8 = supplyTeam({ buyers: "diagnostic labs", suppliers: "lab equipment, software and sample-transport firms", papers: "the medical device licence and service terms", quote: "a biochemistry analyser with reagents and service for three years", campaign: "a lab equipment supplier that sells to labs, not to patients", numbers: "the months until an analyser has paid for itself" });
+
+// core/freight.ts
+var checkAd3 = advertCheck([
+  [/\b(never late|zero damage|any goods|always on time)\b/i, "Delivery promises need terms. Give your usual transit time instead."],
+  [/कभी देर नहीं|कधीही उशीर नाही|शून्य नुकसान/, "Delivery promises need terms. Give your usual transit time instead."]
+]);
+var AGENTS9 = supplyTeam({ buyers: "manufacturers, online sellers and farms", suppliers: "transporters, warehouses and cold-chain firms", papers: "carrier registration, GST number, vehicle papers and insurance", quote: "a weekly 9-tonne load from Kolhapur to Chennai", campaign: "a cold-chain transporter", numbers: "the cost of a tonne for each kilometre" });
+
+// core/skills.ts
+var checkAd4 = advertCheck([
+  [/\b(job (guarantee|offer|security)|placement|selection|rank ?holders?|toppers?|pass rate)\b/i, "Job, rank and selection claims need proof, the course name and how long the learner studied. Leave them out."],
+  [/पक्की नौकरी|नोकरी पक्की|चयन|निवड निश्चित|टॉपर/, "Job, rank and selection claims need proof, the course name and how long the learner studied. Leave them out."]
+]);
+var AGENTS10 = supplyTeam({ buyers: "employers, colleges and adult learners", suppliers: "trainers, academies and learning-tool firms", papers: "trainer certificates and awarding-body approvals", quote: "food-safety training for 24 kitchen staff", campaign: "an electrician course with an open batch", numbers: "how many learners a batch needs to cover its cost" });
+
+// core/kitchens.ts
+var checkAd5 = advertCheck([
+  [/\b(healthiest|cures?|immunity|chemical[- ]free|diabetic|weight loss)\b/i, "Food adverts cannot make health claims without proof."],
+  [/रोग बरा|बीमारी ठीक|रोगप्रतिकार|मधुमेह/, "Food adverts cannot make health claims without proof."]
+]);
+var AGENTS11 = supplyTeam({ buyers: "cloud kitchens, home chefs and canteens", suppliers: "kitchen landlords, equipment, ingredient and packaging firms", papers: "the FSSAI number, GST number and trade licence", quote: "a two-burner range, fryer and exhaust for a 250 sq ft kitchen", campaign: "a cloud kitchen with a new lunch menu", numbers: "the profit left on each order" });
+
+// core/junction.ts
+var checkAd6 = advertCheck([[/\b(turnkey at any cost|on time,? every time)\b/i, "Say who does each part and on what terms."]]);
+var AGENTS12 = supplyTeam({ buyers: "businesses whose plan needs several trades", suppliers: "partners for each part of a plan", papers: "the licence each part of the plan needs", quote: "solar panels, two chargers and driver training for one warehouse", campaign: "an industrial park with units to let", numbers: "the whole budget with a reserve for surprises" });
+
 // core/sector-agents.ts
 var SHARED = `Be specific and brief. Use the company profile above and "recall" before asking for facts.
 Give the source and date for every figure or rule you find; if you cannot find an official source, say so. Where a fact is missing write [CHECK] and say who can confirm it.
@@ -3579,7 +3643,13 @@ var HOUSE = {
   agri: { name: "SIXXAB Agri, an agriculture marketplace for India", rules: "Nothing is ever taken from a farmer's payment: the buyer pays any commission. Never name a pesticide or a dose, never forecast a price and never tell anyone to hold or sell. SIXXAB introduces buyers and sellers; it is not a licensed trading platform." },
   finserv: { name: "SIXXAB Finserv, a banking and insurance platform, India first", rules: "The bank or NBFC pays, never the borrower, and loan money never passes through us. Order offers by yearly cost only. No insurance quotes or sales without a registered partner. Never ask for Aadhaar, PAN, OTPs, passwords or account numbers, and make no decision about a person." },
   bazaar: { name: "SIXXAB Bazaar, a retail and wholesale trade platform, India first", rules: "Sellers pay fixed monthly fees. SIXXAB holds no stock and collects no payment. Matching goes by category, distance and checked papers, never by who pays. Never promise profit or invent a discount." },
-  campus: { name: "SIXXAB Campus, an education marketplace", rules: "Never promise admission, a job or a placement, and never quote a ranking we have not checked. Anyone under 18 needs a parent contact. Success fees apply only where the country's rules allow them." }
+  campus: { name: "SIXXAB Campus, an education marketplace", rules: "Never promise admission, a job or a placement, and never quote a ranking we have not checked. Anyone under 18 needs a parent contact. Success fees apply only where the country's rules allow them." },
+  energy: { name: "SIXXAB Energy, a solar, EV charging and battery platform, India first", rules: "We sell fixed monthly plans. We do not install, sell power or hold project money. Never promise a saving or a subsidy, and never take a fee on a subsidy: say a home may qualify and point to the official scheme." },
+  labs: { name: "SIXXAB Labs, a supply platform for diagnostic labs, India first", rules: "Business supplies only. Never ask for, store or repeat patient names, samples, results or referrals, and never give medical advice. No commission, lead fee or paid ranking on patients or tests." },
+  freight: { name: "SIXXAB Freight, a transport, storage and cold-chain platform, India first", rules: "We compare quotes and do not book trips, hold freight money or take charge of goods. Shipper and carrier contract with each other. Never promise a delivery time; give the carrier's usual transit time." },
+  skills: { name: "SIXXAB Skills, a training platform for employers, colleges and adult learners, India first", rules: "Never promise a job, selection or rank. Never pass on a learner's phone number or steer a learner for a fee. Anyone under 18 is handled through a parent or the college." },
+  kitchens: { name: "SIXXAB Kitchens, a supply platform for cloud kitchens, India first", rules: "We take no food orders. Every food seller must show a valid FSSAI number. Never make a health claim for food and never promise a profit." },
+  junction: { name: "SIXXAB Junction, which plans projects that need several SIXXAB platforms", rules: "Split a plan into parts and pass each part to its own platform, under that platform's rules. Each supplier signs with and is paid by the customer directly. SIXXAB is never the main contractor and never holds project money." }
 };
 var card2 = (p, a5, director) => {
   const id = `${p}-${a5.id}`;
@@ -3608,7 +3678,13 @@ var SECTOR_AGENTS = [
   ...team("agri", fromA(AGENTS3), "director"),
   ...team("finserv", fromA(AGENTS4), "director"),
   ...team("bazaar", AGENTS5.map((a5) => ({ id: String(a5.id), name: String(a5.name), job: String(a5.job), starter: String(a5.starter) })), "desk"),
-  ...team("campus", AGENTS6.map((a5) => ({ id: a5.id, name: a5.name, job: a5.job, starter: a5.starter })), "desk")
+  ...team("campus", AGENTS6.map((a5) => ({ id: a5.id, name: a5.name, job: a5.job, starter: a5.starter })), "desk"),
+  ...team("energy", AGENTS7, "desk"),
+  ...team("labs", AGENTS8, "desk"),
+  ...team("freight", AGENTS9, "desk"),
+  ...team("skills", AGENTS10, "desk"),
+  ...team("kitchens", AGENTS11, "desk"),
+  ...team("junction", AGENTS12, "desk")
 ];
 
 // core/agents.ts
@@ -3618,7 +3694,7 @@ To post, message, email or spend, call that action's tool with the finished cont
 Never invent offers, prices, discounts, free trials, guarantees, customer names or statistics. Use only what the company profile or memory states; where a post needs one, write [OFFER] or [PRICE] for the founder to fill in.
 When other facts are missing, make a sensible assumption, say which one in your summary, and still produce the work.
 When the task is done, reply with a short summary of what you did and what is still open.`;
-var AGENTS7 = [
+var AGENTS13 = [
   // ---- Always-on platform core ----
   {
     id: "founder-orchestrator",
@@ -4959,13 +5035,13 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
   // ---- SIXXAB Estates (sixxab.ai/estates): property agencies in Maharashtra ----
   ...ESTATE_AGENTS,
   ...PACK_AGENTS,
-  // Sector platforms (core/sectors.ts): Tech, Health, Agri, Finserv, Bazaar and Campus teams, drafts only.
+  // Sector platforms (core/sectors.ts): Tech, Health, Agri, Finserv, Bazaar, Campus, Energy, Labs, Freight, Skills, Kitchens and Junction teams, drafts only.
   ...SECTOR_AGENTS
 ];
 function getAgent(id) {
-  return AGENTS7.find((a5) => a5.id === id);
+  return AGENTS13.find((a5) => a5.id === id);
 }
-var BRAND_AGENTS = AGENTS7.filter((a5) => a5.product === "brands");
+var BRAND_AGENTS = AGENTS13.filter((a5) => a5.product === "brands");
 
 // core/leadgen-tools.ts
 var str = { type: "string" };
@@ -9013,6 +9089,22 @@ var postsOnly = { state: "part", note: "Closed page and drafted posts in Hindi a
 var designCheck = { state: "part", note: "Own colours and fonts; a look against the four design kits is still to do." };
 var SIXS_STEP = { state: "part", note: "Offers per 6S stage are written and on the Home card; prices and the page section wait on the owner." };
 var lawyer = { state: "part", note: "Doc and tests done; lawyer, privacy, pilot and the public switch are the owner's decisions." };
+var supplySteps = (never) => ({
+  master: done,
+  site: { state: "done", note: "Landing page, calculator and catalogue in English, Hindi and Marathi, out of search." },
+  rules: done,
+  server: { state: "part", note: "Orders through /api/shop and launch checks and enquiries through /api/sector, both on the sixxab.ai sign-in, shut until the region opens. Matching requests with suppliers is still done by hand." },
+  erasable: { state: "part", note: "Contacts sit in the shared erasable table once migration 0010 runs." },
+  agents: { state: "done", note: "In core/agents.ts through core/sector-agents.ts, drafts only." },
+  dashboards: { state: "part", note: "An owner's desk with the six launch checks, enquiries, rules and advert checker; desks for suppliers and customers are still to do." },
+  growth: { state: "done", note: "Landing tile, Home card, live dashboard counts, one-click presets that land on its own page; enquiries and orders reach the CRM in its own line." },
+  languages: { state: "part", note: "The site is in English, Hindi and Marathi; a native speaker still has to read it. The owner's desk is in English." },
+  design: { state: "part", note: "The clean SIXXAB style shared with Health and Bazaar; a look against the four design kits is still to do." },
+  data: { state: "done", note: "The calculators use published figures with their source. The charging, lab and freight location lists from the December previews are not published yet." },
+  launch: lawyer,
+  sixs: SIXS_STEP,
+  shop: { state: "part", note: `Six monthly plans with orders and hosted payment are built. Prices wait on the owner, payment waits on the Razorpay keys and the launch checks. ${never}` }
+});
 var SECTORS = [
   {
     id: "estates",
@@ -9229,6 +9321,78 @@ var SECTORS = [
     },
     climbers: "Local service partners: pressers, plumbers, waste processors, installers and trainers",
     sixS: { startup: "Free partner profile, checked by a person", struggle: "First jobs in one society at a time", scale: "Fixed routes across ten or more societies", success: "Several services sold to the same society", significance: "New cities with trained local partners", sixxab: "Agents plan routes, quotes and follow-up, people approve" }
+  },
+  {
+    id: "energy",
+    line: "SIXXAB Energy",
+    name: "SIXXAB Energy",
+    path: "/energy",
+    stage: "demo",
+    pitch: "Solar, EV charging, electric fleets and batteries with comparable quotes; fixed monthly plans, no fee on a subsidy",
+    events: ["energy."],
+    steps: supplySteps("It never sells panels, holds project money or takes a fee on a subsidy."),
+    climbers: "Installers, charging sites and energy suppliers",
+    sixS: { startup: "Supplier listing and a solar payback calculator at no charge", struggle: "Installer desk: visits, quotes and follow-ups drafted", scale: "Local solar campaign plus charging and battery listings", success: "Factory and fleet projects across cities", significance: "An installer network under one brand across states", sixxab: "Agents run quotes, follow-up and campaigns, people approve" }
+  },
+  {
+    id: "labs",
+    line: "SIXXAB Labs",
+    name: "SIXXAB Labs",
+    path: "/labs",
+    stage: "demo",
+    pitch: "Equipment, software and sample transport for diagnostic labs; fixed monthly plans, nothing from patients or referrals",
+    events: ["labs."],
+    steps: supplySteps("It never charges for patients, tests, referrals or results."),
+    climbers: "Diagnostic labs and the firms that supply them",
+    sixS: { startup: "Supplier listing and an analyser payback calculator at no charge", struggle: "Lab buying desk with service dates remembered", scale: "Equipment seller desk and campaigns to labs", success: "Accreditation paperwork across branches", significance: "A supply network for labs in several states", sixxab: "Agents run buying, service and supplies, people approve" }
+  },
+  {
+    id: "freight",
+    line: "SIXXAB Freight",
+    name: "SIXXAB Freight",
+    path: "/freight",
+    stage: "demo",
+    pitch: "Transport, storage and cold chain with quotes checked against average route costs; fixed monthly plans, no trip booking",
+    events: ["freight."],
+    steps: supplySteps("It never books a trip, holds freight money or takes charge of goods."),
+    climbers: "Shippers, transporters, warehouses and cold-chain firms",
+    sixS: { startup: "Warehouse listing and a route cost calculator at no charge", struggle: "Shipper or transporter desk with quotes and reminders", scale: "Transport campaign and cold chain desk", success: "Yearly rate requests across many routes", significance: "A carrier network across states", sixxab: "Agents run quotes, papers and reminders, people approve" }
+  },
+  {
+    id: "skills",
+    line: "SIXXAB Skills",
+    name: "SIXXAB Skills",
+    path: "/skills",
+    stage: "demo",
+    pitch: "Trainers, courses and learning tools for employers and colleges; fixed monthly plans, no job promises and no selling of learner contacts",
+    events: ["skills."],
+    steps: supplySteps("It never sells learner contacts or takes a fee for steering a learner."),
+    climbers: "Training firms, trainers, employers and colleges",
+    sixS: { startup: "Trainer listing and a batch break-even calculator at no charge", struggle: "Training firm desk: enquiries, batches, attendance", scale: "Batch campaigns that fill open seats", success: "Employer and college contracts", significance: "Training centres across cities under one brand", sixxab: "Agents run enrolment, follow-up and testing, people approve" }
+  },
+  {
+    id: "kitchens",
+    line: "SIXXAB Kitchens",
+    name: "SIXXAB Kitchens",
+    path: "/kitchens",
+    stage: "demo",
+    pitch: "Space, equipment, ingredients and packaging for cloud kitchens; fixed monthly plans, no food orders",
+    events: ["kitchens."],
+    steps: supplySteps("It never takes food orders from diners or a share of a meal."),
+    climbers: "Cloud kitchens, home chefs and their suppliers",
+    sixS: { startup: "Kitchen space listing and a profit-per-order calculator at no charge", struggle: "Kitchen desk: dish costs, supplier orders, licence dates", scale: "New kitchen planner and menu campaigns", success: "Several kitchens run on one desk", significance: "A kitchen brand across cities through SIXXAB Brands", sixxab: "Agents run orders, supplies and campaigns, people approve" }
+  },
+  {
+    id: "junction",
+    line: "SIXXAB Junction",
+    name: "SIXXAB Junction",
+    path: "/junction",
+    stage: "demo",
+    pitch: "One plan across energy, freight, kitchens, labs and skills, split into parts with partners for each; fixed monthly plans",
+    events: ["junction."],
+    steps: supplySteps("It is never the main contractor and never holds project money."),
+    climbers: "Project owners, developers, industrial parks and partners",
+    sixS: { startup: "Partner listing and a whole-plan calculator at no charge", struggle: "Project desk: parts, quotes, dates and next steps", scale: "Partner search for each part of a plan", success: "Many-site desk for up to ten sites", significance: "Industrial parks that share power, transport and training", sixxab: "Agents run every part of a project, people approve" }
   }
 ];
 
@@ -9241,7 +9405,13 @@ var ROLES = {
   finserv: ["customer", "adviser", "bank", "vendor"],
   bazaar: ["shop", "wholesaler", "brand", "association", "transport"],
   campus: ["student", "parent", "college", "coaching"],
-  local: ["customer", "partner"]
+  local: ["customer", "partner"],
+  energy: ["home", "society", "factory", "charging_site", "installer", "supplier"],
+  labs: ["lab", "hospital_lab", "equipment", "software", "collection"],
+  freight: ["shipper", "transporter", "warehouse", "cold_chain"],
+  skills: ["employer", "college", "training_firm", "trainer", "learning_tool"],
+  kitchens: ["kitchen", "home_chef", "landlord", "equipment", "ingredients", "packaging"],
+  junction: ["project_owner", "developer", "partner", "association"]
 };
 var OWN_DESK_ONLY = ["health"];
 var kitOnly = (sector) => need3(!OWN_DESK_ONLY.includes(sector), "SIXXAB Health takes requests only through its own desk", 409);

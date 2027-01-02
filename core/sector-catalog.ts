@@ -2,12 +2,14 @@
 // orders and payment through /api/shop. Prices are the owner's proposals, in rupees, and the server prices every order from this list.
 // English, Hindi, Marathi. The Hindi and Marathi were written by Claude: a native speaker still has to read them.
 import type { CatalogItem, Words3 } from './local-catalog.js';
+import { SUPPLY_SHOPS } from './supply-catalog.js';
 
 export interface SectorShop { region: string; name: string; path: string; items: CatalogItem[]; roles: { id: string; name: Words3 }[] }
 const MONTHS = 12;
 const plan = (id: string, price: number, name: Words3, about: Words3): CatalogItem => ({ id, price, unit: 'month', max: MONTHS, name, about });
 
 export const SECTOR_SHOPS: Record<string, SectorShop> = {
+  ...SUPPLY_SHOPS,
   bazaar: {
     region: 'in', name: 'SIXXAB Bazaar', path: '/bazaar/shop',
     roles: [

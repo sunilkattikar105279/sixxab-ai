@@ -1,0 +1,191 @@
+{
+ "en": {
+  "title": "SIXXAB Energy: compare solar, EV charging and batteries",
+  "h": [
+   "Cut your power bill.",
+   "Know the payback first."
+  ],
+  "lead": "Rooftop solar, EV charging and batteries for homes, housing societies and factories, with quotes you can compare line by line.",
+  "why": [
+   "Solar quotes are hard to compare.",
+   "We put the size, parts, warranty and tax side by side."
+  ],
+  "pics": [
+   "Rooftop solar",
+   "EV charging",
+   "Batteries"
+  ],
+  "alts": [
+   "A worker fitting a solar panel on a roof",
+   "A hand plugging a charger into an electric car",
+   "Wall-mounted batteries and a solar inverter"
+  ],
+  "findh": "What you can arrange here",
+  "find": [
+   [
+    "Rooftop solar",
+    "For a home, a society or a factory shed. Installers show their scheme or electrical licence."
+   ],
+   [
+    "EV charging",
+    "Chargers for parking areas, shops and delivery hubs, with the power load checked first."
+   ],
+   [
+    "Electric fleets",
+    "Vans and three-wheelers to buy or lease, matched to your daily kilometres."
+   ],
+   [
+    "Batteries and backup",
+    "Storage for places that cannot lose power, such as labs, cold rooms and pharmacies."
+   ]
+  ],
+  "calch": "How long until solar pays for itself?",
+  "in": {
+   "units": "Units you use a month",
+   "tariff": "Price of a unit, ₹",
+   "costkw": "Cost of 1 kW fitted, ₹"
+  },
+  "out": {
+   "kw": "System size, kW",
+   "cost": "Cost before subsidy",
+   "save": "Saving in a year",
+   "years": "Paid back in",
+   "subsidy": "Home subsidy you may qualify for"
+  },
+  "note": "We count 120 units a month from each kW; a roof survey gives the real figure. The central subsidy is for homes only, up to ₹78,000, and the scheme is planned to run until March 2027. Check pmsuryaghar.gov.in before you decide.",
+  "plans": "Plans for installers, sites and societies",
+  "faq": [
+   [
+    "Do you promise the subsidy or the saving?",
+    "No. The government decides the subsidy, and your saving depends on your roof, your use and your tariff. We never take a fee on a subsidy."
+   ]
+  ],
+  "end": "Start with your last electricity bill"
+ },
+ "hi": {
+  "title": "SIXXAB Energy: सोलर, EV चार्जिंग और बैटरी की तुलना करें",
+  "h": [
+   "बिजली का बिल घटाएँ।",
+   "वसूली का समय पहले जानें।"
+  ],
+  "lead": "घरों, हाउसिंग सोसायटियों और फ़ैक्टरियों के लिए रूफ़टॉप सोलर, EV चार्जिंग और बैटरी, ऐसे कोटेशन के साथ जिनकी हर लाइन की तुलना हो सके।",
+  "why": [
+   "सोलर के कोटेशन की तुलना मुश्किल है।",
+   "हम साइज़, पुर्ज़े, वारंटी और कर साथ-साथ रखते हैं।"
+  ],
+  "pics": [
+   "रूफ़टॉप सोलर",
+   "EV चार्जिंग",
+   "बैटरी"
+  ],
+  "alts": [
+   "छत पर सोलर पैनल लगाता कर्मचारी",
+   "इलेक्ट्रिक कार में चार्जर लगाता हाथ",
+   "दीवार पर लगी बैटरियाँ और सोलर इन्वर्टर"
+  ],
+  "findh": "यहाँ आप क्या करवा सकते हैं",
+  "find": [
+   [
+    "रूफ़टॉप सोलर",
+    "घर, सोसायटी या फ़ैक्टरी शेड के लिए। इंस्टॉलर अपना योजना या इलेक्ट्रिकल लाइसेंस दिखाते हैं।"
+   ],
+   [
+    "EV चार्जिंग",
+    "पार्किंग, दुकानों और डिलीवरी हब के लिए चार्जर। पहले बिजली लोड की जाँच।"
+   ],
+   [
+    "इलेक्ट्रिक वाहन",
+    "ख़रीदने या लीज़ पर वैन और तिपहिया, आपके रोज़ के किलोमीटर के हिसाब से।"
+   ],
+   [
+    "बैटरी और बैकअप",
+    "जहाँ बिजली नहीं जा सकती, जैसे लैब, कोल्ड रूम और दवा दुकान।"
+   ]
+  ],
+  "calch": "सोलर का पैसा कितने समय में वसूल होगा?",
+  "in": {
+   "units": "महीने की यूनिट",
+   "tariff": "एक यूनिट की कीमत, ₹",
+   "costkw": "1 kW लगाने का खर्च, ₹"
+  },
+  "out": {
+   "kw": "सिस्टम साइज़, kW",
+   "cost": "सब्सिडी से पहले खर्च",
+   "save": "साल भर की बचत",
+   "years": "वसूली",
+   "subsidy": "घर के लिए संभावित सब्सिडी"
+  },
+  "note": "हम हर kW से महीने में 120 यूनिट मानते हैं; असली आँकड़ा छत के सर्वे से मिलेगा। केंद्रीय सब्सिडी केवल घरों के लिए है, अधिकतम ₹78,000, और योजना मार्च 2027 तक तय है। फ़ैसले से पहले pmsuryaghar.gov.in देखें।",
+  "plans": "इंस्टॉलर, साइट और सोसायटी के लिए प्लान",
+  "faq": [
+   [
+    "क्या आप सब्सिडी या बचत का वादा करते हैं?",
+    "नहीं। सब्सिडी सरकार तय करती है और बचत आपकी छत, खपत और दर पर निर्भर है। सब्सिडी पर हम कभी शुल्क नहीं लेते।"
+   ]
+  ],
+  "end": "अपने पिछले बिजली बिल से शुरू करें"
+ },
+ "mr": {
+  "title": "SIXXAB Energy: सोलर, EV चार्जिंग आणि बॅटरीची तुलना करा",
+  "h": [
+   "वीज बिल कमी करा.",
+   "पैसे कधी वसूल होतील ते आधी पाहा."
+  ],
+  "lead": "घरे, गृहनिर्माण सोसायट्या आणि कारखान्यांसाठी रूफटॉप सोलर, EV चार्जिंग आणि बॅटरी, प्रत्येक ओळ तुलना करता येईल अशा कोटेशनसह.",
+  "why": [
+   "सोलरच्या कोटेशनची तुलना अवघड असते.",
+   "आम्ही आकार, भाग, वॉरंटी आणि कर शेजारी-शेजारी मांडतो."
+  ],
+  "pics": [
+   "रूफटॉप सोलर",
+   "EV चार्जिंग",
+   "बॅटरी"
+  ],
+  "alts": [
+   "छतावर सोलर पॅनेल बसवणारा कामगार",
+   "इलेक्ट्रिक कारला चार्जर लावणारा हात",
+   "भिंतीवरील बॅटऱ्या आणि सोलर इन्व्हर्टर"
+  ],
+  "findh": "येथे काय काय होऊ शकते",
+  "find": [
+   [
+    "रूफटॉप सोलर",
+    "घर, सोसायटी किंवा कारखान्याच्या शेडसाठी. इन्स्टॉलर त्यांचा योजना किंवा इलेक्ट्रिकल परवाना दाखवतात."
+   ],
+   [
+    "EV चार्जिंग",
+    "पार्किंग, दुकाने आणि डिलिव्हरी हबसाठी चार्जर. आधी वीज लोड तपासला जातो."
+   ],
+   [
+    "इलेक्ट्रिक वाहने",
+    "विकत किंवा लीजवर व्हॅन आणि तीनचाकी, तुमच्या रोजच्या किलोमीटरनुसार."
+   ],
+   [
+    "बॅटरी आणि बॅकअप",
+    "जिथे वीज जाऊ शकत नाही अशा ठिकाणांसाठी, जसे लॅब, कोल्ड रूम आणि औषध दुकान."
+   ]
+  ],
+  "calch": "सोलरचे पैसे किती काळात वसूल होतील?",
+  "in": {
+   "units": "महिन्याचे युनिट",
+   "tariff": "एका युनिटची किंमत, ₹",
+   "costkw": "1 kW बसवण्याचा खर्च, ₹"
+  },
+  "out": {
+   "kw": "सिस्टीमचा आकार, kW",
+   "cost": "अनुदानापूर्वी खर्च",
+   "save": "वर्षाची बचत",
+   "years": "वसुली",
+   "subsidy": "घरासाठी संभाव्य अनुदान"
+  },
+  "note": "प्रत्येक kW पासून महिन्याला 120 युनिट धरले आहेत; खरा आकडा छताच्या पाहणीतून मिळेल. केंद्रीय अनुदान फक्त घरांसाठी आहे, जास्तीत जास्त ₹78,000, आणि योजना मार्च 2027 पर्यंत नियोजित आहे. निर्णयापूर्वी pmsuryaghar.gov.in पाहा.",
+  "plans": "इन्स्टॉलर, साइट आणि सोसायट्यांसाठी योजना",
+  "faq": [
+   [
+    "तुम्ही अनुदान किंवा बचतीचे वचन देता का?",
+    "नाही. अनुदान सरकार ठरवते आणि बचत तुमचे छत, वापर आणि दरावर अवलंबून असते. अनुदानावर आम्ही कधीच शुल्क घेत नाही."
+   ]
+  ],
+  "end": "तुमच्या मागील वीज बिलापासून सुरुवात करा"
+ }
+}

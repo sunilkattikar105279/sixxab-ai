@@ -17,8 +17,8 @@
 // "SIXXAB Local:" is the west Pune desk for housing societies and homes (sixxab.ai/local); "Local:" means the same.
 // The sector platforms built on the SIXXAB Estates model each have their own line (core/sectors.ts lists them): "SIXXAB Estates:",
 // "SIXXAB Tech:", "SIXXAB Health:", "SIXXAB Agri:", "SIXXAB Finserv:", "SIXXAB Bazaar:" and "SIXXAB Campus:"; the bare words
-// "Estates:", "Agri:", "Finserv:", "Bazaar:" and "Campus:" mean the same. Six more sector projects are masters before their
-// platforms join core/sectors.ts: "SIXXAB Energy:", "SIXXAB Labs:", "SIXXAB Freight:", "SIXXAB Skills:", "SIXXAB Kitchens:"
+// "Estates:", "Agri:", "Finserv:", "Bazaar:" and "Campus:" mean the same. Six supply platforms joined
+// core/sectors.ts in January 2027: "SIXXAB Energy:", "SIXXAB Labs:", "SIXXAB Freight:", "SIXXAB Skills:", "SIXXAB Kitchens:"
 // and "SIXXAB Junction:" (the joint portal across sectors), with the owner's own spellings ("Estate:", "Kitchen:",
 // "Junctions:", "Frieght:", "Bazzar:") meaning the same lines. A lead with no line prefix (older leads, enquiries, contacts added by hand) is "Other".
 
@@ -26,8 +26,9 @@ export const BUSINESS_LINES = ['SIXXAB AI', 'SIXXAB Money', 'SIXXAB Brands', 'SI
   'SIXXAB Estates', 'SIXXAB Tech', 'SIXXAB Health', 'SIXXAB Agri', 'SIXXAB Finserv', 'SIXXAB Bazaar', 'SIXXAB Campus', 'SIXXAB Local',
   'SIXXAB Energy', 'SIXXAB Labs', 'SIXXAB Freight', 'SIXXAB Skills', 'SIXXAB Kitchens', 'SIXXAB Junction'] as const;
 
-/** Sector projects that are CRM masters with prospects and presets, before their platform pages join core/sectors.ts. */
-export const PLANNED_SECTOR_LINES = ['SIXXAB Energy', 'SIXXAB Labs', 'SIXXAB Freight', 'SIXXAB Skills', 'SIXXAB Kitchens', 'SIXXAB Junction'] as const;
+/** Sector projects that are CRM masters with prospects and presets, before their platform pages join core/sectors.ts. None today: the last six
+ *  (Energy, Labs, Freight, Skills, Kitchens, Junction) got their websites on Jan 2, 2027. */
+export const PLANNED_SECTOR_LINES: readonly (typeof BUSINESS_LINES)[number][] = [];
 export const OTHER_LINE = 'Other';
 export const ALL_LINES = 'all';
 export type BusinessLine = (typeof BUSINESS_LINES)[number] | typeof OTHER_LINE;
