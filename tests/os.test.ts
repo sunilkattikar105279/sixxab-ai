@@ -146,7 +146,7 @@ test('pages respect the plan allowance, own their address, and render with no sc
 
 test('an edition sets up the front desk and drafts a page, within the plan\'s edition allowance', async () => {
   const s = new MemoryStore();
-  assert.deepEqual(EDITIONS.map((e) => e.id), ['hvac', 'dental']);
+  assert.deepEqual(EDITIONS.map((e) => e.id), ['hvac', 'dental', 'realestate', 'd2c', 'itservices']);
   assert.ok(EDITIONS.find((e) => e.id === 'dental')!.healthcare);
   await assert.rejects(applyEdition(s, ORG, 'hvac', 'Acme', 'Dallas', 'me', 0), /free 14-day trial/);
   const r = await applyEdition(s, ORG, 'hvac', 'Acme', 'Dallas', 'me', 1);

@@ -42,11 +42,16 @@ await check('landing renders, hydrates without errors, and its controls work', a
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route(/cloudfront\.net|fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });
-  assert.match(await page.locator('h1').first().innerText(), /More customers\.\s+More revenue\.\s+One AI-Powered Business Operating System\.\s+You approve every move\./);
+  assert.match(await page.locator('h1').first().innerText(), /Every customer answered\.\s+Every deal followed up\.\s+Your business, run by AI\.\s+You approve every move\./);
   assert.equal(await page.locator('header video').count(), 0, 'hero background is a still image');
   await page.screenshot({ path: `${SHOTS}/landing-hero.png` });
-  // Start your business: header tab and stage buttons lead to sign-in, and the page talks about businesses
-  assert.equal(await page.getByRole('link', { name: 'Start your business' }).first().getAttribute('href'), '/login?next=start');
+  // The hero leads to the free trial and the free audit; the stage buttons lead to sign-in; the page talks about businesses
+  assert.equal(await page.getByRole('link', { name: 'Start free 14-day trial' }).first().getAttribute('href'), '/login?next=trial');
+  assert.equal(await page.getByRole('link', { name: 'Get your free AI audit' }).first().getAttribute('href'), '/audit');
+  // Contact: every channel tile, and the chat tile opens Zabby
+  await page.locator('#contact').scrollIntoViewIfNeeded();
+  for (const name of ['Chat with us now', 'Email', 'Book a strategy call', 'Instagram', 'LinkedIn', 'YouTube']) await page.locator('#contact').getByText(name, { exact: true }).first().waitFor();
+  assert.equal(await page.locator('#contact form[action="/audit"] input[name="site"]').count(), 1);
   assert.equal(await page.getByRole('link', { name: /Start my business/ }).first().getAttribute('href'), '/login?next=start');
   assert.equal(await page.getByRole('link', { name: /Run my business/ }).first().getAttribute('href'), '/login?next=run');
   assert.ok(!/\bcompan(y|ies)\b/i.test(await page.locator('body').innerText()), 'no "company" left on the page');
@@ -968,6 +973,11 @@ await check('Business OS: pricing shows the 14-day trial, the audit page opens, 
   ];
   const free = { plan: plans[0], status: 'free', trialPlan: null, trialEndsAt: null, daysLeft: 0, trialUsed: false, modules: ['crm', 'audit', 'booking', 'pages'], limits: { pages: 1, editions: 0 } };
   const os = { access: free, plans, business: 'Acme HVAC', healthcare: false, inbox: null, reviews: { settings: { reviewUrl: '', ask: '' }, reviews: [], average: null, count: 0, drafts: {} }, reviewsDue: [], pages: [], applied: [], links: { booking: null, bookingBuiltIn: false, audit: BASE + '/audit' }, pay: { stripe: true, paypal: false, razorpay: true }, quotes: [], deals: [{ id: 'c1', name: 'Maria', company: 'Lopez Home' }],
+    revenue: { months: ['2027-01', '2026-12'].map((m) => ({ outcomes: { month: m, leads: 4, answered: 3, answeredInTime: 3, missed: 1, medianReplyMinutes: 2, booked: 2, showed: 1, quotesSent: 1, quotesAccepted: 1, wonValue: 5100, currency: 'USD', reviews: 2, reviewAverage: 4.5, agentTasks: 6, aiCostUsd: 0.42, hoursSaved: 2.8 },
+      kpis: [{ name: 'Enquiries answered in an hour', value: '75%', target: '95%+', status: 'watch' }], guarantee: { month: m, eligible: false, missed: [], credit: 0, credited: false } })),
+      wallet: { balance: 20, spentThisMonth: 1.2, cap: null, byKind: {} }, plan: null, outcomeTerms: null, outcomeBills: [] },
+    partner: { profile: null, code: null, joinUrl: null, sharePct: 20, clients: [], earnings: {}, starterLeft: 3, belongsTo: null },
+    studio: [], workflows: [{ id: 'lead', name: 'Never miss a lead', status: 'setup', why: 'Connect a phone number', steps: [{ kind: 'trigger', label: 'Call comes in' }, { kind: 'agent', label: 'Front Desk answers', agent: 'front-desk' }, { kind: 'gate', label: 'You approve each reply' }, { kind: 'outcome', label: 'Booked appointment' }] }],
     editions: [{ id: 'hvac', name: 'HVAC and plumbing', trade: 'Contractors', healthcare: false, agents: [{ id: 'front-desk', does: 'Answers calls' }], kpis: [{ name: 'Calls answered', target: '95%' }], scripts: [] }] };
   const posts = [];
   await ctx.route(/\/api\/os(\?.*)?$/, async (route) => {
@@ -995,6 +1005,9 @@ await check('Business OS: pricing shows the 14-day trial, the audit page opens, 
   await page.getByText('AC not cooling').waitFor();
   await page.getByRole('button', { name: 'Apply HVAC and plumbing' }).click();
   await page.getByText('Applied', { exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Triggers, agents and your approvals' }).waitFor();
+  await page.getByText('Never miss a lead').first().waitFor();
+  await page.getByText('Hours saved').first().waitFor();
   await page.getByRole('button', { name: 'Make my booking page' }).click();
   await page.getByText(BASE + '/q/abc').waitFor();
   const quotes = page.locator('section', { has: page.getByRole('heading', { name: 'Quotes' }) });

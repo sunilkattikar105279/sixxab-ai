@@ -24,6 +24,18 @@ export function checkSpend(taskType: TaskType, amountMinor: number | undefined):
   return { allowed: true };
 }
 
+/**
+ * Agents whose customer-facing and money actions always wait for a person, whatever the task type has earned:
+ * Agent Studio's custom agents follow a job card an owner wrote in plain words, so their outside actions never auto-run.
+ */
+export const ALWAYS_ASK = new Set(['studio-agent']);
+
+/** The gate for one agent: effectiveGate, except that ALWAYS_ASK agents never auto-run anything that leaves the business. */
+export function agentGate(agentId: string, taskType: TaskType, amountMinor?: number): Gate {
+  const gate = effectiveGate(taskType, amountMinor);
+  return gate === 'auto_execute' && ALWAYS_ASK.has(agentId) && taskType.risk !== 'internal' ? 'await_approval' : gate;
+}
+
 /** The level a task actually runs at: never above its max, and a spend-cap breach forces approval. */
 export function effectiveGate(taskType: TaskType, amountMinor?: number): Gate {
   const level = Math.min(taskType.level, taskType.maxLevel) as AutonomyLevel;

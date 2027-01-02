@@ -15,6 +15,8 @@
     { "source": "/audit", "destination": "/api/platform?route=audit" },
     { "source": "/w/:slug([a-z0-9-]{3,40})", "destination": "/api/platform?route=site&slug=:slug" },
     { "source": "/quote/:t([0-9a-f]{32})", "destination": "/api/platform?route=quote&t=:t" },
+    { "source": "/partners", "destination": "/api/platform?route=partners" },
+    { "source": "/join/:code([A-Za-z0-9]{6,12})", "destination": "/api/platform?route=partners&code=:code" },
     { "source": "/app/:path*", "destination": "/app" },
     { "source": "/marketing/:path*", "destination": "/marketing" },
     { "source": "/brands/app/:path*", "destination": "/brands/app" },

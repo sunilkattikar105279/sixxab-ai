@@ -187,6 +187,9 @@
   function open() { box.hidden = false; fab.setAttribute('aria-expanded', 'true'); if (!started) { started = true; chatView(); } if (input) input.focus(); }
   function close() { box.hidden = true; fab.setAttribute('aria-expanded', 'false'); fab.focus(); }
   fab.onclick = function () { box.hidden ? open() : close(); };
+  // Any link to #chat on a page (the landing page's "Chat with us now" tile) opens this chat.
+  document.addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('a[href="#chat"]'); if (a) { e.preventDefault(); open(); } });
+  if (location.hash === '#chat') open();
   box.querySelector('.zb-x').onclick = close;
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) close(); });
 })();

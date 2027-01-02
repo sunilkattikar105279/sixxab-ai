@@ -218,12 +218,12 @@ export function readSignals(site: Pick<FetchedSite, 'https' | 'ms' | 'bytes' | '
     description: meta('name', 'description').some((t) => attr(t, 'content').length >= 50),
     h1: low.includes('<h1'), viewport: meta('name', 'viewport').length > 0, canonical: links.some((t) => attr(t, 'rel') === 'canonical'),
     openGraph: meta('property', 'og:title').length > 0 || meta('property', 'og:image').length > 0,
-    localSchema: /"@type"\s{0,3}:\s{0,3}"(localbusiness|[a-z]{0,30}(contractor|plumber|electrician|dentist|physician|medicalclinic|hvacbusiness|homeandconstructionbusiness|restaurant|store|realestateagent|legalservice|autorepair))"/.test(ld),
+    localSchema: /"@type"\s{0,3}:\s{0,3}"(localbusiness|[a-z]{0,30}(contractor|plumber|electrician|dentist|physician|medicalclinic|hvacbusiness|homeandconstructionbusiness|restaurant|store|realestateagent|legalservice|autorepair|professionalservice|financialservice|accountingservice|insuranceagency|travelagency))"/.test(ld),
     faqSchema: ld.includes('"faqpage"'), reviewSchema: ld.includes('"aggregaterating"') || ld.includes('"review"'),
     phoneLink: anchors.some((x) => x.startsWith('tel:')), emailLink: anchors.some((x) => x.startsWith('mailto:')), form: low.includes('<form'),
-    booking: any(['calendly.com', 'cal.com/', 'acuityscheduling', 'squareup.com/appointments', 'setmore', 'housecallpro', 'servicetitan', 'jobber', 'zocdoc', 'booksy', 'vagaro'], low)
-      || anchors.some((x) => /\/book(ing)?([/?#]|$)/.test(x)) || /book (an|a|your) (appointment|call|visit|service)|schedule (an|a|your|online)/.test(text),
-    chat: any(['intercom', 'drift.com', 'tawk.to', 'crisp.chat', 'livechat', 'zendesk', 'hs-scripts.com', 'tidio', 'podium', 'birdeye', 'leadconnector', 'gohighlevel', 'chatwidget', 'messenger'], srcs),
+    booking: any(['calendly.com', 'cal.com/', 'acuityscheduling', 'squareup.com/appointments', 'setmore', 'housecallpro', 'servicetitan', 'jobber', 'zocdoc', 'booksy', 'vagaro', 'calendar.app.google', 'calendar.google.com/calendar/appointments', 'tidycal.com', 'youcanbook.me', 'hubspot.com/meetings', 'zcal.co', 'savvycal.com'], low)
+      || anchors.some((x) => /\/(book(ing)?|appointments?\/book|schedule)([/?#]|$)/.test(x)) || /book (an|a|your)( free)?( [a-z-]{1,15}){0,2} (appointment|call|visit|service|demo|consultation)|schedule (an|a|your|online)/.test(text),
+    chat: any(['intercom', 'drift.com', 'tawk.to', 'crisp.chat', 'livechat', 'zendesk', 'hs-scripts.com', 'tidio', 'podium', 'birdeye', 'leadconnector', 'gohighlevel', 'chatwidget', 'messenger', 'freshchat', 'olark', 'chatbase', 'botpress', 'landbot'], srcs) || scripts.some((t) => /\bsrc=["'][^"']{0,200}(helpdesk|livechat|chat-widget|chatbot)[^"']{0,80}\.js/.test(t)),
     whatsapp: any(['wa.me/', 'api.whatsapp.com', 'whatsapp'], low),
     reviewsMentioned: /\b(reviews?|testimonials?|rated|stars?)\b/.test(text),
     reviewWidget: any(['elfsight', 'trustindex', 'birdeye', 'podium', 'trustpilot', 'yotpo', 'reviews.io', 'grade.us', 'nicejob'], srcs),

@@ -2,6 +2,7 @@
 // GET  /api/agents  → the agent roster, the company's autonomy levels and progress toward the next level.
 import { isPackAgent } from '../../core/pack-agents.js';
 import { AGENTS, getAgent } from '../../core/agents.js';
+import { goalFor, loadStudio, STUDIO_AGENT_ID } from '../../core/os-studio.js';
 import { planGoal, settleParent } from '../../core/orchestrator.js';
 import { createTask, runTask } from '../../core/runtime.js';
 import { autonomyProgress } from '../../core/learning.js';
@@ -30,7 +31,7 @@ export const GET = handle(async (request) => {
  */
 export const POST = handle(async (request) => {
   const { orgId, label, store } = await requireUser(request);
-  const body = await readJson<{ goal?: string; agentId?: string; taskId?: string; contactId?: string }>(request);
+  const body = await readJson<{ goal?: string; agentId?: string; taskId?: string; contactId?: string; cardId?: string }>(request);
   const d = await depsFor(store, orgId, label);
 
   if (body.taskId) {
@@ -55,7 +56,14 @@ export const POST = handle(async (request) => {
   if (body.agentId) {
     const agent = getAgent(body.agentId);
     if (!agent || !agent.usesModel || agent.layer === 'core' || isPackAgent(agent.id)) throw new HttpError(400, 'Unknown agent');
-    const task = await createTask(store, orgId, agent.id, goal);
+    // Agent Studio runs only a saved, switched-on job card of this business, and the server builds the task from it.
+    let taskGoal = goal;
+    if (agent.id === STUDIO_AGENT_ID) {
+      const card = (await loadStudio(store, orgId)).find((c) => c.id === body.cardId && c.on);
+      if (!card) throw new HttpError(400, 'Pick one of your saved, switched-on custom agents');
+      taskGoal = goalFor(card);
+    }
+    const task = await createTask(store, orgId, agent.id, taskGoal);
     const run = await runTask(d, task.id);
     // CRM Sync: a run started from a deal leaves a line in that deal's history.
     const contactId = typeof body.contactId === 'string' && /^[\w-]{6,64}$/.test(body.contactId) ? body.contactId : '';

@@ -28,7 +28,7 @@ Rules to follow: `.claude/rules/ecc/common/*`, `.claude/rules/ecc/typescript/*`,
   `supabase/migrations`. Never bypass either. Money tasks are capped at L2 by a database constraint.
 - **Autonomy is earned per task type**, proposed by `proposePromotion`, and applied only by a person (`applyPromotion`).
 - **Every action is audited**; `audit_log` is append-only.
-- **No secrets in the browser.** Only `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `BOOKING_URL` reach the client via `/api/config`.
+- **No secrets in the browser.** Only `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `BOOKING_URL` and the public contact details (`CONTACT_EMAIL`, `CONTACT_PHONE`, `CONTACT_WHATSAPP`) reach the client via `/api/config`.
 - **Zero runtime dependencies** for API functions: they are bundled by `scripts/build.mjs` into `api/*.js`.
 - **The landing page is generated** from the approved design (`design/Landing.dc.html`) by `scripts/convert-dc.mjs`.
   Change the design, then run `npm run convert && npm run build`. Do not hand-edit `src/landing/Landing.tsx`.

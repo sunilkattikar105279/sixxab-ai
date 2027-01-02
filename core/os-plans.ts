@@ -91,16 +91,18 @@ export async function loadAccess(store: Store, orgId: string, now = Date.now()):
 export class PlanError extends OsError {}
 
 /** Starts the one 14-day free trial of a self-serve plan. No card is taken; nothing is charged. */
-export async function startTrial(store: Store, orgId: string, planId: string, by: string, now = Date.now()): Promise<OsAccess> {
+/** Starts the one free trial. `days` is set only by the partner starter kit (60 days); everyone else gets the plan's 14. */
+export async function startTrial(store: Store, orgId: string, planId: string, by: string, now = Date.now(), days?: number): Promise<OsAccess> {
   const plan = planById(planId);
   if (!plan || plan.trialDays <= 0) throw new PlanError('Free trials are for AI Employee, AI Team and Partner');
   const access = await loadAccess(store, orgId, now);
   if (access.status === 'active') throw new PlanError(`You are already on ${access.plan.name}`);
   if (access.trialUsed) throw new PlanError('This business has already used its free trial');
-  const endsAt = new Date(now + plan.trialDays * DAY_MS).toISOString();
+  const length = days != null && days > 0 && days <= 90 ? Math.round(days) : plan.trialDays;
+  const endsAt = new Date(now + length * DAY_MS).toISOString();
   // One id per business, so two taps at once still make one trial.
   const saved = await store.auditOnce({ id: await stableId(`os.trial:${orgId}`), orgId, at: new Date(now).toISOString(), actor: by, action: 'os.trial', taskId: null,
-    detail: { plan: plan.id, endsAt, summary: `${plan.name} free trial started: ${plan.trialDays} days, ends ${endsAt.slice(0, 10)}` } });
+    detail: { plan: plan.id, endsAt, summary: `${plan.name} free trial started: ${length} days, ends ${endsAt.slice(0, 10)}` } });
   if (!saved) throw new PlanError('This business has already used its free trial');
   return loadAccess(store, orgId, now);
 }
@@ -211,13 +213,13 @@ export function dueTrialMail(events: Pick<AuditEvent, 'action' | 'at' | 'actor' 
 }
 
 /** Plain, short trial emails. Nothing in them asks for a card or promises a result. */
-export function trialMail(stage: TrialMailStage, a: OsAccess, business: string, appUrl: string): { subject: string; text: string } {
+export function trialMail(stage: TrialMailStage, a: OsAccess, business: string, appUrl: string, brand?: string): { subject: string; text: string } {
   const plan = planById(a.trialPlan ?? '')?.name ?? 'AI Employee';
   const end = a.trialEndsAt ? new Date(a.trialEndsAt).toDateString() : '';
-  const sign = '\n\nSunil Kattikar\nFounder, SIXXAB AI\nsixxab.ai';
+  const sign = brand ? `\n\nThe ${brand} team\nPowered by SIXXAB AI` : '\n\nSunil Kattikar\nFounder, SIXXAB AI\nsixxab.ai';
   const open = `Open your Business OS: ${appUrl}`;
   switch (stage) {
-    case 'welcome': return { subject: `Your ${plan} free trial has started`, text: `Hi,\n\nYour 14-day ${plan} trial for ${business} is on. No card, nothing charged.\n\nThree things to do first:\n1. Apply your industry edition (HVAC or dental/clinic) so the Front Desk asks the right questions.\n2. Publish your website page and add your booking link.\n3. Add your Google review link so happy customers can review you.\n\n${open}${sign}` };
+    case 'welcome': return { subject: `Your ${plan} free trial has started`, text: `Hi,\n\nYour ${Math.max(1, a.daysLeft)}-day ${plan} trial for ${business} is on. No card, nothing charged.\n\nThree things to do first:\n1. Apply your industry edition (HVAC, dental/clinic, real estate, D2C brand or IT services) so the Front Desk asks the right questions.\n2. Publish your website page and add your booking link.\n3. Add your Google review link so happy customers can review you.\n\n${open}${sign}` };
     case 'day10': return { subject: `${plan} trial: 4 days left`, text: `Hi,\n\nYour ${plan} trial for ${business} ends on ${end}. To keep your inbox, reviews and pages running, choose a plan in the Business OS tab before then.\n\n${open}${sign}` };
     case 'lastday': return { subject: `${plan} trial ends tomorrow`, text: `Hi,\n\nYour trial ends on ${end}. After that ${business} moves to Free OS: your CRM, one page and one booking link stay, and the inbox and reviews pause until you choose a plan.\n\n${open}${sign}` };
     default: return { subject: 'Your free trial has ended', text: `Hi,\n\nYour ${plan} trial for ${business} has ended and you're on Free OS. Nothing was charged. Pick a plan any time in the Business OS tab to switch everything back on.\n\n${open}${sign}` };

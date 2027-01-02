@@ -34,7 +34,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #5EEAD4;outline-offset:3p
 @media (max-width:1180px){.navlinks{display:none!important}.burger{display:inline-flex!important}}
 @media (max-width:960px){
 .g3,.g2,.g4,.gs{grid-template-columns:minmax(0,1fr)!important}
-.h1{font-size:34px!important}
+.h1{font-size:clamp(26px,7.4vw,34px)!important}
 .h2{font-size:30px!important}
 .sec{padding:80px 22px!important}
 .track{display:none!important}

@@ -7,10 +7,34 @@ export class Component extends DCLogic {
     super(props);
     this.state = { menuOpen: false };
   }
+  channels() {
+    const digits = (v) => String(v || '').replace(/[^\d+]/g, '');
+    const phone = digits(this.props.contactPhone), wa = digits(this.props.contactWhatsapp).replace(/^\+/, '');
+    const book = (this.props.bookingUrl || '').trim() || 'https://calendar.app.google/NoUzn3rFzoXdmwSh9';
+    const list = [
+      { mark: 'AI', tint: '#0F766E', name: 'Chat with us now', detail: 'Our AI assistant answers in seconds, any time.', cta: 'Start a chat', href: '#chat', target: '_self' },
+      wa ? { mark: 'WA', tint: '#1F8F4E', name: 'WhatsApp', detail: '+' + wa, cta: 'Message us', href: 'https://wa.me/' + wa, target: '_blank' } : null,
+      phone ? { mark: 'CALL', tint: '#1E3A8A', name: 'Call us', detail: this.props.contactPhone, cta: 'Call now', href: 'tel:' + phone, target: '_self' } : null,
+      phone ? { mark: 'SMS', tint: '#334155', name: 'Text us', detail: this.props.contactPhone, cta: 'Send a text', href: 'sms:' + phone, target: '_self' } : null,
+      { mark: '@', tint: '#0B5E57', name: 'Email', detail: 'support@sunilkattikar.com', cta: 'Write to us', href: 'mailto:support@sunilkattikar.com?subject=SIXXAB%20AI', target: '_self' },
+      { mark: 'CAL', tint: '#0F766E', name: 'Book a strategy call', detail: '30 minutes with founder Sunil Kattikar.', cta: 'Pick a time', href: book, target: '_blank' },
+      { mark: 'IG', tint: '#B4235A', name: 'Instagram', detail: '@sixxab.ai', cta: 'Follow and DM', href: 'https://www.instagram.com/sixxab.ai/', target: '_blank' },
+      { mark: 'in', tint: '#0A66C2', name: 'LinkedIn', detail: 'SIXXAB AI', cta: 'Follow', href: 'https://www.linkedin.com/company/sixxab-ai', target: '_blank' },
+      { mark: 'YT', tint: '#B91C1C', name: 'YouTube', detail: '@sixxab-ai', cta: 'Watch', href: 'https://www.youtube.com/@sixxab-ai', target: '_blank' }
+    ];
+    return list.filter(Boolean);
+  }
   renderVals() {
     const gold = '#0B5E57', mid = '#0B5E57', blue = '#0B5E57';
     return {
       bookHref: (this.props.bookingUrl || '').trim() || 'https://calendar.app.google/NoUzn3rFzoXdmwSh9',
+      channels: this.channels(),
+      freeTools: [
+        { name: 'Free AI Business Audit', detail: 'Your website scored on leads, speed, reviews, search and AI, in a minute.', href: '/audit' },
+        { name: 'Missed-call calculator', detail: 'See what unanswered calls may cost you each month.', href: '/audit' },
+        { name: '14-day free trial', detail: 'AI Employee, AI Team or Partner. No card needed.', href: '/login?next=trial' },
+        { name: 'Partner program', detail: 'Agencies and consultants: your brand, 3 free client seats for 60 days.', href: '/partners' }
+      ],
       menuOpen: this.state.menuOpen,
       toggleMenu: () => this.setState({ menuOpen: !this.state.menuOpen }),
       faq: HOME_FAQ.map(([q, a]) => ({ q, a })),

@@ -2540,7 +2540,10 @@ function publicConfig() {
     supabaseUrl: supabaseUrl() ?? null,
     supabaseAnonKey: env("SUPABASE_ANON_KEY") ?? null,
     bookingUrl: env("BOOKING_URL") ?? null,
-    contactEmail: env("CONTACT_EMAIL") ?? "support@sunilkattikar.com"
+    contactEmail: env("CONTACT_EMAIL") ?? "support@sunilkattikar.com",
+    // Public business contact numbers for the landing page (not secrets); the channel tiles show only when set.
+    contactPhone: env("CONTACT_PHONE") ?? null,
+    contactWhatsapp: env("CONTACT_WHATSAPP") ?? null
   };
 }
 function handle(fn) {

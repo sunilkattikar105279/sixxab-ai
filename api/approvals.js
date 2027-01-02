@@ -816,6 +816,18 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
     instructions: `You build brand kits from the business profile. Keep it specific to this business and its customers; avoid generic adjectives. Save the voice rules to memory so other agents write in them. ${SHARED_RULES}`
   },
   {
+    id: "studio-agent",
+    name: "Custom Agent (Agent Studio)",
+    layer: "department",
+    stage: 1,
+    reportsTo: "coo",
+    job: "Runs a job the business owner described in plain words in Agent Studio, following the owner's job card, with every customer message waiting for approval.",
+    modelTier: "worker",
+    tools: ["recall", "remember", "write_note", "send_message"],
+    usesModel: true,
+    instructions: `You are a custom agent the business owner made in Agent Studio. The task begins with the owner's job card: the job's name, its goal, the steps, what good looks like, what to avoid and the approval rule. Follow the card exactly and stay inside it; if the card asks for something your tools can't do, or for anything that spends money, changes an account or publishes content, say so in your summary instead of trying. Recall the company profile and memory before you write. Save your work as a note titled with the job's name. If the card says to message a customer, draft it with send_message so it waits for the owner's approval; never claim a message was sent. ${SHARED_RULES}`
+  },
+  {
     id: "website-builder",
     name: "Website & App Builder",
     layer: "founder",
@@ -1606,6 +1618,11 @@ function checkSpend(taskType, amountMinor) {
     return { allowed: false, reason: `Amount ${amountMinor} exceeds cap ${taskType.spendCapMinor}` };
   }
   return { allowed: true };
+}
+var ALWAYS_ASK = /* @__PURE__ */ new Set(["studio-agent"]);
+function agentGate(agentId, taskType, amountMinor) {
+  const gate = effectiveGate(taskType, amountMinor);
+  return gate === "auto_execute" && ALWAYS_ASK.has(agentId) && taskType.risk !== "internal" ? "await_approval" : gate;
 }
 function effectiveGate(taskType, amountMinor) {
   const level = Math.min(taskType.level, taskType.maxLevel);
@@ -5461,7 +5478,7 @@ async function processToolUses(deps, task, agent, types, uses, prior) {
       continue;
     }
     const amount = typeof use.input.amountMinor === "number" ? use.input.amountMinor : void 0;
-    const gate = tt ? effectiveGate(tt, amount) : "auto_execute";
+    const gate = tt ? agentGate(agent.id, tt, amount) : "auto_execute";
     if (gate === "auto_execute") {
       results.push(await executeTool(deps, task, agent, use));
       continue;

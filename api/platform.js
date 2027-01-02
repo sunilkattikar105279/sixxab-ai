@@ -457,7 +457,7 @@ async function setRound(store2, orgId, r, by) {
   const instrument = oneOf(currency === "INR" ? INDIA_INSTRUMENTS : US_INSTRUMENTS, r.instrument, currency === "INR" ? "For a rupee round, the instrument" : "For a US dollar round, the instrument");
   const exemption = currency === "INR" ? "in-private" : oneOf(["506b", "506c"], r.exemption, "exemption");
   const priced2 = isPricedLike(instrument);
-  const round3 = {
+  const round4 = {
     name: text(r.name, 60) || "Pre-seed",
     instrument,
     exemption,
@@ -468,8 +468,8 @@ async function setRound(store2, orgId, r, by) {
     minCheck: money(r.minCheck, "The minimum cheque"),
     currency
   };
-  if (round3.discount !== void 0 && !(round3.discount >= 0 && round3.discount <= 50)) throw new Error("The discount must be between 0 and 50 percent");
-  await record(store2, orgId, by, "raise.round", { ...round3, summary: `Round set: ${round3.name}, ${fmtMoney(round3.target, currency)} (${round3.instrument}, ${round3.exemption})${round3.preMoney ? ` at ${fmtMoney(round3.preMoney, currency)} pre-money` : ""}` });
+  if (round4.discount !== void 0 && !(round4.discount >= 0 && round4.discount <= 50)) throw new Error("The discount must be between 0 and 50 percent");
+  await record(store2, orgId, by, "raise.round", { ...round4, summary: `Round set: ${round4.name}, ${fmtMoney(round4.target, currency)} (${round4.instrument}, ${round4.exemption})${round4.preMoney ? ` at ${fmtMoney(round4.preMoney, currency)} pre-money` : ""}` });
   return loadRaise(store2, orgId);
 }
 function cleanInvestor(i) {
@@ -516,11 +516,11 @@ var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 function cleanTiers(tiers) {
   if (!Array.isArray(tiers)) return [];
   if (tiers.length > MAX_TIERS) throw new Error(`A campaign can have at most ${MAX_TIERS} tiers`);
-  return tiers.map((t3, i) => {
-    const name = text(t3?.name, 60);
-    const reward = text(t3?.reward, 300);
+  return tiers.map((t5, i) => {
+    const name = text(t5?.name, 60);
+    const reward = text(t5?.reward, 300);
     if (!name || !reward) throw new Error(`Tier ${i + 1} needs a name and what the backer gets`);
-    return { name, reward, price: money(t3?.price, `Tier ${i + 1} price`, true), limit: money(t3?.limit, `Tier ${i + 1} limit`) };
+    return { name, reward, price: money(t5?.price, `Tier ${i + 1} price`, true), limit: money(t5?.limit, `Tier ${i + 1} limit`) };
   });
 }
 async function setCampaign(store2, orgId, c2, by) {
@@ -599,13 +599,13 @@ function investorWarnings(inv, exemption) {
   return { canEmail, warnings };
 }
 function computeRaise(events) {
-  let round3 = null;
+  let round4 = null;
   let campaign = null;
   const investors = /* @__PURE__ */ new Map();
   const done2 = /* @__PURE__ */ new Set();
   for (const e of events) {
     const d = e.detail;
-    if (e.action === "raise.round") round3 = { ...d, setAt: e.at };
+    if (e.action === "raise.round") round4 = { ...d, setAt: e.at };
     else if (e.action === "raise.campaign") campaign = { ...d, setAt: e.at };
     else if (e.action === "raise.investor") {
       const inv = d.investor;
@@ -617,16 +617,16 @@ function computeRaise(events) {
     } else if (e.action === "raise.investor_removed") investors.delete(String(d.investorId));
     else if (e.action === "raise.step") d.done ? done2.add(String(d.step)) : done2.delete(String(d.step));
   }
-  const list4 = [...investors.values()].map((i) => ({ ...i, ...investorWarnings(i, round3?.exemption) })).sort((a5, b) => STAGES.indexOf(b.stage) - STAGES.indexOf(a5.stage) || a5.name.localeCompare(b.name));
+  const list4 = [...investors.values()].map((i) => ({ ...i, ...investorWarnings(i, round4?.exemption) })).sort((a5, b) => STAGES.indexOf(b.stage) - STAGES.indexOf(a5.stage) || a5.name.localeCompare(b.name));
   const pipeline = Object.fromEntries(STAGES.map((s2) => [s2, list4.filter((i) => i.stage === s2).length]));
   const preorders = campaign && campaign.stage !== "cancelled" ? Number(campaign.pledged ?? 0) : 0;
   const committed = list4.filter((i) => COMMITTED.includes(i.stage)).reduce((s2, i) => s2 + i.amount, 0);
   const funded = list4.filter((i) => i.stage === "funded").reduce((s2, i) => s2 + i.amount, 0);
-  const target = round3?.target ?? 0;
-  const cap = round3?.cap ?? 0;
-  const pre = round3?.preMoney ?? 0;
-  const priced2 = isPricedLike(round3?.instrument);
-  const dilution = priced2 ? pre ? committed / (pre + committed) : null : !cap ? null : round3?.instrument === "safe-post" ? committed / cap : committed / (cap + committed);
+  const target = round4?.target ?? 0;
+  const cap = round4?.cap ?? 0;
+  const pre = round4?.preMoney ?? 0;
+  const priced2 = isPricedLike(round4?.instrument);
+  const dilution = priced2 ? pre ? committed / (pre + committed) : null : !cap ? null : round4?.instrument === "safe-post" ? committed / cap : committed / (cap + committed);
   const totals2 = {
     target,
     committed,
@@ -637,11 +637,11 @@ function computeRaise(events) {
     postMoney: priced2 && pre ? pre + target : null
   };
   const warnings = [];
-  if (round3?.exemption === "in-private") {
+  if (round4?.exemption === "in-private") {
     const offered = list4.filter((i) => i.stage !== "target").length;
     if (offered > INDIA_PRIVATE_LIMIT) warnings.push(`${offered} people have been offered this round. An Indian company's private placement may be offered to at most ${INDIA_PRIVATE_LIMIT} people in a financial year: stop new offers and ask your CA.`);
   }
-  const state = { round: round3, investors: list4, campaign, steps: [], pipeline, warnings, totals: totals2 };
+  const state = { round: round4, investors: list4, campaign, steps: [], pipeline, warnings, totals: totals2 };
   const context = raiseForPrompt(state);
   const preorderContext = raiseForPrompt({ ...state, round: null }).replace(/^Raise: No round[^\n]*\n?/, "") || "No pre-order campaign is recorded yet.";
   state.steps = RAISE_STEPS.map((s2) => {
@@ -685,7 +685,7 @@ function outreachGoal(list4) {
 ${ready.map((i) => `- ${i.name}${i.firm ? ` (${i.firm})` : ""} <${i.email}>, ${i.type}; how we know them: ${i.relationship || "n/a"}`).join("\n")}`;
 }
 function raiseForPrompt(s2) {
-  const preorders = s2.campaign ? `Founding-member pre-orders (product sales, not investment; never call backers investors or promise them shares): ${s2.campaign.channel}, ${s2.campaign.stage}${s2.campaign.pledged ? `, $${fmt(s2.campaign.pledged)} pre-sold to ${s2.campaign.backers ?? 0} backers` : ""}${s2.campaign.deliverBy ? `, delivery promised by ${s2.campaign.deliverBy}` : ""}${s2.campaign.tiers?.length ? `. Tiers: ${s2.campaign.tiers.map((t3) => `${t3.name} $${fmt(t3.price)} (${t3.reward})`).join("; ")}` : ""}.` : "";
+  const preorders = s2.campaign ? `Founding-member pre-orders (product sales, not investment; never call backers investors or promise them shares): ${s2.campaign.channel}, ${s2.campaign.stage}${s2.campaign.pledged ? `, $${fmt(s2.campaign.pledged)} pre-sold to ${s2.campaign.backers ?? 0} backers` : ""}${s2.campaign.deliverBy ? `, delivery promised by ${s2.campaign.deliverBy}` : ""}${s2.campaign.tiers?.length ? `. Tiers: ${s2.campaign.tiers.map((t5) => `${t5.name} $${fmt(t5.price)} (${t5.reward})`).join("; ")}` : ""}.` : "";
   if (!s2.round) return ["Raise: No round is set yet. Do not state a round size, valuation or instrument; mark them as to be decided by the founder.", preorders].filter(Boolean).join("\n");
   const r = s2.round;
   const c2 = r.currency ?? "USD";
@@ -952,8 +952,17 @@ async function draftInvoice(store2, orgId, period, by) {
   const id5 = newId();
   const number = `SIX-${period.replace("-", "")}-${orgId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
   const lines3 = [{ description: `${plan2.name} plan, ${MONTHS[Number(period.slice(5)) - 1]} ${period.slice(0, 4)}`, amount: plan2.monthlyFee }];
-  const total = lines3.reduce((s2, l) => s2 + l.amount, 0);
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "invoice.drafted", taskId: null, detail: { invoiceId: id5, number, period, currency: plan2.currency, lines: lines3, total, summary: `Invoice ${number} drafted: ${total} ${plan2.currency}` } });
+  const onInvoices = new Set((await store2.listAuditByActions(orgId, ["invoice.drafted"])).flatMap((e) => Array.isArray(e.detail.extras) ? e.detail.extras.map(String) : []));
+  const extras = [];
+  for (const e of await store2.listAuditByActions(orgId, ["os.outcome.billed", "os.guarantee.credit"])) {
+    if (onInvoices.has(e.id) || e.detail.currency !== plan2.currency) continue;
+    const m = String(e.detail.month);
+    const when = `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+    lines3.push(e.action === "os.outcome.billed" ? { description: `Pay per booking, ${when}: ${Number(e.detail.count)} bookings`, amount: Number(e.detail.amount) } : { description: `"Answered or it's free" credit, ${when}`, amount: -Number(e.detail.amount) });
+    extras.push(e.id);
+  }
+  const total = Math.max(0, lines3.reduce((s2, l) => s2 + l.amount, 0));
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "invoice.drafted", taskId: null, detail: { invoiceId: id5, number, period, currency: plan2.currency, lines: lines3, total, extras, summary: `Invoice ${number} drafted: ${total} ${plan2.currency}` } });
   return (await listInvoices(store2, orgId)).find((i) => i.id === id5);
 }
 async function setInvoiceStatus(store2, orgId, invoiceId, status, by) {
@@ -1520,6 +1529,11 @@ function checkSpend(taskType, amountMinor) {
     return { allowed: false, reason: `Amount ${amountMinor} exceeds cap ${taskType.spendCapMinor}` };
   }
   return { allowed: true };
+}
+var ALWAYS_ASK = /* @__PURE__ */ new Set(["studio-agent"]);
+function agentGate(agentId, taskType, amountMinor) {
+  const gate = effectiveGate(taskType, amountMinor);
+  return gate === "auto_execute" && ALWAYS_ASK.has(agentId) && taskType.risk !== "internal" ? "await_approval" : gate;
 }
 function effectiveGate(taskType, amountMinor) {
   const level = Math.min(taskType.level, taskType.maxLevel);
@@ -2094,8 +2108,8 @@ var num = (v, lo, hi, dflt) => {
 var draft = (v) => {
   if (!v || typeof v !== "object") return null;
   const d = v;
-  const t3 = text2(d.text, 4e3);
-  return t3 ? { subject: text2(d.subject, 200), text: t3 } : null;
+  const t5 = text2(d.text, 4e3);
+  return t5 ? { subject: text2(d.subject, 200), text: t5 } : null;
 };
 function bandFor(health) {
   return health >= 70 ? "healthy" : health >= 45 ? "watch" : "at_risk";
@@ -2197,7 +2211,7 @@ var RENEWAL_WINDOW_DAYS = 45;
 var RESEARCH_IMPORT_EVERY_DAYS = 7;
 function nextActions(q2, now = Date.now()) {
   const out = [];
-  const iso2 = (t3) => new Date(t3).toISOString();
+  const iso2 = (t5) => new Date(t5).toISOString();
   const today3 = iso2(now);
   const add = (a5) => out.push({ due: today3, ...a5 });
   if (q2.pendingApprovals) add({ key: "approvals", rule: "approvals", stage: "outreach", kind: "open", title: `${q2.pendingApprovals} message${q2.pendingApprovals === 1 ? " waits" : "s wait"} for your approval`, why: "Agents drafted these emails; nothing goes out until you approve each one.", priority: 0, count: q2.pendingApprovals });
@@ -2221,7 +2235,7 @@ function nextActions(q2, now = Date.now()) {
     });
   }
   const waiting = q2.contacts.filter((c2) => flowStageOf(c2, now) === "research").length;
-  const lastImport = q2.contacts.reduce((t3, c2) => c2.researchReport?.importKey ? Math.max(t3, Date.parse(c2.researchReport.at) || 0) : t3, 0);
+  const lastImport = q2.contacts.reduce((t5, c2) => c2.researchReport?.importKey ? Math.max(t5, Date.parse(c2.researchReport.at) || 0) : t5, 0);
   if (waiting && now - lastImport >= RESEARCH_IMPORT_EVERY_DAYS * DAY2) {
     add({
       key: "research_import",
@@ -2367,7 +2381,7 @@ function clean3(i) {
   const apolloId = i.apolloId && /^[a-f0-9]{24}$/.test(i.apolloId) ? i.apolloId : void 0;
   return { id: i.id && /^[\w-]{6,64}$/.test(i.id) ? i.id : newId(), name, company: text5(i.company, 120), email, phone, source, value: value2, nextStep: text5(i.nextStep, 200), notes: text5(i.notes, 2e3), ...apolloId ? { apolloId } : {}, ...cleanProfile(i) };
 }
-var tier = (v) => DEAL_TIERS.find((t3) => t3.toLowerCase() === text5(v, 10).toLowerCase()) ?? "";
+var tier = (v) => DEAL_TIERS.find((t5) => t5.toLowerCase() === text5(v, 10).toLowerCase()) ?? "";
 function cleanProfile(i) {
   const r = i.rank === void 0 || i.rank === null || i.rank === "" ? NaN : Number(i.rank);
   return {
@@ -2654,7 +2668,7 @@ function applyContactEvent(prev, e) {
   }
   if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) return void 0;
   if (!prev) return void 0;
-  const log4 = (kind, t3) => addHistory(prev.history, { at: e.at, by: e.actor, kind, text: t3 });
+  const log4 = (kind, t5) => addHistory(prev.history, { at: e.at, by: e.actor, kind, text: t5 });
   if (e.action === "crm.stage") {
     const won = d.stage === "won";
     const customer = won ? prev.stage === "won" ? prev.customer : { ...prev.customer, wonAt: e.at } : { ...prev.customer, wonAt: null };
@@ -2872,8 +2886,8 @@ async function removeIcp(store2, orgId, icpId, by) {
   await record3(store2, orgId, by, "crm.icp_removed", { icpId, summary: `ICP removed: ${icp.name}` });
 }
 async function saveIcpNotes(store2, orgId, notes2, by) {
-  const t3 = String(notes2 ?? "").trim().slice(0, ICP_NOTES_MAX);
-  await record3(store2, orgId, by, "crm.icp_notes", { text: t3, summary: t3 ? `ICP notes saved (${t3.length} characters)` : "ICP notes cleared" });
+  const t5 = String(notes2 ?? "").trim().slice(0, ICP_NOTES_MAX);
+  await record3(store2, orgId, by, "crm.icp_notes", { text: t5, summary: t5 ? `ICP notes saved (${t5.length} characters)` : "ICP notes cleared" });
 }
 async function proposeProspects(store2, orgId, icpId, items, by) {
   const crm = await loadCrm(store2, orgId);
@@ -3302,7 +3316,7 @@ var CrmTableMissing = class extends Error {
   }
 };
 var hasCrmTable = (s2) => typeof s2.crmTableState === "function";
-var iso = (t3) => new Date(t3).toISOString();
+var iso = (t5) => new Date(t5).toISOString();
 var later = (a5, b) => !a5 ? b : !b ? a5 : Date.parse(a5) >= Date.parse(b) ? a5 : b;
 var searchText = (c2) => [c2.name, c2.company, c2.city, c2.niche, c2.email, c2.phone, c2.website].map((v) => (v ?? "").toLowerCase()).join("\n");
 var BLANK = {
@@ -3601,14 +3615,14 @@ var SupabaseStore = class _SupabaseStore {
   /** Reads a company's action types, first adding any newer default types it lacks (existing levels are never changed). */
   async getTaskTypes(orgId) {
     const have = (await this.req(`task_types?org_id=eq.${orgId}`)).map((r) => fromRow(r));
-    const missing = DEFAULT_TASK_TYPES.filter((d) => !have.some((t3) => t3.key === d.key));
+    const missing = DEFAULT_TASK_TYPES.filter((d) => !have.some((t5) => t5.key === d.key));
     if (!missing.length) return have;
     await this.req("task_types", {
       method: "POST",
-      body: JSON.stringify(missing.map((t3) => taskTypeRow(orgId, t3))),
+      body: JSON.stringify(missing.map((t5) => taskTypeRow(orgId, t5))),
       headers: { prefer: "resolution=ignore-duplicates,return=minimal" }
     });
-    return [...have, ...missing.map((t3) => ({ ...t3, orgId }))];
+    return [...have, ...missing.map((t5) => ({ ...t5, orgId }))];
   }
   async setTaskTypeLevel(orgId, key3, level) {
     await this.req(`task_types?org_id=eq.${orgId}&key=eq.${encodeURIComponent(key3)}`, { method: "PATCH", body: JSON.stringify({ level }) });
@@ -3695,8 +3709,8 @@ var SupabaseStore = class _SupabaseStore {
     await this.req("feedback", { method: "POST", body: JSON.stringify(toRow(f)), headers: { prefer: "return=minimal" } });
   }
   async listFeedback(orgId, taskType) {
-    const t3 = taskType ? `&task_type=eq.${encodeURIComponent(taskType)}` : "";
-    return (await this.req(`feedback?org_id=eq.${orgId}${t3}&order=at.desc&limit=500`)).map((r) => fromRow(r));
+    const t5 = taskType ? `&task_type=eq.${encodeURIComponent(taskType)}` : "";
+    return (await this.req(`feedback?org_id=eq.${orgId}${t5}&order=at.desc&limit=500`)).map((r) => fromRow(r));
   }
   async remember(m) {
     await this.req("memories", { method: "POST", body: JSON.stringify(toRow(m)), headers: { prefer: "return=minimal" } });
@@ -3897,7 +3911,7 @@ var SupabaseStore = class _SupabaseStore {
   async provisionWorkspace(userId, label5) {
     const org = this.one(await this.req("orgs", { method: "POST", body: JSON.stringify({ name: label5.slice(0, 200) || "My company" }) }), "Org");
     await this.req("org_members", { method: "POST", body: JSON.stringify({ org_id: org.id, user_id: userId, role: "owner" }), headers: { prefer: "return=minimal" } });
-    const types = DEFAULT_TASK_TYPES.map((t3) => taskTypeRow(org.id, t3));
+    const types = DEFAULT_TASK_TYPES.map((t5) => taskTypeRow(org.id, t5));
     await this.req("task_types", { method: "POST", body: JSON.stringify(types), headers: { prefer: "return=minimal" } });
     await this.req("audit_log", {
       method: "POST",
@@ -3957,16 +3971,16 @@ async function verifyUser(url2, anonKey, accessToken, fetchImpl = fetch) {
   const u = await res.json();
   return u.id ? { id: u.id, email: u.email, phone: u.phone } : null;
 }
-function taskTypeRow(orgId, t3) {
+function taskTypeRow(orgId, t5) {
   return {
     org_id: orgId,
-    key: t3.key,
-    label: t3.label,
-    level: t3.level,
-    risk: t3.risk,
-    approvals_to_promote: t3.approvalsToPromote,
-    max_level: t3.maxLevel,
-    spend_cap_minor: t3.spendCapMinor ?? null
+    key: t5.key,
+    label: t5.label,
+    level: t5.level,
+    risk: t5.risk,
+    approvals_to_promote: t5.approvalsToPromote,
+    max_level: t5.maxLevel,
+    spend_cap_minor: t5.spendCapMinor ?? null
   };
 }
 
@@ -5222,12 +5236,12 @@ async function discardPost(store2, orgId, id5, by) {
 }
 function scheduleTime(raw, now = /* @__PURE__ */ new Date()) {
   if (raw === void 0 || raw === null || raw === "" || raw === "now") return null;
-  const t3 = new Date(String(raw));
-  if (Number.isNaN(t3.getTime())) throw new Error("Pick a valid time");
-  const ms2 = t3.getTime() - now.getTime();
+  const t5 = new Date(String(raw));
+  if (Number.isNaN(t5.getTime())) throw new Error("Pick a valid time");
+  const ms2 = t5.getTime() - now.getTime();
   if (ms2 < 10 * 6e4) throw new Error("Pick a time at least 10 minutes from now, or post now");
   if (ms2 > 90 * 864e5) throw new Error("Pick a time within 90 days");
-  return t3.toISOString().replace(/\.\d{3}Z$/, "Z");
+  return t5.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 async function sendAyrshare(env2, link2, p, fetchImpl) {
   const body = { post: p.comment ? `${p.text}
@@ -5518,7 +5532,7 @@ function checkLead(i, healthcare) {
   const s2 = text8(i.s, 20).toLowerCase();
   return { ok: true, lead: { name, email, phone, message, source: s2 in LEAD_SOURCES ? s2 : "direct", paid: i.m === "paid", postRef: /^[0-9a-f]{8}$/i.test(text8(i.p, 8)) ? text8(i.p, 8).toLowerCase() : "" } };
 }
-var capped = (state, t3) => state.leads.filter((l) => t3 - Date.parse(l.at) < 36e5).length >= LIMITS.perHour || state.leads.filter((l) => t3 - Date.parse(l.at) < 864e5).length >= LIMITS.perDay;
+var capped = (state, t5) => state.leads.filter((l) => t5 - Date.parse(l.at) < 36e5).length >= LIMITS.perHour || state.leads.filter((l) => t5 - Date.parse(l.at) < 864e5).length >= LIMITS.perDay;
 async function recordEnquiry(store2, orgId, e) {
   const crm = await loadCrm(store2, orgId);
   const match2 = crm.contacts.find((c2) => e.email && c2.email.toLowerCase() === e.email || e.phone && digits(c2.phone).length >= 7 && digits(c2.phone) === digits(e.phone));
@@ -5644,12 +5658,12 @@ function weeklyLeads(leads, wonIds, now, weeks = 8) {
 var REACHED = ["qualified", "proposal", "won"];
 function computeDashboard(o) {
   const now = o.now ?? /* @__PURE__ */ new Date();
-  const t3 = now.getTime();
+  const t5 = now.getTime();
   const DAY14 = 864e5;
   const fresh2 = o.leads.leads.filter((l) => !l.repeat);
-  const in30 = fresh2.filter((l) => t3 - Date.parse(l.at) < 30 * DAY14);
+  const in30 = fresh2.filter((l) => t5 - Date.parse(l.at) < 30 * DAY14);
   const prev30 = fresh2.filter((l) => {
-    const a5 = t3 - Date.parse(l.at);
+    const a5 = t5 - Date.parse(l.at);
     return a5 >= 30 * DAY14 && a5 < 60 * DAY14;
   });
   const monthStart2 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
@@ -5865,9 +5879,9 @@ function cleanTargets(raw, prev) {
     if (!Number.isFinite(v) || v < 0 || v > max) throw new Error("Targets must be numbers of zero or more (percentages up to 100)");
     return Math.round(v * 100) / 100;
   };
-  const t3 = { costLow: n("costLow", 1e6), costHigh: n("costHigh", 1e6), showRate: n("showRate", 100), closeLow: n("closeLow", 100), closeHigh: n("closeHigh", 100), churn: n("churn", 100), adsDailyLow: n("adsDailyLow", 1e6), adsDailyHigh: n("adsDailyHigh", 1e6) };
-  if (t3.costLow > t3.costHigh || t3.closeLow > t3.closeHigh || t3.adsDailyLow > t3.adsDailyHigh) throw new Error("Each target range needs its low end first");
-  return t3;
+  const t5 = { costLow: n("costLow", 1e6), costHigh: n("costHigh", 1e6), showRate: n("showRate", 100), closeLow: n("closeLow", 100), closeHigh: n("closeHigh", 100), churn: n("churn", 100), adsDailyLow: n("adsDailyLow", 1e6), adsDailyHigh: n("adsDailyHigh", 1e6) };
+  if (t5.costLow > t5.costHigh || t5.closeLow > t5.closeHigh || t5.adsDailyLow > t5.adsDailyHigh) throw new Error("Each target range needs its low end first");
+  return t5;
 }
 function cleanFunnel(input, prev) {
   const headline = input.headline === void 0 ? prev.headline : text9(input.headline, 120);
@@ -5930,9 +5944,9 @@ var offsetAt = (ts, tz) => {
 };
 function zonedToUtc(y, m, d, hh, mm, tz) {
   const guess = Date.UTC(y, m - 1, d, hh, mm);
-  let t3 = guess - offsetAt(guess, tz);
-  t3 = guess - offsetAt(t3, tz);
-  return t3;
+  let t5 = guess - offsetAt(guess, tz);
+  t5 = guess - offsetAt(t5, tz);
+  return t5;
 }
 function parseLocal(local2, tz) {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(local2 ?? ""));
@@ -5956,8 +5970,8 @@ function openSlots(b, appts, now, max = 40, ignore) {
   for (let i = 0; i <= b.horizonDays && out.length < max; i++) {
     const date = new Date(Date.UTC(today3.y, today3.m - 1, today3.d + i));
     if (!b.days.includes(date.getUTCDay())) continue;
-    for (let t3 = sh * 60 + sm; t3 + b.minutes <= eh * 60 + em && out.length < max; t3 += b.minutes) {
-      const at2 = zonedToUtc(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), Math.floor(t3 / 60), t3 % 60, b.tz);
+    for (let t5 = sh * 60 + sm; t5 + b.minutes <= eh * 60 + em && out.length < max; t5 += b.minutes) {
+      const at2 = zonedToUtc(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), Math.floor(t5 / 60), t5 % 60, b.tz);
       if (at2 < earliest || clash(at2, b.minutes, appts, b.perSlot ?? 1, ignore)) continue;
       out.push(new Date(at2).toISOString());
     }
@@ -6148,9 +6162,9 @@ async function saveSpend(store2, orgId, month, amount3, by) {
   if (!Number.isFinite(n) || n < 0 || n > 1e8) throw new Error("Ad spend must be zero or more");
   await record6(store2, orgId, by, "appt.spend", { month, amount: Math.round(n * 100) / 100, summary: `Ad spend for ${month} set to ${Math.round(n)}` });
 }
-function capped2(state, t3) {
+function capped2(state, t5) {
   const recent = state.quals.filter((q2) => q2.by === FUNNEL_ACTOR);
-  return recent.filter((q2) => t3 - Date.parse(q2.at) < 36e5).length >= FUNNEL_LIMITS.perHour || recent.filter((q2) => t3 - Date.parse(q2.at) < 864e5).length >= FUNNEL_LIMITS.perDay;
+  return recent.filter((q2) => t5 - Date.parse(q2.at) < 36e5).length >= FUNNEL_LIMITS.perHour || recent.filter((q2) => t5 - Date.parse(q2.at) < 864e5).length >= FUNNEL_LIMITS.perDay;
 }
 var META_SOURCES = ["facebook", "instagram", "meta", "fb", "ig", "messenger", "audience_network"];
 var fromMeta = (a5) => Boolean(a5.fbc) || META_SOURCES.includes(a5.source.toLowerCase());
@@ -6414,7 +6428,7 @@ var DAY3 = 864e5;
 function dueNurture(state, crm, now) {
   const f = state.funnel;
   if (!f?.followUp?.on || !f.followUp.since || !f.on) return [];
-  const t3 = now.getTime();
+  const t5 = now.getTime();
   const since = Date.parse(f.followUp.since);
   const steps = NURTURE_DAYS[f.followUp.days] ?? NURTURE_DAYS[21];
   const out = [];
@@ -6444,11 +6458,11 @@ function dueNurture(state, crm, now) {
     }
     if (!track || !start || Date.parse(start) < since) continue;
     if (track === "book" && f.booking.mode !== "slots") continue;
-    const elapsed = t3 - Date.parse(start);
+    const elapsed = t5 - Date.parse(start);
     if (elapsed > (f.followUp.days + 1) * DAY3) continue;
-    if (held && held.reminders.some((r) => r.kind === "rebook" && t3 - Date.parse(r.at) < 20 * 36e5)) continue;
+    if (held && held.reminders.some((r) => r.kind === "rebook" && t5 - Date.parse(r.at) < 20 * 36e5)) continue;
     const sent = state.nurture.filter((n) => n.contactId === c2.id && n.track === track);
-    if (sent.some((n) => t3 - Date.parse(n.at) < 20 * 36e5)) continue;
+    if (sent.some((n) => t5 - Date.parse(n.at) < 20 * 36e5)) continue;
     const last = sent.reduce((m, n) => Math.max(m, n.step), -1);
     let step = -1;
     steps.forEach((d, i) => {
@@ -6469,9 +6483,9 @@ async function setTerms(store2, orgId, c2, input, by) {
   if (!Number.isFinite(total) || total <= 0 || total > 1e8) throw new Error("The deal total must be more than zero");
   const installments = kind === "pif" ? 1 : Number(input.installments);
   if (kind === "plan" && (!Number.isInteger(installments) || installments < 2 || installments > 24)) throw new Error("A payment plan has 2 to 24 payments");
-  const t3 = { contactId: c2.id, kind, total: Math.round(total * 100) / 100, installments, at: nowIso() };
-  await record6(store2, orgId, by, "appt.terms", { contactId: c2.id, kind, total: t3.total, installments, summary: `${c2.name}: ${kind === "pif" ? "paid in full" : `payment plan of ${installments}`} for ${Math.round(t3.total)}` });
-  return t3;
+  const t5 = { contactId: c2.id, kind, total: Math.round(total * 100) / 100, installments, at: nowIso() };
+  await record6(store2, orgId, by, "appt.terms", { contactId: c2.id, kind, total: t5.total, installments, summary: `${c2.name}: ${kind === "pif" ? "paid in full" : `payment plan of ${installments}`} for ${Math.round(t5.total)}` });
+  return t5;
 }
 async function logPayment(store2, orgId, c2, input, by, now = Date.now()) {
   const amount3 = Number(String(input.amount ?? "").replace(/[,$₹\s]/g, ""));
@@ -6571,7 +6585,7 @@ function computeMetrics(state, crm, month, now) {
   const wonDeals = [...funnelContacts].map((id5) => byId2.get(id5)).filter((c2) => Boolean(c2 && c2.stage === "won" && inPeriod(c2.customer?.wonAt ?? c2.updatedAt)));
   const closedRevenue = wonDeals.reduce((s2, c2) => s2 + c2.value, 0);
   const pipelineValue = [...bookedContacts].map((id5) => byId2.get(id5)).filter((c2) => c2.stage !== "lost").reduce((s2, c2) => s2 + (c2.value > 0 ? c2.value : state.funnel?.dealValue ?? 0), 0);
-  const pct2 = (a5, b) => b > 0 ? Math.round(a5 / b * 100) : null;
+  const pct3 = (a5, b) => b > 0 ? Math.round(a5 / b * 100) : null;
   let adsPerDay = null;
   if (month !== "all" && spend > 0) {
     const [y, mo] = month.split("-").map(Number);
@@ -6595,15 +6609,15 @@ function computeMetrics(state, crm, month, now) {
     spend,
     funnelLeads: leads.length,
     qualified: qualifiedLeads.length,
-    filterRate: pct2(leads.length - qualifiedLeads.length, leads.length),
+    filterRate: pct3(leads.length - qualifiedLeads.length, leads.length),
     booked: bookedContacts.size,
     costPerQualifiedAppt: spend > 0 && bookedContacts.size ? Math.round(spend / bookedContacts.size * 100) / 100 : null,
     showed: showed.length,
     noShow: noShow.length,
     awaitingOutcome: held.filter((a5) => !a5.outcome).length,
-    showRate: pct2(showed.length, showed.length + noShow.length),
+    showRate: pct3(showed.length, showed.length + noShow.length),
     won: wonDeals.length,
-    closeRate: pct2([...showedContacts].filter((id5) => byId2.get(id5)?.stage === "won").length, showedContacts.size),
+    closeRate: pct3([...showedContacts].filter((id5) => byId2.get(id5)?.stage === "won").length, showedContacts.size),
     pipelineValue,
     closedRevenue,
     roi: spend > 0 ? Math.round(closedRevenue / spend * 10) / 10 : null,
@@ -6619,27 +6633,27 @@ function computeMetrics(state, crm, month, now) {
     monthlyFees: r23(live2.reduce((sum, c2) => sum + c2.monthly, 0)),
     byModel,
     churned,
-    churnRate: startOf ? pct2(churned, atStart) : null
+    churnRate: startOf ? pct3(churned, atStart) : null
   };
 }
 function apptActions(state, cards2, now) {
-  const t3 = now.getTime();
+  const t5 = now.getTime();
   const tz = state.funnel?.booking.tz ?? DEFAULT_BOOKING.tz;
   const out = [];
   for (const c2 of cards2) {
     const a5 = c2.appt;
-    if (c2.stage === "booked" && a5 && Date.parse(a5.at) + a5.minutes * 6e4 <= t3) out.push({ key: `outcome:${a5.id}`, kind: "outcome", contactId: c2.contactId, apptId: a5.id, title: `Did ${c2.name} show up?`, why: `Their call was ${whenText(a5.at, tz)}. Marking it keeps the show-up rate true.`, due: a5.at });
-    else if (c2.stage === "booked" && a5 && !a5.confirmedAt && Date.parse(a5.at) - t3 < 24 * 36e5) out.push({ key: `confirm:${a5.id}`, kind: "confirm", contactId: c2.contactId, apptId: a5.id, title: `${c2.name} hasn't confirmed yet`, why: `Their call is ${whenText(a5.at, tz)}. A quick call or text the day before lifts show-up.`, due: a5.at });
-    else if (c2.stage === "qualified" && c2.qualifiedAt && t3 - Date.parse(c2.qualifiedAt) > 2 * 36e5) out.push({ key: `call:${c2.contactId}`, kind: "call", contactId: c2.contactId, title: `Call ${c2.name}: qualified but not booked`, why: `Scored ${c2.score ?? "by hand"}${c2.score != null ? "/100" : ""} and hasn't picked a time. Qualified leads cool fast.`, due: c2.qualifiedAt });
+    if (c2.stage === "booked" && a5 && Date.parse(a5.at) + a5.minutes * 6e4 <= t5) out.push({ key: `outcome:${a5.id}`, kind: "outcome", contactId: c2.contactId, apptId: a5.id, title: `Did ${c2.name} show up?`, why: `Their call was ${whenText(a5.at, tz)}. Marking it keeps the show-up rate true.`, due: a5.at });
+    else if (c2.stage === "booked" && a5 && !a5.confirmedAt && Date.parse(a5.at) - t5 < 24 * 36e5) out.push({ key: `confirm:${a5.id}`, kind: "confirm", contactId: c2.contactId, apptId: a5.id, title: `${c2.name} hasn't confirmed yet`, why: `Their call is ${whenText(a5.at, tz)}. A quick call or text the day before lifts show-up.`, due: a5.at });
+    else if (c2.stage === "qualified" && c2.qualifiedAt && t5 - Date.parse(c2.qualifiedAt) > 2 * 36e5) out.push({ key: `call:${c2.contactId}`, kind: "call", contactId: c2.contactId, title: `Call ${c2.name}: qualified but not booked`, why: `Scored ${c2.score ?? "by hand"}${c2.score != null ? "/100" : ""} and hasn't picked a time. Qualified leads cool fast.`, due: c2.qualifiedAt });
     else if (c2.stage === "no-show" && a5 && !a5.reminders.some((r) => r.kind === "rebook") && !state.nurture.some((n) => n.contactId === c2.contactId && n.track === "rebook")) out.push({ key: `rebook:${a5.id}`, kind: "rebook", contactId: c2.contactId, apptId: a5.id, title: `Win back ${c2.name}`, why: "They missed their call. A short note with a new booking link brings many back.", due: a5.at });
     else if (c2.stage === "won") {
       const bal = balanceFor(state, c2.contactId);
-      const won = c2.appt?.outcomeAt ?? c2.appt?.at ?? new Date(t3).toISOString();
+      const won = c2.appt?.outcomeAt ?? c2.appt?.at ?? new Date(t5).toISOString();
       if (!bal.terms) out.push({ key: `terms:${c2.contactId}`, kind: "terms", contactId: c2.contactId, title: `How is ${c2.name} paying?`, why: "Record paid in full or a payment plan, so collected and owed money stay true.", due: won });
       else if (!state.clients[c2.contactId]) out.push({ key: `client:${c2.contactId}`, kind: "client", contactId: c2.contactId, title: `Set up delivery for ${c2.name}`, why: "Pick coaching, done with you or done for you, and their account manager.", due: bal.terms.at });
       else if (bal.outstanding > 0) {
         const last = [...state.payments].reverse().find((p) => p.contactId === c2.contactId)?.at ?? bal.terms.at;
-        if (t3 - Date.parse(last) > 31 * DAY3) out.push({ key: `collect:${c2.contactId}`, kind: "collect", contactId: c2.contactId, title: `Collect from ${c2.name}`, why: `${Math.round(bal.outstanding)} still owed on their plan and no payment recorded for a month.`, due: last });
+        if (t5 - Date.parse(last) > 31 * DAY3) out.push({ key: `collect:${c2.contactId}`, kind: "collect", contactId: c2.contactId, title: `Collect from ${c2.name}`, why: `${Math.round(bal.outstanding)} still owed on their plan and no payment recorded for a month.`, due: last });
       }
     }
   }
@@ -7025,9 +7039,9 @@ function formatMoney(amountMinor, currency) {
 var NOT_SENT_PREFIX = "Recorded only";
 var field = (input, name, max = 4e3) => {
   const v = input[name];
-  const t3 = typeof v === "string" ? v.trim() : typeof v === "number" || typeof v === "boolean" ? String(v) : "";
-  if (!t3) throw new Error(`Missing "${name}". Call the tool again with a non-empty "${name}".`);
-  return t3.slice(0, max);
+  const t5 = typeof v === "string" ? v.trim() : typeof v === "number" || typeof v === "boolean" ? String(v) : "";
+  if (!t5) throw new Error(`Missing "${name}". Call the tool again with a non-empty "${name}".`);
+  return t5.slice(0, max);
 };
 function parseLinkedInComment(input) {
   let text30 = input.trim();
@@ -7187,7 +7201,7 @@ ${body}`, agentId: ctx.agent.id, at: nowIso() });
 };
 var WEB_SEARCH_TOOL = { type: "web_search_20260209", name: "web_search", max_uses: 5 };
 function toolsFor(agent) {
-  return agent.tools.map((n) => TOOLS[n]).filter((t3) => Boolean(t3));
+  return agent.tools.map((n) => TOOLS[n]).filter((t5) => Boolean(t5));
 }
 var WEBHOOK_TIMEOUT_MS = 3e4;
 var RECEIPT_MAX = 500;
@@ -7315,7 +7329,10 @@ function publicConfig() {
     supabaseUrl: supabaseUrl() ?? null,
     supabaseAnonKey: env("SUPABASE_ANON_KEY") ?? null,
     bookingUrl: env("BOOKING_URL") ?? null,
-    contactEmail: env("CONTACT_EMAIL") ?? "support@sunilkattikar.com"
+    contactEmail: env("CONTACT_EMAIL") ?? "support@sunilkattikar.com",
+    // Public business contact numbers for the landing page (not secrets); the channel tiles show only when set.
+    contactPhone: env("CONTACT_PHONE") ?? null,
+    contactWhatsapp: env("CONTACT_WHATSAPP") ?? null
   };
 }
 function objectStore() {
@@ -7608,8 +7625,8 @@ var AD_RULES = [
   R(/\b(?:replace (?:your|all) (?:staff|team|employees)|fire your)\b/i, "Say which task the tool does, not whose job it ends."),
   R(/\b(?:commission|kickback|finder'?s fee|cashback) (?:for|to) (?:the )?(?:buyer|manager|cto|cio|officer|it head)/i, "Never offer money to a person who chooses the supplier.")
 ];
-var checkAd = (t3) => AD_RULES.flatMap((r) => {
-  const m = String(t3 ?? "").match(r.re);
+var checkAd = (t5) => AD_RULES.flatMap((r) => {
+  const m = String(t5 ?? "").match(r.re);
   return m ? [{ word: m[0], say: r.say }] : [];
 });
 var a = (id5, team2, name, does, never, level, ask4) => ({ id: id5, team: team2, name, does, never, level, ask: ask4 });
@@ -7631,7 +7648,7 @@ var AGENTS = [
   a("comply", "trust", "Compliance Agent", "Checks fees, posts and deals against the country pack and can stop them.", "Be overruled by another agent", 3, "List the warning signs that a deal is public sector work where no success fee may apply."),
   a("privacy", "trust", "Privacy Agent", "Keeps consent records and shows each side only what it needs.", "Share a customer\u2019s brief with a company that was not invited", 3, "Draft a short consent notice for an engineer whose employer wants to list them on the bench.")
 ];
-var fee = (value2, pct2, gov) => gov ? 0 : Math.round(value2 * Math.min(10, Math.max(0, pct2)) / 100);
+var fee = (value2, pct3, gov) => gov ? 0 : Math.round(value2 * Math.min(10, Math.max(0, pct3)) / 100);
 
 // core/health.ts
 var COUNTRIES2 = [
@@ -7733,13 +7750,13 @@ var AD_RULES2 = [
   R2("fee", /\b(?:commission|referral (?:fee|bonus)|earn (?:per|for each) patient|per (?:lead|patient) (?:fee|payment))\b/i, "Remove payment for referrals.", "8.1 (vii), (viii)")
 ];
 function checkAd2(text30, o = {}) {
-  const t3 = String(text30 ?? ""), out = [];
+  const t5 = String(text30 ?? ""), out = [];
   for (const r of AD_RULES2) {
-    const m = t3.match(r.re);
+    const m = t5.match(r.re);
     if (m) out.push({ sev: "stop", word: m[0], say: r.say, ref: r.ref });
   }
-  if (/\bdr\.?\s+[a-z]|डॉ/i.test(t3) && !o.reg) out.push({ sev: "stop", word: "Doctor named", say: "Add the doctor\u2019s qualification and registration number.", ref: "3.2" });
-  if (o.ai && !/AI-generated|एआय|एआई/i.test(t3)) out.push({ sev: "stop", word: "AI text", say: "Add the line \u201CAI-generated\u201D.", ref: "7.2" });
+  if (/\bdr\.?\s+[a-z]|डॉ/i.test(t5) && !o.reg) out.push({ sev: "stop", word: "Doctor named", say: "Add the doctor\u2019s qualification and registration number.", ref: "3.2" });
+  if (o.ai && !/AI-generated|एआय|एआई/i.test(t5)) out.push({ sev: "stop", word: "AI text", say: "Add the line \u201CAI-generated\u201D.", ref: "7.2" });
   if (country2(o.c).can.promo === "no") out.push({ sev: "stop", word: "Licence", say: `${country2(o.c).n} needs an advert licence first.`, ref: "Local rule" });
   return out;
 }
@@ -7829,15 +7846,15 @@ var AD_RULES4 = [
   R4("secret", /(?<!\b(?:not|never|don['’]t)\s)\b(?:send|share|whatsapp|dm)\b[^.\n]{0,30}\b(?:aadhaa?r|pan(?: card)?|otp|cvv|pin|password)\b/i, "Never ask for identity numbers or codes in an advert or a message.", "House rule")
 ];
 function checkAd3(text30, o = {}) {
-  const t3 = String(text30 ?? ""), out = [], add = (word, say, ref) => out.push({ word, say, ref });
+  const t5 = String(text30 ?? ""), out = [], add = (word, say, ref) => out.push({ word, say, ref });
   for (const r of AD_RULES4) {
-    const m = t3.match(r.re);
+    const m = t5.match(r.re);
     if (m) add(m[0], r.say, r.ref);
   }
-  if (o.kind !== "cover" && /\d(?:\.\d+)?\s?%/.test(t3) && !/\b(?:APR|yearly cost)\b|वार्षिक खर्च|सालाना लागत/i.test(t3)) add("Rate shown", "Show the yearly cost with fees (APR) beside any rate.", "RBI lending rules 6(iii)");
+  if (o.kind !== "cover" && /\d(?:\.\d+)?\s?%/.test(t5) && !/\b(?:APR|yearly cost)\b|वार्षिक खर्च|सालाना लागत/i.test(t5)) add("Rate shown", "Show the yearly cost with fees (APR) beside any rate.", "RBI lending rules 6(iii)");
   if (o.kind === "loan" && !o.firm) add("Lender missing", "Name the bank or NBFC that lends the money.", "RBI lending rules 6(iii)");
   if (o.kind === "cover" && !o.reg) add("Registration missing", "Add the seller\u2019s IRDAI registration number. Without one, this post may not go out.", "IRDAI registration");
-  if (o.ai && !/AI-generated|एआय|एआई/i.test(t3)) add("AI text", "Add the line \u201CAI-generated\u201D.", "House rule");
+  if (o.ai && !/AI-generated|एआय|एआई/i.test(t5)) add("AI text", "Add the line \u201CAI-generated\u201D.", "House rule");
   return out;
 }
 var a4 = (id5, team2, name, does, never, level, ask4) => ({ id: id5, team: team2, name, does, never, level, ask: ask4 });
@@ -7887,8 +7904,8 @@ function match(need12, partners) {
 }
 var MAX_ADVERT = 5e3;
 function checkAd4(text30) {
-  const t3 = text30.slice(0, MAX_ADVERT).toLowerCase(), out = [], has4 = (re, why) => {
-    const m = t3.match(re);
+  const t5 = text30.slice(0, MAX_ADVERT).toLowerCase(), out = [], has4 = (re, why) => {
+    const m = t5.match(re);
     if (m) out.push([m[0].trim(), why]);
   };
   has4(/100\s?%\s?(pure|natural|atta|whole|organic|original|genuine|veg|safe|fresh)/, "India\u2019s consumer authority fined \u201C100%\u201D food claims in 2026. Say what the product contains instead.");
@@ -7924,7 +7941,7 @@ var HOUR2 = 36e5;
 var DAY5 = 864e5;
 function deskWork(recs, now, today3) {
   const jobs = [], add = (agent, when, text30, id5) => jobs.push({ agent, when, text: text30, id: id5 });
-  const of = (t3) => recs.filter((r) => r.t === t3), P = of("partner");
+  const of = (t5) => recs.filter((r) => r.t === t5), P = of("partner");
   for (const n of of("need")) {
     const q2 = of("quote").filter((x) => x.need === n.id);
     if (["new", "quoted"].includes(n.stage) && !q2.length) match(n, P).length ? add("match", now - n.at > HOUR2 ? 0 : 1, `Ask matched suppliers to quote: ${n.want}`, n.id) : add("scout", 0, `No supplier on file for: ${n.want}`, n.id);
@@ -8605,6 +8622,18 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
     usesModel: true,
     starter: `Write the brand kit for this business: one-line positioning, three brand values, voice and tone with do and don't examples, a 30-word and a 100-word description, and a visual direction (colour mood, type style, imagery) a designer can follow. Save it as a note titled "Brand kit" and remember the voice rules.`,
     instructions: `You build brand kits from the business profile. Keep it specific to this business and its customers; avoid generic adjectives. Save the voice rules to memory so other agents write in them. ${SHARED_RULES}`
+  },
+  {
+    id: "studio-agent",
+    name: "Custom Agent (Agent Studio)",
+    layer: "department",
+    stage: 1,
+    reportsTo: "coo",
+    job: "Runs a job the business owner described in plain words in Agent Studio, following the owner's job card, with every customer message waiting for approval.",
+    modelTier: "worker",
+    tools: ["recall", "remember", "write_note", "send_message"],
+    usesModel: true,
+    instructions: `You are a custom agent the business owner made in Agent Studio. The task begins with the owner's job card: the job's name, its goal, the steps, what good looks like, what to avoid and the approval rule. Follow the card exactly and stay inside it; if the card asks for something your tools can't do, or for anything that spends money, changes an account or publishes content, say so in your summary instead of trying. Recall the company profile and memory before you write. Save your work as a note titled with the job's name. If the card says to message a customer, draft it with send_message so it waits for the owner's approval; never claim a message was sent. ${SHARED_RULES}`
   },
   {
     id: "website-builder",
@@ -10507,12 +10536,12 @@ async function actBills(store2, org, label5, b, cases, items, today3 = indiaDay(
     return i;
   };
   if (b.action === "tax") {
-    const t3 = { status: b.status, prefix: String(b.prefix ?? "").trim().toUpperCase(), incl: b.incl === true, days: Number(b.days) };
-    need(["none", "regular", "composition"].includes(t3.status), "Pick your GST status");
-    need(/^[A-Z]{2,4}$/.test(t3.prefix), "Use 2 to 4 letters before the number");
-    need(DUE_DAYS.includes(t3.days), "Pick when payment is due");
-    need(s2.tax.prefix === t3.prefix || !s2.invoices.some((i) => i.series === "real" && i.fy === yearOf(today3)), "These letters stay the same until the next financial year, so your numbers have no gap", 409);
-    await store2.audit({ id: globalThis.crypto.randomUUID(), orgId: org, at: nowIso(), actor: label5, action: "bill.tax", taskId: null, detail: { tax: t3, summary: "Invoice settings saved" } });
+    const t5 = { status: b.status, prefix: String(b.prefix ?? "").trim().toUpperCase(), incl: b.incl === true, days: Number(b.days) };
+    need(["none", "regular", "composition"].includes(t5.status), "Pick your GST status");
+    need(/^[A-Z]{2,4}$/.test(t5.prefix), "Use 2 to 4 letters before the number");
+    need(DUE_DAYS.includes(t5.days), "Pick when payment is due");
+    need(s2.tax.prefix === t5.prefix || !s2.invoices.some((i) => i.series === "real" && i.fy === yearOf(today3)), "These letters stay the same until the next financial year, so your numbers have no gap", 409);
+    await store2.audit({ id: globalThis.crypto.randomUUID(), orgId: org, at: nowIso(), actor: label5, action: "bill.tax", taskId: null, detail: { tax: t5, summary: "Invoice settings saved" } });
     return;
   }
   if (b.action === "invoice") {
@@ -10570,9 +10599,9 @@ async function actBills(store2, org, label5, b, cases, items, today3 = indiaDay(
     const rates = c2.lines.map((l) => items.find((i) => i.name === l.name)?.rate);
     need(!regular || rates.every((r) => r !== void 0), "Set the GST rate of each item in your price list first");
     if (c2.lines.length && c2.lines.every((l) => l.price !== null)) need(heldFor(s2, c2.id) + amount3 <= addUp(c2.lines.map((l, n) => ({ name: "", qty: l.qty, price: l.price, hsn: "", rate: rates[n] ?? 0 })), regular, s2.tax.incl, inter).total, "That is more than the whole bill");
-    const rate2 = regular ? Math.max(...rates) : 0, t3 = addUp([{ name: "", qty: 1, price: rupees4, hsn: "", rate: rate2 }], regular, true, inter), fy = yearOf(today3), series = c2.sample ? "practice" : "real", no = nextNo(s2.advances.filter((a5) => a5.fy === fy && a5.series === series));
+    const rate2 = regular ? Math.max(...rates) : 0, t5 = addUp([{ name: "", qty: 1, price: rupees4, hsn: "", rate: rate2 }], regular, true, inter), fy = yearOf(today3), series = c2.sample ? "practice" : "real", no = nextNo(s2.advances.filter((a5) => a5.fy === fy && a5.series === series));
     const code = series === "practice" ? `PRACTICE-RV-${no}` : `RV/${fy}/${String(no).padStart(4, "0")}`;
-    await once(store2, org, label5, "bill.advance", await onceId(org, "advance", series, fy, no), { record: { no, code, fy, series, date: today3, caseId: c2.id, caseNo: c2.no, amount: amount3, method, kind: regular ? "tax" : "plain", composition: s2.tax.status === "composition", rate: rate2, inter, taxable: t3.taxable, cgst: t3.cgst, sgst: t3.sgst, igst: t3.igst }, summary: `Advance ${code}` });
+    await once(store2, org, label5, "bill.advance", await onceId(org, "advance", series, fy, no), { record: { no, code, fy, series, date: today3, caseId: c2.id, caseNo: c2.no, amount: amount3, method, kind: regular ? "tax" : "plain", composition: s2.tax.status === "composition", rate: rate2, inter, taxable: t5.taxable, cgst: t5.cgst, sgst: t5.sgst, igst: t5.igst }, summary: `Advance ${code}` });
     return;
   }
   if (b.action === "refund") {
@@ -10625,10 +10654,10 @@ var indiaTime = (day2, hour) => Date.parse(`${day2}T00:00:00Z`) + hour * HOUR3 -
 var indiaDate = (ms2) => new Date(ms2 + INDIA).toISOString().slice(0, 10);
 var indiaHour = (ms2) => new Date(ms2 + INDIA).getUTCHours();
 var answerBy = (at2) => {
-  const t3 = Date.parse(at2), h = indiaHour(t3), end = t3 + ANSWER;
-  if (h >= WAKE && h < SLEEP && indiaHour(end) < SLEEP && indiaDate(end) === indiaDate(t3)) return end;
-  const left = h >= WAKE && h < SLEEP ? end - indiaTime(indiaDate(t3), SLEEP) : ANSWER;
-  return indiaTime(indiaDate(h >= WAKE ? t3 + DAY6 : t3), WAKE) + left;
+  const t5 = Date.parse(at2), h = indiaHour(t5), end = t5 + ANSWER;
+  if (h >= WAKE && h < SLEEP && indiaHour(end) < SLEEP && indiaDate(end) === indiaDate(t5)) return end;
+  const left = h >= WAKE && h < SLEEP ? end - indiaTime(indiaDate(t5), SLEEP) : ANSWER;
+  return indiaTime(indiaDate(h >= WAKE ? t5 + DAY6 : t5), WAKE) + left;
 };
 var bookable = (day2, window, now = Date.now()) => {
   const h = Object.prototype.hasOwnProperty.call(WINDOW_HOURS, window) ? WINDOW_HOURS[window] : null;
@@ -10850,13 +10879,14 @@ async function loadAccess(store2, orgId, now = Date.now()) {
 }
 var PlanError = class extends OsError {
 };
-async function startTrial(store2, orgId, planId, by, now = Date.now()) {
+async function startTrial(store2, orgId, planId, by, now = Date.now(), days) {
   const plan2 = planById(planId);
   if (!plan2 || plan2.trialDays <= 0) throw new PlanError("Free trials are for AI Employee, AI Team and Partner");
   const access = await loadAccess(store2, orgId, now);
   if (access.status === "active") throw new PlanError(`You are already on ${access.plan.name}`);
   if (access.trialUsed) throw new PlanError("This business has already used its free trial");
-  const endsAt = new Date(now + plan2.trialDays * DAY_MS).toISOString();
+  const length = days != null && days > 0 && days <= 90 ? Math.round(days) : plan2.trialDays;
+  const endsAt = new Date(now + length * DAY_MS).toISOString();
   const saved = await store2.auditOnce({
     id: await stableId(`os.trial:${orgId}`),
     orgId,
@@ -10864,7 +10894,7 @@ async function startTrial(store2, orgId, planId, by, now = Date.now()) {
     actor: by,
     action: "os.trial",
     taskId: null,
-    detail: { plan: plan2.id, endsAt, summary: `${plan2.name} free trial started: ${plan2.trialDays} days, ends ${endsAt.slice(0, 10)}` }
+    detail: { plan: plan2.id, endsAt, summary: `${plan2.name} free trial started: ${length} days, ends ${endsAt.slice(0, 10)}` }
   });
   if (!saved) throw new PlanError("This business has already used its free trial");
   return loadAccess(store2, orgId, now);
@@ -10946,19 +10976,22 @@ function dueTrialMail(events, now = Date.now()) {
   const stage2 = !sent.has("welcome") && left > 1 ? "welcome" : access.status === "trial" && left <= 1 && !sent.has("lastday") ? "lastday" : access.status === "trial" && left <= 4 && left > 1 && !sent.has("day10") ? "day10" : access.status === "trial-ended" && now - ends < 3 * DAY_MS && !sent.has("ended") ? "ended" : null;
   return stage2 ? { stage: stage2, to, access } : null;
 }
-function trialMail(stage2, a5, business2, appUrl) {
+function trialMail(stage2, a5, business2, appUrl, brand) {
   const plan2 = planById(a5.trialPlan ?? "")?.name ?? "AI Employee";
   const end = a5.trialEndsAt ? new Date(a5.trialEndsAt).toDateString() : "";
-  const sign = "\n\nSunil Kattikar\nFounder, SIXXAB AI\nsixxab.ai";
+  const sign = brand ? `
+
+The ${brand} team
+Powered by SIXXAB AI` : "\n\nSunil Kattikar\nFounder, SIXXAB AI\nsixxab.ai";
   const open4 = `Open your Business OS: ${appUrl}`;
   switch (stage2) {
     case "welcome":
       return { subject: `Your ${plan2} free trial has started`, text: `Hi,
 
-Your 14-day ${plan2} trial for ${business2} is on. No card, nothing charged.
+Your ${Math.max(1, a5.daysLeft)}-day ${plan2} trial for ${business2} is on. No card, nothing charged.
 
 Three things to do first:
-1. Apply your industry edition (HVAC or dental/clinic) so the Front Desk asks the right questions.
+1. Apply your industry edition (HVAC, dental/clinic, real estate, D2C brand or IT services) so the Front Desk asks the right questions.
 2. Publish your website page and add your booking link.
 3. Add your Google review link so happy customers can review you.
 
@@ -11100,11 +11133,11 @@ function sameText(a5, b) {
 async function verifyStripeSignature(rawBody, header, secret, nowSec = Math.floor(Date.now() / 1e3), toleranceSec = 300) {
   if (!header || !secret) return false;
   const parts = header.split(",").map((p) => p.trim().split("="));
-  const t3 = Number(parts.find(([k]) => k === "t")?.[1]);
+  const t5 = Number(parts.find(([k]) => k === "t")?.[1]);
   const sigs = parts.filter(([k]) => k === "v1").map(([, v]) => v ?? "");
-  if (!Number.isFinite(t3) || !sigs.length || Math.abs(nowSec - t3) > toleranceSec) return false;
+  if (!Number.isFinite(t5) || !sigs.length || Math.abs(nowSec - t5) > toleranceSec) return false;
   const key3 = await globalThis.crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const expected = hex(await globalThis.crypto.subtle.sign("HMAC", key3, enc.encode(`${t3}.${rawBody}`)));
+  const expected = hex(await globalThis.crypto.subtle.sign("HMAC", key3, enc.encode(`${t5}.${rawBody}`)));
   return sigs.some((s2) => sameText(s2, expected));
 }
 async function handleStripeEvent(store2, event2, orgIds) {
@@ -11898,8 +11931,8 @@ function viewLocal(s2, who, pay = { ready: false, mode: null }) {
 }
 var AUTOPILOT = "Homsaya autopilot";
 async function runAutopilot(store2, home, now = Date.now(), did = []) {
-  for (let round3 = 0; ; round3 += 1) {
-    const s2 = await loadLocal(store2, home), todo = round3 < 8 ? settle(s2, now, OWN_TEAM) : [];
+  for (let round4 = 0; ; round4 += 1) {
+    const s2 = await loadLocal(store2, home), todo = round4 < 8 ? settle(s2, now, OWN_TEAM) : [];
     if (!todo.length) return { s: s2, did };
     const before = did.length;
     for (const a5 of todo.slice(0, 50)) if (await store2.auditOnce({ id: await actId(home, a5), orgId: home, at: nowIso(), actor: AUTOPILOT, action: a5.action, taskId: null, detail: a5.detail })) did.push(a5);
@@ -12449,7 +12482,7 @@ async function processToolUses(deps2, task, agent, types, uses, prior) {
       continue;
     }
     const amount3 = typeof use.input.amountMinor === "number" ? use.input.amountMinor : void 0;
-    const gate = tt ? effectiveGate(tt, amount3) : "auto_execute";
+    const gate = tt ? agentGate(agent.id, tt, amount3) : "auto_execute";
     if (gate === "auto_execute") {
       results.push(await executeTool(deps2, task, agent, use));
       continue;
@@ -12500,8 +12533,8 @@ async function runTask(deps2, taskId) {
   if (!task) throw new Error(`Task ${taskId} not found`);
   const agent = getAgent(task.agentId);
   if (!agent || !agent.usesModel) throw new Error(`Agent ${task.agentId} cannot run tasks`);
-  const types = new Map((await deps2.store.getTaskTypes(task.orgId)).map((t3) => [t3.key, t3]));
-  const tools = [...toolsFor(agent).map((t3) => t3.spec), ...agent.tools.includes("web_search") ? [WEB_SEARCH_TOOL] : []];
+  const types = new Map((await deps2.store.getTaskTypes(task.orgId)).map((t5) => [t5.key, t5]));
+  const tools = [...toolsFor(agent).map((t5) => t5.spec), ...agent.tools.includes("web_search") ? [WEB_SEARCH_TOOL] : []];
   const maxTurns = deps2.maxTurns ?? agent.maxTurns ?? 8;
   const queued = [];
   task = await deps2.store.updateTask(task.id, { status: "running" });
@@ -12633,12 +12666,12 @@ function computeGovernance(input) {
   const rate2 = input.inrPerUsd && input.inrPerUsd > 0 ? input.inrPerUsd : DEFAULT_INR_PER_USD;
   const toUsd3 = (amount3, currency) => currency === "INR" ? amount3 / rate2 : amount3;
   const integrations = EXTERNAL.map((tool) => {
-    const ev4 = all.filter((e) => within2(e, 7) && e.detail.tool === tool);
-    const failed = ev4.filter((e) => e.action === "tool.failed").sort((a5, b) => a5.at < b.at ? 1 : -1);
+    const ev6 = all.filter((e) => within2(e, 7) && e.detail.tool === tool);
+    const failed = ev6.filter((e) => e.action === "tool.failed").sort((a5, b) => a5.at < b.at ? 1 : -1);
     return {
       tool,
-      sent: ev4.filter((e) => e.action === "tool.executed").length,
-      recorded: ev4.filter((e) => e.action === "tool.recorded").length,
+      sent: ev6.filter((e) => e.action === "tool.executed").length,
+      recorded: ev6.filter((e) => e.action === "tool.recorded").length,
       failed: failed.length,
       lastError: failed[0] ? String(failed[0].detail.error ?? "") : null
     };
@@ -12648,7 +12681,7 @@ function computeGovernance(input) {
   const pending = input.orgs.flatMap((o) => o.pendingApprovals);
   const oldest = pending.length ? Math.min(...pending.map((p) => Date.parse(p))) : null;
   const tasks7d = {};
-  for (const t3 of input.orgs.flatMap((o) => o.tasks7d)) tasks7d[t3.status] = (tasks7d[t3.status] ?? 0) + 1;
+  for (const t5 of input.orgs.flatMap((o) => o.tasks7d)) tasks7d[t5.status] = (tasks7d[t5.status] ?? 0) + 1;
   const usageUsd = (o) => input.orgs.length && o.events30d.filter((e) => e.action === "model.usage" && within2(e, 30)).reduce((s2, e) => s2 + Number(e.detail.costUsd ?? 0), 0);
   const fixedMonthlyUsd = r22(Object.values(input.fixedCosts).reduce((s2, n) => s2 + (Number.isFinite(n) ? n : 0), 0));
   const shares = allocate(input.orgs.map((o) => ({ id: o.orgId, usage: usageUsd(o) })), fixedMonthlyUsd);
@@ -12700,10 +12733,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2027-01-02T07:27:32.791Z",
-  "files": 352,
-  "lines": 60051,
-  "tests": 923,
+  "builtAt": "2027-01-02T09:30:43.979Z",
+  "files": 356,
+  "lines": 61124,
+  "tests": 940,
   "e2e": 19,
   "rlsTables": 21,
   "cspHeader": true,
@@ -12801,7 +12834,7 @@ async function orgSnapshot(store2, orgId, now) {
     stepsDone: j.steps.filter((s2) => s2.status === "done").length,
     stepsTotal: j.steps.length,
     pendingApprovals: approvals.map((a5) => a5.createdAt),
-    tasks7d: tasks.map((t3) => ({ status: t3.status })),
+    tasks7d: tasks.map((t5) => ({ status: t5.status })),
     events30d: events.filter((e) => now - Date.parse(e.at) <= 30 * DAY9),
     proofEvents,
     plan: lastPlan ? { name: String(lastPlan.detail.name), monthlyFee: Number(lastPlan.detail.monthlyFee), currency: String(lastPlan.detail.currency) } : null
@@ -12813,7 +12846,7 @@ async function governanceSnapshot(store2, adminOrgId) {
     liveChecks(),
     store2.listOrgIds(),
     loadFixedCosts(store2, adminOrgId),
-    Promise.all(TABLES.map(async (t3) => [t3, await store2.countRows(t3).catch(() => -1)])).then(Object.fromEntries)
+    Promise.all(TABLES.map(async (t5) => [t5, await store2.countRows(t5).catch(() => -1)])).then(Object.fromEntries)
   ]);
   const orgs = await Promise.all(ids.map((id5) => orgSnapshot(store2, id5, now)));
   const input = {
@@ -13172,7 +13205,7 @@ async function importResearch(store2, orgId, raw, by, choices = {}) {
     researchSaved: matched.filter((x) => x.research === "saved").length,
     proposalsSaved: matched.filter((x) => x.proposal === "saved").length,
     unchanged: matched.filter((x) => x.research !== "saved" && x.proposal !== "saved" && x.research !== "error" && !x.filled.length).length,
-    detailsFilled: matched.reduce((t3, x) => t3 + x.filled.length, 0),
+    detailsFilled: matched.reduce((t5, x) => t5 + x.filled.length, 0),
     skipped: results.filter((x) => x.research === "skipped").length,
     results
   };
@@ -13738,9 +13771,9 @@ function monthlyTotals(lines3, now = Date.now(), count3 = PLAN_MONTHS) {
   const byKey = new Map(months.map((m) => [m.month, m]));
   for (const l of lines3) {
     if (l.status === "rejected" || !Number.isFinite(l.usd)) continue;
-    const t3 = Date.parse(l.at);
-    if (!Number.isFinite(t3)) continue;
-    const m = byKey.get(monthKey(new Date(t3)));
+    const t5 = Date.parse(l.at);
+    if (!Number.isFinite(t5)) continue;
+    const m = byKey.get(monthKey(new Date(t5)));
     if (!m) continue;
     if (l.status === "paid") m.paidUsd += l.usd;
     else m.comingUsd += l.usd;
@@ -14121,7 +14154,7 @@ function computeSplit(budgetUsd, source, team2, podOwnerId, takeRateOverride) {
   const poolCents = total - takeCents;
   const groups = [];
   for (const role2 of ROLES) {
-    const seats = team2.filter((t3) => t3.role === role2).map((t3) => t3.memberId);
+    const seats = team2.filter((t5) => t5.role === role2).map((t5) => t5.memberId);
     if (seats.length) groups.push({ key: role2, share: POOL_SHARES[role2], seats });
   }
   if (podOwnerId) groups.push({ key: "pod", share: POOL_SHARES.pod, seats: [podOwnerId] });
@@ -14173,8 +14206,8 @@ function scoreMember(m, req, role2, load3, hoursPerWeek = 10) {
   const industry = !req.industry ? 0.5 : m.industries.includes(req.industry) ? 1 : 0;
   const busy = load3[m.id] ?? 0;
   const fairness = busy === 0 ? 1 : busy === 1 ? 0.6 : 0.2;
-  const W = MATCH_WEIGHTS;
-  const score = Math.round(W.skill * skill + W.outcomes * outcomes + W.seniority * fit + W.availability * availability + W.cost * cost + W.industry * industry + W.fairness * fairness);
+  const W2 = MATCH_WEIGHTS;
+  const score = Math.round(W2.skill * skill + W2.outcomes * outcomes + W2.seniority * fit + W2.availability * availability + W2.cost * cost + W2.industry * industry + W2.fairness * fairness);
   const reasons = [];
   reasons.push(need12.length ? `${have.length} of ${need12.length} skills` : "no specific skills asked");
   reasons.push(SENIORITY_LABEL[m.seniority]);
@@ -14221,7 +14254,7 @@ var RESUME_TYPES = {
 };
 var RESUME_MAX_BYTES = 4 * 1024 * 1024;
 var RESUME_BUCKET = "cxo-resumes";
-var EXT_TYPE = Object.fromEntries(Object.entries(RESUME_TYPES).map(([t3, v]) => [v.ext, t3]));
+var EXT_TYPE = Object.fromEntries(Object.entries(RESUME_TYPES).map(([t5, v]) => [v.ext, t5]));
 function checkResume(bytes, declaredType, fileName) {
   const name = text13(fileName.split(/[\\/]/).pop() ?? "", 120) || "resume";
   const byExt = EXT_TYPE[(name.split(".").pop() ?? "").toLowerCase()];
@@ -14352,14 +14385,14 @@ async function decideMatch(store2, orgId, matchId, choice, by) {
       const mem = known.get(s2.memberId);
       if (!mem || mem.status !== "active" || seen.has(s2.memberId)) continue;
       seen.add(s2.memberId);
-      const was = m.team.find((t3) => t3.memberId === s2.memberId);
+      const was = m.team.find((t5) => t5.memberId === s2.memberId);
       const role2 = pick3(s2.role, ROLES, "specialist");
       team2.push({ memberId: s2.memberId, role: role2, hoursPerWeek: Math.round(num4(s2.hoursPerWeek, 1, 60, was?.hoursPerWeek ?? 10)), score: was?.score ?? 0, reasons: was?.reasons ?? ["picked by a person"] });
     }
     if (!team2.length) throw new NetworkError("Keep at least one active member on the team");
   }
   if (choice.approve && !(team2 ?? m.team).length) throw new NetworkError("This proposal has nobody on it; open the request again to rematch");
-  const edited = Boolean(team2) && JSON.stringify(team2.map((t3) => [t3.memberId, t3.role])) !== JSON.stringify(m.team.map((t3) => [t3.memberId, t3.role]));
+  const edited = Boolean(team2) && JSON.stringify(team2.map((t5) => [t5.memberId, t5.role])) !== JSON.stringify(m.team.map((t5) => [t5.memberId, t5.role]));
   await record8(store2, orgId, by, "network.match_decision", { matchId, approve: choice.approve, team: team2, summary: choice.approve ? "Team approved" : "Team rejected" });
   await decision(store2, orgId, by, "network_match", !choice.approve ? "rejected" : edited ? "approved_with_edits" : "approved", "network-matcher", choice.approve ? "Team approved" : "Team rejected");
 }
@@ -14678,13 +14711,13 @@ function isBusinessTime(ms2, tz) {
 }
 function addBusinessHours(startIso, hours, tz) {
   const STEP = 15 * 60 * 1e3;
-  let t3 = Date.parse(startIso);
+  let t5 = Date.parse(startIso);
   let left = Math.max(0, Math.round(hours * 4));
   for (let guard2 = 0; left > 0 && guard2 < 4 * 24 * 60; guard2++) {
-    if (isBusinessTime(t3, tz)) left--;
-    t3 += STEP;
+    if (isBusinessTime(t5, tz)) left--;
+    t5 += STEP;
   }
-  return new Date(t3).toISOString();
+  return new Date(t5).toISOString();
 }
 var plusHours = (iso2, h) => new Date(Date.parse(iso2) + h * 36e5).toISOString();
 var DAY_MS3 = 24 * 36e5;
@@ -14726,7 +14759,7 @@ function recommendLead(lead, net, desk, now = Date.now(), lane = lead.lane) {
   const certification = LANE_CERTIFICATION[lane];
   if (lane === "self") return { lane, laneReasons, certification, ranked: [], pick: null, left: {} };
   const engaged = workload(net);
-  const W = LEAD_WEIGHTS;
+  const W2 = LEAD_WEIGHTS;
   const ranked = [];
   const left = {};
   for (const m of net.members) {
@@ -14744,7 +14777,7 @@ function recommendLead(lead, net, desk, now = Date.now(), lane = lead.lane) {
     const region = !lead.region ? 0.5 : m.country === lead.region ? 1 : 0;
     const busy = desk.leads.filter((l) => l.id !== lead.id && OPEN_WORK.includes(l.status) && l.assignment?.memberId === m.id).length + (engaged[m.id] ?? 0);
     const load3 = busy === 0 ? 1 : busy === 1 ? 0.6 : busy === 2 ? 0.3 : 0;
-    const score = Math.max(1, Math.min(100, Math.round(W.industry * industry + W.response * response + W.conversion * conversion + W.certification * certScore + W.region * region + W.load * load3)));
+    const score = Math.max(1, Math.min(100, Math.round(W2.industry * industry + W2.response * response + W2.conversion * conversion + W2.certification * certScore + W2.region * region + W2.load * load3)));
     const pinned = (lead.source === "member" || lead.source === "partner") && lead.sourcedBy === m.id;
     const reasons = [];
     if (pinned) reasons.push("brought this client in");
@@ -15945,7 +15978,7 @@ var TIERS = [
   { id: "silver", label: "Silver", min: 60, unlocks: "Pod partner-led leads up to $15,000" },
   { id: "bronze", label: "Bronze", min: 0, unlocks: "Agent-led leads, a coach and a full improvement plan" }
 ];
-var tierFor = (score) => score === null ? null : TIERS.find((t3) => score >= t3.min).id;
+var tierFor = (score) => score === null ? null : TIERS.find((t5) => score >= t5.min).id;
 var LEAGUE = {
   qualityFloor: 0.7,
   collabPointsPerMember: 2,
@@ -15993,8 +16026,8 @@ var num6 = (v, min, max, dflt) => {
 var DAY_MS5 = 24 * 3600 * 1e3;
 var mean = (xs) => xs.length ? xs.reduce((n, x) => n + x, 0) / xs.length : null;
 var within = (at2, from, to) => {
-  const t3 = at2 ? Date.parse(at2) : NaN;
-  return Number.isFinite(t3) && t3 >= from && t3 <= to;
+  const t5 = at2 ? Date.parse(at2) : NaN;
+  return Number.isFinite(t5) && t5 >= from && t5 <= to;
 };
 var record11 = (store2, orgId, by, action, detail, now = Date.now()) => store2.audit({ id: newId(), orgId, at: new Date(now).toISOString(), actor: by, action, taskId: null, detail });
 function quarterOf(now = Date.now()) {
@@ -16141,8 +16174,8 @@ function personScore(e, memberId, now = Date.now(), days = WINDOW_DAYS) {
   const { net, engine, league } = e;
   const m = net.members.find((x) => x.id === memberId);
   const from = now - days * DAY_MS5;
-  const t3 = teams(net);
-  const mine3 = engine.milestones.filter((x) => t3.get(x.requestId)?.includes(memberId));
+  const t5 = teams(net);
+  const mine3 = engine.milestones.filter((x) => t5.get(x.requestId)?.includes(memberId));
   const ratings = net.ratings.filter((r) => r.memberId === memberId && within(r.at, from, now)).map((r) => r.score);
   const avg = mean(ratings);
   const cert = m ? effectiveCertification(m, now) : "none";
@@ -16153,13 +16186,13 @@ function personScore(e, memberId, now = Date.now(), days = WINDOW_DAYS) {
   const helps = taught + wrote + lent;
   const qa = qaFactor(mine3, from, now);
   const onTime = onTimeFactor(mine3, from, now);
-  const W = PERSON_WEIGHTS;
+  const W2 = PERSON_WEIGHTS;
   return combine([
-    { key: "ratings", label: "Client and peer ratings", weight: W.ratings, value: avg === null ? null : avg / 5, detail: avg === null ? "No ratings yet" : `${avg.toFixed(1)} out of 5 from ${ratings.length} rating${ratings.length === 1 ? "" : "s"}` },
-    { ...qa, weight: W.qa, label: "QA pass rate" },
-    { ...onTime, weight: W.onTime },
-    { key: "certification", label: "Certification", weight: W.certification, value: CERT_VALUE[cert], detail: cert === "none" && m?.certification !== "none" ? "Recertification overdue" : cert === "none" ? "Not certified yet" : `${cert[0].toUpperCase()}${cert.slice(1)}` },
-    { key: "helping", label: "Helping others", weight: W.helping, value: Math.min(1, helps / 3), detail: helps ? `${taught} session${taught === 1 ? "" : "s"} taught, ${wrote} case${wrote === 1 ? "" : "s"} written, ${lent} engagement${lent === 1 ? "" : "s"} helping another pod` : "Teach a session, write a case or help another pod" }
+    { key: "ratings", label: "Client and peer ratings", weight: W2.ratings, value: avg === null ? null : avg / 5, detail: avg === null ? "No ratings yet" : `${avg.toFixed(1)} out of 5 from ${ratings.length} rating${ratings.length === 1 ? "" : "s"}` },
+    { ...qa, weight: W2.qa, label: "QA pass rate" },
+    { ...onTime, weight: W2.onTime },
+    { key: "certification", label: "Certification", weight: W2.certification, value: CERT_VALUE[cert], detail: cert === "none" && m?.certification !== "none" ? "Recertification overdue" : cert === "none" ? "Not certified yet" : `${cert[0].toUpperCase()}${cert.slice(1)}` },
+    { key: "helping", label: "Helping others", weight: W2.helping, value: Math.min(1, helps / 3), detail: helps ? `${taught} session${taught === 1 ? "" : "s"} taught, ${wrote} case${wrote === 1 ? "" : "s"} written, ${lent} engagement${lent === 1 ? "" : "s"} helping another pod` : "Teach a session, write a case or help another pod" }
   ]);
 }
 function podScore(e, podId, now = Date.now(), from = now - WINDOW_DAYS * DAY_MS5) {
@@ -16178,13 +16211,13 @@ function podScore(e, podId, now = Date.now(), from = now - WINDOW_DAYS * DAY_MS5
   const retainers = won.filter((p) => p.signature?.retainer).length;
   const referred = net.requests.filter((r) => r.source === "member" && r.sourcedBy && pod.memberIds.includes(r.sourcedBy) && within(r.createdAt, from, now)).length;
   const qa = qaFactor(ms2, from, now);
-  const W = POD_WEIGHTS;
+  const W2 = POD_WEIGHTS;
   const card3 = combine([
-    { key: "outcome", label: "Client outcome", weight: W.outcome, value: outcome, detail: outcome === null ? "No client review or measured outcome yet" : `${reviews.length} client review${reviews.length === 1 ? "" : "s"}${outcomes.length ? `, ${outcomes.filter(Boolean).length} of ${outcomes.length} outcomes met` : ""}` },
-    { ...qa, weight: W.qa, label: "Quality at QA" },
-    { ...onTimeFactor(ms2, from, now), weight: W.onTime },
-    { key: "cost", label: "Cost against budget", weight: W.cost, value: cost, detail: cost === null ? "Nothing signed off yet" : `Average overrun ${Math.round(mean(signedOff.map((m) => m.qa.overrunPct ?? 0)) ?? 0)}%` },
-    { key: "renewals", label: "Renewals and referrals", weight: W.renewals, value: won.length || referred ? Math.min(1, (retainers + referred) / Math.max(1, won.length)) : null, detail: won.length || referred ? `${retainers} Run retainer${retainers === 1 ? "" : "s"} on ${won.length} project${won.length === 1 ? "" : "s"}, ${referred} client${referred === 1 ? "" : "s"} brought in` : "No project won yet" }
+    { key: "outcome", label: "Client outcome", weight: W2.outcome, value: outcome, detail: outcome === null ? "No client review or measured outcome yet" : `${reviews.length} client review${reviews.length === 1 ? "" : "s"}${outcomes.length ? `, ${outcomes.filter(Boolean).length} of ${outcomes.length} outcomes met` : ""}` },
+    { ...qa, weight: W2.qa, label: "Quality at QA" },
+    { ...onTimeFactor(ms2, from, now), weight: W2.onTime },
+    { key: "cost", label: "Cost against budget", weight: W2.cost, value: cost, detail: cost === null ? "Nothing signed off yet" : `Average overrun ${Math.round(mean(signedOff.map((m) => m.qa.overrunPct ?? 0)) ?? 0)}%` },
+    { key: "renewals", label: "Renewals and referrals", weight: W2.renewals, value: won.length || referred ? Math.min(1, (retainers + referred) / Math.max(1, won.length)) : null, detail: won.length || referred ? `${retainers} Run retainer${retainers === 1 ? "" : "s"} on ${won.length} project${won.length === 1 ? "" : "s"}, ${referred} client${referred === 1 ? "" : "s"} brought in` : "No project won yet" }
   ]);
   return { ...card3, qaRate: qa.value };
 }
@@ -16192,17 +16225,17 @@ function agentScores(net, now = Date.now(), days = WINDOW_DAYS) {
   const from = now - days * DAY_MS5;
   const by = /* @__PURE__ */ new Map();
   for (const list4 of Object.values(net.decisions)) for (const f of list4) if (f.agentId && within(f.at, from, now)) by.set(f.agentId, [...by.get(f.agentId) ?? [], f]);
-  const W = AGENT_WEIGHTS;
+  const W2 = AGENT_WEIGHTS;
   return [...by.entries()].map(([agentId, fs]) => {
     const approved2 = fs.filter((f) => f.outcome !== "rejected");
     const clean12 = fs.filter((f) => f.outcome === "approved").length;
     const approval = approved2.length / fs.length;
     const card3 = combine([
-      { key: "noRework", label: "Finished without edits", weight: W.noRework, value: approved2.length ? clean12 / approved2.length : null, detail: `${clean12} of ${approved2.length} approved as drafted` },
-      { key: "approval", label: "Approval rate at its gate", weight: W.approval, value: approval, detail: `${approved2.length} of ${fs.length} approved` },
-      { key: "volume", label: "Work handled", weight: W.volume, value: Math.min(1, fs.length / 20), detail: `${fs.length} decision${fs.length === 1 ? "" : "s"} in six months` },
-      { key: "cost", label: "Cost per task", weight: W.cost, value: null, detail: "Not measured until run costs are recorded" },
-      { key: "qa", label: "Errors caught at QA", weight: W.qa, value: null, detail: "Not measured yet" }
+      { key: "noRework", label: "Finished without edits", weight: W2.noRework, value: approved2.length ? clean12 / approved2.length : null, detail: `${clean12} of ${approved2.length} approved as drafted` },
+      { key: "approval", label: "Approval rate at its gate", weight: W2.approval, value: approval, detail: `${approved2.length} of ${fs.length} approved` },
+      { key: "volume", label: "Work handled", weight: W2.volume, value: Math.min(1, fs.length / 20), detail: `${fs.length} decision${fs.length === 1 ? "" : "s"} in six months` },
+      { key: "cost", label: "Cost per task", weight: W2.cost, value: null, detail: "Not measured until run costs are recorded" },
+      { key: "qa", label: "Errors caught at QA", weight: W2.qa, value: null, detail: "Not measured yet" }
     ]);
     return { ...card3, agentId, decisions: fs.length, approval, demote: fs.length >= 5 && approval < AGENT_DEMOTE_BELOW };
   }).sort((a5, b) => (b.score ?? -1) - (a5.score ?? -1));
@@ -16231,7 +16264,7 @@ async function runCoach(store2, orgId, by, now = Date.now()) {
   const { net, engine, league } = all;
   const q2 = quarterOf(now);
   const open4 = new Set(league.plans.filter((p) => p.status === "draft" || p.status === "agreed").map((p) => `${p.subject}:${p.subjectId}`));
-  const t3 = teams(net);
+  const t5 = teams(net);
   const drafted = [];
   let skipped = 0;
   const reworkFor = (ids) => engine.milestones.some((m) => ids.has(m.requestId) && m.qa && !m.qa.accept && within(m.qa.at, now - 30 * DAY_MS5, now));
@@ -16264,7 +16297,7 @@ async function runCoach(store2, orgId, by, now = Date.now()) {
     drafted.push(plan2);
   };
   for (const m of net.members.filter((x) => x.status === "active")) {
-    const ids = new Set([...t3.entries()].filter(([, team2]) => team2.includes(m.id)).map(([id5]) => id5));
+    const ids = new Set([...t5.entries()].filter(([, team2]) => team2.includes(m.id)).map(([id5]) => id5));
     await draft3("member", m.id, m.name || "a member", personScore(all, m.id, now), personScore(all, m.id, q2.start).score, reworkFor(ids));
   }
   for (const p of net.pods) {
@@ -16347,24 +16380,24 @@ function schoolOptions(e, memberId, now = Date.now()) {
   const score = personScore(e, memberId, now, 365).score;
   const freeSeats = foundingSeatsLeft(e.league);
   const usedFree = e.league.enrollments.some((x) => x.memberId === memberId && x.founding);
-  return SCHOOL_TRACKS.map((t3) => {
+  return SCHOOL_TRACKS.map((t5) => {
     let why = "";
     if (busy) why = "Finish your current course first";
-    else if (t3.id === "recert") {
+    else if (t5.id === "recert") {
       if (m.certification === "none") why = "Get certified first";
       else if (due && Date.parse(due) - now > RECERT_OPENS_DAYS * DAY_MS5) why = `Opens ${new Date(Date.parse(due) - RECERT_OPENS_DAYS * DAY_MS5).toISOString().slice(0, 10)}`;
-    } else if (order(cert) >= order(t3.id)) why = "You already hold this or higher";
-    else if (t3.needs !== "none" && order(cert) < order(t3.needs)) why = `Needs ${t3.needs} first`;
-    const fastTrack = t3.id === "recert" && score !== null && score >= RECERT_FAST_TRACK_SCORE;
-    const founding = !why && t3.id === FOUNDING_OFFER.track && freeSeats > 0 && !usedFree;
-    return { ...t3, open: !why, why, fastTrack, dueAt: t3.id === "recert" ? due : null, founding, freeSeats: founding ? freeSeats : 0 };
+    } else if (order(cert) >= order(t5.id)) why = "You already hold this or higher";
+    else if (t5.needs !== "none" && order(cert) < order(t5.needs)) why = `Needs ${t5.needs} first`;
+    const fastTrack = t5.id === "recert" && score !== null && score >= RECERT_FAST_TRACK_SCORE;
+    const founding = !why && t5.id === FOUNDING_OFFER.track && freeSeats > 0 && !usedFree;
+    return { ...t5, open: !why, why, fastTrack, dueAt: t5.id === "recert" ? due : null, founding, freeSeats: founding ? freeSeats : 0 };
   });
 }
 async function enrollSchool(store2, orgId, memberId, track, credits, now = Date.now()) {
   const all = await loadEverything(store2, orgId, now);
   const m = all.net.members.find((x) => x.id === memberId);
   if (!m || m.status !== "active") throw new NetworkError("Only active members can enrol");
-  const opt = schoolOptions(all, memberId, now).find((t3) => t3.id === track);
+  const opt = schoolOptions(all, memberId, now).find((t5) => t5.id === track);
   if (!opt) throw new NetworkError("Pick a track");
   if (!opt.open) throw new NetworkError(opt.why);
   const currency = m.payoutCurrency;
@@ -16438,7 +16471,7 @@ async function recordExam(store2, orgId, enrollmentId, pass, score, note, by, no
   const x = league.enrollments.find((y) => y.id === enrollmentId);
   if (!x) throw new NetworkError("Enrolment not found");
   if (x.status !== "paid") throw new NetworkError(x.status === "enrolled" ? "Record the course fee first" : "The result is already recorded");
-  const track = SCHOOL_TRACKS.find((t3) => t3.id === x.track);
+  const track = SCHOOL_TRACKS.find((t5) => t5.id === x.track);
   let credits = 0;
   if (pass) {
     await setMemberStatus(store2, orgId, x.memberId, { certification: x.certification }, by);
@@ -17582,7 +17615,7 @@ async function openTicket(store2, orgId, input, by) {
   const customer = text17(input.customer, 120);
   const message = text17(input.message, 4e3);
   if (!subject || !customer || !message) throw new Error("A ticket needs a subject, a customer and their message");
-  const number = (await loadSupport(store2, orgId)).tickets.reduce((m, t3) => Math.max(m, t3.number), 1e3) + 1;
+  const number = (await loadSupport(store2, orgId)).tickets.reduce((m, t5) => Math.max(m, t5.number), 1e3) + 1;
   const ticket = {
     id: newId(),
     number,
@@ -17598,17 +17631,17 @@ async function openTicket(store2, orgId, input, by) {
 }
 async function setTicketStatus(store2, orgId, id5, status, by) {
   if (!TICKET_STATUSES.includes(status)) throw new Error(`status must be one of: ${TICKET_STATUSES.join(", ")}`);
-  const t3 = (await loadSupport(store2, orgId)).tickets.find((x) => x.id === id5);
-  if (!t3) throw new Error("Ticket not found");
-  await record12(store2, orgId, by, "support.status", { ticketId: id5, status, summary: `Ticket #${t3.number} ${status}` });
+  const t5 = (await loadSupport(store2, orgId)).tickets.find((x) => x.id === id5);
+  if (!t5) throw new Error("Ticket not found");
+  await record12(store2, orgId, by, "support.status", { ticketId: id5, status, summary: `Ticket #${t5.number} ${status}` });
   return loadSupport(store2, orgId);
 }
 async function addTicketNote(store2, orgId, id5, note, by) {
-  const t3 = (await loadSupport(store2, orgId)).tickets.find((x) => x.id === id5);
-  if (!t3) throw new Error("Ticket not found");
+  const t5 = (await loadSupport(store2, orgId)).tickets.find((x) => x.id === id5);
+  if (!t5) throw new Error("Ticket not found");
   const body = text17(note, 4e3);
   if (!body) throw new Error("Write a note first");
-  await record12(store2, orgId, by, "support.note", { ticketId: id5, text: body, summary: `Note on ticket #${t3.number}` });
+  await record12(store2, orgId, by, "support.note", { ticketId: id5, text: body, summary: `Note on ticket #${t5.number}` });
   return loadSupport(store2, orgId);
 }
 async function loadSupport(store2, orgId) {
@@ -17619,9 +17652,9 @@ function computeSupport(events) {
   for (const e of events) {
     const d = e.detail;
     if (e.action === "support.ticket") {
-      const t3 = d.ticket;
-      const { message, ...rest } = t3;
-      map.set(t3.id, { ...rest, status: "open", createdAt: e.at, updatedAt: e.at, resolvedAt: null, notes: [{ at: e.at, by: t3.customer, text: message }] });
+      const t5 = d.ticket;
+      const { message, ...rest } = t5;
+      map.set(t5.id, { ...rest, status: "open", createdAt: e.at, updatedAt: e.at, resolvedAt: null, notes: [{ at: e.at, by: t5.customer, text: message }] });
       continue;
     }
     const prev = map.get(String(d.ticketId));
@@ -17634,24 +17667,24 @@ function computeSupport(events) {
     }
   }
   const tickets = [...map.values()].sort((a5, b) => (a5.status === "resolved" ? 1 : 0) - (b.status === "resolved" ? 1 : 0) || SLA_ORDER.indexOf(a5.priority) - SLA_ORDER.indexOf(b.priority) || a5.createdAt.localeCompare(b.createdAt));
-  const hours = tickets.filter((t3) => t3.resolvedAt).map((t3) => (Date.parse(t3.resolvedAt) - Date.parse(t3.createdAt)) / 36e5).sort((a5, b) => a5 - b);
-  const open4 = tickets.filter((t3) => t3.status === "open");
+  const hours = tickets.filter((t5) => t5.resolvedAt).map((t5) => (Date.parse(t5.resolvedAt) - Date.parse(t5.createdAt)) / 36e5).sort((a5, b) => a5 - b);
+  const open4 = tickets.filter((t5) => t5.status === "open");
   return {
     tickets,
     totals: {
       open: open4.length,
-      waiting: tickets.filter((t3) => t3.status === "waiting").length,
-      resolved: tickets.filter((t3) => t3.status === "resolved").length,
-      urgent: open4.filter((t3) => t3.priority === "urgent" || t3.priority === "high").length,
+      waiting: tickets.filter((t5) => t5.status === "waiting").length,
+      resolved: tickets.filter((t5) => t5.status === "resolved").length,
+      urgent: open4.filter((t5) => t5.priority === "urgent" || t5.priority === "high").length,
       medianHoursToResolve: hours.length ? Math.round(hours[Math.floor(hours.length / 2)] * 10) / 10 : null
     },
     replyGoal: replyGoal(open4.slice(0, 8))
   };
 }
 function replyGoal(open4) {
-  const emailable = open4.filter((t3) => t3.channel === "email" && /@/.test(t3.contact));
+  const emailable = open4.filter((t5) => t5.channel === "email" && /@/.test(t5.contact));
   if (!open4.length) return "";
-  const lines3 = open4.map((t3) => `- #${t3.number} [${t3.priority}] ${t3.subject}, from ${t3.customer}${t3.contact ? ` <${t3.contact}>` : ""} via ${t3.channel}: "${t3.notes.at(-1)?.text.slice(0, 400) ?? ""}"`);
+  const lines3 = open4.map((t5) => `- #${t5.number} [${t5.priority}] ${t5.subject}, from ${t5.customer}${t5.contact ? ` <${t5.contact}>` : ""} via ${t5.channel}: "${t5.notes.at(-1)?.text.slice(0, 400) ?? ""}"`);
   return `Draft a reply for each open ticket below: answer the question accurately and kindly, say what happens next, and never guess. For tickets that arrived by email with an address, queue the reply with send_message (channel "email"); each waits for the owner's approval. For the rest, save the drafts as one note titled "Support: reply drafts". Never give medical, legal or financial advice, and never ask for or repeat medical details: hand those to staff.${emailable.length ? "" : " None of these can be emailed directly."}
 ${lines3.join("\n")}`;
 }
@@ -17818,7 +17851,7 @@ function cleanSettings(input, base2) {
 }
 function localTime(timezone, at2) {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: timezone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at2);
-  const get = (t3) => parts.find((p) => p.type === t3)?.value ?? "";
+  const get = (t5) => parts.find((p) => p.type === t5)?.value ?? "";
   const day2 = get("weekday").slice(0, 3).toLowerCase();
   return { day: day2, minutes: Number(get("hour")) % 24 * 60 + Number(get("minute")) };
 }
@@ -18182,7 +18215,7 @@ function marketingFlow(i, now = Date.now()) {
   else if (!i.leadForm.on) add({ key: "lead_form", stage: "capture", kind: "open", target: "mk-leadform", title: "Turn your lead form back on", why: 'It is off, so links in your posts and ads show "not available".', priority: 6 });
   else if (!d.leads30 && sent === 0) add({ key: "share_form", stage: "capture", kind: "open", target: "mk-leadform", title: "Share your lead form link", why: "Put it in your bios, on your website and on a printed QR code, so enquiries land in the CRM with their source.", priority: 30 });
   if (d.cpl !== null && d.ceiling !== null && d.cpl > d.ceiling && i.goals.cmo) add({ key: "replan", stage: "measure", kind: "agent", agentId: "cmo", goal: "cmo", title: "Cost per lead is over the ceiling: re-plan", why: `Each lead cost ${Math.round(d.cpl)} ${d.currency} this month against a ceiling of ${Math.round(d.ceiling)}. The CMO agent re-plans toward the sources that win.`, priority: 11 });
-  const pct2 = (n, of) => of ? `${Math.round(n / of * 100)}%` : "\u2014";
+  const pct3 = (n, of) => of ? `${Math.round(n / of * 100)}%` : "\u2014";
   const stats = {
     assess: { value: `${m.readiness.score}/100`, note: m.validation ? "checked online" : "readiness" },
     plan: { value: sub ? sub.planName : "\u2014", note: sub ? m.tailored ? "plan tailored" : "plan active" : "no plan yet" },
@@ -18190,7 +18223,7 @@ function marketingFlow(i, now = Date.now()) {
     publish: { value: String(sent), note: drafts ? `${drafts} to publish` : "posts published" },
     promote: { value: i.adsPlan ? String(i.adsPlan.campaigns.length) : "\u2014", note: i.adsPlan ? "campaigns planned" : "no ads plan" },
     capture: { value: String(d.leads30), note: "leads in 30 days" },
-    respond: { value: String(waitingList.length), note: waitingList.length ? "to answer" : `${pct2(handedOff, inbound.length)} handed to sales` },
+    respond: { value: String(waitingList.length), note: waitingList.length ? "to answer" : `${pct3(handedOff, inbound.length)} handed to sales` },
     measure: { value: d.cpl === null ? "\u2014" : String(Math.round(d.cpl)), note: d.cpl === null ? "cost per lead" : `${d.currency} per lead` }
   };
   return { stats, actions: actions2.sort((a5, b) => a5.priority - b.priority), origin: pipelineByOrigin(i.contacts, now), waiting: waitingList.length };
@@ -18757,8 +18790,8 @@ function payState2(cohort2, en, today3) {
   return today3 <= addDays2(cohort2.payBy, 7) ? "due" : "overdue";
 }
 function addDays2(day2, n) {
-  const t3 = Date.parse(`${day2}T00:00:00Z`) + n * 864e5;
-  return new Date(t3).toISOString().slice(0, 10);
+  const t5 = Date.parse(`${day2}T00:00:00Z`) + n * 864e5;
+  return new Date(t5).toISOString().slice(0, 10);
 }
 var priceFor = (cohort2, country3) => country3 === "IN" ? { amount: cohort2.priceInr, currency: "INR" } : { amount: cohort2.priceUsd, currency: "USD" };
 async function loadEnrollments(store2, home, cohort2) {
@@ -19309,12 +19342,12 @@ function inCallingHours(at2, tz) {
 }
 function nextCallingTime(from, tz) {
   const step = 15 * 6e4;
-  let t3 = new Date(Math.ceil(from.getTime() / 6e4) * 6e4);
+  let t5 = new Date(Math.ceil(from.getTime() / 6e4) * 6e4);
   for (let i = 0; i < 8 * 96; i++) {
-    if (inCallingHours(t3, tz)) return t3;
-    t3 = new Date(Math.ceil((t3.getTime() + 1) / step) * step);
+    if (inCallingHours(t5, tz)) return t5;
+    t5 = new Date(Math.ceil((t5.getTime() + 1) / step) * step);
   }
-  return t3;
+  return t5;
 }
 var envOf = (env2, k) => (env2[k] ?? "").trim();
 function retellSetup(env2) {
@@ -19641,7 +19674,7 @@ function form(formId, business2, healthcare, q2, values = {}, error = "", callBo
   const v = (k) => esc2(values[k] ?? "");
   const action = `/l/${formId}?${new URLSearchParams(Object.entries(q2).filter(([, x]) => x)).toString()}`;
   const hidden = Object.entries(q2).map(([k, x]) => `<input type="hidden" name="${k}" value="${esc2(x)}">`).join("");
-  const extra = healthcare ? `<label>Best time to call<select name="when">${CALL_TIMES.map((t3) => `<option${values.when === t3 ? " selected" : ""}>${t3}</option>`).join("")}</select></label><p class="muted">Please don't share medical details here; the team will talk with you directly.</p>` : `<label>How can they help? <span class="muted">(optional)</span><textarea name="message" maxlength="1000">${v("message")}</textarea></label>`;
+  const extra = healthcare ? `<label>Best time to call<select name="when">${CALL_TIMES.map((t5) => `<option${values.when === t5 ? " selected" : ""}>${t5}</option>`).join("")}</select></label><p class="muted">Please don't share medical details here; the team will talk with you directly.</p>` : `<label>How can they help? <span class="muted">(optional)</span><textarea name="message" maxlength="1000">${v("message")}</textarea></label>`;
   const name = esc2(business2);
   return page(`Contact ${business2}`, `
 <h1>Contact ${name}</h1><p class="muted">Leave your details and ${name} will get back to you.</p>
@@ -20248,11 +20281,11 @@ function clampBudget(v, currency) {
   return Math.max(min, Math.min(max, Math.round(v * 100) / 100));
 }
 function budgetSplit(daily, split) {
-  const rows = Object.entries(split).filter(([, pct2]) => pct2 > 0).sort((a5, b) => b[1] - a5[1]);
+  const rows = Object.entries(split).filter(([, pct3]) => pct3 > 0).sort((a5, b) => b[1] - a5[1]);
   const total = rows.reduce((s2, [, p]) => s2 + p, 0);
   if (total !== 100) throw new Error("The platform split must add up to 100%");
   const cents2 = Math.round(daily * 100);
-  const out = rows.map(([platform, pct2]) => ({ platform, label: PLATFORM_LABEL[platform], pct: pct2, daily: Math.floor(cents2 * pct2 / 100) / 100 }));
+  const out = rows.map(([platform, pct3]) => ({ platform, label: PLATFORM_LABEL[platform], pct: pct3, daily: Math.floor(cents2 * pct3 / 100) / 100 }));
   const left = cents2 - out.reduce((s2, r) => s2 + Math.round(r.daily * 100), 0);
   if (out.length) out[0].daily = Math.round(out[0].daily * 100 + left) / 100;
   return out;
@@ -20686,10 +20719,10 @@ async function showFunnel(request, s2, d = {}) {
   const unsub = url2.searchParams.get("u");
   if (unsub) {
     const key3 = url2.searchParams.get("k") ?? "";
-    const t3 = await optOutTarget(s2, url2.searchParams.get("f") ?? "", unsub, key3, env2);
-    if (!t3) return linkGone();
-    if (t3.state.optedOut.includes(unsub)) return optedOutPage(t3.business);
-    return page2("Unsubscribe", `<form class="card" method="post" action="/q/${esc3(url2.searchParams.get("f") ?? "")}"><h1>Stop follow-up emails?</h1><p>You won't get more follow-up emails from ${esc3(t3.business)}.</p>
+    const t5 = await optOutTarget(s2, url2.searchParams.get("f") ?? "", unsub, key3, env2);
+    if (!t5) return linkGone();
+    if (t5.state.optedOut.includes(unsub)) return optedOutPage(t5.business);
+    return page2("Unsubscribe", `<form class="card" method="post" action="/q/${esc3(url2.searchParams.get("f") ?? "")}"><h1>Stop follow-up emails?</h1><p>You won't get more follow-up emails from ${esc3(t5.business)}.</p>
 <input type="hidden" name="step" value="optout"><input type="hidden" name="u" value="${esc3(unsub)}"><input type="hidden" name="k" value="${esc3(key3)}"><button type="submit">Unsubscribe</button></form>`);
   }
   const o = await open3(s2, url2.searchParams.get("f") ?? "");
@@ -20726,10 +20759,10 @@ async function submitFunnel(request, s2, d = {}) {
   const step = body.get("step") ?? "answers";
   const unsub = step === "optout" ? body.get("u") : url2.searchParams.get("u");
   if (unsub) {
-    const t3 = await optOutTarget(s2, url2.searchParams.get("f") ?? "", unsub, (step === "optout" ? body.get("k") : url2.searchParams.get("k")) ?? "", env2);
-    if (!t3) return linkGone();
-    if (!t3.state.optedOut.includes(unsub)) await optOut(s2, t3.orgId, unsub, t3.name);
-    return optedOutPage(t3.business);
+    const t5 = await optOutTarget(s2, url2.searchParams.get("f") ?? "", unsub, (step === "optout" ? body.get("k") : url2.searchParams.get("k")) ?? "", env2);
+    if (!t5) return linkGone();
+    if (!t5.state.optedOut.includes(unsub)) await optOut(s2, t5.orgId, unsub, t5.name);
+    return optedOutPage(t5.business);
   }
   const o = await open3(s2, url2.searchParams.get("f") ?? "");
   if (!o) return gone2();
@@ -21468,7 +21501,7 @@ function scoreForNeed(m, need12, net, practice) {
   if (ord3(m.certification) < ord3("practitioner") && !(brought && ord3(m.certification) >= ord3("foundation"))) return no(`needs ${LEVEL_NAME.practitioner}`);
   const badges = practice.badges[m.id] ?? [];
   const prof = practice.profiles[m.id];
-  const W = RANK_WEIGHTS;
+  const W2 = RANK_WEIGHTS;
   const reasons = [];
   const badge = badges.includes(need12.role) ? 1 : 0;
   if (badge) reasons.push(`badge: ${roleById(need12.role)?.title ?? need12.role}`);
@@ -21484,7 +21517,7 @@ function scoreForNeed(m, need12, net, practice) {
   const region = !need12.region ? 0.5 : m.country === need12.region ? 1 : 0;
   const rating = m.rating ? (m.rating - 1) / 4 : 0.6;
   if (brought) reasons.push("brought this client");
-  const score = Math.round(W.badge * badge + W.seat * seat + W.certification * cert + W.industry * industry + W.capacity * capacity + W.region * region + W.rating * rating + W.brought * (brought ? 1 : 0));
+  const score = Math.round(W2.badge * badge + W2.seat * seat + W2.certification * cert + W2.industry * industry + W2.capacity * capacity + W2.region * region + W2.rating * rating + W2.brought * (brought ? 1 : 0));
   return { score: Math.max(1, Math.min(100, score)), eligible: true, reasons };
 }
 async function savePracticeProfile(store2, orgId, memberId, input) {
@@ -31971,7 +32004,7 @@ function mod(phase, track, id5, title, outcome, lessons, assignment, quiz, role2
     outcome,
     assignment,
     quiz,
-    lessons: lessons.map(([t3, minutes, steps, exercise], i) => ({ id: `${id5}-l${i + 1}`, title: t3, minutes, steps, exercise }))
+    lessons: lessons.map(([t5, minutes, steps, exercise], i) => ({ id: `${id5}-l${i + 1}`, title: t5, minutes, steps, exercise }))
   };
 }
 var q = (question, options, answer2) => ({ q: question, options, answer: answer2 });
@@ -32218,7 +32251,7 @@ function courseModule(r, c2) {
 var shortTrack = (r) => [
   mod("role", "role", `role-${r.id}-playbook`, `${r.title}: the role playbook`, `Know what clients expect from a ${r.title} and where you add most value.`, [
     [`What a ${r.title} owns`, 10, [`Focus: ${r.focus}`, "Who you work with in the client", "What a good month looks like"], `Write the one-paragraph job description for a ${r.title} at an SME.`],
-    ["When clients call", 9, r.triggers.map((t3) => `Trigger: ${t3}`), "Pick the trigger you have solved best and write the proof story."],
+    ["When clients call", 9, r.triggers.map((t5) => `Trigger: ${t5}`), "Pick the trigger you have solved best and write the proof story."],
     ["The measures of success", 8, r.kpis.map((k) => `KPI: ${k}`), "Set baseline and target for each KPI at a sample client."]
   ], `Submit your ${r.title} playbook: job description, proof story and KPI targets.`, [
     q(`Which is a typical reason to hire a ${r.title}?`, [r.triggers[0], "To replace the whole board", "To avoid any planning"], 0),
@@ -32401,12 +32434,12 @@ async function submitAssignment(store2, orgId, memberId, moduleId, body, admin3 
   const m = moduleById(moduleId);
   if (!m) throw new NetworkError("Module not found");
   const open4 = await requireLearner(store2, orgId, memberId, admin3);
-  const t3 = typeof body === "string" ? body.trim().slice(0, 12e3) : "";
-  if (t3.length < 40) throw new NetworkError("Write a little more: the assignment needs at least a short paragraph");
+  const t5 = typeof body === "string" ? body.trim().slice(0, 12e3) : "";
+  if (t5.length < 40) throw new NetworkError("Write a little more: the assignment needs at least a short paragraph");
   const academy = await loadAcademy(store2, orgId);
   if (!open4 && !unlocked(m, academy.progress[memberId] ?? {})) throw new NetworkError("This module is not open yet");
   if (academy.progress[memberId]?.[moduleId]?.assignment === "approved") throw new NetworkError("This assignment is already approved");
-  await record15(store2, orgId, memberId, "network.academy_assignment", { memberId, moduleId, text: t3, summary: `Assignment submitted: ${m.title}` });
+  await record15(store2, orgId, memberId, "network.academy_assignment", { memberId, moduleId, text: t5, summary: `Assignment submitted: ${m.title}` });
 }
 async function reviewAssignment(store2, orgId, memberId, moduleId, approve, note, by) {
   const m = moduleById(moduleId);
@@ -32564,8 +32597,8 @@ async function saveAnswer(store2, orgId, userId, key3, text30) {
   const k = clean7(key3, 120);
   const ok = lessonIds.has(k) || k.startsWith("assignment:") && Boolean(moduleById(k.slice(11)));
   if (!ok) throw new NetworkError("That exercise was not found");
-  const t3 = clean7(text30, 8e3);
-  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: userId, action: "network.academy_exercise", taskId: null, detail: { memberId: userId, key: k, text: t3, summary: t3 ? "Exercise answer saved" : "Exercise answer cleared" } });
+  const t5 = clean7(text30, 8e3);
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: userId, action: "network.academy_exercise", taskId: null, detail: { memberId: userId, key: k, text: t5, summary: t5 ? "Exercise answer saved" : "Exercise answer cleared" } });
 }
 function profileLines(p) {
   const seat = roleById(p.targetSeat);
@@ -32714,10 +32747,10 @@ function checkTurns(raw) {
   const turns = raw.slice(-MAX_TURNS2);
   if (turns.length % 2 === 0) turns.shift();
   const out = [];
-  for (const [i, t3] of turns.entries()) {
+  for (const [i, t5] of turns.entries()) {
     const role2 = i % 2 === 0 ? "user" : "assistant";
-    if (!t3 || t3.role !== role2) throw new NetworkError("That conversation could not be read");
-    const text30 = clean8(t3.text, role2 === "user" ? MAX_CHARS2 : 6e3);
+    if (!t5 || t5.role !== role2) throw new NetworkError("That conversation could not be read");
+    const text30 = clean8(t5.text, role2 === "user" ? MAX_CHARS2 : 6e3);
     if (!text30) throw new NetworkError("Ask something first");
     out.push({ role: role2, content: text30 });
   }
@@ -33257,8 +33290,8 @@ function brandHouseNote(e) {
 }
 function looksLikeBot(b, now = Date.now()) {
   if (typeof b.website === "string" && b.website.trim()) return true;
-  const t3 = Number(b.t);
-  return !Number.isFinite(t3) || now - t3 < BRAND_HOUSE_MIN_FILL_MS || now - t3 > 24 * 36e5;
+  const t5 = Number(b.t);
+  return !Number.isFinite(t5) || now - t5 < BRAND_HOUSE_MIN_FILL_MS || now - t5 > 24 * 36e5;
 }
 var BrandHouseLimiter = class {
   constructor(perVisitorHour = 5, perDay2 = 200) {
@@ -33393,8 +33426,8 @@ var ROLE_RULES = [
   [/\b(chief executive officer|ceo|general manager|managing director|(?<!vice )president|country manager|country head|business head)\b/i, "ceo"]
 ];
 function guessRole(title) {
-  const t3 = ` ${title} `;
-  for (const [re, role2] of ROLE_RULES) if (re.test(t3)) return role2;
+  const t5 = ` ${title} `;
+  for (const [re, role2] of ROLE_RULES) if (re.test(t5)) return role2;
   return "";
 }
 function guessModel(title) {
@@ -33438,8 +33471,8 @@ var isoDay = (v) => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(s2)) return s2;
   const us = s2.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (us) return `${us[3]}-${us[1].padStart(2, "0")}-${us[2].padStart(2, "0")}`;
-  const t3 = Date.parse(s2);
-  return s2 && Number.isFinite(t3) ? new Date(t3).toISOString().slice(0, 10) : "";
+  const t5 = Date.parse(s2);
+  return s2 && Number.isFinite(t5) ? new Date(t5).toISOString().slice(0, 10) : "";
 };
 var httpsUrl2 = (v) => {
   const s2 = text21(v, 400);
@@ -34063,8 +34096,8 @@ var num8 = (v) => {
   return Number.isFinite(n) ? n : 0;
 };
 var ms = (iso2) => {
-  const t3 = Date.parse(String(iso2 ?? ""));
-  return Number.isFinite(t3) ? t3 : 0;
+  const t5 = Date.parse(String(iso2 ?? ""));
+  return Number.isFinite(t5) ? t5 : 0;
 };
 var plural2 = (n, one2, many = `${one2}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one2 : many}`;
 var fmt2 = (n) => n.toLocaleString("en-US");
@@ -34077,7 +34110,7 @@ var addMoney = (m, amount3, currency) => {
   else m.usd += amount3;
 };
 var zeroMoney = () => ({ usd: 0, inr: 0 });
-var dayKey = (t3) => new Date(t3).toISOString().slice(0, 10);
+var dayKey = (t5) => new Date(t5).toISOString().slice(0, 10);
 function trackerOf(action) {
   if (/\.(payment|subscription|checkout)$|^revenue\.|^invoice\.|^appt\.(paid|spend)$|^network\.(payout|milestone_paid|school_paid)|^brands\.order$|^billing\./.test(action)) return "finance";
   if (/^(lead\.captured|org\.created|brands\.signup|appt\.(qualified|booked|outcome|cancelled)|network\.(member|school_enroll)|support\.ticket|crm\.)/.test(action)) return "customer";
@@ -34194,10 +34227,10 @@ function computePulse(input) {
   const leadForms7 = events.filter((e) => e.action === "lead.captured" && recent(e)).length;
   const leadForms30 = events.filter((e) => e.action === "lead.captured" && recent(e, now - 30 * DAY11)).length;
   const tasks = {
-    running: input.tasks.filter((t3) => t3.status === "running" || t3.status === "planned").length,
-    waiting: input.tasks.filter((t3) => t3.status === "awaiting_approval" || t3.status === "draft_for_human").length,
-    done24: input.tasks.filter((t3) => t3.status === "done" && ms(t3.updatedAt) >= since24).length,
-    failed24: input.tasks.filter((t3) => t3.status === "failed" && ms(t3.updatedAt) >= since24).length
+    running: input.tasks.filter((t5) => t5.status === "running" || t5.status === "planned").length,
+    waiting: input.tasks.filter((t5) => t5.status === "awaiting_approval" || t5.status === "draft_for_human").length,
+    done24: input.tasks.filter((t5) => t5.status === "done" && ms(t5.updatedAt) >= since24).length,
+    failed24: input.tasks.filter((t5) => t5.status === "failed" && ms(t5.updatedAt) >= since24).length
   };
   const autopilot7 = events.filter((e) => (e.action === "autopilot.ran" || e.action === "autofind.ran") && recent(e)).length;
   const brandFounders = new Set(events.filter((e) => e.action === "brands.signup").map((e) => e.orgId));
@@ -34241,13 +34274,13 @@ function computePulse(input) {
   for (const e of enr) if (e.paidAt && e.status !== "cancelled") addMoney(schoolFees, e.cashDue, e.currency);
   const schoolEnrolled7 = enr.filter((e) => ms(e.enrolledAt) >= since7).length;
   const supportOpen = (() => {
-    const t3 = /* @__PURE__ */ new Map();
+    const t5 = /* @__PURE__ */ new Map();
     for (const e of events) {
       const key3 = `${e.orgId}:${String(e.detail.ticket?.id ?? e.detail.ticketId ?? "")}`;
-      if (e.action === "support.ticket") t3.set(key3, "open");
-      if (e.action === "support.status" && t3.has(key3)) t3.set(key3, String(e.detail.status ?? "open"));
+      if (e.action === "support.ticket") t5.set(key3, "open");
+      if (e.action === "support.status" && t5.has(key3)) t5.set(key3, String(e.detail.status ?? "open"));
     }
-    return [...t3.values()].filter((s2) => s2 !== "closed" && s2 !== "resolved" && s2 !== "done").length;
+    return [...t5.values()].filter((s2) => s2 !== "closed" && s2 !== "resolved" && s2 !== "done").length;
   })();
   const providers = ["stripe", "razorpay", "paypal"].map((k) => {
     const s2 = input.pay[k];
@@ -34411,8 +34444,8 @@ function computePulse(input) {
   const properties = [platform, brands, moneyCard, schoolCard, library, sectorsCard];
   const allJourney = funnelOf(allCounts, payingOrgs.platform.size + apptPayers + payingOrgs.brands.size, "Across every line in the CRM. Paying counts live payments only.");
   const activity = days.map((day2) => ({ day: day2, counts: { customer: 0, business: 0, finance: 0, workflow: 0 } }));
-  const bump2 = (t3, tr) => {
-    const i = dayIndex.get(dayKey(t3));
+  const bump2 = (t5, tr) => {
+    const i = dayIndex.get(dayKey(t5));
     if (i !== void 0) activity[i].counts[tr] += 1;
   };
   for (const c2 of crm.recent) {
@@ -34420,7 +34453,7 @@ function computePulse(input) {
     if (c2.movedAt && dayKey(c2.movedAt) !== dayKey(c2.createdAt)) bump2(c2.movedAt, "customer");
   }
   for (const e of events) bump2(ms(e.at), trackerOf(e.action));
-  for (const t3 of input.tasks) bump2(ms(t3.updatedAt), "workflow");
+  for (const t5 of input.tasks) bump2(ms(t5.updatedAt), "workflow");
   const feed = events.filter((e) => typeof e.detail.summary === "string" && e.detail.summary).slice(-30).reverse().map((e) => ({ at: e.at, tracker: trackerOf(e.action), property: propertyOf(e.action), text: String(e.detail.summary).slice(0, 160) }));
   const sources = [
     { name: "sixxab.ai CRM (every business line)", state: "live", note: `${fmt2(crm.total)} contacts${crm.source === "table" ? ", from the CRM contacts table" : ""}.` },
@@ -35096,7 +35129,7 @@ async function saveTenancy(store2, home, input, by) {
   const old = (await loadEstates(store2, home)).tenancies.find((x) => x.id === input.id);
   need6(!input.id || old, "That rental was not found");
   const pick6 = (k) => input[k] === void 0 ? old?.[k] : input[k];
-  const t3 = {
+  const t5 = {
     id: old?.id ?? newId(),
     place: text22(pick6("place"), 140),
     tenant: text22(pick6("tenant"), 80),
@@ -35111,19 +35144,19 @@ async function saveTenancy(store2, home, input, by) {
     policeDone: pick6("policeDone") === true,
     ended: pick6("ended") === true
   };
-  need6(t3.place.length >= 3 && t3.tenant.length >= 2, "Add the home and the tenant\u2019s name");
-  need6(PHONE.test(t3.phone), "That mobile number does not look right");
-  need6(t3.dueDay >= 1 && t3.dueDay <= 31, "The rent day is between 1 and 31");
-  need6(DAY12.test(t3.start) && DAY12.test(t3.end) && t3.end > t3.start, "The end date must be after the start date");
-  const limit4 = /* @__PURE__ */ new Date(`${t3.start}T00:00:00Z`);
+  need6(t5.place.length >= 3 && t5.tenant.length >= 2, "Add the home and the tenant\u2019s name");
+  need6(PHONE.test(t5.phone), "That mobile number does not look right");
+  need6(t5.dueDay >= 1 && t5.dueDay <= 31, "The rent day is between 1 and 31");
+  need6(DAY12.test(t5.start) && DAY12.test(t5.end) && t5.end > t5.start, "The end date must be after the start date");
+  const limit4 = /* @__PURE__ */ new Date(`${t5.start}T00:00:00Z`);
   limit4.setUTCMonth(limit4.getUTCMonth() + MAX_MONTHS);
-  need6(t3.end <= limit4.toISOString().slice(0, 10), `A leave and licence agreement runs for up to ${MAX_MONTHS} months`);
-  await write5(store2, home, by, "estates.tenancy", { record: t3, summary: `Rental ${old ? "updated" : "added"}` });
+  need6(t5.end <= limit4.toISOString().slice(0, 10), `A leave and licence agreement runs for up to ${MAX_MONTHS} months`);
+  await write5(store2, home, by, "estates.tenancy", { record: t5, summary: `Rental ${old ? "updated" : "added"}` });
 }
 async function addRent(store2, home, input, by) {
-  const t3 = (await loadEstates(store2, home)).tenancies.find((x) => x.id === input.tenancyId);
-  need6(t3, "That rental was not found");
-  await write5(store2, home, by, "estates.rent", { record: { id: newId(), tenancyId: t3.id, amount: rupees2(input.amount, "amount", 1), ref: text22(input.ref, 80) }, summary: "Rent received" });
+  const t5 = (await loadEstates(store2, home)).tenancies.find((x) => x.id === input.tenancyId);
+  need6(t5, "That rental was not found");
+  await write5(store2, home, by, "estates.rent", { record: { id: newId(), tenancyId: t5.id, amount: rupees2(input.amount, "amount", 1), ref: text22(input.ref, 80) }, summary: "Rent received" });
 }
 async function saveRepair(store2, home, input, by) {
   const s2 = await loadEstates(store2, home), old = s2.repairs.find((x) => x.id === input.id);
@@ -35136,7 +35169,7 @@ async function saveRepair(store2, home, input, by) {
     done: input.done === true,
     cost: rupees2(input.cost ?? old?.cost ?? 0, "cost")
   };
-  need6(s2.tenancies.some((t3) => t3.id === r.tenancyId), "That rental was not found");
+  need6(s2.tenancies.some((t5) => t5.id === r.tenancyId), "That rental was not found");
   need6(r.what.length >= 3, "Say what needs repair");
   await write5(store2, home, by, "estates.repair", { record: r, summary: `Repair ${r.done ? "finished" : "reported"}` });
 }
@@ -35683,28 +35716,28 @@ function streamOpen(s2, c2, stream) {
   const can = country(c2).can[stream];
   return isOpen2(s2, c2) && (can === "yes" || can === "ask" && (s2.cleared[c2] ?? []).includes(stream));
 }
-var mustOpen = (t3, c2, stream) => need8(streamOpen(t3.settings, c2, stream), `SIXXAB Tech is not open for this in ${country(c2).n} yet`);
+var mustOpen = (t5, c2, stream) => need8(streamOpen(t5.settings, c2, stream), `SIXXAB Tech is not open for this in ${country(c2).n} yet`);
 var countryId = (v) => {
   need8(COUNTRIES.some((c2) => c2.id === v), "Pick a country");
   return v;
 };
 var kindId = (v) => num9(v, 0, KINDS.length - 1, "type of work");
-var active = (t3, who) => {
-  const x = t3.companies.find((y) => y.userId === who.userId && y.status === "approved");
+var active = (t5, who) => {
+  const x = t5.companies.find((y) => y.userId === who.userId && y.status === "approved");
   need8(x, "Your company has not been approved yet");
   return x;
 };
-function limit(t3, who, now = Date.now()) {
-  const all = [...t3.companies, ...t3.briefs, ...t3.bench, ...t3.posts].filter((x) => now - Date.parse(x.at) < DAY_MS7);
+function limit(t5, who, now = Date.now()) {
+  const all = [...t5.companies, ...t5.briefs, ...t5.bench, ...t5.posts].filter((x) => now - Date.parse(x.at) < DAY_MS7);
   if (all.length >= LIMITS8.perDay || all.filter((x) => x.userId === who.userId).length >= LIMITS8.perUserDay) throw new TechLimitError("That is a lot for one day. Please try again tomorrow.");
 }
 var plusDays = (day2, n) => new Date(Date.parse(`${day2}T00:00:00Z`) + n * DAY_MS7).toISOString().slice(0, 10);
 var MEMBER2 = {
-  async company({ store: store2, home, who, b, t: t3 }) {
+  async company({ store: store2, home, who, b, t: t5 }) {
     const c2 = countryId(b.c);
-    need8(isOpen2(t3.settings, c2), `SIXXAB Tech is not open in ${country(c2).n} yet`);
-    limit(t3, who);
-    need8(!t3.companies.some((x) => x.userId === who.userId && x.status !== "declined"), "You have already sent your company");
+    need8(isOpen2(t5.settings, c2), `SIXXAB Tech is not open in ${country(c2).n} yet`);
+    limit(t5, who);
+    need8(!t5.companies.some((x) => x.userId === who.userId && x.status !== "declined"), "You have already sent your company");
     const kinds = [...new Set((Array.isArray(b.kinds) ? b.kinds : []).map(kindId))].slice(0, 5);
     const record17 = { id: newId(), userId: who.userId, by: who.label, name: text24(b.name, 100), c: c2, city: text24(b.city, 60), web: text24(b.web, 120).replace(/^https?:\/\//i, "").toLowerCase(), regNo: text24(b.regNo, 40).toUpperCase(), reference: text24(b.reference, 200), kinds };
     need8(record17.name.length >= 2 && record17.city.length >= 2, "Add the company name and city");
@@ -35714,67 +35747,67 @@ var MEMBER2 = {
     need8(kinds.length, "Pick at least one service");
     await write6(store2, home, who.label, "tech.company", { record: record17, summary: `${record17.name} asked to join SIXXAB Tech` });
   },
-  async brief({ store: store2, home, who, b, t: t3 }) {
+  async brief({ store: store2, home, who, b, t: t5 }) {
     const c2 = countryId(b.c), gov = b.gov === true;
-    mustOpen(t3, c2, "project");
-    limit(t3, who);
+    mustOpen(t5, c2, "project");
+    limit(t5, who);
     const need_ = shared(lines(b.need, 1200)), record17 = { id: newId(), userId: who.userId, by: who.label, c: c2, kind: kindId(b.kind), title: need_.length > 70 ? `${need_.slice(0, 67)}\u2026` : need_, who: shared(text24(b.who, 80)), city: shared(text24(b.city, 60)), text: need_, gov, pct: gov ? 0 : 7 };
     need8(need_.length >= 20, "Describe the problem in a sentence or two");
     need8(record17.city.length >= 2, "Add your city");
     await write6(store2, home, who.label, "tech.brief", { record: record17, summary: `New brief: ${record17.title}` });
   },
-  async proposal({ store: store2, home, who, b, t: t3 }) {
-    const co = active(t3, who), p = t3.briefs.find((x) => x.id === b.id);
+  async proposal({ store: store2, home, who, b, t: t5 }) {
+    const co = active(t5, who), p = t5.briefs.find((x) => x.id === b.id);
     need8(p && p.invited.includes(co.id), "That brief was not found");
     need8(p.status === "open", "This brief is closed");
-    mustOpen(t3, p.c, "project");
+    mustOpen(t5, p.c, "project");
     const record17 = { id: newId(), companyId: co.id, price: num9(b.price, 1, 1e11, "price"), tax: num9(b.tax, 0, 40, "tax"), weeks: num9(b.weeks, 1, 260, "weeks"), proof: num9(b.proof, 0, 500, "number of similar projects"), care: num9(b.care, 0, 60, "support months"), gap: shared(text24(b.gap, 200)) };
     need8(record17.gap.length >= 3, "Say what the price leaves out");
     await write6(store2, home, who.label, "tech.proposal", { briefId: p.id, record: record17, summary: `${co.name} sent a proposal` });
   },
-  async choose({ store: store2, home, who, b, t: t3, today: today3 }) {
-    const p = t3.briefs.find((x) => x.id === b.id && x.userId === who.userId), q2 = p?.proposals.find((x) => x.id === b.proposalId);
+  async choose({ store: store2, home, who, b, t: t5, today: today3 }) {
+    const p = t5.briefs.find((x) => x.id === b.id && x.userId === who.userId), q2 = p?.proposals.find((x) => x.id === b.proposalId);
     need8(p && q2, "That proposal was not found");
     need8(p.status === "open", "You have already chosen");
-    mustOpen(t3, p.c, "project");
-    need8(t3.companies.some((x) => x.id === q2.companyId && x.status === "approved"), "That company is no longer approved");
+    mustOpen(t5, p.c, "project");
+    need8(t5.companies.some((x) => x.id === q2.companyId && x.status === "approved"), "That company is no longer approved");
     const v = Math.floor(q2.price / 3), miles = ["Plan and first version", "Full version in use", "Handover"].map((n, i) => ({ n, v: i === 2 ? q2.price - 2 * v : v, due: plusDays(today3, Math.round(q2.weeks * 7 * (i + 1) / 3)), state: i ? "next" : "doing" }));
     await write6(store2, home, who.label, "tech.choose", { id: p.id, proposalId: q2.id, miles, summary: `Chose a company for ${p.title}` });
   },
-  async accept({ store: store2, home, who, b, t: t3 }) {
-    const p = t3.briefs.find((x) => x.id === b.id && x.userId === who.userId), i = num9(b.index, 0, 20, "milestone"), m = p?.miles[i];
+  async accept({ store: store2, home, who, b, t: t5 }) {
+    const p = t5.briefs.find((x) => x.id === b.id && x.userId === who.userId), i = num9(b.index, 0, 20, "milestone"), m = p?.miles[i];
     need8(p && m, "That milestone was not found");
     need8(m.state === "doing", "This milestone is not waiting for you");
     need8(b.paid === true, "Confirm that you have paid the company");
     await write6(store2, home, who.label, "tech.milestone", { id: p.id, index: i, state: "paid", summary: `Accepted ${m.n}` });
   },
-  async bench({ store: store2, home, who, b, t: t3 }) {
-    const co = active(t3, who);
-    mustOpen(t3, co.c, "bench");
-    limit(t3, who);
+  async bench({ store: store2, home, who, b, t: t5 }) {
+    const co = active(t5, who);
+    mustOpen(t5, co.c, "bench");
+    limit(t5, who);
     need8(b.consent === true, "The engineer must agree before you add them");
     const record17 = { id: newId(), userId: who.userId, companyId: co.id, skill: shared(text24(b.skill, 40)), years: num9(b.years, 0, 50, "years"), city: shared(text24(b.city, 60)), rate: num9(b.rate, 1, 1e8, "monthly rate"), from: text24(b.from, 10) };
     need8(record17.skill.length >= 2 && record17.city.length >= 2, "Add a skill and a city");
     need8(/^\d{4}-\d{2}-\d{2}$/.test(record17.from), "Add the date they are free");
     await write6(store2, home, who.label, "tech.bench", { record: record17, summary: `${co.name} listed an engineer, with consent` });
   },
-  async bench_hide({ store: store2, home, who, b, t: t3 }) {
-    const x = t3.bench.find((y) => y.id === b.id && y.userId === who.userId);
+  async bench_hide({ store: store2, home, who, b, t: t5 }) {
+    const x = t5.bench.find((y) => y.id === b.id && y.userId === who.userId);
     need8(x, "That profile was not found");
     await write6(store2, home, who.label, "tech.bench_status", { id: x.id, status: "hidden", summary: "Hid a bench profile" });
   },
-  async bench_ask({ store: store2, home, who, b, t: t3 }) {
-    const co = active(t3, who), x = t3.bench.find((y) => y.id === b.id && y.status === "shown"), lender = t3.companies.find((y) => y.id === x?.companyId);
+  async bench_ask({ store: store2, home, who, b, t: t5 }) {
+    const co = active(t5, who), x = t5.bench.find((y) => y.id === b.id && y.status === "shown"), lender = t5.companies.find((y) => y.id === x?.companyId);
     need8(x && lender?.status === "approved" && lender.id !== co.id, "That profile was not found");
     need8(!x.askedBy, "Someone has already asked");
-    mustOpen(t3, co.c, "bench");
-    mustOpen(t3, lender.c, "bench");
+    mustOpen(t5, co.c, "bench");
+    mustOpen(t5, lender.c, "bench");
     await write6(store2, home, who.label, "tech.bench_status", { id: x.id, askedBy: co.id, summary: `${co.name} asked for an engineer` });
   },
-  async post({ store: store2, home, who, b, t: t3 }) {
-    const co = active(t3, who);
-    mustOpen(t3, co.c, "promo");
-    limit(t3, who);
+  async post({ store: store2, home, who, b, t: t5 }) {
+    const co = active(t5, who);
+    mustOpen(t5, co.c, "promo");
+    limit(t5, who);
     const record17 = { id: newId(), userId: who.userId, companyId: co.id, title: text24(b.title, 120), text: lines(b.text, 3e3) }, bad = checkAd(record17.text);
     need8(record17.title && record17.text.length >= 20, "Write the post first");
     need8(!bad.length, bad[0] ? `\u201C${bad[0].word}\u201D: ${bad[0].say}` : "");
@@ -35787,45 +35820,45 @@ var ADMIN3 = {
     const cleared = STREAMS.map(([k]) => k).filter((k) => cl.includes(k) && country(c2).can[k] === "ask");
     await write6(store2, home, who.label, "tech.settings", { c: c2, gates: Object.fromEntries(GATES.map(([k]) => [k, g[k] === true])), cleared, summary: `Launch checks saved for ${country(c2).n}` });
   },
-  async company_review({ store: store2, home, who, b, t: t3 }) {
-    const x = t3.companies.find((y) => y.id === b.id);
+  async company_review({ store: store2, home, who, b, t: t5 }) {
+    const x = t5.companies.find((y) => y.id === b.id);
     need8(x, "That company was not found");
     need8(b.status === "approved" || b.status === "declined", "Pick approve or decline");
     need8(b.status !== "approved" || b.checkedReg === true && b.checkedRef === true, "Check the registration and the reference first");
     await write6(store2, home, who.label, "tech.company_status", { id: x.id, status: b.status, own: b.own === true, summary: `${x.name}: ${b.status}` });
   },
-  async brief_review({ store: store2, home, who, b, t: t3 }) {
-    const p = t3.briefs.find((x) => x.id === b.id);
+  async brief_review({ store: store2, home, who, b, t: t5 }) {
+    const p = t5.briefs.find((x) => x.id === b.id);
     need8(p, "That brief was not found");
     need8(p.status === "review" || p.status === "open", "This brief can no longer change");
     if (b.status === "closed") {
       await write6(store2, home, who.label, "tech.brief_status", { id: p.id, status: "closed", summary: "Closed a brief" });
       return;
     }
-    const invited = [...new Set(Array.isArray(b.invited) ? b.invited : [])].filter((id5) => t3.companies.some((x) => x.id === id5 && x.status === "approved" && x.userId !== p.userId)), gov = p.gov || b.gov === true;
+    const invited = [...new Set(Array.isArray(b.invited) ? b.invited : [])].filter((id5) => t5.companies.some((x) => x.id === id5 && x.status === "approved" && x.userId !== p.userId)), gov = p.gov || b.gov === true;
     need8(invited.length >= 1 && invited.length <= MAX_INVITED, `Invite 1 to ${MAX_INVITED} approved companies`);
     need8(p.invited.every((id5) => invited.includes(id5)), "You cannot take back an invitation");
-    const pct2 = gov ? 0 : p.status === "open" ? p.pct : num9(b.pct ?? p.pct, MIN_FEE, MAX_FEE2, "fee");
-    await write6(store2, home, who.label, "tech.brief_status", { id: p.id, status: "open", invited, gov, pct: pct2, summary: `Invited ${invited.length} to ${p.title}` });
+    const pct3 = gov ? 0 : p.status === "open" ? p.pct : num9(b.pct ?? p.pct, MIN_FEE, MAX_FEE2, "fee");
+    await write6(store2, home, who.label, "tech.brief_status", { id: p.id, status: "open", invited, gov, pct: pct3, summary: `Invited ${invited.length} to ${p.title}` });
   },
-  async invoice({ store: store2, home, who, b, t: t3 }) {
-    const p = t3.briefs.find((x) => x.id === b.id), i = num9(b.index, 0, 20, "milestone"), m = p?.miles[i];
+  async invoice({ store: store2, home, who, b, t: t5 }) {
+    const p = t5.briefs.find((x) => x.id === b.id), i = num9(b.index, 0, 20, "milestone"), m = p?.miles[i];
     need8(p && m, "That milestone was not found");
     need8(!p.gov, "No fee applies to government work");
     need8(m.state === "paid", "The customer has not paid this milestone");
     await write6(store2, home, who.label, "tech.milestone", { id: p.id, index: i, state: "invoiced", fee: fee(m.v, p.pct, p.gov), summary: `Fee invoiced on ${m.n}` });
   },
-  async post_review({ store: store2, home, who, b, t: t3 }) {
-    const p = t3.posts.find((x) => x.id === b.id);
+  async post_review({ store: store2, home, who, b, t: t5 }) {
+    const p = t5.posts.find((x) => x.id === b.id);
     need8(p, "That post was not found");
     need8(b.status === "approved" || b.status === "back", "Pick approve or send back");
     need8(b.status === "back" || !checkAd(p.text).length, "This post fails the claim check");
     await write6(store2, home, who.label, "tech.post_status", { id: p.id, status: b.status, summary: `${p.title}: ${b.status}` });
   },
-  async leads({ store: store2, home, who, b, t: t3 }) {
+  async leads({ store: store2, home, who, b, t: t5 }) {
     const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 41);
     need8(rows.length >= 1 && rows.length <= 40, "Send 1 to 40 companies at a time");
-    const known = new Set(t3.leads.map((l) => l.name.toLowerCase()));
+    const known = new Set(t5.leads.map((l) => l.name.toLowerCase()));
     for (const r of rows) {
       const name = text24(r.name, 100), city = text24(r.city, 60);
       if (name.length < 2 || known.has(name.toLowerCase()) || PERSONAL.test(name) || PERSONAL.test(city)) continue;
@@ -35833,8 +35866,8 @@ var ADMIN3 = {
       await write6(store2, home, who.label, "tech.lead", { record: { id: newId(), name, city, stage: "found" }, summary: `Added ${name}` });
     }
   },
-  async lead({ store: store2, home, who, b, t: t3 }) {
-    const l = t3.leads.find((x) => x.id === b.id);
+  async lead({ store: store2, home, who, b, t: t5 }) {
+    const l = t5.leads.find((x) => x.id === b.id);
     need8(l, "That company was not found");
     need8(LEAD_STAGES.includes(b.stage), "Pick a stage");
     await write6(store2, home, who.label, "tech.lead", { record: { ...l, stage: b.stage }, summary: `${l.name}: ${b.stage}` });
@@ -35845,13 +35878,13 @@ async function actTech(store2, home, who, b, today3) {
   need8(own4(MEMBER2) || own4(ADMIN3) && who.admin, "You cannot do that");
   await (own4(MEMBER2) ? MEMBER2 : ADMIN3)[name]({ store: store2, home, who, b, t: await loadTech(store2, home), today: today3 });
 }
-function viewTech(t3, who, today3) {
-  const open4 = Object.fromEntries(COUNTRIES.map((c2) => [c2.id, STREAMS.map(([k]) => k).filter((k) => streamOpen(t3.settings, c2.id, k))])), admin3 = who?.admin ?? false;
+function viewTech(t5, who, today3) {
+  const open4 = Object.fromEntries(COUNTRIES.map((c2) => [c2.id, STREAMS.map(([k]) => k).filter((k) => streamOpen(t5.settings, c2.id, k))])), admin3 = who?.admin ?? false;
   const base2 = { open: open4, admin: admin3, today: today3 };
   if (!who) return { ...base2, me: null, projects: [], bench: [], posts: [], companies: [], leads: [], gates: {}, cleared: {} };
-  const co = t3.companies.filter((x) => x.userId === who.userId).pop() ?? null, bidder = co?.status === "approved" ? co : null, names = new Map(t3.companies.map((x) => [x.id, x]));
+  const co = t5.companies.filter((x) => x.userId === who.userId).pop() ?? null, bidder = co?.status === "approved" ? co : null, names = new Map(t5.companies.map((x) => [x.id, x]));
   const late = (m) => m.state === "doing" ? Math.max(0, Math.round((Date.parse(today3) - Date.parse(m.due)) / DAY_MS7)) : 0;
-  const projects = t3.briefs.flatMap((p) => {
+  const projects = t5.briefs.flatMap((p) => {
     const mine3 = p.userId === who.userId, invited = !!bidder && p.invited.includes(bidder.id), won = !!bidder && p.proposals.some((q2) => q2.id === p.chosen && q2.companyId === bidder.id);
     if (!admin3 && !mine3 && !(invited && (p.status === "open" || won))) return [];
     const full = admin3 || mine3, seen = p.proposals.filter((q2) => full || q2.companyId === bidder?.id);
@@ -35879,9 +35912,9 @@ function viewTech(t3, who, today3) {
       miles: full || won ? p.miles.map((m) => ({ ...m, late: late(m) })) : []
     }];
   });
-  const benchOpen = !!bidder && streamOpen(t3.settings, bidder.c, "bench");
-  const bench = t3.bench.filter((x) => admin3 || x.userId === who.userId || benchOpen && x.status === "shown" && !x.askedBy && names.get(x.companyId)?.status === "approved").map((x) => ({ id: x.id, skill: x.skill, years: x.years, city: x.city, rate: x.rate, c: names.get(x.companyId)?.c ?? "in", free: Math.max(0, Math.round((Date.parse(x.from) - Date.parse(today3)) / DAY_MS7)), consent: x.status === "shown", booked: !!x.askedBy, mine: x.userId === who.userId, lender: admin3 ? names.get(x.companyId)?.name ?? "" : "", askedBy: admin3 ? names.get(x.askedBy)?.name ?? "" : "" }));
-  return { ...base2, me: { label: who.label, company: co && { id: co.id, name: co.name, status: co.status, c: co.c } }, projects, bench, posts: t3.posts.filter((p) => admin3 || p.userId === who.userId).map(({ id: id5, title, text: body, status }) => ({ id: id5, title, text: body, status })), companies: admin3 ? t3.companies : [], leads: admin3 ? t3.leads : [], gates: admin3 ? t3.settings.gates : {}, cleared: admin3 ? t3.settings.cleared : {} };
+  const benchOpen = !!bidder && streamOpen(t5.settings, bidder.c, "bench");
+  const bench = t5.bench.filter((x) => admin3 || x.userId === who.userId || benchOpen && x.status === "shown" && !x.askedBy && names.get(x.companyId)?.status === "approved").map((x) => ({ id: x.id, skill: x.skill, years: x.years, city: x.city, rate: x.rate, c: names.get(x.companyId)?.c ?? "in", free: Math.max(0, Math.round((Date.parse(x.from) - Date.parse(today3)) / DAY_MS7)), consent: x.status === "shown", booked: !!x.askedBy, mine: x.userId === who.userId, lender: admin3 ? names.get(x.companyId)?.name ?? "" : "", askedBy: admin3 ? names.get(x.askedBy)?.name ?? "" : "" }));
+  return { ...base2, me: { label: who.label, company: co && { id: co.id, name: co.name, status: co.status, c: co.c } }, projects, bench, posts: t5.posts.filter((p) => admin3 || p.userId === who.userId).map(({ id: id5, title, text: body, status }) => ({ id: id5, title, text: body, status })), companies: admin3 ? t5.companies : [], leads: admin3 ? t5.leads : [], gates: admin3 ? t5.settings.gates : {}, cleared: admin3 ? t5.settings.cleared : {} };
 }
 
 // server/routes/tech.ts
@@ -36097,15 +36130,15 @@ var ADMIN4 = {
     await write7(store2, home, who, "campus.partner_status", { id: p.id, status: b.status, summary: `${p.name}: ${b.status}` });
   },
   async fee({ store: store2, home, who, b, c: c2 }) {
-    const r = findRequest(c2, b.id), p = approved(c2, b.partnerId), rule = successFee(r.country, r.deal), tuition = Number(b.tuition), pct2 = Number(b.pct);
+    const r = findRequest(c2, b.id), p = approved(c2, b.partnerId), rule = successFee(r.country, r.deal), tuition = Number(b.tuition), pct3 = Number(b.pct);
     need9(r.stage === "enrolled", "The student has not enrolled yet");
     need9(r.agreed.includes(p.id), "This student was not passed to that institution");
     need9(!r.fee, "A fee is already recorded");
     need9(rule.ok === "yes", `No success fee here. ${rule.why}`);
     need9(c2.cleared.includes(`${r.country}:${r.deal}`), "A lawyer has not cleared success fees for this route yet");
     need9(tuition > 0 && tuition <= 1e9, "Check the first-year tuition");
-    need9(pct2 > 0 && pct2 <= MAX_FEE3, `The fee must be ${MAX_FEE3}% or less`);
-    await write7(store2, home, who, "campus.fee", { id: r.id, partnerId: p.id, tuition, pct: pct2, fee: Math.round(tuition * pct2 / 100), summary: `Success fee recorded for ${p.name}` });
+    need9(pct3 > 0 && pct3 <= MAX_FEE3, `The fee must be ${MAX_FEE3}% or less`);
+    await write7(store2, home, who, "campus.fee", { id: r.id, partnerId: p.id, tuition, pct: pct3, fee: Math.round(tuition * pct3 / 100), summary: `Success fee recorded for ${p.name}` });
   }
 };
 async function actCampus(store2, home, kit, who, b) {
@@ -36350,9 +36383,9 @@ function firstReply(lang, city, c2) {
   return `Hello. Thank you for contacting our hospital in ${city}. Which day and time suit you? If it is urgent, do not wait for our answer. ${country2(c2).sos}.`;
 }
 function safeReply(v, c2) {
-  const t3 = text26(v, "Reply", 5, 1500), n = sosNumbers(c2);
-  if (n.length && !n.some((x) => new RegExp(`(?<!\\d)${x}(?!\\d)`).test(t3))) throw new HealthError(`Keep the emergency number in the reply: ${n.join(" or ")}`);
-  return t3;
+  const t5 = text26(v, "Reply", 5, 1500), n = sosNumbers(c2);
+  if (n.length && !n.some((x) => new RegExp(`(?<!\\d)${x}(?!\\d)`).test(t5))) throw new HealthError(`Keep the emergency number in the reply: ${n.join(" or ")}`);
+  return t5;
 }
 async function addSample(s2, desk, b, actor2) {
   if (!desk.sample) throw new HealthError("Only a sample desk takes sample enquiries");
@@ -36417,9 +36450,9 @@ var ACTIONS = {
     await log(s2, who.email, "supply_ordered", d.id, String(r.id));
   },
   async post(s2, who, b) {
-    const d = await deskOf(s2, who, b.desk, "hospital"), t3 = text26(b.text, "Post", 5, 3e3), title = text26(b.title, "Title", 2, 120);
+    const d = await deskOf(s2, who, b.desk, "hospital"), t5 = text26(b.text, "Post", 5, 3e3), title = text26(b.title, "Title", 2, 120);
     const reg = typeof b.reg === "string" ? b.reg.trim().slice(0, 60) : "";
-    const p = await s2.add("posts", { desk_id: d.id, title, text: t3, reg, problems: checkAd2(adText({ title, text: t3 }), { c: d.country, reg }).length });
+    const p = await s2.add("posts", { desk_id: d.id, title, text: t5, reg, problems: checkAd2(adText({ title, text: t5 }), { c: d.country, reg }).length });
     await log(s2, who.email, "post_written", d.id, String(p.id));
   },
   async decide_post(s2, who, b) {
@@ -36614,10 +36647,10 @@ function need10(ok, message) {
   if (!ok) throw new AgriError(message);
 }
 var text27 = (v, min, max, what) => {
-  const t3 = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
-  need10(t3.length >= min, `Add the ${what}`);
-  need10(!PERSONAL3.test(t3), "Take out the phone number or email address");
-  return t3;
+  const t5 = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+  need10(t5.length >= min, `Add the ${what}`);
+  need10(!PERSONAL3.test(t5), "Take out the phone number or email address");
+  return t5;
 };
 var num11 = (v, min, max, what) => {
   const n = Math.round(Number(v));
@@ -36912,9 +36945,9 @@ var oneOf5 = (v, list4, what) => {
   return v;
 };
 function day(v, what, back = 2) {
-  const t3 = typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) ? Date.parse(`${v}T00:00:00Z`) : NaN;
-  if (!Number.isFinite(t3) || new Date(t3).toISOString().slice(0, 10) !== v) throw new BazaarError(`${what}: pick a date`);
-  if (t3 < Date.now() - back * DAY13 || t3 > Date.now() + YEAR) throw new BazaarError(`${what}: pick a date within ${back > 366 ? "the last few years" : "a year"}`);
+  const t5 = typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) ? Date.parse(`${v}T00:00:00Z`) : NaN;
+  if (!Number.isFinite(t5) || new Date(t5).toISOString().slice(0, 10) !== v) throw new BazaarError(`${what}: pick a date`);
+  if (t5 < Date.now() - back * DAY13 || t5 > Date.now() + YEAR) throw new BazaarError(`${what}: pick a date within ${back > 366 ? "the last few years" : "a year"}`);
   return v;
 }
 var emails = (v) => {
@@ -38021,7 +38054,7 @@ var ask3 = handle(async (request) => {
     if (!home) throw new HttpError(503, INBOX_OFF);
     const ticket = handoffTicket(checked2.handoff);
     const state = await openTicket(s2, home, ticket, `${HELP_NAME} (website chat)`);
-    const number = state.tickets.reduce((m, t3) => Math.max(m, t3.number), 0);
+    const number = state.tickets.reduce((m, t5) => Math.max(m, t5.number), 0);
     if (mailEnabled(process.env)) {
       const to = alertRecipients(process.env);
       if (to.length) await sendMail({ to, subject: `${ticket.subject} (#${number})`, text: `${ticket.customer} <${ticket.contact}>
@@ -38230,9 +38263,9 @@ function reminder(lang, due) {
 function typed(v, d, standard) {
   if (v === void 0) return standard;
   if (d.sample) throw new FinservError("Sample desks use the standard message, so nobody types real details here");
-  const t3 = text29(v, "Message", 5, 1500), bad = checkAd3(t3, { kind: "know" })[0];
+  const t5 = text29(v, "Message", 5, 1500), bad = checkAd3(t5, { kind: "know" })[0];
   if (bad) throw new FinservError(`\u201C${bad.word}\u201D: ${bad.say}`);
-  return t3;
+  return t5;
 }
 async function samplePerson(s2, desk) {
   if (!desk.sample) throw new FinservError("Only a sample desk takes sample people");
@@ -38485,7 +38518,7 @@ function normalizeDraft(o) {
     design: str7(o.design, 1500),
     files: arr(o.files).slice(0, 4).map((f) => ({ path: str7(rec(f).path, 120), language: str7(rec(f).language, 30), code: str7(rec(f).code, 6e3) })).filter((f) => f.code),
     migration: arr(o.migration).slice(0, 15).map((s2) => str7(s2, 300)).filter(Boolean),
-    tests: arr(o.tests).slice(0, 20).map((t3, i) => ({ id: str7(rec(t3).id, 12) || `T${i + 1}`, fn: str7(rec(t3).fn, 120), given: str7(rec(t3).given, 300), when: str7(rec(t3).when, 300), then: str7(rec(t3).then, 300) })),
+    tests: arr(o.tests).slice(0, 20).map((t5, i) => ({ id: str7(rec(t5).id, 12) || `T${i + 1}`, fn: str7(rec(t5).fn, 120), given: str7(rec(t5).given, 300), when: str7(rec(t5).when, 300), then: str7(rec(t5).then, 300) })),
     unknowns: arr(o.unknowns).slice(0, 15).map((s2) => str7(s2, 300)).filter(Boolean)
   };
 }
@@ -38583,7 +38616,10 @@ __export(os_exports, {
   POST: () => POST37,
   osAction: () => osAction,
   osState: () => osState,
-  sendTrialMail: () => sendTrialMail
+  partnerState: () => partnerState,
+  revenueState: () => revenueState,
+  sendTrialMail: () => sendTrialMail,
+  studioState: () => studioState
 });
 
 // core/os-quotes.ts
@@ -38700,59 +38736,145 @@ async function ensureBookingLink(store2, orgId, origin, by) {
   return { url: funnelUrl(f), builtIn: true };
 }
 
-// core/os-inbox.ts
-var SOURCE_CHANNEL = { phone: "call", whatsapp: "whatsapp", email: "email", website: "form", "walk-in": "walk-in", social: "social", ads: "form", referral: "other", event: "other" };
-var LABEL2 = { ...CHANNEL_LABEL, social: "Social", support: "Support ticket", other: "Other" };
-var REPEAT_PREFIX = "Asked again through the ";
-var preview = (s2) => s2.replace(/\s+/g, " ").trim().slice(0, 140);
-function buildInbox(contacts, tickets, now = Date.now(), limit4 = 200) {
-  const threads = [];
-  for (const c2 of contacts) {
-    if (!INBOUND_SOURCES.includes(c2.source)) continue;
-    const again = c2.history.filter((h) => h.text.startsWith(REPEAT_PREFIX)).map((h) => h.at).sort().at(-1);
-    const enquiryAt = again && again > c2.createdAt ? again : c2.createdAt;
-    const needsReply = c2.lastTouch ? enquiryAt > c2.lastTouch : c2.stage === "lead";
-    if ((c2.stage === "won" || c2.stage === "lost") && !needsReply) continue;
-    const channel = /chat/i.test(c2.sourceDetail) ? "chat" : SOURCE_CHANNEL[c2.source] ?? "other";
-    const last = c2.history[0];
-    const lastAt = last?.at ?? c2.updatedAt;
-    threads.push({
-      id: c2.id,
-      kind: "lead",
-      name: c2.name,
-      channel,
-      channelLabel: LABEL2[channel],
-      preview: preview(last?.text || c2.notes || c2.nextStep || ""),
-      lastAt,
-      needsReply,
-      waitingMinutes: needsReply ? Math.max(0, Math.round((now - Date.parse(enquiryAt)) / 6e4)) : null,
-      stage: c2.stage,
-      contact: c2.phone || c2.email
-    });
-  }
-  for (const t3 of tickets) {
-    if (t3.status === "resolved") continue;
-    const lastAt = t3.notes?.at(-1)?.at ?? t3.createdAt;
-    threads.push({
-      id: t3.id,
-      kind: "ticket",
-      name: t3.customer,
-      channel: "support",
-      channelLabel: LABEL2.support,
-      preview: preview(t3.subject),
-      lastAt,
-      needsReply: t3.status === "open",
-      waitingMinutes: t3.status === "open" ? Math.max(0, Math.round((now - Date.parse(lastAt)) / 6e4)) : null,
-      stage: t3.status,
-      contact: t3.contact ?? ""
-    });
-  }
-  threads.sort((a5, b) => a5.needsReply !== b.needsReply ? a5.needsReply ? -1 : 1 : a5.lastAt < b.lastAt ? 1 : -1);
-  const byChannel = {};
-  for (const t3 of threads) byChannel[t3.channel] = (byChannel[t3.channel] ?? 0) + 1;
-  const waits = threads.filter((t3) => t3.needsReply && t3.waitingMinutes != null).map((t3) => t3.waitingMinutes);
-  return { threads: threads.slice(0, limit4), needsReply: threads.filter((t3) => t3.needsReply).length, byChannel, slowest: waits.length ? Math.max(...waits) : null };
+// core/os-revenue.ts
+var inMonth = (at2, month) => Boolean(at2) && String(at2).startsWith(month);
+var monthOf2 = (now = Date.now()) => new Date(now).toISOString().slice(0, 7);
+var round3 = (n, d = 0) => Math.round(n * 10 ** d) / 10 ** d;
+var MINUTES_SAVED = { answer: 6, task: 20, quote: 30, review: 5 };
+var ANSWER_MINUTES = 60;
+function replyMinutes(c2) {
+  if (!c2.lastTouch) return null;
+  const firstTouch = c2.history.filter((h) => h.kind !== "note" || !h.text.startsWith("Asked again")).map((h) => h.at).filter((at2) => at2 > c2.createdAt).sort()[0] ?? c2.lastTouch;
+  return Math.max(0, Math.round((Date.parse(firstTouch) - Date.parse(c2.createdAt)) / 6e4));
 }
+function computeOutcomes(i, month) {
+  const leads = i.contacts.filter((c2) => INBOUND_SOURCES.includes(c2.source) && inMonth(c2.createdAt, month));
+  const replies = leads.map(replyMinutes);
+  const answered = replies.filter((m) => m != null);
+  const sorted = [...answered].sort((a5, b) => a5 - b);
+  const booked2 = i.appts.filter((a5) => a5.status === "booked" && inMonth(a5.bookedAt, month));
+  const accepted = i.quotes.filter((q2) => q2.status === "accepted" && inMonth(q2.answeredAt, month));
+  const reviews = i.reviews.filter((r) => inMonth(r.on, month));
+  const currency = i.currency ?? accepted[0]?.currency ?? "USD";
+  const wonValue = accepted.filter((q2) => q2.currency === currency).reduce((n, q2) => n + q2.total, 0) + i.contacts.filter((c2) => c2.stage === "won" && inMonth(c2.updatedAt, month) && !accepted.some((q2) => q2.contactId === c2.id)).reduce((n, c2) => n + (c2.value || 0), 0);
+  const minutes = answered.length * MINUTES_SAVED.answer + i.agentTasks * MINUTES_SAVED.task + accepted.length * MINUTES_SAVED.quote + reviews.length * MINUTES_SAVED.review;
+  return {
+    month,
+    leads: leads.length,
+    answered: answered.length,
+    answeredInTime: answered.filter((m) => m <= ANSWER_MINUTES).length,
+    missed: leads.length - answered.filter((m) => m <= ANSWER_MINUTES).length,
+    medianReplyMinutes: sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : null,
+    booked: booked2.length,
+    showed: booked2.filter((a5) => a5.outcome === "showed").length,
+    quotesSent: i.quotes.filter((q2) => inMonth(q2.sentAt, month)).length,
+    quotesAccepted: accepted.length,
+    wonValue: round3(wonValue, 2),
+    currency,
+    reviews: reviews.length,
+    reviewAverage: reviews.length ? round3(reviews.reduce((n, r) => n + r.rating, 0) / reviews.length, 1) : null,
+    agentTasks: i.agentTasks,
+    aiCostUsd: round3(i.aiCostUsd, 2),
+    hoursSaved: round3(minutes / 60, 1)
+  };
+}
+var pct2 = (a5, b) => b ? Math.round(a5 / b * 100) : null;
+function kpiBoard(o, targets = []) {
+  const want = (name, fallback) => {
+    const t5 = targets.find((x) => x.name.toLowerCase().startsWith(name.toLowerCase()));
+    const n = t5 ? Number(t5.target.match(/\d+/)?.[0]) : NaN;
+    return Number.isFinite(n) ? n : fallback;
+  };
+  const rate2 = (name, a5, b, fallback) => {
+    const v = pct2(a5, b), goal = want(name, fallback);
+    return { name, value: v == null ? "\u2014" : `${v}%`, target: `${goal}%+`, status: v == null ? "none" : v >= goal ? "good" : v >= goal * 0.75 ? "watch" : "low" };
+  };
+  const reviewsGoal = want("New reviews", 10);
+  return [
+    rate2("Enquiries answered in an hour", o.answeredInTime, o.leads, 95),
+    rate2("Enquiry to booked", o.booked, o.leads, 50),
+    rate2("Show rate", o.showed, o.booked, 90),
+    rate2("Quote to won", o.quotesAccepted, o.quotesSent, 40),
+    { name: "New reviews a month", value: String(o.reviews), target: `${reviewsGoal}+`, status: o.reviews >= reviewsGoal ? "good" : o.reviews >= reviewsGoal / 2 ? "watch" : o.leads ? "low" : "none" }
+  ];
+}
+var WALLET_RATES = { sms: 0.02, call_minute: 0.05, email: 2e-3, ai_usd: 1.3 };
+var WALLET_EVENTS = ["os.wallet.topup", "os.wallet.charge", "os.wallet.cap"];
+var WALLET_LIMITS = { topup: 1e4, cap: 5e3 };
+function computeWallet(events, month) {
+  let balance = 0, spent = 0, cap = null;
+  const byKind = {};
+  const history = [];
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === "os.wallet.topup") {
+      balance += Number(d.amount);
+      history.push({ at: e.at, kind: "top-up", amount: Number(d.amount), note: String(d.note ?? "") });
+    } else if (e.action === "os.wallet.charge") {
+      const a5 = Number(d.amount);
+      balance -= a5;
+      if (inMonth(e.at, month)) {
+        spent += a5;
+        byKind[String(d.kind)] = round3((byKind[String(d.kind)] ?? 0) + a5, 4);
+      }
+      history.push({ at: e.at, kind: String(d.kind), amount: -a5, note: String(d.note ?? "") });
+    } else if (e.action === "os.wallet.cap") cap = d.cap == null ? null : Number(d.cap);
+  }
+  return { balance: round3(balance, 4), spentThisMonth: round3(spent, 4), cap, byKind, history: history.slice(-50).reverse() };
+}
+var loadWallet = async (store2, orgId, now = Date.now()) => computeWallet(await store2.listAuditByActions(orgId, WALLET_EVENTS), monthOf2(now));
+var ev2 = (orgId, by, action, detail) => ({ id: newId(), orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+async function topUp(store2, orgId, amount3, note, by) {
+  const a5 = round3(Number(amount3), 2);
+  if (!(a5 > 0 && a5 <= WALLET_LIMITS.topup)) throw new OsError(`A top-up is between $1 and $${WALLET_LIMITS.topup}`);
+  await store2.audit(ev2(orgId, by, "os.wallet.topup", { amount: a5, note: String(note ?? "").slice(0, 200), summary: `Wallet topped up: $${a5}` }));
+  return loadWallet(store2, orgId);
+}
+async function setCap(store2, orgId, cap, by) {
+  const c2 = cap == null ? null : round3(Number(cap), 2);
+  if (c2 != null && !(c2 >= 0 && c2 <= WALLET_LIMITS.cap)) throw new OsError(`The monthly cap is between $0 and $${WALLET_LIMITS.cap}`);
+  await store2.audit(ev2(orgId, by, "os.wallet.cap", { cap: c2, summary: c2 == null ? "Wallet cap removed" : `Wallet cap set to $${c2} a month` }));
+  return loadWallet(store2, orgId);
+}
+var GUARANTEE_EVENTS = ["os.guarantee.credit"];
+function guaranteeReview(contacts, month, monthlyFee, credited, now = Date.now()) {
+  const missed = contacts.filter((c2) => INBOUND_SOURCES.includes(c2.source) && inMonth(c2.createdAt, month)).map((c2) => ({ c: c2, m: replyMinutes(c2) })).filter(({ c: c2, m }) => m == null ? now - Date.parse(c2.createdAt) > ANSWER_MINUTES * 6e4 : m > ANSWER_MINUTES).map(({ c: c2, m }) => ({ id: c2.id, name: c2.name, waitedMinutes: m }));
+  return { month, eligible: missed.length > 0, missed: missed.slice(0, 50), credit: missed.length ? monthlyFee : 0, credited: credited.includes(month) };
+}
+async function applyGuaranteeCredit(store2, orgId, r, currency, by) {
+  if (!r.eligible || !(r.credit > 0)) throw new OsError("This month has no guarantee credit");
+  if (r.month >= monthOf2()) throw new OsError("Credit a month only after it ends");
+  const saved = await store2.auditOnce({ ...ev2(orgId, by, "os.guarantee.credit", { month: r.month, amount: r.credit, currency, missed: r.missed.length, summary: `Guarantee credit for ${r.month}: ${r.credit} ${currency} (${r.missed.length} enquiries not answered in an hour)` }), id: await stableId(`os.guarantee.credit:${orgId}:${r.month}`) });
+  if (!saved) throw new OsError("This month was already credited");
+}
+var OUTCOME_EVENTS = ["os.outcome.terms", "os.outcome.billed"];
+function computeOutcomeTerms(events) {
+  const t5 = events.filter((e) => e.action === "os.outcome.terms").at(-1);
+  return { terms: t5 ? t5.detail.terms : null, billed: events.filter((e) => e.action === "os.outcome.billed").map((e) => String(e.detail.month)) };
+}
+async function setOutcomeTerms(store2, orgId, input, by) {
+  const perBooking = round3(Number(input.perBooking), 2);
+  if (input.on !== false && !(perBooking > 0 && perBooking <= 1e4)) throw new OsError("Set a fee per booking between 1 and 10,000");
+  const terms = { on: input.on !== false, perBooking: perBooking || 0, currency: input.currency === "INR" ? "INR" : "USD", countShowsOnly: input.countShowsOnly === true };
+  await store2.audit(ev2(orgId, by, "os.outcome.terms", { terms, summary: terms.on ? `Pay per booking: ${terms.perBooking} ${terms.currency} per ${terms.countShowsOnly ? "kept appointment" : "booking"}` : "Pay per booking switched off" }));
+  return terms;
+}
+function outcomeBill(terms, appts, month) {
+  const counted = appts.filter((a5) => a5.status === "booked" && inMonth(a5.at, month) && (!terms.countShowsOnly || a5.outcome === "showed"));
+  return { count: counted.length, amount: round3(counted.length * terms.perBooking, 2) };
+}
+async function markOutcomeBilled(store2, orgId, month, count3, amount3, currency, by) {
+  if (!/^\d{4}-\d{2}$/.test(month)) throw new OsError("Pick a month");
+  if (month >= monthOf2()) throw new OsError("Bill a month only after it ends");
+  const saved = await store2.auditOnce({ ...ev2(orgId, by, "os.outcome.billed", { month, count: count3, amount: amount3, currency, summary: `Pay per booking billed for ${month}: ${count3} bookings, ${amount3} ${currency}` }), id: await stableId(`os.outcome.billed:${orgId}:${month}`) });
+  if (!saved) throw new OsError("That month was already billed");
+}
+var lastMonths = (n, now = Date.now()) => Array.from({ length: n }, (_, i) => {
+  const d = new Date(now);
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() - i);
+  return d.toISOString().slice(0, 7);
+});
 
 // core/os-reviews.ts
 var REVIEW_EVENTS = ["reviews.settings", "reviews.review", "reviews.show", "reviews.reply", "reviews.request"];
@@ -38801,13 +38923,13 @@ function computeReviews(events, healthcare = false) {
 async function loadReviews(store2, orgId, healthcare = false) {
   return computeReviews(await store2.listAuditByActions(orgId, REVIEW_EVENTS), healthcare);
 }
-var ev2 = (orgId, by, action, detail) => ({ id: newId(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: by, action, taskId: null, detail });
+var ev3 = (orgId, by, action, detail) => ({ id: newId(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: by, action, taskId: null, detail });
 async function saveReviewSettings(store2, orgId, input, by) {
   const reviewUrl = input.reviewUrl ? safeUrl(input.reviewUrl) : "";
   if (input.reviewUrl && !reviewUrl) throw new OsError("The review link must be an https address");
   const ask4 = trim(input.ask, 400);
   if (ask4 && !ask4.includes("{link}")) throw new OsError("The message needs {link} where the review link goes");
-  await store2.audit(ev2(orgId, by, "reviews.settings", { reviewUrl, ask: ask4 || DEFAULT_ASK, summary: "Review settings saved" }));
+  await store2.audit(ev3(orgId, by, "reviews.settings", { reviewUrl, ask: ask4 || DEFAULT_ASK, summary: "Review settings saved" }));
 }
 async function addReview(store2, orgId, input, by) {
   const source = REVIEW_SOURCES.includes(String(input.source)) ? input.source : null;
@@ -38819,11 +38941,11 @@ async function addReview(store2, orgId, input, by) {
   if (!(rating >= 1 && rating <= 5)) throw new OsError("A rating is 1 to 5 stars");
   if (!author) throw new OsError("Add the reviewer's name as the review site shows it");
   const id5 = newId();
-  await store2.audit(ev2(orgId, by, "reviews.review", { id: id5, source, author, rating, text: text30, url: safeUrl(input.url), on, summary: `${rating}-star ${SOURCE_NAME[source]} review from ${author} logged` }));
+  await store2.audit(ev3(orgId, by, "reviews.review", { id: id5, source, author, rating, text: text30, url: safeUrl(input.url), on, summary: `${rating}-star ${SOURCE_NAME[source]} review from ${author} logged` }));
   return id5;
 }
 async function showReview(store2, orgId, id5, show, by) {
-  await store2.audit(ev2(orgId, by, "reviews.show", { id: id5, show, summary: show ? "Review shown on the website" : "Review hidden from the website" }));
+  await store2.audit(ev3(orgId, by, "reviews.show", { id: id5, show, summary: show ? "Review shown on the website" : "Review hidden from the website" }));
 }
 function draftReply(r, business2, healthcare = false) {
   const first3 = r.author.split(" ")[0] || "there";
@@ -38832,9 +38954,9 @@ function draftReply(r, business2, healthcare = false) {
   return healthcare ? `Thank you for sharing this, ${first3}. We take every concern seriously. Please contact our office directly so a manager can help; we can't discuss details here.` : `We're sorry to hear this, ${first3}. This isn't the experience we want for anyone. Please contact us directly so a manager can put it right.`;
 }
 async function saveReply(store2, orgId, id5, text30, posted, by) {
-  const t3 = trim(text30, 1500);
-  if (!t3) throw new OsError("Write the reply first");
-  await store2.audit(ev2(orgId, by, "reviews.reply", { id: id5, text: t3, posted, summary: posted ? "Review reply marked as posted" : "Review reply drafted" }));
+  const t5 = trim(text30, 1500);
+  if (!t5) throw new OsError("Write the reply first");
+  await store2.audit(ev3(orgId, by, "reviews.reply", { id: id5, text: t5, posted, summary: posted ? "Review reply marked as posted" : "Review reply drafted" }));
 }
 function requestMessage(s2, business2, name) {
   const first3 = trim(name, 60).split(" ")[0] || "there";
@@ -38847,7 +38969,7 @@ function requestsDue(contacts, state, now = Date.now(), days = 30) {
 async function recordRequest(store2, orgId, c2, message, channel, sent, by) {
   if (!["email", "whatsapp", "sms"].includes(channel)) throw new OsError("Pick email, WhatsApp or SMS");
   if (channel === "email" ? !c2.email : !c2.phone) throw new OsError(`${c2.name} has no ${channel === "email" ? "email" : "phone number"}`);
-  await store2.audit(ev2(orgId, by, "reviews.request", { contactId: c2.id, name: c2.name, channel, message: trim(message, 600), sent, summary: `Review request ${sent ? "sent to" : "drafted for"} ${c2.name}` }));
+  await store2.audit(ev3(orgId, by, "reviews.request", { contactId: c2.id, name: c2.name, channel, message: trim(message, 600), sent, summary: `Review request ${sent ? "sent to" : "drafted for"} ${c2.name}` }));
 }
 
 // core/os-pages.ts
@@ -38901,7 +39023,7 @@ function computePages(events) {
   return [...pages.values()].map((p) => ({ ...p, changed: p.status === "published" && !same3(p.live, p) })).sort((a5, b) => a5.updatedAt < b.updatedAt ? 1 : -1);
 }
 var loadPages = async (store2, orgId) => computePages(await store2.listAuditByActions(orgId, PAGE_EVENTS));
-var ev3 = (orgId, by, action, detail) => ({ id: newId(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: by, action, taskId: null, detail });
+var ev4 = (orgId, by, action, detail) => ({ id: newId(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: by, action, taskId: null, detail });
 async function savePage(store2, orgId, input, by, maxPages) {
   const pages = await loadPages(store2, orgId);
   const prev = input.id ? pages.find((p) => p.id === input.id) : void 0;
@@ -38912,7 +39034,7 @@ async function savePage(store2, orgId, input, by, maxPages) {
   if (prev?.status === "published" && prev.slug !== page5.slug) throw new OsError("Take the page down before changing its address");
   const owner = await claimOwner(store2, page5.slug);
   if (owner && owner !== orgId) throw new OsError("That page address is taken. Please pick another.");
-  await store2.audit(ev3(orgId, by, "os.page", { page: page5, summary: `Page "${page5.title}" saved` }));
+  await store2.audit(ev4(orgId, by, "os.page", { page: page5, summary: `Page "${page5.title}" saved` }));
   return (await loadPages(store2, orgId)).find((p) => p.id === page5.id);
 }
 async function setPageStatus(store2, orgId, id5, publish, by, maxPages = 1) {
@@ -38929,7 +39051,7 @@ async function setPageStatus(store2, orgId, id5, publish, by, maxPages = 1) {
       if (!claimed && await claimOwner(store2, page5.slug) !== orgId) throw new OsError("That page address is taken. Please pick another.");
     }
   }
-  await store2.audit(ev3(orgId, by, "os.page.status", { id: id5, status: publish ? "published" : "draft", ...publish ? { live: content(page5) } : {}, summary: `Page "${page5.title}" ${publish ? "published" : "taken down"}` }));
+  await store2.audit(ev4(orgId, by, "os.page.status", { id: id5, status: publish ? "published" : "draft", ...publish ? { live: content(page5) } : {}, summary: `Page "${page5.title}" ${publish ? "published" : "taken down"}` }));
   return (await loadPages(store2, orgId)).find((p) => p.id === id5);
 }
 async function findPublished(store2, slug2) {
@@ -38995,7 +39117,7 @@ function renderPage(page5, ctx, canonical) {
     ...faq.length ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map((i) => ({ "@type": "Question", name: i.title, acceptedAnswer: { "@type": "Answer", text: i.text } })) }] : []
   ];
   const ldJson = JSON.stringify(ld).replace(/</g, "\\u003c");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc4(page5.title)}</title>${ctx.indexable === false ? '<meta name="robots" content="noindex">' : ""}${page5.description ? `<meta name="description" content="${esc4(page5.description)}">` : ""}<link rel="canonical" href="${esc4(canonical)}"><meta property="og:title" content="${esc4(page5.title)}"><script type="application/ld+json">${ldJson}</script><style>${STYLE3}</style></head><body><main>${body}<footer>\xA9 ${esc4(ctx.business)}${ctx.poweredBy === false ? "" : ' \xB7 Built with <a href="https://sixxab.ai">SIXXAB AI</a>'}${ctx.reportTo ? ` \xB7 <a href="mailto:${esc4(ctx.reportTo)}?subject=${encodeURIComponent(`Report page ${canonical}`)}">Report this page</a>` : ""}</footer></main></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc4(page5.title)}</title>${ctx.indexable === false ? '<meta name="robots" content="noindex">' : ""}${page5.description ? `<meta name="description" content="${esc4(page5.description)}">` : ""}<link rel="canonical" href="${esc4(canonical)}"><meta property="og:title" content="${esc4(page5.title)}"><script type="application/ld+json">${ldJson}</script><style>${STYLE3}</style></head><body><main>${body}<footer>\xA9 ${esc4(ctx.business)}${ctx.poweredBy === false ? "" : ctx.builtWith ? ` \xB7 Built with ${ctx.builtWith.url && safeHref(ctx.builtWith.url) ? `<a href="${esc4(safeHref(ctx.builtWith.url))}">${esc4(ctx.builtWith.name)}</a>` : esc4(ctx.builtWith.name)}` : ' \xB7 Built with <a href="https://sixxab.ai">SIXXAB AI</a>'}${ctx.reportTo ? ` \xB7 <a href="mailto:${esc4(ctx.reportTo)}?subject=${encodeURIComponent(`Report page ${canonical}`)}">Report this page</a>` : ""}</footer></main></body></html>`;
 }
 
 // core/os-editions.ts
@@ -39063,6 +39185,102 @@ var EDITIONS = [
         s("cta", "Book your visit", "Choose a time online or send us a message. We'll confirm right away.")
       ]
     })
+  },
+  {
+    id: "realestate",
+    name: "Real estate agents and brokers",
+    trade: "Agents, brokers and property managers",
+    healthcare: false,
+    vertical: "other",
+    stages: { lead: "New buyer, seller or renter enquiry", contacted: "Called back and qualified", qualified: "Viewing or valuation booked", proposal: "Offer or listing agreement out", won: "Deal closed or listing signed", lost: "Went elsewhere or not ready" },
+    agents: [
+      { id: "front-desk", does: "Answers enquiries day and night: buying, selling or renting, area, budget and timing" },
+      { id: "speed-to-lead", does: "Calls or texts every portal and website lead back within a minute" },
+      { id: "proposal-writer", does: "Drafts listing presentations and offer summaries from your notes" },
+      { id: "comment-responder", does: "Drafts review replies and asks happy clients for reviews after closing" }
+    ],
+    kpis: [{ name: "Calls answered", target: "95% or more" }, { name: "Lead to booked viewing", target: "30% or more" }, { name: "Viewings to offers", target: "20% or more" }, { name: "New reviews a month", target: "5 or more" }],
+    scripts: [
+      { name: "Missed-call text-back", text: "Sorry we missed your call! This is {business}. Are you looking to buy, sell or rent? Reply here or book a time: {booking}" },
+      { name: "New listing alert", text: "Hi {first}, a new home that matches what you asked for just came up in {area}. Want a viewing this week? {booking}" },
+      { name: "After-viewing follow-up", text: "Hi {first}, thanks for viewing today. Any questions, or shall we talk about next steps?" }
+    ],
+    reviewAsk: "Hi {first}, it was a pleasure helping you with your move. Would you leave {business} a quick review? {link}",
+    page: (b, city) => ({
+      title: `${b}: real estate${city ? ` in ${city}` : ""}`.slice(0, 80),
+      description: `Buy, sell or rent${city ? ` in ${city}` : ""} with ${b}. Book a viewing or a free home valuation online.`.slice(0, 160),
+      sections: [
+        s("hero", `Buy, sell or rent${city ? ` in ${city}` : ""} with a team that answers`, `${b} replies day and night. Tell us what you're looking for and book a viewing or valuation.`),
+        s("services", "How we help", "", [["Buying", "Homes that fit your budget and area, with viewings booked around you."], ["Selling", "A valuation, a listing plan and regular updates until it sells."], ["Renting", "Homes to rent and tenants for landlords."], ["Property management", "[IF OFFERED]"]]),
+        s("reviews", "What clients say", ""),
+        s("faq", "Questions", "", [["Which areas do you cover?", "[AREAS]"], ["Is the valuation free?", "[CHECK]"], ["How fast can I view a home?", "Often within a day or two. Book online to see open times."]]),
+        s("cta", "Ready to move?", "Book a viewing or valuation online, or send us a message.")
+      ]
+    })
+  },
+  {
+    id: "d2c",
+    name: "D2C brand",
+    trade: "Online brands selling direct to customers",
+    healthcare: false,
+    vertical: "other",
+    stages: { lead: "New enquiry or wholesale request", contacted: "Replied", qualified: "Sample or order discussed", proposal: "Quote or order form sent", won: "Order placed", lost: "No order" },
+    agents: [
+      { id: "front-desk", does: "Answers order, delivery and product questions on chat, WhatsApp and email" },
+      { id: "comment-responder", does: "Drafts replies to reviews and comments in your brand voice" },
+      { id: "ads-agent", does: "Writes ad creatives from your approved brief; you approve every spend" },
+      { id: "proposal-writer", does: "Drafts wholesale and bulk-order quotes" }
+    ],
+    kpis: [{ name: "Chats answered", target: "95% or more" }, { name: "Enquiry to order", target: "20% or more" }, { name: "Repeat customers", target: "Grow every month" }, { name: "New reviews a month", target: "20 or more" }],
+    scripts: [
+      { name: "Order question reply", text: "Hi {first}, thanks for asking! Your order {order} is {status}. Anything else I can help with?" },
+      { name: "Review request", text: "Hi {first}, hope you love your {product}. Would you leave a quick review? {link}" },
+      { name: "Win-back", text: "Hi {first}, it has been a while! Here is what is new at {business}: {link}" }
+    ],
+    reviewAsk: "Hi {first}, thanks for ordering from {business}. If you love it, would you leave a quick review? {link}",
+    page: (b) => ({
+      title: `${b}: shop direct`.slice(0, 80),
+      description: `Shop ${b} direct. Questions about an order? Chat with us any time.`.slice(0, 160),
+      sections: [
+        s("hero", `${b}, made for you`, "Order direct and get answers any time on chat, WhatsApp or email."),
+        s("services", "Our range", "", [["[PRODUCT 1]", "[ONE LINE]"], ["[PRODUCT 2]", "[ONE LINE]"], ["[PRODUCT 3]", "[ONE LINE]"], ["Bulk and gifting", "Ask for a quote for larger orders."]]),
+        s("reviews", "What customers say", ""),
+        s("faq", "Questions", "", [["How long does delivery take?", "[DELIVERY TIMES]"], ["What is your return policy?", "[RETURNS]"], ["Do you ship outside the country?", "[CHECK]"]]),
+        s("cta", "Questions before you buy?", "Send us a message and we will reply quickly.")
+      ]
+    })
+  },
+  {
+    id: "itservices",
+    name: "IT services and software firm",
+    trade: "IT services, MSPs and software studios",
+    healthcare: false,
+    vertical: "agency",
+    stages: { lead: "New enquiry or RFP", contacted: "Discovery call booked", qualified: "Scope agreed", proposal: "Proposal or SOW sent", won: "Contract signed", lost: "Lost or paused" },
+    agents: [
+      { id: "speed-to-lead", does: "Replies to every enquiry within a minute and books a discovery call" },
+      { id: "proposal-writer", does: "Drafts proposals and statements of work from discovery notes" },
+      { id: "sales-crm", does: "Keeps the pipeline current and drafts follow-ups on quiet deals" },
+      { id: "comment-responder", does: "Asks happy clients for reviews and drafts replies" }
+    ],
+    kpis: [{ name: "Enquiries answered", target: "95% or more" }, { name: "Enquiry to discovery call", target: "40% or more" }, { name: "Proposal to won", target: "30% or more" }, { name: "New reviews a month", target: "3 or more" }],
+    scripts: [
+      { name: "Enquiry reply", text: "Hi {first}, thanks for reaching out to {business}. What are you looking to build or fix? Book a 30-minute discovery call here: {booking}" },
+      { name: "Proposal follow-up (day 3)", text: "Hi {first}, checking in on the proposal. Happy to walk through scope or timing on a quick call." },
+      { name: "Case study share", text: "Hi {first}, here is how we helped a team like yours: {link}" }
+    ],
+    reviewAsk: "Hi {first}, thanks for working with {business}. Would you share a short review of the project? {link}",
+    page: (b, city) => ({
+      title: `${b}: IT services and software`.slice(0, 80),
+      description: `${b} builds, runs and secures technology for growing businesses${city ? ` in ${city}` : ""}. Book a discovery call.`.slice(0, 160),
+      sections: [
+        s("hero", "Technology that works, from a team that answers", `${b} builds, runs and secures the systems your business depends on. Book a 30-minute discovery call.`),
+        s("services", "What we do", "", [["Software development", "Web, mobile and internal tools built to your scope."], ["Cloud and infrastructure", "Migration, hosting and cost control."], ["Managed IT and security", "Monitoring, backups, access and support."], ["AI and automation", "Agents and workflows that take routine work off your team."]]),
+        s("reviews", "What clients say", ""),
+        s("faq", "Questions", "", [["How do projects start?", "With a discovery call, then a written scope and quote."], ["Do you offer support after launch?", "[CHECK]"], ["Which industries do you work with?", "[INDUSTRIES]"]]),
+        s("cta", "Let's talk about your project", "Book a discovery call or send us a message.")
+      ]
+    })
   }
 ];
 var editionById = (id5) => EDITIONS.find((e) => e.id === id5);
@@ -39072,21 +39290,392 @@ async function appliedEditions(store2, orgId) {
 }
 async function applyEdition(store2, orgId, id5, business2, city, by, maxEditions) {
   const ed = editionById(id5);
-  if (!ed) throw new OsError("Pick HVAC or dental/clinic");
+  if (!ed) throw new OsError("Pick an industry edition");
   const applied = await appliedEditions(store2, orgId);
   if (!applied.includes(id5) && applied.length >= maxEditions) throw new OsError(maxEditions ? `Your plan includes ${maxEditions} edition${maxEditions === 1 ? "" : "s"}. Upgrade for more.` : "Editions come with AI Employee and above. Start a free 14-day trial to use one.");
   const fd = await loadFrontDesk(store2, orgId);
   await saveFrontDesk(store2, orgId, { ...fd.settings, vertical: ed.vertical }, by);
-  const ev4 = { id: newId(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: by, action: "os.edition", taskId: null, detail: { edition: ed.id, reviewAsk: ed.reviewAsk, summary: `${ed.name} edition applied` } };
-  await store2.audit(ev4);
+  const ev6 = { id: newId(), orgId, at: (/* @__PURE__ */ new Date()).toISOString(), actor: by, action: "os.edition", taskId: null, detail: { edition: ed.id, reviewAsk: ed.reviewAsk, summary: `${ed.name} edition applied` } };
+  await store2.audit(ev6);
   const p = ed.page(business2, city);
   return { edition: ed.id, frontDesk: true, pageDraft: { ...p, slug: slugify2(`${business2} ${city}`).slice(0, 40) || `${ed.id}-${orgId.slice(0, 6)}` } };
+}
+
+// core/os-studio.ts
+var STUDIO_EVENTS = ["os.studio.agent", "os.studio.off"];
+var STUDIO_AGENT_ID = "studio-agent";
+var STUDIO_LIMITS = { free: 0, employee: 3, team: 10, partner: 10, founder: 25, growth: 50, enterprise: 200 };
+var L2 = { name: 60, goal: 600, step: 200, steps: 8, good: 300, avoid: 300, describe: 1500 };
+var t3 = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+function draftFromWords(words2) {
+  const text30 = String(words2 ?? "").trim().slice(0, L2.describe);
+  if (text30.length < 15) throw new OsError("Describe the job in a sentence or two");
+  const low = text30.toLowerCase();
+  const trigger = /\b(every|each) (day|morning|evening|night)\b|\bdaily\b/.test(low) ? "daily" : /\b(every|each) (week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\bweekly\b/.test(low) ? "weekly" : "manual";
+  const parts = text30.split(/\n+|(?<=[.!?])\s+|\s*;\s*|,?\s+then\s+/i).map((x) => x.replace(/^[-*\d.)\s]+/, "").trim()).filter((x) => x.length > 3);
+  const first3 = parts[0] ?? text30;
+  const name = t3(first3.replace(/^(i want|i need|please|can you|could you)\s+(an? agent (that|to|who)\s+)?/i, "").replace(/[.!?]+$/, ""), L2.name);
+  return {
+    name: name.charAt(0).toUpperCase() + name.slice(1),
+    goal: t3(text30, L2.goal),
+    steps: parts.slice(0, L2.steps).map((x) => t3(x, L2.step)),
+    good: "A clear note I can act on in two minutes, using only facts from my profile and CRM.",
+    avoid: "Inventing prices, discounts, results or customer details; anything that spends money.",
+    trigger
+  };
+}
+function cleanCard(input, prev) {
+  const name = t3(input.name ?? prev?.name, L2.name);
+  const goal = t3(input.goal ?? prev?.goal, L2.goal);
+  if (name.length < 3) throw new OsError("Give the agent a name");
+  if (goal.length < 10) throw new OsError("Say what the agent should achieve");
+  const steps = (Array.isArray(input.steps) ? input.steps : prev?.steps ?? []).map((x) => t3(x, L2.step)).filter(Boolean).slice(0, L2.steps);
+  const trigger = ["manual", "daily", "weekly"].includes(String(input.trigger)) ? input.trigger : prev?.trigger ?? "manual";
+  return { id: prev?.id ?? newId(), name, goal, steps, good: t3(input.good ?? prev?.good, L2.good), avoid: t3(input.avoid ?? prev?.avoid, L2.avoid), trigger, on: prev?.on ?? true, updatedAt: nowIso() };
+}
+function computeStudio(events) {
+  const m = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    if (e.action === "os.studio.agent") {
+      const c2 = e.detail.card;
+      m.set(c2.id, { ...c2, on: true });
+    } else if (e.action === "os.studio.off") {
+      const c2 = m.get(String(e.detail.id));
+      if (c2) m.set(c2.id, { ...c2, on: e.detail.on === true });
+    }
+  }
+  return [...m.values()].sort((a5, b) => a5.updatedAt < b.updatedAt ? 1 : -1);
+}
+var loadStudio = async (store2, orgId) => computeStudio(await store2.listAuditByActions(orgId, STUDIO_EVENTS));
+async function saveCard(store2, orgId, access, input, by) {
+  const cards2 = await loadStudio(store2, orgId);
+  const prev = input.id ? cards2.find((c2) => c2.id === input.id) : void 0;
+  if (input.id && !prev) throw new OsError("Agent not found");
+  const max = STUDIO_LIMITS[access.plan.id] ?? 0;
+  if (!prev && cards2.length >= max) throw new OsError(max ? `Your plan includes ${max} custom agents. Upgrade for more.` : "Agent Studio comes with AI Employee and above. Start your free 14-day trial to use it.");
+  const card3 = cleanCard(input, prev);
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "os.studio.agent", taskId: null, detail: { card: card3, summary: `Custom agent "${card3.name}" saved` } });
+  return card3;
+}
+async function switchCard(store2, orgId, id5, on, by) {
+  if (!(await loadStudio(store2, orgId)).some((c2) => c2.id === id5)) throw new OsError("Agent not found");
+  await store2.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: "os.studio.off", taskId: null, detail: { id: id5, on, summary: `Custom agent ${on ? "switched on" : "paused"}` } });
+}
+function goalFor(c2, extra = "") {
+  const lines3 = [
+    `Job card: ${c2.name}`,
+    `Goal: ${c2.goal}`,
+    ...c2.steps.length ? ["Steps:", ...c2.steps.map((x, i) => `${i + 1}. ${x}`)] : [],
+    ...c2.good ? [`What good looks like: ${c2.good}`] : [],
+    ...c2.avoid ? [`Avoid: ${c2.avoid}`] : [],
+    "Approval rule: any message to a customer waits for the owner's approval; nothing spends money.",
+    ...extra.trim() ? [`This time: ${t3(extra, 500)}`] : []
+  ];
+  return lines3.join("\n");
+}
+var W = (id5, name, needs, trigger, agents, gate, outcome, setup) => ({ id: id5, name, needs, trigger, agents, gate, outcome, setup });
+var FLOWS = [
+  W("lead", "Never miss a lead", "inbox", "Call, WhatsApp, email, chat or form comes in", [["front-desk", "Front Desk answers and qualifies"], ["speed-to-lead", "Speed-to-Lead books a time"]], "You approve each reply", "Booked appointment in the CRM", (c2) => c2.phoneReady ? null : "Connect a phone number (Twilio) for calls and texts; chat, email and forms already work"),
+  W("cash", "Lead to cash", "crm", "A deal reaches the proposal stage", [["proposal-writer", "Proposal Writer drafts the quote"], ["sales-crm", "Sales CRM follows up"]], "You send the quote link; the customer signs", "Deal won and paid to your payment link"),
+  W("reviews", "Reputation loop", "reviews", "A deal is marked won", [["comment-responder", "Drafts the review request and replies"]], "You send each request and reply", "More reviews on your pages", (c2) => c2.reviewLink ? null : "Add your Google review link"),
+  W("presence", "One-click presence", "pages", "You pick an edition or ask for a page", [["website-builder", "Website Builder writes the page"]], "You press Publish", "A live page with booking and messages", (c2) => c2.pagesLive ? null : "Publish your first page"),
+  W("marketing", "Always-on marketing", "campaigns", "Each week", [["cmo", "CMO plans the month"], ["ads-agent", "Ads Agent writes the ads"]], "You approve every post and every dollar", "Leads from social and ads"),
+  W("run", "Run the business", "crm", "Every morning", [["morning-briefing", "Morning briefing"], ["cfo", "CFO watches cash"]], "You decide", "A daily brief and a clear plan"),
+  W("partner", "Resell SIXXAB", "partner", "A business joins with your link", [["network-coach", "Partner coach helps you set it up"]], "The business confirms joining", "A new client and your revenue share")
+];
+function workflowMap(access, ctx, cards2 = []) {
+  const flows = FLOWS.map((f) => {
+    const has4 = access.modules.includes(f.needs);
+    const setup = has4 && f.setup ? f.setup(ctx) : null;
+    return {
+      id: f.id,
+      name: f.name,
+      status: !has4 ? "plan" : setup ? "setup" : "on",
+      why: !has4 ? "Comes with a higher plan" : setup ?? "Running",
+      steps: [{ kind: "trigger", label: f.trigger }, ...f.agents.map(([agent, label5]) => ({ kind: "agent", label: label5, agent })), { kind: "gate", label: f.gate }, { kind: "outcome", label: f.outcome }]
+    };
+  });
+  for (const c2 of cards2) flows.push({
+    id: `studio-${c2.id}`,
+    name: c2.name,
+    status: c2.on ? "on" : "setup",
+    why: c2.on ? c2.trigger === "manual" ? "Runs when you press Run" : `Set to ${c2.trigger}: run it from here` : "Paused",
+    steps: [{ kind: "trigger", label: c2.trigger === "manual" ? "You press Run" : c2.trigger === "daily" ? "Every day" : "Every week" }, { kind: "agent", label: c2.name, agent: STUDIO_AGENT_ID }, { kind: "gate", label: "You approve any customer message" }, { kind: "outcome", label: "A note with the result" }]
+  });
+  return flows;
+}
+
+// core/os-partner.ts
+var PARTNER_EVENTS = ["os.partner.profile", "os.partner.code", "os.partner.member", "os.partner.seat", "os.partner.payout", "os.partner.share"];
+var CLIENT_EVENT = "os.partner.client";
+var LEAVE_EVENT = "os.partner.left";
+var DEFAULT_SHARE_PCT = 20;
+var STARTER_SEATS = 3;
+var STARTER_DAYS = 60;
+var CODE_RE = /^[A-Z0-9]{6,12}$/;
+var HEX = /^#[0-9a-f]{6}$/i;
+var t4 = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+var https2 = (v) => {
+  const s2 = t4(v, 500);
+  if (!s2) return "";
+  try {
+    const u = new URL(s2);
+    return u.protocol === "https:" ? u.toString() : "";
+  } catch {
+    return "";
+  }
+};
+function cleanProfile3(input) {
+  const brand = t4(input.brand, 60);
+  if (brand.length < 2) throw new OsError("Give your brand a name");
+  const logoUrl = https2(input.logoUrl), website = https2(input.website);
+  if (input.logoUrl && !logoUrl) throw new OsError("The logo must be an https link to an image");
+  if (input.website && !website) throw new OsError("Your website must be an https address");
+  const color = HEX.test(String(input.color ?? "")) ? String(input.color).toLowerCase() : "#0f766e";
+  const supportEmail = t4(input.supportEmail, 200);
+  if (supportEmail && !/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(supportEmail)) throw new OsError("Check the support email");
+  const domain = t4(input.domain, 100).toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+  if (domain && !/^([a-z0-9-]{1,63}\.)+[a-z]{2,}$/.test(domain)) throw new OsError("Enter a domain like app.youragency.com");
+  const markupPct = Math.round(Number(input.markupPct ?? 0));
+  if (!(markupPct >= 0 && markupPct <= 200)) throw new OsError("Usage markup is 0% to 200%");
+  const offer2 = (Array.isArray(input.offer) ? input.offer : ["employee", "team"]).map(String).filter((id5) => ["free", "employee", "team"].includes(id5));
+  if (!offer2.length) throw new OsError("Offer at least one plan");
+  return { brand, logoUrl, color, supportEmail, domain, website, markupPct, offer: [...new Set(offer2)] };
+}
+function computePartner(events) {
+  const s2 = { profile: null, code: null, seatsUsed: 0, clients: [], sharePct: DEFAULT_SHARE_PCT, payouts: [] };
+  for (const e of events) {
+    const d = e.detail;
+    if (e.action === "os.partner.profile") s2.profile = d.profile;
+    else if (e.action === "os.partner.code") s2.code = String(d.code);
+    else if (e.action === "os.partner.member") {
+      s2.clients = s2.clients.filter((c2) => c2.orgId !== d.clientOrg);
+      if (d.left !== true) s2.clients.push({ orgId: String(d.clientOrg), at: e.at, starter: d.starter === true });
+    } else if (e.action === "os.partner.seat") s2.seatsUsed++;
+    else if (e.action === "os.partner.share") s2.sharePct = Number(d.pct);
+    else if (e.action === "os.partner.payout") s2.payouts.push({ at: e.at, month: String(d.month), amount: Number(d.amount), currency: String(d.currency) });
+  }
+  return s2;
+}
+var loadPartner = async (store2, orgId) => computePartner(await store2.listAuditByActions(orgId, PARTNER_EVENTS));
+var ev5 = (orgId, by, action, detail, id5 = newId()) => ({ id: id5, orgId, at: nowIso(), actor: by, action, taskId: null, detail });
+function needPartner(a5) {
+  if (!hasModule(a5, "partner")) throw new OsError("Partner mode comes with the Partner plan. Start its free 14-day trial to set it up.");
+}
+async function claimCode(store2, orgId, by) {
+  for (let n = 0; n < 5; n++) {
+    const code = (await stableId(`partner-code:${orgId}:${n}`)).replace(/-/g, "").slice(0, 8).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const owner = await codeOwner(store2, code);
+    if (owner === orgId) return code;
+    if (owner) continue;
+    if (await store2.auditOnce(ev5(orgId, by, "os.partner.code", { code, summary: `Partner code ${code} claimed` }, await stableId(`os.partner.code:${code}`)))) return code;
+  }
+  throw new OsError("Please try again");
+}
+async function codeOwner(store2, code) {
+  if (!CODE_RE.test(code) || !store2.auditById) return null;
+  const e = await store2.auditById(await stableId(`os.partner.code:${code}`));
+  return e && e.action === "os.partner.code" ? e.orgId : null;
+}
+async function savePartnerProfile(store2, orgId, input, by) {
+  needPartner(await loadAccess(store2, orgId));
+  const profile = cleanProfile3(input);
+  await store2.audit(ev5(orgId, by, "os.partner.profile", { profile, summary: `Partner brand saved: ${profile.brand}` }));
+  const s2 = await loadPartner(store2, orgId);
+  if (!s2.code) await claimCode(store2, orgId, by);
+  return loadPartner(store2, orgId);
+}
+async function partnerOf(store2, clientOrg) {
+  const link2 = (await store2.listAuditByActions(clientOrg, [CLIENT_EVENT, LEAVE_EVENT])).at(-1);
+  if (!link2 || link2.action === LEAVE_EVENT) return null;
+  const orgId = String(link2.detail.partnerOrg);
+  return { orgId, profile: (await loadPartner(store2, orgId)).profile };
+}
+async function joinPartner(store2, clientOrg, code, by, startTrial2) {
+  const c2 = t4(code, 12).toUpperCase();
+  const partnerOrg = await codeOwner(store2, c2);
+  if (!partnerOrg) throw new OsError("That partner code isn't valid");
+  if (partnerOrg === clientOrg) throw new OsError("You can't join your own partner account");
+  if (await partnerOf(store2, clientOrg)) throw new OsError("This business already works with a partner");
+  const p = await loadPartner(store2, partnerOrg);
+  if (!p.profile) throw new OsError("This partner hasn't finished setting up yet");
+  const partnerAccess = await loadAccess(store2, partnerOrg);
+  if (!hasModule(partnerAccess, "partner")) throw new OsError("This partner's account isn't active. Ask them for a new link.");
+  const joins = (await store2.listAuditByActions(clientOrg, [CLIENT_EVENT])).length;
+  const linked = await store2.auditOnce(ev5(clientOrg, by, CLIENT_EVENT, { partnerOrg, code: c2, summary: `Joined partner ${p.profile.brand}` }, await stableId(`os.partner.client:${clientOrg}:${joins}`)));
+  if (!linked) throw new OsError("This business is already joining a partner");
+  const access = await loadAccess(store2, clientOrg);
+  let starter = false;
+  if (partnerAccess.status === "active" && !access.trialUsed && access.status !== "active") {
+    for (let n = 0; n < STARTER_SEATS && !starter; n++) starter = await store2.auditOnce(ev5(partnerOrg, by, "os.partner.seat", { clientOrg, seat: n, summary: `Starter seat ${n + 1} used` }, await stableId(`os.partner.seat:${partnerOrg}:${n}`)));
+  }
+  await store2.audit(ev5(partnerOrg, by, "os.partner.member", { clientOrg, starter, summary: `New client joined${starter ? " (starter seat)" : ""}` }));
+  if (starter) await startTrial2(STARTER_DAYS);
+  return { partner: p.profile.brand, starter };
+}
+async function leavePartner(store2, clientOrg, by) {
+  const p = await partnerOf(store2, clientOrg);
+  if (!p) throw new OsError("This business isn't linked to a partner");
+  await store2.audit(ev5(clientOrg, by, LEAVE_EVENT, { partnerOrg: p.orgId, summary: "Left partner" }));
+  await store2.audit(ev5(p.orgId, by, "os.partner.member", { clientOrg, left: true, summary: "A client left" }));
+}
+async function partnerClients(store2, partnerOrg, nameOf2, month, limit4 = 100) {
+  const p = await loadPartner(store2, partnerOrg);
+  const rows = (c2, named) => Promise.all([loadAccess(store2, c2.orgId), store2.listAuditByActions(c2.orgId, ["os.payment"]), named ? nameOf2(c2.orgId) : Promise.resolve("")]).then(([a5, pays, business2]) => {
+    const live2 = pays.filter((e) => e.detail.mode === "live" && e.at.startsWith(month) && e.at >= c2.at);
+    return {
+      orgId: c2.orgId,
+      business: business2,
+      plan: a5.plan.name,
+      status: a5.status,
+      daysLeft: a5.daysLeft,
+      joinedAt: c2.at,
+      starter: c2.starter,
+      paidThisMonth: Math.round(live2.reduce((n, e) => n + Number(e.detail.amount), 0) * 100) / 100,
+      currency: String(live2[0]?.detail.currency ?? "USD")
+    };
+  });
+  return Promise.all(p.clients.map((c2, i) => rows(c2, i < limit4)));
+}
+function earnings(rows, sharePct, partnerActive = true) {
+  if (!partnerActive) return {};
+  const out = {};
+  for (const r of rows) if (r.paidThisMonth > 0) out[r.currency] = Math.round(((out[r.currency] ?? 0) + r.paidThisMonth * sharePct / 100) * 100) / 100;
+  return out;
+}
+async function setShare(store2, partnerOrg, pct3, by) {
+  const p = Math.round(Number(pct3));
+  if (!(p >= 0 && p <= 50)) throw new OsError("A revenue share is 0% to 50%");
+  await store2.audit(ev5(partnerOrg, by, "os.partner.share", { pct: p, summary: `Partner revenue share set to ${p}%` }));
+}
+async function recordPayout(store2, partnerOrg, month, amount3, currency, by) {
+  if (!/^\d{4}-\d{2}$/.test(month)) throw new OsError("Pick a month");
+  if (!(amount3 > 0)) throw new OsError("Enter the amount paid");
+  if (month >= (/* @__PURE__ */ new Date()).toISOString().slice(0, 7)) throw new OsError("Pay out a month only after it ends");
+  const saved = await store2.auditOnce(ev5(partnerOrg, by, "os.partner.payout", { month, amount: Math.round(amount3 * 100) / 100, currency, summary: `Partner payout for ${month}: ${amount3} ${currency}` }, await stableId(`os.partner.payout:${partnerOrg}:${month}:${currency}`)));
+  if (!saved) throw new OsError("That month was already paid out");
+}
+function partnerOffer(p) {
+  return {
+    plans: OS_PLANS.filter((x) => p.offer.includes(x.id)).map((x) => ({ id: x.id, name: x.name, usd: x.usd, inr: x.inr, features: x.features })),
+    usage: Object.fromEntries(Object.entries(WALLET_RATES).map(([k, v]) => [k, Math.round(v * (1 + p.markupPct / 100) * 1e4) / 1e4]))
+  };
+}
+
+// core/os-inbox.ts
+var SOURCE_CHANNEL = { phone: "call", whatsapp: "whatsapp", email: "email", website: "form", "walk-in": "walk-in", social: "social", ads: "form", referral: "other", event: "other" };
+var LABEL2 = { ...CHANNEL_LABEL, social: "Social", support: "Support ticket", other: "Other" };
+var REPEAT_PREFIX = "Asked again through the ";
+var preview = (s2) => s2.replace(/\s+/g, " ").trim().slice(0, 140);
+function buildInbox(contacts, tickets, now = Date.now(), limit4 = 200) {
+  const threads = [];
+  for (const c2 of contacts) {
+    if (!INBOUND_SOURCES.includes(c2.source)) continue;
+    const again = c2.history.filter((h) => h.text.startsWith(REPEAT_PREFIX)).map((h) => h.at).sort().at(-1);
+    const enquiryAt = again && again > c2.createdAt ? again : c2.createdAt;
+    const needsReply = c2.lastTouch ? enquiryAt > c2.lastTouch : c2.stage === "lead";
+    if ((c2.stage === "won" || c2.stage === "lost") && !needsReply) continue;
+    const channel = /chat/i.test(c2.sourceDetail) ? "chat" : SOURCE_CHANNEL[c2.source] ?? "other";
+    const last = c2.history[0];
+    const lastAt = last?.at ?? c2.updatedAt;
+    threads.push({
+      id: c2.id,
+      kind: "lead",
+      name: c2.name,
+      channel,
+      channelLabel: LABEL2[channel],
+      preview: preview(last?.text || c2.notes || c2.nextStep || ""),
+      lastAt,
+      needsReply,
+      waitingMinutes: needsReply ? Math.max(0, Math.round((now - Date.parse(enquiryAt)) / 6e4)) : null,
+      stage: c2.stage,
+      contact: c2.phone || c2.email
+    });
+  }
+  for (const t5 of tickets) {
+    if (t5.status === "resolved") continue;
+    const lastAt = t5.notes?.at(-1)?.at ?? t5.createdAt;
+    threads.push({
+      id: t5.id,
+      kind: "ticket",
+      name: t5.customer,
+      channel: "support",
+      channelLabel: LABEL2.support,
+      preview: preview(t5.subject),
+      lastAt,
+      needsReply: t5.status === "open",
+      waitingMinutes: t5.status === "open" ? Math.max(0, Math.round((now - Date.parse(lastAt)) / 6e4)) : null,
+      stage: t5.status,
+      contact: t5.contact ?? ""
+    });
+  }
+  threads.sort((a5, b) => a5.needsReply !== b.needsReply ? a5.needsReply ? -1 : 1 : a5.lastAt < b.lastAt ? 1 : -1);
+  const byChannel = {};
+  for (const t5 of threads) byChannel[t5.channel] = (byChannel[t5.channel] ?? 0) + 1;
+  const waits = threads.filter((t5) => t5.needsReply && t5.waitingMinutes != null).map((t5) => t5.waitingMinutes);
+  return { threads: threads.slice(0, limit4), needsReply: threads.filter((t5) => t5.needsReply).length, byChannel, slowest: waits.length ? Math.max(...waits) : null };
 }
 
 // server/routes/os.ts
 var UUID6 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function need11(a5, m) {
   if (!hasModule(a5, m)) throw new HttpError(402, a5.trialUsed ? `This needs a paid plan. You are on ${a5.plan.name}.` : "This comes with AI Employee and above. Start your free 14-day trial to use it.");
+}
+async function revenueState(store2, orgId, now = Date.now()) {
+  const [crm, appt, quotes, reviews, plan2, wallet, guaranteeEv, outcomeEv, applied, usage, tasks] = await Promise.all([
+    loadCrm(store2, orgId, now),
+    loadAppt(store2, orgId),
+    loadQuotes(store2, orgId),
+    loadReviews(store2, orgId),
+    loadPlan(store2, orgId),
+    loadWallet(store2, orgId, now),
+    store2.listAuditByActions(orgId, GUARANTEE_EVENTS),
+    store2.listAuditByActions(orgId, OUTCOME_EVENTS),
+    appliedEditions(store2, orgId),
+    store2.listAuditByActions(orgId, ["model.usage"]),
+    store2.listTasks(orgId, `${lastMonths(2, now)[1]}-01T00:00:00Z`)
+  ]);
+  const kpiTargets = applied.map((id5) => editionById(id5)?.kpis ?? []).flat();
+  const months = lastMonths(2, now).map((month) => {
+    const o = computeOutcomes({
+      contacts: crm.contacts,
+      appts: appt.appts,
+      quotes,
+      reviews: reviews.reviews,
+      currency: plan2?.currency,
+      agentTasks: tasks.filter((t5) => t5.status === "done" && (t5.updatedAt ?? t5.createdAt ?? "").startsWith(month)).length,
+      aiCostUsd: usage.filter((e) => e.at.startsWith(month)).reduce((n, e) => n + Number(e.detail.costUsd ?? 0), 0)
+    }, month);
+    return { outcomes: o, kpis: kpiBoard(o, kpiTargets), guarantee: guaranteeReview(crm.contacts, month, plan2?.monthlyFee ?? 0, guaranteeEv.map((e) => String(e.detail.month)), now) };
+  });
+  const { terms, billed } = computeOutcomeTerms(outcomeEv);
+  const bills = terms?.on ? lastMonths(2, now).map((month) => ({ month, ...outcomeBill(terms, appt.appts, month), billed: billed.includes(month) })) : [];
+  return { months, wallet, plan: plan2 ? { name: plan2.name, monthlyFee: plan2.monthlyFee, currency: plan2.currency } : null, outcomeTerms: terms, outcomeBills: bills };
+}
+async function studioState(store2, orgId, access, c2) {
+  const cards2 = await loadStudio(store2, orgId);
+  const pay = paymentSetup(process.env);
+  const ctx = { phoneReady: Boolean(process.env.TWILIO_ACCOUNT_SID?.trim()), bookingReady: c2.booking, reviewLink: c2.reviewLink, pagesLive: c2.pagesLive, payReady: pay.stripe.connected || pay.razorpay.connected || pay.paypal.connected };
+  return { studio: cards2.map((x) => ({ ...x, task: goalFor(x) })), workflows: workflowMap(access, ctx, cards2) };
+}
+async function partnerState(store2, orgId, origin, now = Date.now()) {
+  const [own4, mine3, access] = await Promise.all([loadPartner(store2, orgId), partnerOf(store2, orgId), loadAccess(store2, orgId, now)]);
+  const month = monthOf2(now);
+  const nameOf2 = async (id5) => (await loadBusinessProfile(store2, id5))?.name?.trim() || "Unnamed business";
+  const clients = own4.profile ? await partnerClients(store2, orgId, nameOf2, month) : [];
+  return {
+    profile: own4.profile,
+    code: own4.code,
+    joinUrl: own4.code ? `${origin}/join/${own4.code}` : null,
+    sharePct: own4.sharePct,
+    clients: clients.slice(0, 100),
+    earnings: earnings(clients, own4.sharePct, access.status === "active"),
+    partnerActive: access.status === "active",
+    payouts: own4.payouts.slice(-12).reverse(),
+    offer: own4.profile ? partnerOffer(own4.profile) : null,
+    starterLeft: access.status === "active" ? Math.max(0, 3 - own4.seatsUsed) : 0,
+    belongsTo: mine3?.profile ? { brand: mine3.profile.brand, supportEmail: mine3.profile.supportEmail, website: mine3.profile.website, color: mine3.profile.color } : null
+  };
 }
 async function osState(store2, orgId, origin, now = Date.now()) {
   const [access, crm, support, profile, pages, applied, booking, quotes] = await Promise.all([
@@ -39118,12 +39707,20 @@ async function osState(store2, orgId, origin, now = Date.now()) {
     links: { booking: booking?.url ?? null, bookingBuiltIn: booking?.builtIn ?? false, audit: `${origin}/audit` },
     pay: { stripe: pay.stripe.connected, paypal: pay.paypal.connected, razorpay: pay.razorpay.connected },
     quotes: quotes.slice(0, 50).map((q2) => ({ ...q2, url: `${origin}/quote/${q2.token}` })),
+    revenue: await revenueState(store2, orgId, now),
+    partner: await partnerState(store2, orgId, origin, now),
+    ...await studioState(store2, orgId, access, { booking: Boolean(booking), reviewLink: Boolean(reviews.settings.reviewUrl), pagesLive: pages.filter((p) => p.status === "published").length }),
     deals: crm.contacts.filter((c2) => !["won", "lost"].includes(c2.stage)).slice(0, 200).map((c2) => ({ id: c2.id, name: c2.name, company: c2.company }))
   };
 }
 async function osAction(store2, orgId, label5, b, origin, isAdmin2) {
   const access = await loadAccess(store2, orgId);
   const str8 = (k) => String(b[k] ?? "");
+  const target = () => {
+    const t5 = str8("orgId") || orgId;
+    if (!UUID6.test(t5)) throw new HttpError(400, "Pick a business");
+    return t5;
+  };
   switch (b.action) {
     case "trial": {
       const a5 = await startTrial(store2, orgId, str8("plan"), label5);
@@ -39159,11 +39756,67 @@ async function osAction(store2, orgId, label5, b, origin, isAdmin2) {
     case "quote.sent":
       await markSent(store2, orgId, str8("id"), label5);
       return { ok: true };
+    case "studio.draft":
+      return { card: draftFromWords(str8("words")) };
+    case "studio.save":
+      return { card: await saveCard(store2, orgId, access, b.card ?? {}, label5) };
+    case "studio.switch":
+      await switchCard(store2, orgId, str8("id"), b.on !== false, label5);
+      return { ok: true };
+    case "partner.profile":
+      return { partner: await savePartnerProfile(store2, orgId, b.profile ?? {}, label5) };
+    case "partner.join": {
+      const r = await joinPartner(store2, orgId, str8("code"), label5, (days) => startTrial(store2, orgId, "team", label5, Date.now(), days));
+      if (r.starter) await sendTrialMail(store2, orgId, origin).catch((e) => console.error("starter trial email failed", e instanceof Error ? e.message : e));
+      return r;
+    }
+    case "partner.leave":
+      await leavePartner(store2, orgId, label5);
+      return { ok: true };
+    case "partner.share": {
+      isAdmin2();
+      await setShare(store2, target(), Number(b.pct), label5);
+      return { ok: true };
+    }
+    case "partner.payout": {
+      isAdmin2();
+      await recordPayout(store2, target(), str8("month"), Number(b.amount), b.currency === "INR" ? "INR" : "USD", label5);
+      return { ok: true };
+    }
+    case "wallet.cap":
+      return { wallet: await setCap(store2, orgId, b.cap == null || b.cap === "" ? null : Number(b.cap), label5) };
+    case "wallet.topup": {
+      isAdmin2();
+      const t5 = target();
+      return { wallet: await topUp(store2, t5, Number(b.amount), str8("note"), label5) };
+    }
+    case "guarantee.apply": {
+      isAdmin2();
+      const t5 = target(), month = str8("month");
+      const r = (await revenueState(store2, t5)).months.find((m) => m.guarantee.month === month)?.guarantee;
+      if (!r) throw new HttpError(400, "Pick this month or last month");
+      const plan2 = await loadPlan(store2, t5);
+      await applyGuaranteeCredit(store2, t5, r, plan2?.currency ?? "USD", label5);
+      return { ok: true };
+    }
+    case "outcome.terms": {
+      isAdmin2();
+      return { terms: await setOutcomeTerms(store2, target(), b, label5) };
+    }
+    case "outcome.billed": {
+      isAdmin2();
+      const t5 = target(), month = str8("month");
+      const bill = (await revenueState(store2, t5)).outcomeBills.find((x) => x.month === month);
+      if (!bill) throw new HttpError(400, "Pay per booking is not on for this business, or pick this month or last month");
+      const { terms } = computeOutcomeTerms(await store2.listAuditByActions(t5, OUTCOME_EVENTS));
+      await markOutcomeBilled(store2, t5, month, bill.count, bill.amount, terms?.currency ?? "USD", label5);
+      return { ok: true };
+    }
     case "plan": {
       isAdmin2();
-      const target = str8("orgId");
-      if (!UUID6.test(target)) throw new HttpError(400, "Pick a business");
-      return { access: await activatePlan(store2, target, str8("plan"), b.currency === "INR" ? "INR" : "USD", b.on !== false, label5) };
+      const target2 = str8("orgId");
+      if (!UUID6.test(target2)) throw new HttpError(400, "Pick a business");
+      return { access: await activatePlan(store2, target2, str8("plan"), b.currency === "INR" ? "INR" : "USD", b.on !== false, label5) };
     }
     case "edition": {
       const profile = await loadBusinessProfile(store2, orgId);
@@ -39228,7 +39881,8 @@ async function sendTrialMail(store2, orgId, origin, now = Date.now(), mailer = s
   const due = dueTrialMail(await store2.listAuditByActions(orgId, OS_PLAN_EVENTS), now);
   if (!due) return false;
   const business2 = (await loadBusinessProfile(store2, orgId))?.name?.trim() || "your business";
-  const m = trialMail(due.stage, due.access, business2, `${origin}/app?tab=os`);
+  const brand = (await partnerOf(store2, orgId))?.profile?.brand;
+  const m = trialMail(due.stage, due.access, business2, `${origin}/app?tab=os`, brand);
   const r = await mailer({ to: [due.to], ...m }, process.env, fetch);
   if (r.sent) await markTrialMail(store2, orgId, due.stage);
   return r.sent;
@@ -39423,9 +40077,9 @@ function readSignals(site) {
   const low = h.toLowerCase();
   const text30 = stripBlocks(low).replace(/<[^>]{0,2000}>/g, " ").replace(/\s+/g, " ");
   const metas = tags(low, "meta");
-  const meta = (key3, val2) => metas.filter((t3) => attr(t3, key3) === val2);
+  const meta = (key3, val2) => metas.filter((t5) => attr(t5, key3) === val2);
   const links = tags(low, "link");
-  const anchors = tags(low, "a").map((t3) => attr(t3, "href"));
+  const anchors = tags(low, "a").map((t5) => attr(t5, "href"));
   const scripts = tags(low, "script");
   let ld = "";
   for (let i = 0, n = 0; n < 20; n++) {
@@ -39438,7 +40092,7 @@ function readSignals(site) {
   }
   const ti = low.indexOf("<title"), te = low.indexOf("</title", ti);
   const title = ti >= 0 && te > ti ? h.slice(low.indexOf(">", ti) + 1, te).replace(/\s+/g, " ").trim().slice(0, 120) : "";
-  const srcs = scripts.map((t3) => attr(t3, "src")).join(" ") + " " + low.slice(0, 2e5);
+  const srcs = scripts.map((t5) => attr(t5, "src")).join(" ") + " " + low.slice(0, 2e5);
   const any = (words2, hay) => words2.some((w) => hay.includes(w));
   return {
     https: site.https,
@@ -39447,19 +40101,19 @@ function readSignals(site) {
     light: site.bytes <= 4e5,
     title: title.length >= 10,
     title_text: title,
-    description: meta("name", "description").some((t3) => attr(t3, "content").length >= 50),
+    description: meta("name", "description").some((t5) => attr(t5, "content").length >= 50),
     h1: low.includes("<h1"),
     viewport: meta("name", "viewport").length > 0,
-    canonical: links.some((t3) => attr(t3, "rel") === "canonical"),
+    canonical: links.some((t5) => attr(t5, "rel") === "canonical"),
     openGraph: meta("property", "og:title").length > 0 || meta("property", "og:image").length > 0,
-    localSchema: /"@type"\s{0,3}:\s{0,3}"(localbusiness|[a-z]{0,30}(contractor|plumber|electrician|dentist|physician|medicalclinic|hvacbusiness|homeandconstructionbusiness|restaurant|store|realestateagent|legalservice|autorepair))"/.test(ld),
+    localSchema: /"@type"\s{0,3}:\s{0,3}"(localbusiness|[a-z]{0,30}(contractor|plumber|electrician|dentist|physician|medicalclinic|hvacbusiness|homeandconstructionbusiness|restaurant|store|realestateagent|legalservice|autorepair|professionalservice|financialservice|accountingservice|insuranceagency|travelagency))"/.test(ld),
     faqSchema: ld.includes('"faqpage"'),
     reviewSchema: ld.includes('"aggregaterating"') || ld.includes('"review"'),
     phoneLink: anchors.some((x) => x.startsWith("tel:")),
     emailLink: anchors.some((x) => x.startsWith("mailto:")),
     form: low.includes("<form"),
-    booking: any(["calendly.com", "cal.com/", "acuityscheduling", "squareup.com/appointments", "setmore", "housecallpro", "servicetitan", "jobber", "zocdoc", "booksy", "vagaro"], low) || anchors.some((x) => /\/book(ing)?([/?#]|$)/.test(x)) || /book (an|a|your) (appointment|call|visit|service)|schedule (an|a|your|online)/.test(text30),
-    chat: any(["intercom", "drift.com", "tawk.to", "crisp.chat", "livechat", "zendesk", "hs-scripts.com", "tidio", "podium", "birdeye", "leadconnector", "gohighlevel", "chatwidget", "messenger"], srcs),
+    booking: any(["calendly.com", "cal.com/", "acuityscheduling", "squareup.com/appointments", "setmore", "housecallpro", "servicetitan", "jobber", "zocdoc", "booksy", "vagaro", "calendar.app.google", "calendar.google.com/calendar/appointments", "tidycal.com", "youcanbook.me", "hubspot.com/meetings", "zcal.co", "savvycal.com"], low) || anchors.some((x) => /\/(book(ing)?|appointments?\/book|schedule)([/?#]|$)/.test(x)) || /book (an|a|your)( free)?( [a-z-]{1,15}){0,2} (appointment|call|visit|service|demo|consultation)|schedule (an|a|your|online)/.test(text30),
+    chat: any(["intercom", "drift.com", "tawk.to", "crisp.chat", "livechat", "zendesk", "hs-scripts.com", "tidio", "podium", "birdeye", "leadconnector", "gohighlevel", "chatwidget", "messenger", "freshchat", "olark", "chatbase", "botpress", "landbot"], srcs) || scripts.some((t5) => /\bsrc=["'][^"']{0,200}(helpdesk|livechat|chat-widget|chatbot)[^"']{0,80}\.js/.test(t5)),
     whatsapp: any(["wa.me/", "api.whatsapp.com", "whatsapp"], low),
     reviewsMentioned: /\b(reviews?|testimonials?|rated|stars?)\b/.test(text30),
     reviewWidget: any(["elfsight", "trustindex", "birdeye", "podium", "trustpilot", "yotpo", "reviews.io", "grade.us", "nicejob"], srcs),
@@ -39599,7 +40253,7 @@ function report(r, booking, saved) {
 <p class="kicker">Free AI Business Audit</p><h1>${esc4(r.site)}</h1>${r.title ? `<p class="muted">${esc4(r.title)}</p>` : ""}
 <div class="card"><div class="score"><span class="big">${r.score}</span><span class="muted">/ 100</span><span class="grade">Grade ${esc4(r.grade)}</span></div>
 ${calls ? `<p>From your numbers, about <strong>${calls.missedPerMonth} missed calls a month</strong> could be costing <span class="money">${money5(calls.lostPerMonth)}</span> a month (${money5(calls.lostPerYear)} a year).</p><p class="muted">Estimate: ${Math.round(calls.missedShare * 100)}% of calls missed and ${Math.round(calls.bookShare * 100)}% of those would have booked, at your average job value.</p>` : ""}
-${r.top.length ? `<h2>Fix these first</h2><ol>${r.top.map((t3) => `<li>${esc4(t3)}</li>`).join("")}</ol>` : "<p>Your home page covers every check we run. Nice work.</p>"}
+${r.top.length ? `<h2>Fix these first</h2><ol>${r.top.map((t5) => `<li>${esc4(t5)}</li>`).join("")}</ol>` : "<p>Your home page covers every check we run. Nice work.</p>"}
 <div class="btns"><a class="btn" href="/login?next=trial">Start a 14-day free trial</a>${booking ? `<a class="btn alt" href="${esc4(booking)}">Book a call with SIXXAB</a>` : ""}<a class="btn alt" href="/audit">Audit another site</a></div>
 <p class="muted">The trial is free for 14 days with no card. ${saved ? "We have your audit and will be in touch." : ""}</p></div>
 <div class="card"><h2>Your scores</h2>${areas}</div>
@@ -39690,7 +40344,7 @@ async function runAudit(request, d = {}) {
   }
   return report(r, publicConfig().bookingUrl, saved);
 }
-var GET35 = handle(async () => form2());
+var GET35 = handle(async (request) => form2({ site: (new URL(request.url).searchParams.get("site") ?? "").slice(0, 300) }));
 var POST38 = handle((request) => runAudit(request));
 
 // server/routes/site.ts
@@ -39706,7 +40360,7 @@ async function showSite(request, s2) {
   const slug2 = (url2.searchParams.get("slug") ?? url2.pathname.split("/").pop() ?? "").toLowerCase();
   const found = await findPublished(s2, slug2);
   if (!found) return notFound();
-  const [profile, booking, leads, access] = await Promise.all([loadBusinessProfile(s2, found.orgId), bookingLink(s2, found.orgId), loadLeads(s2, found.orgId), loadAccess(s2, found.orgId)]);
+  const [profile, booking, leads, access, partner] = await Promise.all([loadBusinessProfile(s2, found.orgId), bookingLink(s2, found.orgId), loadLeads(s2, found.orgId), loadAccess(s2, found.orgId), partnerOf(s2, found.orgId)]);
   const reviews = await loadReviews(s2, found.orgId, isHealthcare(profile));
   const canonical = `${url2.origin.replace(/^http:\/\/(?!localhost)/, "https://")}/w/${found.page.slug}`;
   const indexable = access.status === "trial" || access.status === "active";
@@ -39716,6 +40370,7 @@ async function showSite(request, s2) {
     leadFormUrl: leads.form?.on ? formUrl(leads.form) : void 0,
     reviews: reviews.shown,
     indexable,
+    builtWith: partner?.profile ? { name: partner.profile.brand, url: partner.profile.website } : void 0,
     reportTo: process.env.CONTACT_EMAIL?.trim() || "support@sunilkattikar.com"
   }, canonical));
 }
@@ -39800,8 +40455,67 @@ async function postQuote(request, s2, now = Date.now()) {
 var GET37 = handle((request) => showQuote(request, store()));
 var POST39 = handle((request) => postQuote(request, store()));
 
+// server/routes/partners.ts
+var partners_exports = {};
+__export(partners_exports, {
+  GET: () => GET38,
+  joinPage: () => joinPage,
+  programPage: () => programPage,
+  showPartners: () => showPartners
+});
+var partnerPlan = planById("partner");
+function programPage() {
+  return publicPage("SIXXAB Partner Program: your brand, our AI team", `
+<p class="kicker">SIXXAB Partner Program</p><h1>Sell the AI-powered business operating system under your own brand</h1>
+<p class="lede">For agencies, consultants and CxO Network members. Your clients get an AI receptionist, inbox, reviews, website pages, quotes and agents. You keep the relationship and earn every month.</p>
+<div class="card"><h2>What you get</h2><ul>
+<li>Your brand on client pages and emails: name, logo, colour, support email and your own domain</li>
+<li>A client list with each client's plan, trial and payments</li>
+<li>${DEFAULT_SHARE_PCT}% revenue share on what your clients pay, paid monthly</li>
+<li>Your own markup on texts, calls and emails</li>
+<li>Starter kit: your first ${STARTER_SEATS} clients get a ${STARTER_DAYS}-day AI Team trial</li>
+<li>Everything in AI Team for your own business</li></ul>
+<p><strong>$${partnerPlan.usd}</strong> a month (\u20B9${(partnerPlan.inr ?? 0).toLocaleString("en-IN")} in India), with a 14-day free trial and no card.</p>
+<div class="btns"><a class="btn" href="/login?next=trial">Start your free partner trial</a><a class="btn alt" href="mailto:support@sunilkattikar.com?subject=SIXXAB%20Partner%20Program">Talk to us first</a></div></div>
+<div class="card"><h2>How it works</h2><ol>
+<li>Start the Partner trial and add your brand in the Business OS tab.</li>
+<li>Share your join link. Each business that signs up with it becomes your client.</li>
+<li>Set up their industry edition, pages and booking link. SIXXAB's agents do the daily work; every customer message and every payment still waits for the business's yes.</li>
+<li>Get your revenue share each month.</li></ol></div>
+<div class="card"><h2>Partner terms in brief</h2><ul>
+<li>Month to month. Cancel any time; your clients keep their accounts.</li>
+<li>Revenue share is on payments SIXXAB actually receives, after refunds and credits, paid out by the 15th of the next month.</li>
+<li>You may not promise results or use SIXXAB to send messages people did not agree to receive (SMS, calling and WhatsApp rules apply).</li>
+<li>Healthcare clients: business and scheduling data only, no patient records.</li>
+<li>The full partner agreement is sent before your first payout.</li></ul></div>
+<p class="muted">Questions? <a href="/#contact">Reach us your way</a>.</p>`, 200, { description: "Sell the AI-powered business operating system under your own brand. Revenue share, your own markup and 3 free client seats for 60 days.", canonical: "https://sixxab.ai/partners" });
+}
+async function joinPage(s2, code) {
+  const c2 = code.toUpperCase();
+  const org = await codeOwner(s2, c2);
+  const p = org ? (await loadPartner(s2, org)).profile : null;
+  if (!p) return publicPage("Invitation not found", `<div class="card"><h1>This invitation link isn't valid</h1><p>Ask your partner for a new link, or <a href="/">visit SIXXAB AI</a>.</p></div>`, 404, { index: false });
+  const offer2 = partnerOffer(p);
+  const logo = p.logoUrl ? `<img src="${esc4(p.logoUrl)}" alt="${esc4(p.brand)}" width="160" height="48" style="height:48px;width:auto;max-width:200px;object-fit:contain">` : "";
+  const plans = offer2.plans.map((x) => `<li><strong>${esc4(x.name)}</strong>: ${x.usd ? `$${x.usd}/month${x.inr ? ` (\u20B9${x.inr.toLocaleString("en-IN")} in India)` : ""}` : "free"} \xB7 ${esc4(x.features.slice(0, 2).join(", "))}</li>`).join("");
+  return publicPage(`${p.brand} invites you to your AI business operating system`, `
+${logo}<p class="kicker">${esc4(p.brand)} \xB7 powered by SIXXAB AI</p>
+<h1>Every customer answered. Every deal followed up.</h1>
+<p class="lede">${esc4(p.brand)} sets up your AI receptionist, inbox, reviews, website and quotes, and supports you personally.</p>
+<div class="card"><h2>Plans</h2><ul>${plans}</ul>
+<div class="btns"><a class="btn" style="background:${esc4(p.color)}" href="/login?next=trial&partner=${encodeURIComponent(c2)}">Start free with ${esc4(p.brand)}</a>
+${p.supportEmail ? `<a class="btn alt" href="mailto:${esc4(p.supportEmail)}">Email ${esc4(p.brand)}</a>` : ""}</div>
+<p class="muted">No card needed. Nothing reaches your customers or spends money until you say yes.</p></div>`, 200, { index: false });
+}
+async function showPartners(request, s2) {
+  const u = new URL(request.url);
+  const code = (u.searchParams.get("code") ?? "").trim();
+  return code ? joinPage(s2, code) : programPage();
+}
+var GET38 = handle((request) => showPartners(request, store()));
+
 // server/api/platform.ts
-var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, brandhouse: brandhouse_exports, practice: practice_exports, signals: signals_exports, pulse: pulse_exports, school: school_exports, estates: estates_exports, agri: agri_exports, tech: tech_exports, campus: campus_exports, care: care_exports, sector: sector_exports, shop: shop_exports, bazaar: bazaar_exports, helpdesk: helpdesk_exports, finserv: finserv_exports, modernize: modernize_exports, local: local_exports, flow: flow_exports, os: os_exports, audit: audit_exports, site: site_exports, quote: quote_exports };
+var ROUTES = { admin: admin_exports, billing: billing_exports, governance: governance_exports, me: me_exports, raise: raise_exports, crm: crm_exports, support: support_exports, accounts: accounts_exports, marketing: marketing_exports, payments: payments_exports, leads: leads_exports, inbound: inbound_exports, network: network_exports, appointments: appointments_exports, funnel: funnel_exports, calls: calls_exports, brandchat: brandchat_exports, brandplans: brandplans_exports, brandhub: brandhub_exports, brandstore: brandstore_exports, brandhouse: brandhouse_exports, practice: practice_exports, signals: signals_exports, pulse: pulse_exports, school: school_exports, estates: estates_exports, agri: agri_exports, tech: tech_exports, campus: campus_exports, care: care_exports, sector: sector_exports, shop: shop_exports, bazaar: bazaar_exports, helpdesk: helpdesk_exports, finserv: finserv_exports, modernize: modernize_exports, local: local_exports, flow: flow_exports, os: os_exports, audit: audit_exports, site: site_exports, quote: quote_exports, partners: partners_exports };
 function dispatch(method) {
   return async (request) => {
     const url2 = new URL(request.url);
@@ -39813,11 +40527,11 @@ function dispatch(method) {
     return handler(request);
   };
 }
-var GET38 = dispatch("GET");
+var GET39 = dispatch("GET");
 var POST40 = dispatch("POST");
 var OPTIONS2 = dispatch("OPTIONS");
 export {
-  GET38 as GET,
+  GET39 as GET,
   OPTIONS2 as OPTIONS,
   POST40 as POST
 };
