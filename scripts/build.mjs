@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
 import sharp from 'sharp';
 import { buildBazaar } from './build-bazaar.mjs';
+import { buildSupply } from './build-supply.mjs';
 import { buildEstates } from './build-estates.mjs';
 import { buildCampus } from './build-campus.mjs';
 import { buildLocal } from './build-local.mjs';
@@ -298,6 +299,8 @@ fs.writeFileSync(path.join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="
 // SIXXAB Brands lives on its own host (brands.sixxab.ai), so it gets its own sitemap; robots.txt points to it.
 fs.writeFileSync(path.join(dist, 'brands-sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://brands.sixxab.ai/brands</loc></url><url><loc>https://brands.sixxab.ai/brands/all</loc></url>${brandCategoryUrls.map((u) => `<url><loc>${u}</loc></url>`).join('')}</urlset>\n`);
 await buildBazaar(dist);
+// SIXXAB Energy, Labs, Freight, Skills, Kitchens and Junction (sixxab.ai/energy and so on): landing page, calculator, catalogue and desk.
+await buildSupply(dist);
 // SIXXAB Estates (sixxab.ai/estates): search, dashboards and city pages. Kept out of search until content/estates/site.json says public.
 await buildEstates(dist);
 // SIXXAB Campus (sixxab.ai/campus): education directory and demo dashboards, kept out of search.

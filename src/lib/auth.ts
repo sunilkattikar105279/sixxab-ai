@@ -261,7 +261,8 @@ export function magicLinkPath(search: string): string {
 
 /** The closed sector pages send early-access sign-ups here with ?from=<sector>; the card then names that platform
  * instead of SIXXAB AI. The account is the same free sixxab.ai account, and the platform itself stays closed. */
-export const EARLY_ACCESS: Record<string, string> = { bazaar: 'SIXXAB Bazaar', agri: 'SIXXAB Agri', finserv: 'SIXXAB Finserv', health: 'SIXXAB Health' };
+export const EARLY_ACCESS: Record<string, string> = { bazaar: 'SIXXAB Bazaar', agri: 'SIXXAB Agri', finserv: 'SIXXAB Finserv', health: 'SIXXAB Health',
+  energy: 'SIXXAB Energy', labs: 'SIXXAB Labs', freight: 'SIXXAB Freight', skills: 'SIXXAB Skills', kitchens: 'SIXXAB Kitchens', junction: 'SIXXAB Junction' };
 export function earlyAccessFor(search: string): { id: string; name: string } | null {
   const id = new URLSearchParams(search).get('from') ?? '';
   return Object.hasOwn(EARLY_ACCESS, id) ? { id, name: EARLY_ACCESS[id] } : null;

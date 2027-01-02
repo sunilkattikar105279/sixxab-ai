@@ -1,0 +1,191 @@
+{
+ "en": {
+  "title": "SIXXAB Labs: equipment, software and supplies for diagnostic labs",
+  "h": [
+   "Equip your lab.",
+   "Buy on real costs."
+  ],
+  "lead": "Analysers, lab software and sample transport for diagnostic labs, compared with reagents, service and spare parts included.",
+  "why": [
+   "The machine price is only the start.",
+   "Reagents, service and downtime decide what it really costs."
+  ],
+  "pics": [
+   "Analysers",
+   "Daily testing",
+   "Lab bench"
+  ],
+  "alts": [
+   "A technician working between rows of lab analysers",
+   "A technician filling sample tubes with a pipette",
+   "A lab bench with a microscope and instruments"
+  ],
+  "findh": "What labs can arrange here",
+  "find": [
+   [
+    "Lab equipment",
+    "Analysers, centrifuges and microscopes from sellers with a medical device licence."
+   ],
+   [
+    "Lab software",
+    "Reports, billing and stock for one branch or many, with the data terms in plain view."
+   ],
+   [
+    "Sample transport",
+    "Cold-box rounds from your collection points to your lab."
+   ],
+   [
+    "Power and cold storage",
+    "Backup and refrigeration for reagents, arranged with SIXXAB Energy."
+   ]
+  ],
+  "calch": "When does a new analyser pay for itself?",
+  "in": {
+   "price": "Price of the machine, ₹",
+   "tests": "Real tests a day",
+   "charge": "What you charge for a test, ₹",
+   "reagent": "Reagent cost of a test, ₹",
+   "running": "Service, staff and power a month, ₹"
+  },
+  "out": {
+   "each": "Left from each test",
+   "left": "Left each month",
+   "months": "Paid back in"
+  },
+  "note": "We count 26 working days a month. Use the tests you run today, not the ones you hope for.",
+  "plans": "Plans for labs and their suppliers",
+  "faq": [
+   [
+    "Is this for patients?",
+    "No. SIXXAB Labs is for labs and the firms that supply them. We take no test bookings, hold no results and pay no one for referrals. If you are unwell, please see a doctor."
+   ]
+  ],
+  "end": "Bring one quote. See the full cost."
+ },
+ "hi": {
+  "title": "SIXXAB Labs: डायग्नोस्टिक लैब के लिए उपकरण, सॉफ़्टवेयर और सामान",
+  "h": [
+   "अपनी लैब तैयार करें।",
+   "असली लागत देखकर ख़रीदें।"
+  ],
+  "lead": "डायग्नोस्टिक लैब के लिए एनालाइज़र, सॉफ़्टवेयर और सैंपल परिवहन, रीएजेंट, सर्विस और पुर्ज़ों समेत तुलना के साथ।",
+  "why": [
+   "मशीन की कीमत तो बस शुरुआत है।",
+   "असली लागत रीएजेंट, सर्विस और बंद रहने के समय से तय होती है।"
+  ],
+  "pics": [
+   "एनालाइज़र",
+   "रोज़ की जाँच",
+   "लैब बेंच"
+  ],
+  "alts": [
+   "लैब एनालाइज़र की कतारों के बीच काम करती तकनीशियन",
+   "पिपेट से सैंपल ट्यूब भरती तकनीशियन",
+   "माइक्रोस्कोप और उपकरणों वाली लैब बेंच"
+  ],
+  "findh": "लैब यहाँ क्या करवा सकती हैं",
+  "find": [
+   [
+    "लैब उपकरण",
+    "मेडिकल डिवाइस लाइसेंस वाले विक्रेताओं से एनालाइज़र, सेंट्रीफ़्यूज और माइक्रोस्कोप।"
+   ],
+   [
+    "लैब सॉफ़्टवेयर",
+    "एक या कई शाखाओं के लिए रिपोर्ट, बिलिंग और स्टॉक, डेटा की शर्तें साफ़-साफ़।"
+   ],
+   [
+    "सैंपल परिवहन",
+    "आपके कलेक्शन सेंटर से लैब तक कोल्ड बॉक्स में।"
+   ],
+   [
+    "बिजली और कोल्ड स्टोरेज",
+    "रीएजेंट के लिए बैकअप और रेफ़्रिजरेशन, SIXXAB Energy के साथ।"
+   ]
+  ],
+  "calch": "नया एनालाइज़र कब तक अपना पैसा वसूल करेगा?",
+  "in": {
+   "price": "मशीन की कीमत, ₹",
+   "tests": "रोज़ के असली टेस्ट",
+   "charge": "एक टेस्ट का शुल्क, ₹",
+   "reagent": "एक टेस्ट का रीएजेंट खर्च, ₹",
+   "running": "सर्विस, स्टाफ़ और बिजली प्रति माह, ₹"
+  },
+  "out": {
+   "each": "हर टेस्ट से बचत",
+   "left": "हर महीने बचत",
+   "months": "वसूली"
+  },
+  "note": "हम महीने में 26 काम के दिन मानते हैं। आज जितने टेस्ट होते हैं वही डालें, उम्मीद वाले नहीं।",
+  "plans": "लैब और उनके सप्लायर के लिए प्लान",
+  "faq": [
+   [
+    "क्या यह मरीज़ों के लिए है?",
+    "नहीं। SIXXAB Labs लैब और उन्हें सामान देने वाली कंपनियों के लिए है। हम टेस्ट बुक नहीं करते, रिपोर्ट नहीं रखते और रेफ़रल के पैसे नहीं देते। तबीयत ठीक न हो तो डॉक्टर से मिलें।"
+   ]
+  ],
+  "end": "एक कोटेशन लाएँ। पूरी लागत देखें।"
+ },
+ "mr": {
+  "title": "SIXXAB Labs: डायग्नोस्टिक लॅबसाठी उपकरणे, सॉफ्टवेअर आणि साहित्य",
+  "h": [
+   "तुमची लॅब सज्ज करा.",
+   "खरा खर्च पाहून खरेदी करा."
+  ],
+  "lead": "डायग्नोस्टिक लॅबसाठी ॲनालायझर, सॉफ्टवेअर आणि नमुना वाहतूक, रीएजंट, सर्व्हिस आणि सुट्या भागांसह तुलना.",
+  "why": [
+   "यंत्राची किंमत ही फक्त सुरुवात असते.",
+   "खरा खर्च रीएजंट, सर्व्हिस आणि बंद राहण्याच्या वेळेवर ठरतो."
+  ],
+  "pics": [
+   "ॲनालायझर",
+   "रोजची तपासणी",
+   "लॅब बेंच"
+  ],
+  "alts": [
+   "लॅब ॲनालायझरच्या रांगांमध्ये काम करणारी तंत्रज्ञ",
+   "पिपेटने नमुना नळ्या भरणारी तंत्रज्ञ",
+   "मायक्रोस्कोप आणि उपकरणे असलेले लॅब बेंच"
+  ],
+  "findh": "लॅब येथे काय करू शकतात",
+  "find": [
+   [
+    "लॅब उपकरणे",
+    "वैद्यकीय उपकरण परवाना असलेल्या विक्रेत्यांकडून ॲनालायझर, सेंट्रिफ्यूज आणि मायक्रोस्कोप."
+   ],
+   [
+    "लॅब सॉफ्टवेअर",
+    "एका किंवा अनेक शाखांसाठी अहवाल, बिलिंग आणि साठा, डेटाच्या अटी स्पष्टपणे."
+   ],
+   [
+    "नमुना वाहतूक",
+    "तुमच्या संकलन केंद्रांपासून लॅबपर्यंत कोल्ड बॉक्समध्ये."
+   ],
+   [
+    "वीज आणि कोल्ड स्टोरेज",
+    "रीएजंटसाठी बॅकअप आणि रेफ्रिजरेशन, SIXXAB Energy सोबत."
+   ]
+  ],
+  "calch": "नवीन ॲनालायझरचे पैसे कधी वसूल होतील?",
+  "in": {
+   "price": "यंत्राची किंमत, ₹",
+   "tests": "रोजच्या खऱ्या चाचण्या",
+   "charge": "एका चाचणीचे शुल्क, ₹",
+   "reagent": "एका चाचणीचा रीएजंट खर्च, ₹",
+   "running": "सर्व्हिस, कर्मचारी आणि वीज दर महिना, ₹"
+  },
+  "out": {
+   "each": "प्रत्येक चाचणीतून शिल्लक",
+   "left": "दर महिन्याची शिल्लक",
+   "months": "वसुली"
+  },
+  "note": "महिन्यात 26 कामाचे दिवस धरले आहेत. आज होणाऱ्या चाचण्या लिहा, अपेक्षित नव्हे.",
+  "plans": "लॅब आणि त्यांच्या पुरवठादारांसाठी योजना",
+  "faq": [
+   [
+    "हे रुग्णांसाठी आहे का?",
+    "नाही. SIXXAB Labs लॅब आणि त्यांना साहित्य पुरवणाऱ्या कंपन्यांसाठी आहे. आम्ही चाचण्या बुक करत नाही, अहवाल ठेवत नाही आणि रेफरलसाठी पैसे देत नाही. बरे वाटत नसेल तर डॉक्टरांना भेटा."
+   ]
+  ],
+  "end": "एक कोटेशन आणा. पूर्ण खर्च पाहा."
+ }
+}

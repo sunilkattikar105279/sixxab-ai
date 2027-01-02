@@ -670,7 +670,7 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
   // ---- SIXXAB Estates (sixxab.ai/estates): property agencies in Maharashtra ----
   ...ESTATE_AGENTS,
   ...PACK_AGENTS,
-  // Sector platforms (core/sectors.ts): Tech, Health, Agri, Finserv, Bazaar and Campus teams, drafts only.
+  // Sector platforms (core/sectors.ts): Tech, Health, Agri, Finserv, Bazaar, Campus, Energy, Labs, Freight, Skills, Kitchens and Junction teams, drafts only.
   ...SECTOR_AGENTS,
 ];
 
@@ -683,7 +683,7 @@ export const BRAND_AGENTS: RoleCard[] = AGENTS.filter((a) => a.product === 'bran
 
 /** Agents the founder's planner may hand work to. The sector desk teams (Tech, Health, Agri, Finserv, Bazaar, Campus) and the case agents run from
  * their own platforms, so they stay off the planner's roster and do not lengthen every plan. */
-const DESK_PRODUCTS = new Set(['tech', 'health', 'agri', 'finserv', 'bazaar', 'campus', 'local']);
+const DESK_PRODUCTS = new Set(['tech', 'health', 'agri', 'finserv', 'bazaar', 'campus', 'local', 'energy', 'labs', 'freight', 'skills', 'kitchens', 'junction']);
 export function runnableAgents(): RoleCard[] {
   return AGENTS.filter((a) => a.usesModel && a.id !== 'morning-briefing' && a.id !== 'founder-orchestrator' && !DESK_PRODUCTS.has(a.product ?? ''));
 }

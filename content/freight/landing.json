@@ -1,0 +1,194 @@
+{
+ "en": {
+  "title": "SIXXAB Freight: compare transport, storage and cold chain",
+  "h": [
+   "Move your goods.",
+   "Pay a fair rate."
+  ],
+  "lead": "Trucks, warehouses and cold chain for manufacturers, online sellers and farms, with every quote checked against the average cost of the route.",
+  "why": [
+   "Small firms spend about 17% of output on logistics. Large firms spend under 8%.",
+   "Comparable quotes are a good place to start closing that gap."
+  ],
+  "whysrc": "Source: NCAER and DPIIT logistics cost study, 2023-24",
+  "pics": [
+   "Road freight",
+   "Warehousing",
+   "Storage"
+  ],
+  "alts": [
+   "Two trucks on a highway at sunset",
+   "A forklift between tall warehouse racks",
+   "Wrapped goods stored on warehouse shelves"
+  ],
+  "findh": "What you can arrange here",
+  "find": [
+   [
+    "Road freight",
+    "Quotes for regular loads from carriers that show registration, papers and insurance."
+   ],
+   [
+    "Warehousing",
+    "Space by the month, close to your customers or your factory."
+   ],
+   [
+    "Cold chain",
+    "Chilled vans and cold rooms for fruit, food and lab samples."
+   ],
+   [
+    "City delivery",
+    "Parcel rounds on a yearly rate, with electric vehicles where they fit."
+   ]
+  ],
+  "calch": "Is your freight rate fair?",
+  "in": {
+   "km": "Distance, km",
+   "tonnes": "Load, tonnes",
+   "trips": "Trips a month",
+   "paid": "What you pay for a trip, ₹"
+  },
+  "out": {
+   "road": "Average cost by road",
+   "rail": "Average cost by rail",
+   "mine": "You pay for a tonne, each km",
+   "gap": "Above the road average, each month"
+  },
+  "note": "Averages from the NCAER and DPIIT study for 2023-24: ₹3.78 a tonne-km by road and ₹1.96 by rail. Small loads, hills, empty returns and cold goods cost more. A minus sign means you pay less than the average.",
+  "plans": "Plans for shippers, carriers and warehouses",
+  "faq": [
+   [
+    "Can I book a truck here?",
+    "No. You compare quotes here and contract with the carrier yourself. Trip booking stays off until a lawyer confirms the registration we would need."
+   ]
+  ],
+  "end": "Check one route you use every month"
+ },
+ "hi": {
+  "title": "SIXXAB Freight: परिवहन, गोदाम और कोल्ड चेन की तुलना करें",
+  "h": [
+   "अपना माल भेजें।",
+   "सही भाड़ा दें।"
+  ],
+  "lead": "निर्माताओं, ऑनलाइन विक्रेताओं और किसानों के लिए ट्रक, गोदाम और कोल्ड चेन। हर कोटेशन रूट की औसत लागत से मिलाया जाता है।",
+  "why": [
+   "छोटी कंपनियाँ उत्पादन का करीब 17% लॉजिस्टिक्स पर खर्च करती हैं, बड़ी कंपनियाँ 8% से कम।",
+   "यह फ़र्क़ घटाने की अच्छी शुरुआत है तुलना लायक कोटेशन।"
+  ],
+  "whysrc": "स्रोत: NCAER और DPIIT लॉजिस्टिक्स लागत अध्ययन, 2023-24",
+  "pics": [
+   "सड़क परिवहन",
+   "गोदाम",
+   "भंडारण"
+  ],
+  "alts": [
+   "शाम के समय हाईवे पर दो ट्रक",
+   "ऊँची रैक के बीच फ़ोर्कलिफ़्ट",
+   "गोदाम की रैक पर पैक किया माल"
+  ],
+  "findh": "यहाँ आप क्या करवा सकते हैं",
+  "find": [
+   [
+    "सड़क परिवहन",
+    "रजिस्ट्रेशन, कागज़ और बीमा दिखाने वाले ट्रांसपोर्टर से नियमित माल के कोटेशन।"
+   ],
+   [
+    "गोदाम",
+    "ग्राहकों या फ़ैक्टरी के पास, महीने के हिसाब से जगह।"
+   ],
+   [
+    "कोल्ड चेन",
+    "फल, खाने और लैब सैंपल के लिए ठंडी वैन और कोल्ड रूम।"
+   ],
+   [
+    "शहर में डिलीवरी",
+    "सालाना दर पर पार्सल डिलीवरी, जहाँ संभव हो इलेक्ट्रिक वाहन से।"
+   ]
+  ],
+  "calch": "क्या आपका भाड़ा सही है?",
+  "in": {
+   "km": "दूरी, किमी",
+   "tonnes": "माल, टन",
+   "trips": "महीने में फेरे",
+   "paid": "एक फेरे का भाड़ा, ₹"
+  },
+  "out": {
+   "road": "सड़क से औसत लागत",
+   "rail": "रेल से औसत लागत",
+   "mine": "आप प्रति टन प्रति किमी देते हैं",
+   "gap": "सड़क औसत से ऊपर, हर महीने"
+  },
+  "note": "औसत NCAER और DPIIT के 2023-24 अध्ययन से: सड़क ₹3.78 और रेल ₹1.96 प्रति टन-किमी। कम माल, पहाड़ी रास्ता, खाली वापसी और ठंडा माल महँगा पड़ता है। माइनस का मतलब है आप औसत से कम देते हैं।",
+  "plans": "माल भेजने वालों, ट्रांसपोर्टर और गोदाम के लिए प्लान",
+  "faq": [
+   [
+    "क्या मैं यहाँ ट्रक बुक कर सकता हूँ?",
+    "नहीं। यहाँ आप कोटेशन की तुलना करते हैं और ट्रांसपोर्टर से खुद करार करते हैं। ज़रूरी रजिस्ट्रेशन पर वकील की पुष्टि तक ट्रिप बुकिंग बंद है।"
+   ]
+  ],
+  "end": "हर महीने का एक रूट जाँचें"
+ },
+ "mr": {
+  "title": "SIXXAB Freight: वाहतूक, गोदाम आणि कोल्ड चेनची तुलना करा",
+  "h": [
+   "तुमचा माल पाठवा.",
+   "योग्य भाडे द्या."
+  ],
+  "lead": "उत्पादक, ऑनलाइन विक्रेते आणि शेतकऱ्यांसाठी ट्रक, गोदाम आणि कोल्ड चेन. प्रत्येक कोटेशन मार्गाच्या सरासरी खर्चाशी ताडले जाते.",
+  "why": [
+   "लहान कंपन्या उत्पादनाच्या सुमारे 17% लॉजिस्टिक्सवर खर्च करतात, मोठ्या कंपन्या 8% पेक्षा कमी.",
+   "हा फरक कमी करण्याची चांगली सुरुवात म्हणजे तुलनायोग्य कोटेशन."
+  ],
+  "whysrc": "स्रोत: NCAER आणि DPIIT लॉजिस्टिक्स खर्च अभ्यास, 2023-24",
+  "pics": [
+   "रस्ते वाहतूक",
+   "गोदाम",
+   "साठवण"
+  ],
+  "alts": [
+   "संध्याकाळी महामार्गावर दोन ट्रक",
+   "उंच रॅकमध्ये फोर्कलिफ्ट",
+   "गोदामाच्या रॅकवर गुंडाळलेला माल"
+  ],
+  "findh": "येथे काय काय होऊ शकते",
+  "find": [
+   [
+    "रस्ते वाहतूक",
+    "नोंदणी, कागदपत्रे आणि विमा दाखवणाऱ्या वाहतूकदारांकडून नियमित मालाचे कोटेशन."
+   ],
+   [
+    "गोदाम",
+    "ग्राहकांजवळ किंवा कारखान्याजवळ, महिन्याच्या हिशेबाने जागा."
+   ],
+   [
+    "कोल्ड चेन",
+    "फळे, अन्न आणि लॅब नमुन्यांसाठी थंड व्हॅन आणि कोल्ड रूम."
+   ],
+   [
+    "शहरातील डिलिव्हरी",
+    "वार्षिक दराने पार्सल डिलिव्हरी, शक्य तिथे इलेक्ट्रिक वाहनांनी."
+   ]
+  ],
+  "calch": "तुमचे भाडे योग्य आहे का?",
+  "in": {
+   "km": "अंतर, किमी",
+   "tonnes": "माल, टन",
+   "trips": "महिन्यातील फेऱ्या",
+   "paid": "एका फेरीचे भाडे, ₹"
+  },
+  "out": {
+   "road": "रस्त्याने सरासरी खर्च",
+   "rail": "रेल्वेने सरासरी खर्च",
+   "mine": "तुम्ही प्रति टन प्रति किमी देता",
+   "gap": "रस्ते सरासरीपेक्षा जास्त, दर महिना"
+  },
+  "note": "सरासरी NCAER आणि DPIIT च्या 2023-24 अभ्यासातून: रस्ता ₹3.78 आणि रेल्वे ₹1.96 प्रति टन-किमी. कमी माल, घाट, रिकामी परत फेरी आणि थंड माल महाग पडतो. उणे चिन्ह म्हणजे तुम्ही सरासरीपेक्षा कमी देता.",
+  "plans": "माल पाठवणारे, वाहतूकदार आणि गोदामांसाठी योजना",
+  "faq": [
+   [
+    "मी येथे ट्रक बुक करू शकतो का?",
+    "नाही. येथे तुम्ही कोटेशनची तुलना करता आणि वाहतूकदाराशी स्वतः करार करता. आवश्यक नोंदणीबाबत वकिलांची खात्री होईपर्यंत फेरी बुकिंग बंद आहे."
+   ]
+  ],
+  "end": "दर महिन्याचा एक मार्ग तपासा"
+ }
+}

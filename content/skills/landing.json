@@ -1,0 +1,188 @@
+{
+ "en": {
+  "title": "SIXXAB Skills: trainers, courses and full batches",
+  "h": [
+   "Train people for",
+   "work that needs doing."
+  ],
+  "lead": "Trainers, courses and learning tools for employers, colleges and training firms, with claims you can check.",
+  "why": [
+   "Good training starts with the task.",
+   "Say what people must be able to do, then compare who can teach it."
+  ],
+  "pics": [
+   "Trade skills",
+   "Classes",
+   "Team training"
+  ],
+  "alts": [
+   "Trainees in overalls learning metalwork at a workshop bench",
+   "A trainer teaching adults in a classroom",
+   "A team listening at a training workshop"
+  ],
+  "findh": "What you can arrange here",
+  "find": [
+   [
+    "Job skills",
+    "Solar fitting, electrical work, food safety, forklift and more."
+   ],
+   [
+    "Company training",
+    "Trainers who come to you, with people tested before and after."
+   ],
+   [
+    "Batches for training firms",
+    "Fill open seats with honest adverts and quick replies."
+   ],
+   [
+    "Learning tools",
+    "Course apps, attendance and tests, compared on price and data terms."
+   ]
+  ],
+  "calch": "How many learners does a batch need?",
+  "in": {
+   "seats": "Seats in the batch",
+   "fee": "Fee for each learner, ₹",
+   "trainer": "Trainer cost, ₹",
+   "room": "Room, tools and adverts, ₹"
+  },
+  "out": {
+   "even": "Learners needed to cover the cost",
+   "each": "Cost of a seat",
+   "left": "Left if the batch is full"
+  },
+  "note": "Taxes and refunds are not included.",
+  "plans": "Plans for trainers, employers and colleges",
+  "faq": [
+   [
+    "Will a course here get me a job?",
+    "Nobody can promise that, and we do not allow adverts that do. A course page shows what you will learn, the hours, the fee and the refund terms. To choose a college, use SIXXAB Campus."
+   ]
+  ],
+  "end": "Name the task. Find who can teach it."
+ },
+ "hi": {
+  "title": "SIXXAB Skills: ट्रेनर, कोर्स और भरे बैच",
+  "h": [
+   "ऐसे काम की ट्रेनिंग",
+   "जिसकी ज़रूरत है।"
+  ],
+  "lead": "नियोक्ताओं, कॉलेजों और ट्रेनिंग कंपनियों के लिए ट्रेनर, कोर्स और लर्निंग टूल, ऐसे दावों के साथ जिन्हें जाँचा जा सके।",
+  "why": [
+   "अच्छी ट्रेनिंग काम से शुरू होती है।",
+   "बताएँ लोगों को क्या आना चाहिए, फिर देखें कौन सिखा सकता है।"
+  ],
+  "pics": [
+   "हुनर की ट्रेनिंग",
+   "क्लास",
+   "टीम ट्रेनिंग"
+  ],
+  "alts": [
+   "वर्कशॉप में धातु का काम सीखते ट्रेनी",
+   "क्लासरूम में बड़ों को पढ़ाते ट्रेनर",
+   "ट्रेनिंग वर्कशॉप में सुनती टीम"
+  ],
+  "findh": "यहाँ आप क्या करवा सकते हैं",
+  "find": [
+   [
+    "काम के हुनर",
+    "सोलर फ़िटिंग, बिजली का काम, फ़ूड सेफ़्टी, फ़ोर्कलिफ़्ट और बहुत कुछ।"
+   ],
+   [
+    "कंपनी ट्रेनिंग",
+    "ट्रेनर आपके यहाँ आते हैं, पहले और बाद में जाँच के साथ।"
+   ],
+   [
+    "ट्रेनिंग कंपनियों के बैच",
+    "ईमानदार विज्ञापन और जल्दी जवाब से खाली सीटें भरें।"
+   ],
+   [
+    "लर्निंग टूल",
+    "कोर्स ऐप, हाज़िरी और टेस्ट, कीमत और डेटा शर्तों पर तुलना।"
+   ]
+  ],
+  "calch": "एक बैच को कितने सीखने वाले चाहिए?",
+  "in": {
+   "seats": "बैच की सीटें",
+   "fee": "हर व्यक्ति की फ़ीस, ₹",
+   "trainer": "ट्रेनर का खर्च, ₹",
+   "room": "कमरा, औज़ार और विज्ञापन, ₹"
+  },
+  "out": {
+   "even": "खर्च निकालने के लिए सीखने वाले",
+   "each": "एक सीट की लागत",
+   "left": "बैच भरने पर बचत"
+  },
+  "note": "कर और रिफ़ंड शामिल नहीं हैं।",
+  "plans": "ट्रेनर, नियोक्ता और कॉलेज के लिए प्लान",
+  "faq": [
+   [
+    "क्या यहाँ के कोर्स से नौकरी मिलेगी?",
+    "इसका वादा कोई नहीं कर सकता, और हम ऐसे विज्ञापन नहीं लेते। कोर्स पेज पर विषय, घंटे, फ़ीस और रिफ़ंड की शर्तें होती हैं। कॉलेज चुनने के लिए SIXXAB Campus देखें।"
+   ]
+  ],
+  "end": "काम बताएँ। सिखाने वाला खोजें।"
+ },
+ "mr": {
+  "title": "SIXXAB Skills: प्रशिक्षक, कोर्स आणि भरलेल्या बॅच",
+  "h": [
+   "गरज असलेल्या कामाचे",
+   "प्रशिक्षण द्या."
+  ],
+  "lead": "नियोक्ते, महाविद्यालये आणि प्रशिक्षण संस्थांसाठी प्रशिक्षक, कोर्स आणि शिकण्याची साधने, तपासता येतील अशा दाव्यांसह.",
+  "why": [
+   "चांगले प्रशिक्षण कामापासून सुरू होते.",
+   "लोकांना काय यायला हवे ते सांगा, मग कोण शिकवू शकते ते पाहा."
+  ],
+  "pics": [
+   "व्यवसाय कौशल्ये",
+   "वर्ग",
+   "टीम प्रशिक्षण"
+  ],
+  "alts": [
+   "वर्कशॉपमध्ये धातूकाम शिकणारे प्रशिक्षणार्थी",
+   "वर्गात प्रौढांना शिकवणारे प्रशिक्षक",
+   "प्रशिक्षण कार्यशाळेत ऐकणारी टीम"
+  ],
+  "findh": "येथे काय काय होऊ शकते",
+  "find": [
+   [
+    "नोकरीची कौशल्ये",
+    "सोलर फिटिंग, वीजकाम, अन्न सुरक्षा, फोर्कलिफ्ट आणि बरेच काही."
+   ],
+   [
+    "कंपनी प्रशिक्षण",
+    "प्रशिक्षक तुमच्याकडे येतात, आधी आणि नंतर चाचणीसह."
+   ],
+   [
+    "प्रशिक्षण संस्थांच्या बॅच",
+    "प्रामाणिक जाहिराती आणि जलद उत्तरांनी रिकाम्या जागा भरा."
+   ],
+   [
+    "शिकण्याची साधने",
+    "कोर्स ॲप, हजेरी आणि चाचण्या, किंमत आणि डेटा अटींवर तुलना."
+   ]
+  ],
+  "calch": "एका बॅचला किती विद्यार्थी हवेत?",
+  "in": {
+   "seats": "बॅचमधील जागा",
+   "fee": "प्रत्येकी शुल्क, ₹",
+   "trainer": "प्रशिक्षकाचा खर्च, ₹",
+   "room": "जागा, साधने आणि जाहिरात, ₹"
+  },
+  "out": {
+   "even": "खर्च निघण्यासाठी विद्यार्थी",
+   "each": "एका जागेचा खर्च",
+   "left": "बॅच भरल्यास शिल्लक"
+  },
+  "note": "कर आणि परतावा समाविष्ट नाही.",
+  "plans": "प्रशिक्षक, नियोक्ते आणि महाविद्यालयांसाठी योजना",
+  "faq": [
+   [
+    "येथील कोर्समुळे नोकरी मिळेल का?",
+    "असे वचन कोणीही देऊ शकत नाही आणि अशा जाहिराती आम्ही घेत नाही. कोर्स पेजवर विषय, तास, शुल्क आणि परताव्याच्या अटी असतात. महाविद्यालय निवडण्यासाठी SIXXAB Campus पाहा."
+   ]
+  ],
+  "end": "काम सांगा. शिकवणारा शोधा."
+ }
+}

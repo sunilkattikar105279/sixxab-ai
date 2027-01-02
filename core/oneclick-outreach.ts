@@ -197,7 +197,7 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     inboundNext: 'a 20-minute visit to look at your society and pick one problem to start with',
   },
   {
-    line: 'SIXXAB Energy', short: 'Energy', landing: 'https://sixxab.ai/',
+    line: 'SIXXAB Energy', short: 'Energy', landing: 'https://sixxab.ai/energy',
     who: 'SIXXAB Energy, a platform that matches solar, EV charging and battery projects with buyers, sites and suppliers, with AI agents for quotes and follow-up',
     value: 'Installers use it to find better-fit projects and to get quotes and follow-up out faster, with the owner approving each step.',
     pain: 'quotes and follow-up on commercial projects take too long',
@@ -205,7 +205,7 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     inboundNext: 'a free 20-minute call to look at your pipeline and where agents can help first',
   },
   {
-    line: 'SIXXAB Labs', short: 'Labs', landing: 'https://sixxab.ai/',
+    line: 'SIXXAB Labs', short: 'Labs', landing: 'https://sixxab.ai/labs',
     who: 'SIXXAB Labs, a platform that matches diagnostic labs with equipment, software and partners, with AI agents for quotes and follow-up',
     value: 'Labs and suppliers use it to compare options on payback and to keep quotes and follow-up moving, with a person approving each step.',
     pain: 'quotes, equipment choices and partner follow-up take more time than they should',
@@ -213,7 +213,7 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     inboundNext: 'a free 20-minute call to see where the platform and agents can help your lab first',
   },
   {
-    line: 'SIXXAB Freight', short: 'Freight', landing: 'https://sixxab.ai/',
+    line: 'SIXXAB Freight', short: 'Freight', landing: 'https://sixxab.ai/freight',
     who: 'SIXXAB Freight, a platform that matches loads, routes and storage with carriers and shippers, with AI agents for quotes and tracking updates',
     value: 'Carriers and brokers use it to answer quotes faster and keep shippers updated without extra staff, with a person approving each step.',
     pain: 'quotes and shipment updates take hours of manual work',
@@ -221,7 +221,7 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     inboundNext: 'a free 20-minute call to look at your quoting and updates and where agents can help first',
   },
   {
-    line: 'SIXXAB Skills', short: 'Skills', landing: 'https://sixxab.ai/',
+    line: 'SIXXAB Skills', short: 'Skills', landing: 'https://sixxab.ai/skills',
     who: 'SIXXAB Skills, a platform that helps training and coaching businesses fill batches and run enrollment and follow-up with AI agents',
     value: 'Training providers use it to fill each batch sooner and keep learners engaged, with the owner approving each step.',
     pain: 'batches start half full and enquiries are followed up late',
@@ -229,7 +229,7 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     inboundNext: 'a free 20-minute call to look at your enrollment and where agents can help first',
   },
   {
-    line: 'SIXXAB Kitchens', short: 'Kitchens', landing: 'https://sixxab.ai/',
+    line: 'SIXXAB Kitchens', short: 'Kitchens', landing: 'https://sixxab.ai/kitchens',
     who: 'SIXXAB Kitchens, a platform that matches cloud kitchens and restaurant groups with space, equipment and suppliers, with AI agents for quotes and orders',
     value: 'Operators use it to compare suppliers and see profit per order before they open a new kitchen, with a person approving each step.',
     pain: 'supplier quotes and margins per order are hard to keep on top of',
@@ -237,7 +237,7 @@ export const OUTREACH_PRESETS: OutreachPreset[] = [
     inboundNext: 'a free 20-minute call to look at your kitchens and where agents can help first',
   },
   {
-    line: 'SIXXAB Junction', short: 'Junction', landing: 'https://sixxab.ai/',
+    line: 'SIXXAB Junction', short: 'Junction', landing: 'https://sixxab.ai/junction',
     who: 'SIXXAB Junction, one place to plan projects that need several sectors at once, with AI agents that match partners and suppliers across energy, freight, kitchens and skills',
     value: 'Developers and engineering firms use it to line up partners for each part of a project in one place, with a person approving each step.',
     pain: 'finding and lining up partners for each part of a project takes weeks',

@@ -1,0 +1,194 @@
+{
+ "en": {
+  "title": "SIXXAB Kitchens: open and supply a cloud kitchen",
+  "h": [
+   "Open a cloud kitchen.",
+   "Know what each order makes."
+  ],
+  "lead": "Kitchen space, equipment, ingredients and packaging for cloud kitchens, home chefs and canteens, with the sums done before you sign.",
+  "why": [
+   "A busy kitchen can still lose money.",
+   "App charges and packaging take their share before you do."
+  ],
+  "pics": [
+   "Your kitchen",
+   "Equipment",
+   "Packaging"
+  ],
+  "alts": [
+   "A chef preparing food in a professional kitchen",
+   "Steel cooking ranges under a kitchen hood",
+   "Burgers and fries in takeaway boxes"
+  ],
+  "findh": "What kitchens can arrange here",
+  "find": [
+   [
+    "Kitchen space",
+    "Shared or private, with gas, exhaust, drainage and power load listed."
+   ],
+   [
+    "Equipment",
+    "Ranges, fryers, freezers and hoods, with service terms compared."
+   ],
+   [
+    "Ingredients",
+    "Weekly supply from sellers who show a valid FSSAI number."
+   ],
+   [
+    "Packaging",
+    "Boxes that survive a 30-minute ride. Order samples first."
+   ]
+  ],
+  "calch": "What does one order leave you?",
+  "in": {
+   "orders": "Orders a day",
+   "value": "Average order, ₹",
+   "food": "Ingredients, % of the order",
+   "app": "App charges, % of the order",
+   "pack": "Packaging for an order, ₹",
+   "fixed": "Rent, staff and power a month, ₹"
+  },
+  "out": {
+   "per": "Left from each order",
+   "even": "Orders a day to cover the rent and staff",
+   "left": "Left each month"
+  },
+  "note": "Counted over 30 days. Tax, discounts and loan payments are not included.",
+  "plans": "Plans for kitchens and their suppliers",
+  "faq": [
+   [
+    "Can I order food here?",
+    "No. SIXXAB Kitchens is for the people who run kitchens and the firms that supply them. Taking food orders needs a separate central FSSAI licence."
+   ]
+  ],
+  "end": "Cost one dish before you sign a lease"
+ },
+ "hi": {
+  "title": "SIXXAB Kitchens: क्लाउड किचन खोलें और चलाएँ",
+  "h": [
+   "क्लाउड किचन खोलें।",
+   "हर ऑर्डर की कमाई जानें।"
+  ],
+  "lead": "क्लाउड किचन, होम शेफ़ और कैंटीन के लिए जगह, उपकरण, सामग्री और पैकेजिंग, साइन करने से पहले पूरे हिसाब के साथ।",
+  "why": [
+   "व्यस्त किचन भी घाटे में हो सकता है।",
+   "ऐप शुल्क और पैकेजिंग का हिस्सा आपसे पहले कटता है।"
+  ],
+  "pics": [
+   "आपका किचन",
+   "उपकरण",
+   "पैकेजिंग"
+  ],
+  "alts": [
+   "प्रोफ़ेशनल किचन में खाना बनाते शेफ़",
+   "हुड के नीचे स्टील के कुकिंग रेंज",
+   "टेकअवे बॉक्स में बर्गर और फ़्राइज़"
+  ],
+  "findh": "किचन यहाँ क्या करवा सकते हैं",
+  "find": [
+   [
+    "किचन की जगह",
+    "साझा या अलग, गैस, एग्ज़ॉस्ट, नाली और बिजली लोड की जानकारी के साथ।"
+   ],
+   [
+    "उपकरण",
+    "रेंज, फ़्रायर, फ़्रीज़र और हुड, सर्विस शर्तों की तुलना के साथ।"
+   ],
+   [
+    "सामग्री",
+    "वैध FSSAI नंबर दिखाने वाले विक्रेताओं से साप्ताहिक सप्लाई।"
+   ],
+   [
+    "पैकेजिंग",
+    "30 मिनट की सवारी झेलने वाले डिब्बे। पहले नमूने मँगाएँ।"
+   ]
+  ],
+  "calch": "एक ऑर्डर पर आपके पास क्या बचता है?",
+  "in": {
+   "orders": "रोज़ के ऑर्डर",
+   "value": "औसत ऑर्डर, ₹",
+   "food": "सामग्री, ऑर्डर का %",
+   "app": "ऐप शुल्क, ऑर्डर का %",
+   "pack": "एक ऑर्डर की पैकेजिंग, ₹",
+   "fixed": "किराया, स्टाफ़ और बिजली प्रति माह, ₹"
+  },
+  "out": {
+   "per": "हर ऑर्डर से बचत",
+   "even": "किराया और स्टाफ़ निकालने के लिए रोज़ के ऑर्डर",
+   "left": "हर महीने बचत"
+  },
+  "note": "30 दिन का हिसाब। कर, छूट और कर्ज़ की किस्त शामिल नहीं।",
+  "plans": "किचन और सप्लायर के लिए प्लान",
+  "faq": [
+   [
+    "क्या यहाँ खाना ऑर्डर कर सकते हैं?",
+    "नहीं। SIXXAB Kitchens किचन चलाने वालों और सप्लायर के लिए है। खाने के ऑर्डर लेने के लिए अलग केंद्रीय FSSAI लाइसेंस चाहिए।"
+   ]
+  ],
+  "end": "लीज़ से पहले एक डिश का हिसाब लगाएँ"
+ },
+ "mr": {
+  "title": "SIXXAB Kitchens: क्लाउड किचन सुरू करा आणि चालवा",
+  "h": [
+   "क्लाउड किचन सुरू करा.",
+   "प्रत्येक ऑर्डरची कमाई जाणा."
+  ],
+  "lead": "क्लाउड किचन, होम शेफ आणि कँटीनसाठी जागा, उपकरणे, साहित्य आणि पॅकेजिंग, सही करण्यापूर्वी पूर्ण हिशेबासह.",
+  "why": [
+   "गजबजलेले किचनही तोट्यात असू शकते.",
+   "ॲप शुल्क आणि पॅकेजिंगचा वाटा तुमच्या आधी जातो."
+  ],
+  "pics": [
+   "तुमचे किचन",
+   "उपकरणे",
+   "पॅकेजिंग"
+  ],
+  "alts": [
+   "व्यावसायिक किचनमध्ये जेवण बनवणारे शेफ",
+   "हूडखाली स्टीलचे कुकिंग रेंज",
+   "टेकअवे बॉक्समध्ये बर्गर आणि फ्राइज"
+  ],
+  "findh": "किचन येथे काय करू शकतात",
+  "find": [
+   [
+    "किचनची जागा",
+    "सामाईक किंवा स्वतंत्र, गॅस, एक्झॉस्ट, निचरा आणि वीज लोडच्या माहितीसह."
+   ],
+   [
+    "उपकरणे",
+    "रेंज, फ्रायर, फ्रीझर आणि हूड, सर्व्हिस अटींच्या तुलनेसह."
+   ],
+   [
+    "साहित्य",
+    "वैध FSSAI क्रमांक दाखवणाऱ्या विक्रेत्यांकडून साप्ताहिक पुरवठा."
+   ],
+   [
+    "पॅकेजिंग",
+    "30 मिनिटांचा प्रवास टिकणारे डबे. आधी नमुने मागवा."
+   ]
+  ],
+  "calch": "एका ऑर्डरवर तुमच्याकडे काय उरते?",
+  "in": {
+   "orders": "रोजच्या ऑर्डर",
+   "value": "सरासरी ऑर्डर, ₹",
+   "food": "साहित्य, ऑर्डरच्या %",
+   "app": "ॲप शुल्क, ऑर्डरच्या %",
+   "pack": "एका ऑर्डरचे पॅकेजिंग, ₹",
+   "fixed": "भाडे, कर्मचारी आणि वीज दर महिना, ₹"
+  },
+  "out": {
+   "per": "प्रत्येक ऑर्डरमधून शिल्लक",
+   "even": "भाडे आणि पगार निघण्यासाठी रोजच्या ऑर्डर",
+   "left": "दर महिन्याची शिल्लक"
+  },
+  "note": "30 दिवसांचा हिशेब. कर, सवलत आणि कर्जाचे हप्ते समाविष्ट नाहीत.",
+  "plans": "किचन आणि पुरवठादारांसाठी योजना",
+  "faq": [
+   [
+    "येथे जेवण ऑर्डर करता येते का?",
+    "नाही. SIXXAB Kitchens किचन चालवणारे आणि पुरवठादारांसाठी आहे. जेवणाच्या ऑर्डर घेण्यासाठी वेगळा केंद्रीय FSSAI परवाना लागतो."
+   ]
+  ],
+  "end": "भाडेकरारापूर्वी एका पदार्थाचा हिशेब करा"
+ }
+}

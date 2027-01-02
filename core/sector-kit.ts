@@ -21,6 +21,12 @@ export const ROLES: Record<string, string[]> = {
   bazaar: ['shop', 'wholesaler', 'brand', 'association', 'transport'],
   campus: ['student', 'parent', 'college', 'coaching'],
   local: ['customer', 'partner'],
+  energy: ['home', 'society', 'factory', 'charging_site', 'installer', 'supplier'],
+  labs: ['lab', 'hospital_lab', 'equipment', 'software', 'collection'],
+  freight: ['shipper', 'transporter', 'warehouse', 'cold_chain'],
+  skills: ['employer', 'college', 'training_firm', 'trainer', 'learning_tool'],
+  kitchens: ['kitchen', 'home_chef', 'landlord', 'equipment', 'ingredients', 'packaging'],
+  junction: ['project_owner', 'developer', 'partner', 'association'],
 };
 
 /** Sectors that never use this kit: Health has its own desk (/api/care) with stricter rules, and what someone asks a clinic for
@@ -155,7 +161,7 @@ export class SectorMemoryStore implements SectorStore {
   readonly rows: ContactRow[] = [];
   readonly logs: { sector: string; actor: string; action: string; ref: string }[] = [];
   private readonly regionMap = new Map<string, Region>();
-  constructor(seed: [string, string][] = [['estates', 'in-mh'], ['estates', 'in-ka'], ['tech', 'in'], ['tech', 'us'], ['health', 'in'], ['agri', 'in-mh'], ['agri', 'in-ka'], ['finserv', 'in'], ['bazaar', 'in'], ['campus', 'in'], ['local', 'in']]) {
+  constructor(seed: [string, string][] = [['estates', 'in-mh'], ['estates', 'in-ka'], ['tech', 'in'], ['tech', 'us'], ['health', 'in'], ['agri', 'in-mh'], ['agri', 'in-ka'], ['finserv', 'in'], ['bazaar', 'in'], ['campus', 'in'], ['local', 'in'], ['energy', 'in'], ['labs', 'in'], ['freight', 'in'], ['skills', 'in'], ['kitchens', 'in'], ['junction', 'in']]) {
     for (const [s, r] of seed) this.regionMap.set(`${s}|${r}`, { sector: s, region: r, open: false, checks: Object.fromEntries(CHECKS.map((c) => [c, false])) as Record<Check, boolean>, changedBy: null, changedAt: null });
   }
   async regions(sector?: string) { return [...this.regionMap.values()].filter((r) => !sector || r.sector === sector); }

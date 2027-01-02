@@ -1,8 +1,8 @@
 // The SIXXAB sector platforms built on the SIXXAB Estates model, and the one standard every one of them follows.
 // Each sector has its own CRM business line, Home card, live dashboard counts, one-click ads and outreach presets,
 // a closed page in English, Hindi and Marathi until it opens, a doc and tests. tests/sectors.test.ts fails the build
-// when a sector in this list skips a step that must be done now, so a new platform (Energy, Labs, Freight, Skills,
-// Kitchens, Junction) follows the standard from its first commit: add it here, then add what the test asks for.
+// when a sector in this list skips a step that must be done now, so a new platform
+// follows the standard from its first commit: add it here, then add what the test asks for.
 // The status of each step is recorded honestly: "done", "part" (started, with a note) or "todo" (with a note).
 import type { BUSINESS_LINES } from './business-line.js';
 
@@ -81,6 +81,21 @@ const postsOnly: StepStatus = { state: 'part', note: 'Closed page and drafted po
 const designCheck: StepStatus = { state: 'part', note: 'Own colours and fonts; a look against the four design kits is still to do.' };
 const SIXS_STEP: StepStatus = { state: 'part', note: 'Offers per 6S stage are written and on the Home card; prices and the page section wait on the owner.' };
 const lawyer: StepStatus = { state: 'part', note: 'Doc and tests done; lawyer, privacy, pilot and the public switch are the owner\'s decisions.' };
+
+/** The six supply platforms are built from one kit (docs/supply-platforms.md), so most steps stand at the same place. */
+const supplySteps = (never: string): Record<StepId, StepStatus> => ({
+  master: done, site: { state: 'done', note: 'Landing page, calculator and catalogue in English, Hindi and Marathi, out of search.' }, rules: done,
+  server: { state: 'part', note: 'Orders through /api/shop and launch checks and enquiries through /api/sector, both on the sixxab.ai sign-in, shut until the region opens. Matching requests with suppliers is still done by hand.' },
+  erasable: { state: 'part', note: 'Contacts sit in the shared erasable table once migration 0010 runs.' },
+  agents: { state: 'done', note: 'In core/agents.ts through core/sector-agents.ts, drafts only.' },
+  dashboards: { state: 'part', note: 'An owner\'s desk with the six launch checks, enquiries, rules and advert checker; desks for suppliers and customers are still to do.' },
+  growth: { state: 'done', note: 'Landing tile, Home card, live dashboard counts, one-click presets that land on its own page; enquiries and orders reach the CRM in its own line.' },
+  languages: { state: 'part', note: 'The site is in English, Hindi and Marathi; a native speaker still has to read it. The owner\'s desk is in English.' },
+  design: { state: 'part', note: 'The clean SIXXAB style shared with Health and Bazaar; a look against the four design kits is still to do.' },
+  data: { state: 'done', note: 'The calculators use published figures with their source. The charging, lab and freight location lists from the December previews are not published yet.' },
+  launch: lawyer, sixs: SIXS_STEP,
+  shop: { state: 'part', note: `Six monthly plans with orders and hosted payment are built. Prices wait on the owner, payment waits on the Razorpay keys and the launch checks. ${never}` },
+});
 
 export const SECTORS: Sector[] = [
   {
@@ -220,6 +235,48 @@ export const SECTORS: Sector[] = [
 
     climbers: 'Local service partners: pressers, plumbers, waste processors, installers and trainers',
     sixS: { startup: 'Free partner profile, checked by a person', struggle: 'First jobs in one society at a time', scale: 'Fixed routes across ten or more societies', success: 'Several services sold to the same society', significance: 'New cities with trained local partners', sixxab: 'Agents plan routes, quotes and follow-up, people approve' },
+  },
+  {
+    id: 'energy', line: 'SIXXAB Energy', name: 'SIXXAB Energy', path: '/energy', stage: 'demo',
+    pitch: 'Solar, EV charging, electric fleets and batteries with comparable quotes; fixed monthly plans, no fee on a subsidy',
+    events: ['energy.'], steps: supplySteps('It never sells panels, holds project money or takes a fee on a subsidy.'),
+    climbers: 'Installers, charging sites and energy suppliers',
+    sixS: { startup: 'Supplier listing and a solar payback calculator at no charge', struggle: 'Installer desk: visits, quotes and follow-ups drafted', scale: 'Local solar campaign plus charging and battery listings', success: 'Factory and fleet projects across cities', significance: 'An installer network under one brand across states', sixxab: 'Agents run quotes, follow-up and campaigns, people approve' },
+  },
+  {
+    id: 'labs', line: 'SIXXAB Labs', name: 'SIXXAB Labs', path: '/labs', stage: 'demo',
+    pitch: 'Equipment, software and sample transport for diagnostic labs; fixed monthly plans, nothing from patients or referrals',
+    events: ['labs.'], steps: supplySteps('It never charges for patients, tests, referrals or results.'),
+    climbers: 'Diagnostic labs and the firms that supply them',
+    sixS: { startup: 'Supplier listing and an analyser payback calculator at no charge', struggle: 'Lab buying desk with service dates remembered', scale: 'Equipment seller desk and campaigns to labs', success: 'Accreditation paperwork across branches', significance: 'A supply network for labs in several states', sixxab: 'Agents run buying, service and supplies, people approve' },
+  },
+  {
+    id: 'freight', line: 'SIXXAB Freight', name: 'SIXXAB Freight', path: '/freight', stage: 'demo',
+    pitch: 'Transport, storage and cold chain with quotes checked against average route costs; fixed monthly plans, no trip booking',
+    events: ['freight.'], steps: supplySteps('It never books a trip, holds freight money or takes charge of goods.'),
+    climbers: 'Shippers, transporters, warehouses and cold-chain firms',
+    sixS: { startup: 'Warehouse listing and a route cost calculator at no charge', struggle: 'Shipper or transporter desk with quotes and reminders', scale: 'Transport campaign and cold chain desk', success: 'Yearly rate requests across many routes', significance: 'A carrier network across states', sixxab: 'Agents run quotes, papers and reminders, people approve' },
+  },
+  {
+    id: 'skills', line: 'SIXXAB Skills', name: 'SIXXAB Skills', path: '/skills', stage: 'demo',
+    pitch: 'Trainers, courses and learning tools for employers and colleges; fixed monthly plans, no job promises and no selling of learner contacts',
+    events: ['skills.'], steps: supplySteps('It never sells learner contacts or takes a fee for steering a learner.'),
+    climbers: 'Training firms, trainers, employers and colleges',
+    sixS: { startup: 'Trainer listing and a batch break-even calculator at no charge', struggle: 'Training firm desk: enquiries, batches, attendance', scale: 'Batch campaigns that fill open seats', success: 'Employer and college contracts', significance: 'Training centres across cities under one brand', sixxab: 'Agents run enrolment, follow-up and testing, people approve' },
+  },
+  {
+    id: 'kitchens', line: 'SIXXAB Kitchens', name: 'SIXXAB Kitchens', path: '/kitchens', stage: 'demo',
+    pitch: 'Space, equipment, ingredients and packaging for cloud kitchens; fixed monthly plans, no food orders',
+    events: ['kitchens.'], steps: supplySteps('It never takes food orders from diners or a share of a meal.'),
+    climbers: 'Cloud kitchens, home chefs and their suppliers',
+    sixS: { startup: 'Kitchen space listing and a profit-per-order calculator at no charge', struggle: 'Kitchen desk: dish costs, supplier orders, licence dates', scale: 'New kitchen planner and menu campaigns', success: 'Several kitchens run on one desk', significance: 'A kitchen brand across cities through SIXXAB Brands', sixxab: 'Agents run orders, supplies and campaigns, people approve' },
+  },
+  {
+    id: 'junction', line: 'SIXXAB Junction', name: 'SIXXAB Junction', path: '/junction', stage: 'demo',
+    pitch: 'One plan across energy, freight, kitchens, labs and skills, split into parts with partners for each; fixed monthly plans',
+    events: ['junction.'], steps: supplySteps('It is never the main contractor and never holds project money.'),
+    climbers: 'Project owners, developers, industrial parks and partners',
+    sixS: { startup: 'Partner listing and a whole-plan calculator at no charge', struggle: 'Project desk: parts, quotes, dates and next steps', scale: 'Partner search for each part of a plan', success: 'Many-site desk for up to ten sites', significance: 'Industrial parks that share power, transport and training', sixxab: 'Agents run every part of a project, people approve' },
   },
 ];
 

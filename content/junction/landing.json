@@ -1,0 +1,218 @@
+{
+ "en": {
+  "title": "SIXXAB Junction: one plan, every trade it needs",
+  "h": [
+   "One project.",
+   "Every partner it needs."
+  ],
+  "lead": "Tell us the plan once. We split it into space, equipment, energy, transport and people, and each part goes to the right SIXXAB platform.",
+  "why": [
+   "Projects stall between trades.",
+   "One list shows who is late, what it costs and what comes next."
+  ],
+  "pics": [
+   "One plan",
+   "Energy",
+   "Storage"
+  ],
+  "alts": [
+   "Two engineers reading plans on a building site",
+   "A worker fitting a solar panel on a roof",
+   "A forklift between tall warehouse racks"
+  ],
+  "findh": "Plans people bring us",
+  "find": [
+   [
+    "Open a cloud kitchen",
+    "Space, equipment, staff training and delivery."
+   ],
+   [
+    "Move deliveries to electric",
+    "Vehicles, chargers and driver training."
+   ],
+   [
+    "Cut a lab’s power bill",
+    "Solar and backup for machines that cannot stop."
+   ],
+   [
+    "Move food and samples cold",
+    "Cold vehicles and trained handlers."
+   ],
+   [
+    "Train and hire solar crews",
+    "Installers get trained people, learners get a trade."
+   ],
+   [
+    "Put solar on a warehouse",
+    "A big roof, a daytime load and room for chargers."
+   ]
+  ],
+  "calch": "What will the whole plan cost?",
+  "in": {
+   "space": "Space and building, ₹",
+   "equipment": "Equipment, ₹",
+   "energy": "Energy and charging, ₹",
+   "transport": "Transport and storage, ₹",
+   "people": "Training and hiring, ₹",
+   "spare": "Reserve for surprises, %"
+  },
+  "out": {
+   "parts": "All the parts",
+   "spare": "Reserve",
+   "total": "Whole plan"
+  },
+  "note": "Start figures are examples. Replace them with your own quotes.",
+  "plans": "Plans for project owners and partners",
+  "faq": [
+   [
+    "Is SIXXAB the contractor?",
+    "No. Each supplier signs with you and is paid by you. We keep the plan, the quotes and the next steps in one place."
+   ]
+  ],
+  "end": "Write the plan in one sentence"
+ },
+ "hi": {
+  "title": "SIXXAB Junction: एक प्लान, हर ज़रूरी काम",
+  "h": [
+   "एक प्रोजेक्ट।",
+   "हर ज़रूरी साझेदार।"
+  ],
+  "lead": "प्लान एक बार बताएँ। हम उसे जगह, उपकरण, ऊर्जा, परिवहन और लोगों में बाँटते हैं, और हर हिस्सा सही SIXXAB प्लैटफ़ॉर्म पर जाता है।",
+  "why": [
+   "प्रोजेक्ट अलग-अलग कामों के बीच अटकते हैं।",
+   "एक सूची दिखाती है कौन देर से है, खर्च कितना है और आगे क्या है।"
+  ],
+  "pics": [
+   "एक प्लान",
+   "ऊर्जा",
+   "भंडारण"
+  ],
+  "alts": [
+   "निर्माण स्थल पर नक्शा पढ़ते दो इंजीनियर",
+   "छत पर सोलर पैनल लगाता कर्मचारी",
+   "ऊँची रैक के बीच फ़ोर्कलिफ़्ट"
+  ],
+  "findh": "लोग कैसे प्लान लाते हैं",
+  "find": [
+   [
+    "क्लाउड किचन खोलना",
+    "जगह, उपकरण, स्टाफ़ ट्रेनिंग और डिलीवरी।"
+   ],
+   [
+    "डिलीवरी इलेक्ट्रिक करना",
+    "वाहन, चार्जर और ड्राइवर ट्रेनिंग।"
+   ],
+   [
+    "लैब का बिजली बिल घटाना",
+    "न रुकने वाली मशीनों के लिए सोलर और बैकअप।"
+   ],
+   [
+    "खाना और सैंपल ठंडा भेजना",
+    "ठंडे वाहन और प्रशिक्षित लोग।"
+   ],
+   [
+    "सोलर टीम तैयार करना",
+    "इंस्टॉलर को प्रशिक्षित लोग, सीखने वालों को हुनर।"
+   ],
+   [
+    "गोदाम पर सोलर लगाना",
+    "बड़ी छत, दिन का लोड और चार्जर की जगह।"
+   ]
+  ],
+  "calch": "पूरे प्लान का खर्च कितना होगा?",
+  "in": {
+   "space": "जगह और निर्माण, ₹",
+   "equipment": "उपकरण, ₹",
+   "energy": "ऊर्जा और चार्जिंग, ₹",
+   "transport": "परिवहन और भंडारण, ₹",
+   "people": "ट्रेनिंग और भर्ती, ₹",
+   "spare": "अचानक खर्च के लिए, %"
+  },
+  "out": {
+   "parts": "सभी हिस्से",
+   "spare": "रिज़र्व",
+   "total": "पूरा प्लान"
+  },
+  "note": "शुरुआती आँकड़े उदाहरण हैं। अपने कोटेशन डालें।",
+  "plans": "प्रोजेक्ट मालिकों और साझेदारों के लिए प्लान",
+  "faq": [
+   [
+    "क्या SIXXAB ठेकेदार है?",
+    "नहीं। हर सप्लायर आपसे करार करता है और भुगतान आप करते हैं। हम प्लान, कोटेशन और अगले कदम एक जगह रखते हैं।"
+   ]
+  ],
+  "end": "प्लान एक वाक्य में लिखें"
+ },
+ "mr": {
+  "title": "SIXXAB Junction: एक योजना, लागणारी सर्व कामे",
+  "h": [
+   "एक प्रकल्प.",
+   "लागणारे सर्व भागीदार."
+  ],
+  "lead": "योजना एकदाच सांगा. आम्ही ती जागा, उपकरणे, ऊर्जा, वाहतूक आणि माणसे यांत विभागतो, आणि प्रत्येक भाग योग्य SIXXAB प्लॅटफॉर्मकडे जातो.",
+  "why": [
+   "प्रकल्प वेगवेगळ्या कामांमध्ये अडकतात.",
+   "एकच यादी दाखवते कोण उशिरा आहे, खर्च किती आणि पुढे काय."
+  ],
+  "pics": [
+   "एक योजना",
+   "ऊर्जा",
+   "साठवण"
+  ],
+  "alts": [
+   "बांधकामाच्या जागेवर नकाशा वाचणारे दोन अभियंते",
+   "छतावर सोलर पॅनेल बसवणारा कामगार",
+   "उंच रॅकमध्ये फोर्कलिफ्ट"
+  ],
+  "findh": "लोक कोणत्या योजना आणतात",
+  "find": [
+   [
+    "क्लाउड किचन सुरू करणे",
+    "जागा, उपकरणे, कर्मचारी प्रशिक्षण आणि डिलिव्हरी."
+   ],
+   [
+    "डिलिव्हरी इलेक्ट्रिक करणे",
+    "वाहने, चार्जर आणि चालक प्रशिक्षण."
+   ],
+   [
+    "लॅबचे वीज बिल कमी करणे",
+    "न थांबणाऱ्या यंत्रांसाठी सोलर आणि बॅकअप."
+   ],
+   [
+    "अन्न आणि नमुने थंड पाठवणे",
+    "थंड वाहने आणि प्रशिक्षित कर्मचारी."
+   ],
+   [
+    "सोलर टीम तयार करणे",
+    "इन्स्टॉलरना प्रशिक्षित माणसे, शिकणाऱ्यांना कौशल्य."
+   ],
+   [
+    "गोदामावर सोलर बसवणे",
+    "मोठे छत, दिवसाचा लोड आणि चार्जरसाठी जागा."
+   ]
+  ],
+  "calch": "पूर्ण योजनेचा खर्च किती होईल?",
+  "in": {
+   "space": "जागा आणि बांधकाम, ₹",
+   "equipment": "उपकरणे, ₹",
+   "energy": "ऊर्जा आणि चार्जिंग, ₹",
+   "transport": "वाहतूक आणि साठवण, ₹",
+   "people": "प्रशिक्षण आणि भरती, ₹",
+   "spare": "अनपेक्षित खर्चासाठी राखीव, %"
+  },
+  "out": {
+   "parts": "सर्व भाग",
+   "spare": "राखीव",
+   "total": "पूर्ण योजना"
+  },
+  "note": "सुरुवातीचे आकडे उदाहरणे आहेत. तुमचे कोटेशन लिहा.",
+  "plans": "प्रकल्प मालक आणि भागीदारांसाठी योजना",
+  "faq": [
+   [
+    "SIXXAB कंत्राटदार आहे का?",
+    "नाही. प्रत्येक पुरवठादार तुमच्याशी करार करतो आणि पैसे तुम्ही देता. आम्ही योजना, कोटेशन आणि पुढील पावले एका ठिकाणी ठेवतो."
+   ]
+  ],
+  "end": "योजना एका वाक्यात लिहा"
+ }
+}
