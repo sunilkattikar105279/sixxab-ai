@@ -42,7 +42,7 @@ await check('landing renders, hydrates without errors, and its controls work', a
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route(/cloudfront\.net|fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });
-  assert.match(await page.locator('h1').first().innerText(), /More customers\.\s+More revenue\.\s+One AI executive team\.\s+You approve every move\./);
+  assert.match(await page.locator('h1').first().innerText(), /More customers\.\s+More revenue\.\s+One AI-Powered Business Operating System\.\s+You approve every move\./);
   assert.equal(await page.locator('header video').count(), 0, 'hero background is a still image');
   await page.screenshot({ path: `${SHOTS}/landing-hero.png` });
   // Start your business: header tab and stage buttons lead to sign-in, and the page talks about businesses
@@ -967,7 +967,7 @@ await check('Business OS: pricing shows the 14-day trial, the audit page opens, 
     { id: 'growth', name: 'Growth', who: 'Mid-size', usd: 20000, inr: null, selfServe: false, trialDays: 0, contractMonths: 12, features: ['All'] },
   ];
   const free = { plan: plans[0], status: 'free', trialPlan: null, trialEndsAt: null, daysLeft: 0, trialUsed: false, modules: ['crm', 'audit', 'booking', 'pages'], limits: { pages: 1, editions: 0 } };
-  const os = { access: free, plans, business: 'Acme HVAC', healthcare: false, inbox: null, reviews: { settings: { reviewUrl: '', ask: '' }, reviews: [], average: null, count: 0, drafts: {} }, reviewsDue: [], pages: [], applied: [], links: { booking: null, audit: BASE + '/audit' },
+  const os = { access: free, plans, business: 'Acme HVAC', healthcare: false, inbox: null, reviews: { settings: { reviewUrl: '', ask: '' }, reviews: [], average: null, count: 0, drafts: {} }, reviewsDue: [], pages: [], applied: [], links: { booking: null, bookingBuiltIn: false, audit: BASE + '/audit' }, pay: { stripe: true, paypal: false, razorpay: true }, quotes: [], deals: [{ id: 'c1', name: 'Maria', company: 'Lopez Home' }],
     editions: [{ id: 'hvac', name: 'HVAC and plumbing', trade: 'Contractors', healthcare: false, agents: [{ id: 'front-desk', does: 'Answers calls' }], kpis: [{ name: 'Calls answered', target: '95%' }], scripts: [] }] };
   const posts = [];
   await ctx.route(/\/api\/os(\?.*)?$/, async (route) => {
@@ -977,6 +977,9 @@ await check('Business OS: pricing shows the 14-day trial, the audit page opens, 
       if (b.action === 'trial') os.access = { ...free, plan: plans[1], status: 'trial', trialPlan: 'employee', trialEndsAt: new Date(Date.now() + 14 * 864e5).toISOString(), daysLeft: 14, trialUsed: true, modules: [...free.modules, 'inbox', 'reviews', 'editions'], limits: { pages: 5, editions: 1 } };
       if (b.action === 'trial') os.inbox = { threads: [{ id: 'c1', kind: 'lead', name: 'Maria', channelLabel: 'Phone call', preview: 'AC not cooling', lastAt: new Date().toISOString(), needsReply: true, waitingMinutes: 4, stage: 'lead' }], needsReply: 1, byChannel: { call: 1 }, slowest: 4 };
       if (b.action === 'edition') os.applied = ['hvac'];
+      if (b.action === 'booking.create') os.links = { ...os.links, booking: BASE + '/q/abc', bookingBuiltIn: true };
+      if (b.action === 'quote.create') os.quotes = [{ id: 'q1', customer: 'Maria, Lopez Home', title: b.quote.title, total: 5100, currency: 'USD', status: 'draft', url: BASE + '/quote/' + 'a'.repeat(32), validUntil: '2027-01-16', signedName: '' }];
+      if (b.action === 'checkout') return route.fulfill({ status: 400, json: { error: 'Card payments aren\'t connected yet.' } });
       return route.fulfill({ json: { ok: true } });
     }
     await route.fulfill({ json: os });
@@ -992,7 +995,19 @@ await check('Business OS: pricing shows the 14-day trial, the audit page opens, 
   await page.getByText('AC not cooling').waitFor();
   await page.getByRole('button', { name: 'Apply HVAC and plumbing' }).click();
   await page.getByText('Applied', { exact: true }).waitFor();
-  assert.deepEqual(posts.map((p) => p.action), ['trial', 'edition']);
+  await page.getByRole('button', { name: 'Make my booking page' }).click();
+  await page.getByText(BASE + '/q/abc').waitFor();
+  const quotes = page.locator('section', { has: page.getByRole('heading', { name: 'Quotes' }) });
+  await quotes.getByLabel('Deal').selectOption('c1');
+  await quotes.getByLabel('Title').fill('AC replacement');
+  await quotes.getByLabel('Lines, one per line as "Item | quantity | price"').fill('3-ton unit | 1 | 4200\nInstall | 2 | 450');
+  await quotes.getByText('$5,100').waitFor();
+  await quotes.getByRole('button', { name: 'Make quote link' }).click();
+  await quotes.getByText('AC replacement').waitFor();
+  await page.getByRole('button', { name: 'Pay by card' }).first().click();
+  await page.getByText("Card payments aren't connected yet.").waitFor();
+  assert.deepEqual(posts.map((p) => p.action), ['trial', 'edition', 'booking.create', 'quote.create', 'checkout']);
+  assert.deepEqual(posts[3].quote.items, [{ name: '3-ton unit', qty: 1, price: 4200 }, { name: 'Install', qty: 2, price: 450 }]);
   assert.equal(posts[0].plan, 'employee');
   await page.screenshot({ path: `${SHOTS}/business-os.png`, fullPage: true });
   await ctx.close();

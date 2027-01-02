@@ -1,6 +1,6 @@
 // Homsaya app: opens without a connection, but never with old facts. Only the empty app shell is kept; every page and file is asked
 // for fresh first, and calls to /api are never touched, so no order, name or phone number stays on the phone.
-const CACHE = 'homsaya-2a8ffb6625', SHELL = ['/local/app', '/local/app.js', '/local/app.webmanifest', '/local/icon-192.png'];
+const CACHE = 'homsaya-3cea3ff35b', SHELL = ['/local/app', '/local/app.js', '/local/app.webmanifest', '/local/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('homsaya-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

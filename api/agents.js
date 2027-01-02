@@ -5307,6 +5307,107 @@ var DAY3 = 24 * HOUR2;
 var INDIA = 5.5 * HOUR2;
 var ANSWER_WAIT = 2 * DAY3;
 
+// core/os-plans.ts
+var TRIAL_DAYS = 14;
+var OS_MODULES = ["crm", "audit", "booking", "pages", "inbox", "reviews", "receptionist", "speed-to-lead", "editions", "campaigns", "funnels", "cxo-agents", "partner"];
+var BASE = ["crm", "audit", "booking", "pages"];
+var EMPLOYEE = [...BASE, "inbox", "reviews", "receptionist", "speed-to-lead", "editions"];
+var TEAM = [...EMPLOYEE, "campaigns", "funnels"];
+var ALL = [...OS_MODULES];
+var OS_PLANS = [
+  {
+    id: "free",
+    name: "Free OS",
+    who: "Solo owners trying it",
+    usd: 0,
+    inr: 0,
+    selfServe: true,
+    trialDays: 0,
+    contractMonths: 0,
+    features: ["CRM and pipeline", "1 booking link and 1 website page", "Free AI Business Audit", "50 AI actions a month"],
+    modules: BASE,
+    limits: { pages: 1, bookingLinks: 1, editions: 0, aiActionsPerMonth: 50, reviewRequestsPerMonth: 0 }
+  },
+  {
+    id: "employee",
+    name: "AI Employee",
+    who: "Local businesses",
+    usd: 297,
+    inr: 9999,
+    selfServe: true,
+    trialDays: TRIAL_DAYS,
+    contractMonths: 0,
+    features: ["AI receptionist and speed-to-lead", "Unified inbox across email, WhatsApp, calls and chat", "Review requests and AI review replies", "Booking links and 5 website pages", "1 industry edition"],
+    modules: EMPLOYEE,
+    limits: { pages: 5, bookingLinks: 3, editions: 1, aiActionsPerMonth: 1e3, reviewRequestsPerMonth: 300 }
+  },
+  {
+    id: "team",
+    name: "AI Team",
+    who: "Growing businesses",
+    usd: 997,
+    inr: 29999,
+    selfServe: true,
+    trialDays: TRIAL_DAYS,
+    contractMonths: 0,
+    features: ["Everything in AI Employee", "CMO, sales, support and finance agents", "Funnels and campaigns", "All industry editions, 25 pages"],
+    modules: TEAM,
+    limits: { pages: 25, bookingLinks: 10, editions: 99, aiActionsPerMonth: 5e3, reviewRequestsPerMonth: 2e3 }
+  },
+  {
+    id: "partner",
+    name: "Partner",
+    who: "Agencies and CxO Network members",
+    usd: 497,
+    inr: 14999,
+    selfServe: true,
+    trialDays: TRIAL_DAYS,
+    contractMonths: 0,
+    features: ["Everything in AI Team for your own business", "Your brand on client workspaces", "Sell SIXXAB plans with a revenue share"],
+    modules: ALL.filter((m) => m !== "cxo-agents"),
+    limits: { pages: 25, bookingLinks: 10, editions: 99, aiActionsPerMonth: 5e3, reviewRequestsPerMonth: 2e3 }
+  },
+  {
+    id: "founder",
+    name: "Founder",
+    who: "Startups and small firms",
+    usd: 5e3,
+    inr: null,
+    selfServe: false,
+    trialDays: 0,
+    contractMonths: 12,
+    features: ["Founder Orchestrator, strategy and roadmap", "18 executive agents", "Done-with-you setup"],
+    modules: ALL,
+    limits: { pages: 50, bookingLinks: 25, editions: 99, aiActionsPerMonth: null, reviewRequestsPerMonth: 5e3 }
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    who: "Mid-size firms",
+    usd: 2e4,
+    inr: null,
+    selfServe: false,
+    trialDays: 0,
+    contractMonths: 12,
+    features: ["Everything in Founder", "Full AI workforce and integrations", "Fractional AI CxO"],
+    modules: ALL,
+    limits: { pages: 200, bookingLinks: 100, editions: 99, aiActionsPerMonth: null, reviewRequestsPerMonth: 2e4 }
+  },
+  {
+    id: "enterprise",
+    name: "Enterprise",
+    who: "Large firms",
+    usd: 5e4,
+    inr: null,
+    selfServe: false,
+    trialDays: 0,
+    contractMonths: 12,
+    features: ["AI governance and value map", "Agents for each business unit", "Private deployment and SLAs"],
+    modules: ALL,
+    limits: { pages: 1e3, bookingLinks: 500, editions: 99, aiActionsPerMonth: null, reviewRequestsPerMonth: 1e5 }
+  }
+];
+
 // core/payments.ts
 var enc = new TextEncoder();
 

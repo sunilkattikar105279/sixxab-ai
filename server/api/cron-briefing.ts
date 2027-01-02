@@ -1,7 +1,7 @@
 // GET /api/cron-briefing → Vercel Cron: build every company's morning briefing, then let the sales autopilot
 // prepare up to 3 drafts for companies that switched it on (drafts only: nothing is sent), and run the weekly
 // prospect search where it is on (prospects wait for the owner's tick). It also sends booked prospects the day-before and
-// final reminders where the owner switched reminders on, and the Meta feedback loop's events for SIXXAB's own workspace.
+// final reminders where the owner switched reminders on, the Business OS trial emails, and the Meta feedback loop's events for SIXXAB's own workspace.
 // It is also the post scheduler: GET /api/cron-briefing?only=posts sends the scheduled social posts whose time has come
 // (each one scheduled by the owner's own press), and nothing else. A GitHub Actions job calls that every 10 minutes,
 // because Vercel Hobby runs a cron only once a day; the daily run sends any post the 10-minute job has missed.
@@ -23,6 +23,7 @@ import { runMorning } from '../flow-run.js';
 import { sweepLocal } from '../routes/local.js';
 import { findHome } from '../routes/network.js';
 import { runAllCallbacks, type CallEnv } from '../../core/calls.js';
+import { sendTrialMail } from '../routes/os.js';
 
 /** 6:00 to 6:59 am in India; the same as in vercel.json. */
 const LOCAL_SCHEDULE = '30 0 * * *';
@@ -76,6 +77,12 @@ export const GET = handle(async (request) => {
       console.error('appointments failed', orgId, e);
     }
   }
+  // Business OS trial emails (4 days left, last day, ended): one per business per stage, only when email is set up.
+  let trialMails = 0;
+  for (const orgId of orgs) {
+    if (Date.now() - started > 60_000) break; // the rest go out tomorrow; briefings must still run
+    try { if (await sendTrialMail(s, orgId, 'https://sixxab.ai')) trialMails++; } catch (e) { console.error('trial email failed', orgId, e); }
+  }
   let ok = 0;
   for (const orgId of orgs) {
     try {
@@ -112,5 +119,5 @@ export const GET = handle(async (request) => {
   }
   // The backstop, last and in the time left: only posts at least 20 minutes late, which the 10-minute job has missed.
   const posts = await publishDue(s, orgs, env, { minLateMs: 20 * 60_000, budgetMs: 285_000 - (Date.now() - started) }).catch((e) => { console.error('post scheduler failed', e); return null; });
-  return json({ orgs: orgs.length, built: ok, autopilotDrafts: drafted, prospectSearches: searched, reminders, followUps, metaSent, posts, calls });
+  return json({ orgs: orgs.length, trialMails, built: ok, autopilotDrafts: drafted, prospectSearches: searched, reminders, followUps, metaSent, posts, calls });
 });
