@@ -12733,10 +12733,10 @@ function computeGovernance(input) {
 
 // server/build-info.ts
 var BUILD_INFO = {
-  "builtAt": "2027-01-02T10:17:45.056Z",
+  "builtAt": "2027-01-02T10:42:04.913Z",
   "files": 356,
-  "lines": 61124,
-  "tests": 940,
+  "lines": 61148,
+  "tests": 941,
   "e2e": 19,
   "rlsTables": 21,
   "cspHeader": true,
@@ -39910,6 +39910,7 @@ __export(audit_exports, {
   GET: () => GET35,
   POST: () => POST38,
   pinnedFetch: () => pinnedFetch,
+  quickAudit: () => quickAudit,
   runAudit: () => runAudit
 });
 import { lookup } from "node:dns/promises";
@@ -40004,6 +40005,7 @@ async function fetchSite(start, resolve, fetchImpl = fetch, now = Date.now) {
     } catch (e) {
       clearTimeout(timer);
       if (e instanceof AuditUrlError) throw e;
+      console.error("audit connect failed", url2.hostname, e instanceof Error ? `${e.name}: ${e.message}` : e);
       throw new AuditUrlError("Your website didn't answer in time. Please try again.");
     }
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
@@ -40265,7 +40267,7 @@ var pinnedFetch = ((input, init = {}) => new Promise((resolve, reject) => {
   const safeLookup = (host, opts, cb) => {
     lookupCb(host, { all: true, verbatim: true }, (err, list4) => {
       if (err) return cb(err, "");
-      const ok = list4.filter((a5) => !isPrivateAddress(a5.address));
+      const ok = list4.filter((a5) => !isPrivateAddress(a5.address)).sort((a5, b) => a5.family - b.family);
       if (!ok.length || ok.length !== list4.length) return cb(new AuditUrlError("Please enter the public address of your website"), "");
       if (opts.all) cb(null, ok);
       else cb(null, ok[0].address, ok[0].family);
@@ -40311,6 +40313,7 @@ async function runAudit(request, d = {}) {
   try {
     site = await fetchSite(url2, d.resolve ?? defaultResolve, d.fetchImpl ?? pinnedFetch);
   } catch (e) {
+    console.error("audit fetch failed", url2.hostname, e instanceof Error ? `${e.name}: ${e.message}` : e);
     return form2(v, e instanceof AuditUrlError ? e.message : "We couldn't read that website. Please check the address.");
   }
   const calls = Number(v.calls) > 0 && Number(v.job) > 0 ? { callsPerWeek: Number(v.calls), avgJobValue: Number(v.job) } : null;
@@ -40344,7 +40347,27 @@ async function runAudit(request, d = {}) {
   }
   return report(r, publicConfig().bookingUrl, saved);
 }
-var GET35 = handle(async (request) => form2({ site: (new URL(request.url).searchParams.get("site") ?? "").slice(0, 300) }));
+async function quickAudit(request, d = {}) {
+  const site = (new URL(request.url).searchParams.get("site") ?? "").trim().slice(0, 300);
+  if (!site) return form2();
+  const now = d.now ?? Date.now();
+  const visitor = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  if (!auditLimiter.allow(visitor, now)) return form2({ site }, "You have run a lot of audits just now. Please try again in an hour.");
+  let url2;
+  try {
+    url2 = normalizeSite(site);
+  } catch (e) {
+    return form2({ site }, e instanceof AuditUrlError ? e.message : "Please check the address");
+  }
+  try {
+    const fetched = await fetchSite(url2, d.resolve ?? defaultResolve, d.fetchImpl ?? pinnedFetch);
+    return report(scoreAudit(url2.hostname.replace(/^www\./, ""), readSignals(fetched), null), publicConfig().bookingUrl, false);
+  } catch (e) {
+    console.error("audit fetch failed", url2.hostname, e instanceof Error ? `${e.name}: ${e.message}` : e);
+    return form2({ site }, e instanceof AuditUrlError ? e.message : "We couldn't read that website. Please check the address.");
+  }
+}
+var GET35 = handle((request) => quickAudit(request));
 var POST38 = handle((request) => runAudit(request));
 
 // server/routes/site.ts

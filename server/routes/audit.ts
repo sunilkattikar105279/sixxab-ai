@@ -77,7 +77,8 @@ export const pinnedFetch = ((input: string, init: { signal?: AbortSignal; header
   const safeLookup = (host: string, opts: { all?: boolean }, cb: (err: Error | null, address: string | LookupAddress[], family?: number) => void) => {
     lookupCb(host, { all: true, verbatim: true }, (err, list) => {
       if (err) return cb(err, '');
-      const ok = list.filter((a) => !isPrivateAddress(a.address));
+      // IPv4 first: serverless hosts often have no IPv6 route, so an IPv6-first answer would fail to connect.
+      const ok = list.filter((a) => !isPrivateAddress(a.address)).sort((a, b) => a.family - b.family);
       if (!ok.length || ok.length !== list.length) return cb(new AuditUrlError('Please enter the public address of your website'), '');
       if (opts.all) cb(null, ok); else cb(null, ok[0].address, ok[0].family);
     });
@@ -120,6 +121,7 @@ export async function runAudit(request: Request, d: AuditDeps = {}): Promise<Res
   try {
     site = await fetchSite(url, d.resolve ?? defaultResolve, d.fetchImpl ?? pinnedFetch);
   } catch (e) {
+    console.error('audit fetch failed', url.hostname, e instanceof Error ? `${e.name}: ${e.message}` : e);
     return form(v, e instanceof AuditUrlError ? e.message : 'We couldn\'t read that website. Please check the address.');
   }
   const calls = Number(v.calls) > 0 && Number(v.job) > 0 ? { callsPerWeek: Number(v.calls), avgJobValue: Number(v.job) } : null;
@@ -148,5 +150,26 @@ export async function runAudit(request: Request, d: AuditDeps = {}): Promise<Res
   return report(r, publicConfig().bookingUrl, saved);
 }
 
-export const GET = handle(async (request) => form({ site: (new URL(request.url).searchParams.get('site') ?? '').slice(0, 300) }));
+/**
+ * GET /audit?site=… (the landing page's audit box) runs the audit straight away, with no lead saved: the report offers
+ * the full form for the calculator and a follow-up. Same limits as the form.
+ */
+export async function quickAudit(request: Request, d: AuditDeps = {}): Promise<Response> {
+  const site = (new URL(request.url).searchParams.get('site') ?? '').trim().slice(0, 300);
+  if (!site) return form();
+  const now = d.now ?? Date.now();
+  const visitor = (request.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
+  if (!auditLimiter.allow(visitor, now)) return form({ site }, 'You have run a lot of audits just now. Please try again in an hour.');
+  let url: URL;
+  try { url = normalizeSite(site); } catch (e) { return form({ site }, e instanceof AuditUrlError ? e.message : 'Please check the address'); }
+  try {
+    const fetched = await fetchSite(url, d.resolve ?? defaultResolve, d.fetchImpl ?? pinnedFetch);
+    return report(scoreAudit(url.hostname.replace(/^www\./, ''), readSignals(fetched), null), publicConfig().bookingUrl, false);
+  } catch (e) {
+    console.error('audit fetch failed', url.hostname, e instanceof Error ? `${e.name}: ${e.message}` : e);
+    return form({ site }, e instanceof AuditUrlError ? e.message : 'We couldn\'t read that website. Please check the address.');
+  }
+}
+
+export const GET = handle((request) => quickAudit(request));
 export const POST = handle((request) => runAudit(request));
