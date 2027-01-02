@@ -1,1 +1,0 @@
-import{a as e}from"./chunk-GSDK6ZCC.js";import"./chunk-SQE76S5B.js";var t=document.getElementById("relaunch-figure");if(t){let n=window.matchMedia("(prefers-reduced-motion: reduce)").matches;e(t,{theme:"light",intensity:.6,play:!n,label:"Ten crooked lines that snap square as the pointer moves down them"})}

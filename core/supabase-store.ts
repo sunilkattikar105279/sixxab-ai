@@ -110,6 +110,11 @@ export class SupabaseStore implements Store, CrmTableStore {
       await this.req('audit_log', { method: 'POST', body: JSON.stringify(events.slice(i, i + 100).map(toRow)), headers: { prefer: 'return=minimal' } });
     }
   }
+  async auditById(id: string) {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+    const rows = await this.req(`audit_log?id=eq.${id}&limit=1`);
+    return rows[0] ? fromRow<AuditEvent>(rows[0]) : null;
+  }
   async listAudit(orgId: string, sinceIso?: string) {
     const since = sinceIso ? `&at=gte.${encodeURIComponent(sinceIso)}` : '';
     return (await this.req(`audit_log?org_id=eq.${orgId}${since}&order=at.desc&limit=500`)).map((r) => fromRow<AuditEvent>(r));

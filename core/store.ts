@@ -22,6 +22,8 @@ export interface Store {
   /** Writes many audit events in one go (a list import); stores without it write them one by one. */
   auditMany?(events: AuditEvent[]): Promise<void>;
   listAudit(orgId: string, sinceIso?: string): Promise<AuditEvent[]>;
+  /** One event by its id, in any business (a claim whose id is derived from what it claims, like a page address). */
+  auditById?(id: string): Promise<AuditEvent | null>;
   /** Events of these kinds, oldest first (journey progress, revenue, milestones). */
   listAuditByActions(orgId: string, actions: string[], sinceIso?: string): Promise<AuditEvent[]>;
   /** Blanks one person's details in every event about them, drops their CRM copy and records the erase (core/erase.ts). Returns events blanked. */
@@ -113,6 +115,10 @@ export class MemoryStore implements Store {
   }
   async auditMany(events: AuditEvent[]) {
     for (const e of events) this.auditLog.push({ ...e });
+  }
+  async auditById(id: string) {
+    const e = this.auditLog.find((x) => x.id === id);
+    return e ? { ...e } : null;
   }
   async listAudit(orgId: string, sinceIso?: string) {
     return this.auditLog.filter((e) => e.orgId === orgId && (!sinceIso || e.at >= sinceIso));

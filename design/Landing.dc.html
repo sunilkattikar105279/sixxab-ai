@@ -240,8 +240,27 @@ html,body{overflow-x:clip}
 <div style="max-width: 1120px; margin: 0 auto">
 <p style="margin: 0 0 12px; font-size: 15px; color: #0B5E57; font-variation-settings: 'wght' 600">Pricing</p>
 <h2 class="h2" style="margin: 0 0 18px; font-size: 40px; line-height: 1.15; font-weight: 400; font-variation-settings: 'wght' 430; max-width: 26ch">One plan for each stage.</h2>
-<p style="margin: 0; max-width: 58ch; font-size: 18px; line-height: 1.6; color: #475569">A whole AI-run business for less than one senior hire. Every plan is a 12-month contract.</p>
-<div class="g3" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 36px">
+<p style="margin: 0; max-width: 58ch; font-size: 18px; line-height: 1.6; color: #475569">A whole AI-run business for less than one senior hire. Start self-serve with a 14-day free trial and no card, or let us run it with you on a 12-month plan.</p>
+<p style="margin: 36px 0 0; font-size: 15px; color: #0B5E57; font-variation-settings: 'wght' 600">Self-serve · 14-day free trial · month to month</p>
+<div class="g3" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 14px">
+<sc-for list="{{selfServe}}" as="p" hint-placeholder-count="4">
+<div style="padding: 24px; border-radius: 22px; border: 1px solid rgba(94,234,212,.35); background: rgba(15,31,51,0.03); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; color: #0B5E57; font-variation-settings: 'wght' 560">{{p.who}}</span>
+<h3 style="margin: 0; font-size: 20px; font-weight: 400; font-variation-settings: 'wght' 520">{{p.name}}</h3>
+<span style="font-size: 30px; line-height: 1.1; font-variation-settings: 'wght' 360">{{p.price}}<span style="font-size: 14px; color: #475569"> / month</span></span>
+<span style="font-size: 13px; color: #475569">{{p.inr}}</span>
+<ul style="list-style: none; margin: 0; padding: 12px 0 0; border-top: 1px solid rgba(15,118,110,.12); display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{p.features}}" as="ft" hint-placeholder-count="3">
+<li style="display: flex; gap: 10px; align-items: baseline; font-size: 14px; line-height: 1.5; color: #0F1F33"><svg viewBox="0 0 14 11" width="12" height="10" aria-hidden="true" style="flex: none; fill: none; stroke: #0B5E57; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round"><path d="M1 5.5 L5 9.5 L13 1.5"></path></svg>{{ft}}</li>
+</sc-for>
+</ul>
+<a href="{{p.href}}" style="margin-top: auto; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 18px; box-sizing: border-box; border-radius: 999px; font-size: 15px; font-variation-settings: 'wght' 540; border: 1.6px solid #0F766E; background: {{p.btnBg}}; color: {{p.btnInk}}">{{p.cta}}</a>
+</div>
+</sc-for>
+</div>
+<p style="margin: 18px 0 0; font-size: 15px; color: #475569">Not sure where you stand? <a href="/audit" style="color: #0B5E57; text-decoration: underline">Run the free AI Business Audit</a> on your website first.</p>
+<p style="margin: 40px 0 0; font-size: 15px; color: #0B5E57; font-variation-settings: 'wght' 600">Done with you · 12-month plans</p>
+<div class="g3" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 14px">
 <sc-for list="{{plans}}" as="p" hint-placeholder-count="3">
 <div style="padding: 30px; border-radius: 22px; border: 1px solid {{p.border}}; background: {{p.bg}}; display: flex; flex-direction: column; gap: 14px">
 <span style="font-size: 12px; color: {{p.color}}; font-variation-settings: 'wght' 560">{{p.who}}</span>
@@ -356,6 +375,16 @@ class Component extends DCLogic {
         { n: '01', href: '/login?next=start', cta: 'Start my business', name: 'Start the business', stages: 'New and small · $0 to $10K a month', promise: 'From an idea to a validated offer and your first paying customers.', color: gold, border: 'rgba(94,234,212,.35)', bg: 'linear-gradient(180deg, rgba(94,234,212,.08), rgba(94,234,212,.015))' },
         { n: '02', href: '/login?next=scale', cta: 'Scale my business', name: 'Scale the business', stages: 'Growing · $10K to $100K a month', promise: 'Repeatable growth with a built-in AI marketing agency, sales and support.', color: mid, border: 'rgba(94,234,212,.3)', bg: 'linear-gradient(180deg, rgba(94,234,212,.07), rgba(94,234,212,.015))' },
         { n: '03', href: '/login?next=run', cta: 'Run my business', name: 'Run the business', stages: 'Established · $100K to $10M a month', promise: 'All 18 executive agents on one plan, running the business while you lead.', color: blue, border: 'rgba(15,118,110,.35)', bg: 'linear-gradient(180deg, rgba(15,118,110,.08), rgba(15,118,110,.015))' }
+      ],
+      selfServe: [
+        { who: 'Solo owners', name: 'Free OS', price: '$0', inr: '₹0 in India', href: '/login?next=trial', cta: 'Start free', btnBg: 'transparent', btnInk: '#0F1F33',
+          features: ['CRM, 1 booking link, 1 page', 'Free AI Business Audit', '50 AI actions a month'] },
+        { who: 'Local businesses', name: 'AI Employee', price: '$297', inr: '₹9,999 a month in India', href: '/login?next=trial', cta: 'Try free for 14 days', btnBg: 'linear-gradient(180deg, #14897F, #0F766E)', btnInk: '#FFFFFF',
+          features: ['AI receptionist and speed-to-lead', 'Unified inbox and booking', 'Reviews and 1 industry edition'] },
+        { who: 'Growing businesses', name: 'AI Team', price: '$997', inr: '₹29,999 a month in India', href: '/login?next=trial', cta: 'Try free for 14 days', btnBg: 'transparent', btnInk: '#0F1F33',
+          features: ['Everything in AI Employee', 'CMO, sales, support and finance agents', 'Funnels, campaigns, all editions'] },
+        { who: 'Agencies and consultants', name: 'Partner', price: '$497', inr: '₹14,999 a month in India', href: '/login?next=trial', cta: 'Try free for 14 days', btnBg: 'transparent', btnInk: '#0F1F33',
+          features: ['Everything in AI Team', 'Your brand on client workspaces', 'Revenue share on plans you sell'] }
       ],
       plans: [
         { who: 'Startups & small businesses', name: 'Founder', price: '$5,000', href: '/login?next=start', cta: 'Start my business', color: gold, border: 'rgba(94,234,212,.3)', bg: 'rgba(15,31,51,0.03)', btn: 'rgba(15,118,110,.6)', btnBg: 'transparent', btnInk: '#0F1F33',

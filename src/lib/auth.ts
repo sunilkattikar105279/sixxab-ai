@@ -240,6 +240,8 @@ export function afterSignInPath(search: string): string {
   if (next === 'marketing') return '/marketing';
   if (next === 'cxo') return '/cxo';
   if (next === 'school') return '/school';
+  // The Free AI Business Audit and the pricing page send next=trial: open the Business OS tab to start the 14-day trial.
+  if (next === 'trial') return '/app?tab=os';
   return next && (JOURNEY_HEADS as readonly string[]).includes(next) ? `/app?journey=${next}` : '/app';
 }
 
