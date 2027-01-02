@@ -4,6 +4,9 @@ export interface PublicConfig {
   supabaseAnonKey: string | null;
   bookingUrl: string | null;
   contactEmail: string;
+  /** Public phone and WhatsApp numbers for the landing page's contact section, when set (CONTACT_PHONE, CONTACT_WHATSAPP). */
+  contactPhone?: string | null;
+  contactWhatsapp?: string | null;
 }
 
 export interface Session {
@@ -241,7 +244,11 @@ export function afterSignInPath(search: string): string {
   if (next === 'cxo') return '/cxo';
   if (next === 'school') return '/school';
   // The Free AI Business Audit and the pricing page send next=trial: open the Business OS tab to start the 14-day trial.
-  if (next === 'trial') return '/app?tab=os';
+  if (next === 'trial') {
+    // A partner's invitation (/join/<code>) carries its code; the Business OS tab asks the owner to confirm joining.
+    const partner = (q.get('partner') ?? '').toUpperCase();
+    return /^[A-Z0-9]{6,12}$/.test(partner) ? `/app?tab=os&partner=${partner}` : '/app?tab=os';
+  }
   return next && (JOURNEY_HEADS as readonly string[]).includes(next) ? `/app?journey=${next}` : '/app';
 }
 

@@ -16,14 +16,14 @@ export default function Landing(props) {
 </a>
 <div className="navlinks" style={{"alignItems": "center", "gap": "26px", "fontSize": "14px", "fontVariationSettings": "'wght' 506", "whiteSpace": "nowrap"}}>
 <a href="#team">Your AI team</a>
-<a href="#how">How it works</a>
 <a href="#pricing">Pricing</a>
+<a href="/audit">Free AI audit</a>
 <a href="#explore">All SIXXAB</a>
-<a href="#faq">Questions</a>
+<a href="#contact">Contact</a>
 </div>
 <div className="navlinks" style={{"alignItems": "center", "gap": "18px", "fontSize": "14px", "fontVariationSettings": "'wght' 506", "whiteSpace": "nowrap"}}>
 <a href="/login">Log in</a>
-<a href={v.bookHref} target="_blank" rel="noopener" style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "minHeight": "44px", "padding": "10px 18px", "boxSizing": "border-box", "borderRadius": "999px", "fontSize": "14px", "fontVariationSettings": "'wght' 600", "background": "linear-gradient(180deg, #14897F, #0F766E)", "color": "#FFFFFF"}}>Book a free strategy call</a>
+<a href="/login?next=trial" style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "minHeight": "44px", "padding": "10px 18px", "boxSizing": "border-box", "borderRadius": "999px", "fontSize": "14px", "fontVariationSettings": "'wght' 600", "background": "linear-gradient(180deg, #14897F, #0F766E)", "color": "#FFFFFF"}}>Start free trial</a>
 </div>
 <button type="button" className="burger" aria-label="Menu" aria-expanded={v.menuOpen} onClick={v.toggleMenu} style={{"width": "48px", "height": "44px", "alignItems": "center", "justifyContent": "center", "borderRadius": "999px", "border": "1.6px solid rgba(15,118,110,.72)", "background": "rgba(15,31,51,0.04)", "color": "#0F1F33", "cursor": "pointer"}}>
 <svg viewBox="0 0 22 14" width="20" height="14" aria-hidden="true" style={{"fill": "none", "stroke": "currentColor", "strokeWidth": "1.5", "strokeLinecap": "round"}}><path d="M1 1 H21" /><path d="M1 7 H21" /><path d="M1 13 H21" /></svg>
@@ -31,7 +31,10 @@ export default function Landing(props) {
 </nav>
 {v.menuOpen ? (<>
 <div style={{"position": "absolute", "zIndex": "6", "top": "96px", "right": "22px", "width": "min(300px, 82vw)", "padding": "14px", "borderRadius": "22px", "display": "flex", "flexDirection": "column", "gap": "2px", "background": "linear-gradient(180deg, rgba(15,31,51,0.1), rgba(15,31,51,0.045)), linear-gradient(180deg, rgba(246,248,250,0.72), rgba(246,248,250,0.82))", "backdropFilter": "blur(26px)", "boxShadow": "0 14px 38px rgba(4,12,24,.45)"}}>
-<a href={v.bookHref} target="_blank" rel="noopener" style={{"padding": "13px 14px", "minHeight": "44px", "boxSizing": "border-box", "fontSize": "16px", "color": "#0B5E57", "fontVariationSettings": "'wght' 600"}}>Book a free strategy call</a>
+<a href="/login?next=trial" style={{"padding": "13px 14px", "minHeight": "44px", "boxSizing": "border-box", "fontSize": "16px", "color": "#0B5E57", "fontVariationSettings": "'wght' 600"}}>Start free 14-day trial</a>
+<a href="/audit" style={{"padding": "13px 14px", "minHeight": "44px", "boxSizing": "border-box", "fontSize": "16px"}}>Free AI Business Audit</a>
+<a href={v.bookHref} target="_blank" rel="noopener" style={{"padding": "13px 14px", "minHeight": "44px", "boxSizing": "border-box", "fontSize": "16px"}}>Book a free strategy call</a>
+<a href="#contact" style={{"padding": "13px 14px", "minHeight": "44px", "boxSizing": "border-box", "fontSize": "16px"}}>Contact us</a>
 <a href="#team" style={{"padding": "13px 14px", "minHeight": "44px", "boxSizing": "border-box", "fontSize": "16px"}}>Your AI team</a>
 <a href="#how" style={{"padding": "13px 14px", "minHeight": "44px", "boxSizing": "border-box", "fontSize": "16px"}}>How it works</a>
 <a href="#paths" style={{"padding": "13px 14px", "minHeight": "44px", "boxSizing": "border-box", "fontSize": "16px"}}>Growth stages</a>
@@ -46,14 +49,14 @@ export default function Landing(props) {
 <div style={{"position": "relative", "zIndex": "1", "flex": "1", "display": "flex", "flexDirection": "column", "justifyContent": "center", "padding": "0 clamp(22px, 8vw, 120px)"}}>
 <div className="split" style={{"width": "100%", "maxWidth": "1200px", "margin": "0 auto", "display": "grid", "gridTemplateColumns": "minmax(0,1.2fr) minmax(0,1fr)", "gap": "clamp(24px, 4vw, 56px)", "alignItems": "center"}}>
 <div className="hero-copy" style={{"display": "flex", "flexDirection": "column", "gap": "22px"}}>
-<p style={{"margin": "0", "fontSize": "15px", "color": "#0B5E57", "fontVariationSettings": "'wght' 600"}}>For founders and business owners in the US and India</p>
-<h1 className="h1 tagline" style={{"margin": "0", "fontSize": "clamp(32px, 3.9vw, 54px)", "lineHeight": "1.08", "fontWeight": "400", "fontVariationSettings": "'wght' 440", "letterSpacing": "-.015em", "maxWidth": "23ch", "overflowWrap": "break-word", "minWidth": "0"}}><span style={{"display": "block"}}>More customers.</span> <span style={{"display": "block"}}>More revenue.</span> <span style={{"display": "block"}}>One AI-Powered Business Operating System.</span><span style={{"display": "block", "marginTop": "14px", "fontSize": "clamp(16px, 1.3vw, 18px)", "lineHeight": "1.4", "letterSpacing": "0", "fontVariationSettings": "'wght' 560", "color": "#0B5E57"}}>You approve every move.</span></h1>
-<p style={{"margin": "0", "maxWidth": "46ch", "fontSize": "clamp(17px, 1.35vw, 19px)", "lineHeight": "1.55", "color": "#475569"}}>A team of AI agents runs your marketing, sales, operations and finance every day. Nothing reaches a customer or spends money until you say yes.</p>
+<p style={{"margin": "0", "fontSize": "15px", "color": "#0B5E57", "fontVariationSettings": "'wght' 600"}}>The AI-powered business operating system · US and India</p>
+<h1 className="h1 tagline" style={{"margin": "0", "fontSize": "clamp(32px, 3.9vw, 54px)", "lineHeight": "1.08", "fontWeight": "400", "fontVariationSettings": "'wght' 440", "letterSpacing": "-.015em", "maxWidth": "26ch", "overflowWrap": "break-word", "minWidth": "0"}}><span style={{"display": "block"}}>Every customer answered.</span> <span style={{"display": "block"}}>Every deal followed up.</span> <span style={{"display": "block"}}>Your business, run by AI.</span><span style={{"display": "block", "marginTop": "14px", "fontSize": "clamp(16px, 1.3vw, 18px)", "lineHeight": "1.4", "letterSpacing": "0", "fontVariationSettings": "'wght' 560", "color": "#0B5E57"}}>You approve every move.</span></h1>
+<p style={{"margin": "0", "maxWidth": "46ch", "fontSize": "clamp(17px, 1.35vw, 19px)", "lineHeight": "1.55", "color": "#475569"}}>Calls, WhatsApp, email, chat and web forms answered in seconds. Follow-ups, quotes, reviews and your website handled by AI agents. Nothing reaches a customer or spends money until you say yes.</p>
 <div style={{"display": "flex", "flexWrap": "wrap", "alignItems": "center", "gap": "12px", "marginTop": "4px"}}>
-<a href={v.bookHref} target="_blank" rel="noopener" style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "minHeight": "48px", "padding": "12px 26px", "boxSizing": "border-box", "borderRadius": "999px", "fontSize": "16px", "fontVariationSettings": "'wght' 600", "border": "1.6px solid #0F766E", "background": "linear-gradient(180deg, #14897F, #0F766E)", "color": "#FFFFFF"}}>Book a free strategy call</a>
-<a href="/login?next=start" style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "minHeight": "48px", "padding": "12px 24px", "boxSizing": "border-box", "borderRadius": "999px", "fontSize": "16px", "fontVariationSettings": "'wght' 540", "border": "1.6px solid rgba(15,31,51,.3)", "background": "transparent", "color": "#0F1F33"}}>Start your business</a>
+<a href="/login?next=trial" style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "minHeight": "48px", "padding": "12px 26px", "boxSizing": "border-box", "borderRadius": "999px", "fontSize": "16px", "fontVariationSettings": "'wght' 600", "border": "1.6px solid #0F766E", "background": "linear-gradient(180deg, #14897F, #0F766E)", "color": "#FFFFFF"}}>Start free 14-day trial</a>
+<a href="/audit" style={{"display": "inline-flex", "alignItems": "center", "justifyContent": "center", "minHeight": "48px", "padding": "12px 24px", "boxSizing": "border-box", "borderRadius": "999px", "fontSize": "16px", "fontVariationSettings": "'wght' 540", "border": "1.6px solid rgba(15,31,51,.3)", "background": "transparent", "color": "#0F1F33"}}>Get your free AI audit</a>
 </div>
-<p style={{"margin": "0", "fontSize": "14px", "lineHeight": "1.5", "color": "#475569"}}>30 minutes with founder Sunil Kattikar. You leave with your plan for the first 90 days.</p>
+<p style={{"margin": "0", "fontSize": "14px", "lineHeight": "1.5", "color": "#475569"}}>No card needed. Prefer to talk first? <a href={v.bookHref} target="_blank" rel="noopener" style={{"color": "#0B5E57", "textDecoration": "underline", "textUnderlineOffset": "3px"}}>Book a free strategy call</a> with founder Sunil Kattikar, or <a href="#contact" style={{"color": "#0B5E57", "textDecoration": "underline", "textUnderlineOffset": "3px"}}>reach us your way</a>.</p>
 <p style={{"margin": "0", "fontSize": "14px", "lineHeight": "1.5", "color": "#475569"}}>Looking for Money, School, Estates or another SIXXAB business? <a href="#explore" style={{"color": "#0B5E57", "textDecoration": "underline", "textUnderlineOffset": "3px"}}>See all 18</a></p>
 </div>
 <figure className="hero-vis" style={{"margin": "0", "display": "flex", "justifyContent": "center"}}><img src="/media/hero-growth.webp" alt="A founder approving the work of AI agents as they carry the business up a rising gold growth curve" width="1000" height="1241" loading="eager" decoding="async" fetchPriority="high" /></figure>
@@ -229,6 +232,33 @@ export default function Landing(props) {
 <p style={{"margin": "10px 0 0", "maxWidth": "64ch", "fontSize": "15px", "lineHeight": "1.6", "color": "#475569"}}>{f.a}</p>
 </details>
 </React.Fragment>))}
+</div>
+</section>
+<section id="contact" className="sec" style={{"padding": "96px clamp(22px, 8vw, 120px)", "borderTop": "1px solid rgba(15,118,110,.1)"}}>
+<div style={{"maxWidth": "1120px", "margin": "0 auto"}}>
+<p style={{"margin": "0 0 12px", "fontSize": "14px", "color": "#0B5E57", "fontVariationSettings": "'wght' 600"}}>Contact</p>
+<h2 className="h2" style={{"margin": "0", "maxWidth": "22ch", "fontSize": "clamp(30px, 3vw, 44px)", "lineHeight": "1.15"}}>Talk to us your way.</h2>
+<p style={{"margin": "16px 0 0", "maxWidth": "58ch", "fontSize": "18px", "lineHeight": "1.6", "color": "#475569"}}>Pick the channel you already use. Our AI assistant answers straight away, day and night, and hands you to a person whenever you want one.</p>
+<div className="g3" style={{"display": "grid", "gridTemplateColumns": "repeat(3, minmax(0, 1fr))", "gap": "14px", "marginTop": "32px"}}>
+{(v.channels || []).map((ch, $index) => (<React.Fragment key={$index}>
+<a href={ch.href} target={ch.target} rel="noopener" style={{"display": "flex", "gap": "14px", "alignItems": "flex-start", "padding": "18px", "minHeight": "92px", "boxSizing": "border-box", "borderRadius": "18px", "border": "1px solid rgba(15,118,110,.16)", "background": "#FFFFFF", "color": "#0F1F33", "textDecoration": "none", "boxShadow": "0 1px 2px rgba(15,31,51,.05)"}}>
+<span aria-hidden="true" style={{"flex": "none", "display": "inline-flex", "alignItems": "center", "justifyContent": "center", "width": "42px", "height": "42px", "borderRadius": "12px", "background": ch.tint, "color": "#FFFFFF", "fontSize": "13px", "fontVariationSettings": "'wght' 700", "letterSpacing": ".02em"}}>{ch.mark}</span>
+<span style={{"display": "flex", "flexDirection": "column", "gap": "3px", "minWidth": "0"}}><span style={{"fontSize": "16px", "fontVariationSettings": "'wght' 600"}}>{ch.name}</span><span style={{"fontSize": "14px", "lineHeight": "1.45", "color": "#475569", "overflowWrap": "anywhere"}}>{ch.detail}</span><span style={{"fontSize": "14px", "color": "#0B5E57", "fontVariationSettings": "'wght' 600"}}>{ch.cta} →</span></span>
+</a>
+</React.Fragment>))}
+</div>
+<form action="/audit" method="get" style={{"marginTop": "32px", "padding": "22px", "borderRadius": "20px", "background": "#FFFFFF", "border": "1px solid rgba(15,118,110,.16)", "display": "grid", "gridTemplateColumns": "minmax(0,1fr) auto", "gap": "12px", "alignItems": "end"}}>
+<label style={{"display": "flex", "flexDirection": "column", "gap": "6px", "fontSize": "15px", "fontVariationSettings": "'wght' 600"}}>Get your free AI Business Audit<input name="site" inputmode="url" autocomplete="url" placeholder="yourbusiness.com" maxlength="300" required="" style={{"minHeight": "48px", "padding": "10px 14px", "borderRadius": "12px", "border": "1px solid #CAD5D1", "font": "inherit", "fontVariationSettings": "'wght' 400", "background": "#FFFFFF", "color": "#0F1F33"}} /></label>
+<button type="submit" style={{"minHeight": "48px", "padding": "12px 24px", "borderRadius": "999px", "border": "0", "background": "linear-gradient(180deg, #14897F, #0F766E)", "color": "#FFFFFF", "font": "inherit", "fontVariationSettings": "'wght' 600", "cursor": "pointer"}}>Run my audit</button>
+</form>
+<p style={{"margin": "40px 0 12px", "fontSize": "14px", "color": "#0B5E57", "fontVariationSettings": "'wght' 600"}}>Free to try</p>
+<div className="g3" style={{"display": "grid", "gridTemplateColumns": "repeat(4, minmax(0, 1fr))", "gap": "14px"}}>
+{(v.freeTools || []).map((ft, $index) => (<React.Fragment key={$index}>
+<a href={ft.href} style={{"display": "flex", "flexDirection": "column", "gap": "6px", "padding": "18px", "boxSizing": "border-box", "borderRadius": "18px", "background": "rgba(15,118,110,.06)", "color": "#0F1F33", "textDecoration": "none"}}>
+<span style={{"fontSize": "16px", "fontVariationSettings": "'wght' 600"}}>{ft.name}</span><span style={{"fontSize": "14px", "lineHeight": "1.5", "color": "#475569"}}>{ft.detail}</span>
+</a>
+</React.Fragment>))}
+</div>
 </div>
 </section>
 <section id="begin" className="sec" style={{"padding": "96px clamp(22px, 8vw, 120px)", "borderTop": "1px solid rgba(15,118,110,.1)"}}>

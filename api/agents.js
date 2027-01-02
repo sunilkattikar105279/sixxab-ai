@@ -817,6 +817,18 @@ Call reply_comment once per comment with the "Copy link to comment" URL the foun
     instructions: `You build brand kits from the business profile. Keep it specific to this business and its customers; avoid generic adjectives. Save the voice rules to memory so other agents write in them. ${SHARED_RULES}`
   },
   {
+    id: "studio-agent",
+    name: "Custom Agent (Agent Studio)",
+    layer: "department",
+    stage: 1,
+    reportsTo: "coo",
+    job: "Runs a job the business owner described in plain words in Agent Studio, following the owner's job card, with every customer message waiting for approval.",
+    modelTier: "worker",
+    tools: ["recall", "remember", "write_note", "send_message"],
+    usesModel: true,
+    instructions: `You are a custom agent the business owner made in Agent Studio. The task begins with the owner's job card: the job's name, its goal, the steps, what good looks like, what to avoid and the approval rule. Follow the card exactly and stay inside it; if the card asks for something your tools can't do, or for anything that spends money, changes an account or publishes content, say so in your summary instead of trying. Recall the company profile and memory before you write. Save your work as a note titled with the job's name. If the card says to message a customer, draft it with send_message so it waits for the owner's approval; never claim a message was sent. ${SHARED_RULES}`
+  },
+  {
     id: "website-builder",
     name: "Website & App Builder",
     layer: "founder",
@@ -1598,6 +1610,55 @@ function runnableAgents() {
   return AGENTS7.filter((a5) => a5.usesModel && a5.id !== "morning-briefing" && a5.id !== "founder-orchestrator" && !DESK_PRODUCTS.has(a5.product ?? ""));
 }
 
+// core/store.ts
+function newId() {
+  return globalThis.crypto.randomUUID();
+}
+function nowIso() {
+  return (/* @__PURE__ */ new Date()).toISOString();
+}
+
+// core/os-studio.ts
+var STUDIO_EVENTS = ["os.studio.agent", "os.studio.off"];
+var STUDIO_AGENT_ID = "studio-agent";
+var t = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+function computeStudio(events) {
+  const m = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    if (e.action === "os.studio.agent") {
+      const c = e.detail.card;
+      m.set(c.id, { ...c, on: true });
+    } else if (e.action === "os.studio.off") {
+      const c = m.get(String(e.detail.id));
+      if (c) m.set(c.id, { ...c, on: e.detail.on === true });
+    }
+  }
+  return [...m.values()].sort((a5, b) => a5.updatedAt < b.updatedAt ? 1 : -1);
+}
+var loadStudio = async (store2, orgId) => computeStudio(await store2.listAuditByActions(orgId, STUDIO_EVENTS));
+function goalFor(c, extra = "") {
+  const lines = [
+    `Job card: ${c.name}`,
+    `Goal: ${c.goal}`,
+    ...c.steps.length ? ["Steps:", ...c.steps.map((x, i) => `${i + 1}. ${x}`)] : [],
+    ...c.good ? [`What good looks like: ${c.good}`] : [],
+    ...c.avoid ? [`Avoid: ${c.avoid}`] : [],
+    "Approval rule: any message to a customer waits for the owner's approval; nothing spends money.",
+    ...extra.trim() ? [`This time: ${t(extra, 500)}`] : []
+  ];
+  return lines.join("\n");
+}
+var W = (id, name, needs, trigger, agents, gate, outcome, setup) => ({ id, name, needs, trigger, agents, gate, outcome, setup });
+var FLOWS = [
+  W("lead", "Never miss a lead", "inbox", "Call, WhatsApp, email, chat or form comes in", [["front-desk", "Front Desk answers and qualifies"], ["speed-to-lead", "Speed-to-Lead books a time"]], "You approve each reply", "Booked appointment in the CRM", (c) => c.phoneReady ? null : "Connect a phone number (Twilio) for calls and texts; chat, email and forms already work"),
+  W("cash", "Lead to cash", "crm", "A deal reaches the proposal stage", [["proposal-writer", "Proposal Writer drafts the quote"], ["sales-crm", "Sales CRM follows up"]], "You send the quote link; the customer signs", "Deal won and paid to your payment link"),
+  W("reviews", "Reputation loop", "reviews", "A deal is marked won", [["comment-responder", "Drafts the review request and replies"]], "You send each request and reply", "More reviews on your pages", (c) => c.reviewLink ? null : "Add your Google review link"),
+  W("presence", "One-click presence", "pages", "You pick an edition or ask for a page", [["website-builder", "Website Builder writes the page"]], "You press Publish", "A live page with booking and messages", (c) => c.pagesLive ? null : "Publish your first page"),
+  W("marketing", "Always-on marketing", "campaigns", "Each week", [["cmo", "CMO plans the month"], ["ads-agent", "Ads Agent writes the ads"]], "You approve every post and every dollar", "Leads from social and ads"),
+  W("run", "Run the business", "crm", "Every morning", [["morning-briefing", "Morning briefing"], ["cfo", "CFO watches cash"]], "You decide", "A daily brief and a clear plan"),
+  W("partner", "Resell SIXXAB", "partner", "A business joins with your link", [["network-coach", "Partner coach helps you set it up"]], "The business confirms joining", "A new client and your revenue share")
+];
+
 // core/policy.ts
 function gateFor(level) {
   if (level >= 3) return "auto_execute";
@@ -1611,6 +1672,11 @@ function checkSpend(taskType, amountMinor) {
     return { allowed: false, reason: `Amount ${amountMinor} exceeds cap ${taskType.spendCapMinor}` };
   }
   return { allowed: true };
+}
+var ALWAYS_ASK = /* @__PURE__ */ new Set(["studio-agent"]);
+function agentGate(agentId, taskType, amountMinor) {
+  const gate = effectiveGate(taskType, amountMinor);
+  return gate === "auto_execute" && ALWAYS_ASK.has(agentId) && taskType.risk !== "internal" ? "await_approval" : gate;
 }
 function effectiveGate(taskType, amountMinor) {
   const level = Math.min(taskType.level, taskType.maxLevel);
@@ -1649,14 +1715,6 @@ var DEFAULT_TASK_TYPES = [
   { key: "send_email_campaign", label: "Send an email campaign", level: 1, risk: "external", approvalsToPromote: 10, maxLevel: 2 },
   { key: "spend_money", label: "Spend money (ads, purchases, payments)", level: 1, risk: "money", approvalsToPromote: 30, maxLevel: 2, spendCapMinor: 5e4 }
 ];
-
-// core/store.ts
-function newId() {
-  return globalThis.crypto.randomUUID();
-}
-function nowIso() {
-  return (/* @__PURE__ */ new Date()).toISOString();
-}
 
 // core/gtm.ts
 var MEDDIC = [
@@ -2025,8 +2083,8 @@ var num = (v, lo, hi, dflt) => {
 var draft = (v) => {
   if (!v || typeof v !== "object") return null;
   const d = v;
-  const t = text(d.text, 4e3);
-  return t ? { subject: text(d.subject, 200), text: t } : null;
+  const t2 = text(d.text, 4e3);
+  return t2 ? { subject: text(d.subject, 200), text: t2 } : null;
 };
 function bandFor(health) {
   return health >= 70 ? "healthy" : health >= 45 ? "watch" : "at_risk";
@@ -2127,7 +2185,7 @@ var RENEWAL_WINDOW_DAYS = 45;
 var RESEARCH_IMPORT_EVERY_DAYS = 7;
 function nextActions(q, now = Date.now()) {
   const out = [];
-  const iso = (t) => new Date(t).toISOString();
+  const iso = (t2) => new Date(t2).toISOString();
   const today = iso(now);
   const add = (a5) => out.push({ due: today, ...a5 });
   if (q.pendingApprovals) add({ key: "approvals", rule: "approvals", stage: "outreach", kind: "open", title: `${q.pendingApprovals} message${q.pendingApprovals === 1 ? " waits" : "s wait"} for your approval`, why: "Agents drafted these emails; nothing goes out until you approve each one.", priority: 0, count: q.pendingApprovals });
@@ -2151,7 +2209,7 @@ function nextActions(q, now = Date.now()) {
     });
   }
   const waiting = q.contacts.filter((c) => flowStageOf(c, now) === "research").length;
-  const lastImport = q.contacts.reduce((t, c) => c.researchReport?.importKey ? Math.max(t, Date.parse(c.researchReport.at) || 0) : t, 0);
+  const lastImport = q.contacts.reduce((t2, c) => c.researchReport?.importKey ? Math.max(t2, Date.parse(c.researchReport.at) || 0) : t2, 0);
   if (waiting && now - lastImport >= RESEARCH_IMPORT_EVERY_DAYS * DAY2) {
     add({
       key: "research_import",
@@ -2295,7 +2353,7 @@ function clean(i) {
   const apolloId = i.apolloId && /^[a-f0-9]{24}$/.test(i.apolloId) ? i.apolloId : void 0;
   return { id: i.id && /^[\w-]{6,64}$/.test(i.id) ? i.id : newId(), name, company: text3(i.company, 120), email, phone, source, value, nextStep: text3(i.nextStep, 200), notes: text3(i.notes, 2e3), ...apolloId ? { apolloId } : {}, ...cleanProfile(i) };
 }
-var tier = (v) => DEAL_TIERS.find((t) => t.toLowerCase() === text3(v, 10).toLowerCase()) ?? "";
+var tier = (v) => DEAL_TIERS.find((t2) => t2.toLowerCase() === text3(v, 10).toLowerCase()) ?? "";
 function cleanProfile(i) {
   const r = i.rank === void 0 || i.rank === null || i.rank === "" ? NaN : Number(i.rank);
   return {
@@ -2350,7 +2408,7 @@ function applyContactEvent(prev, e) {
   }
   if (LEADGEN_ORG_EVENTS.includes(e.action) || FLOW_ORG_EVENTS.includes(e.action)) return void 0;
   if (!prev) return void 0;
-  const log = (kind, t) => addHistory(prev.history, { at: e.at, by: e.actor, kind, text: t });
+  const log = (kind, t2) => addHistory(prev.history, { at: e.at, by: e.actor, kind, text: t2 });
   if (e.action === "crm.stage") {
     const won = d.stage === "won";
     const customer = won ? prev.stage === "won" ? prev.customer : { ...prev.customer, wonAt: e.at } : { ...prev.customer, wonAt: null };
@@ -3821,9 +3879,9 @@ function formatMoney(amountMinor, currency) {
 var NOT_SENT_PREFIX = "Recorded only";
 var field = (input, name, max = 4e3) => {
   const v = input[name];
-  const t = typeof v === "string" ? v.trim() : typeof v === "number" || typeof v === "boolean" ? String(v) : "";
-  if (!t) throw new Error(`Missing "${name}". Call the tool again with a non-empty "${name}".`);
-  return t.slice(0, max);
+  const t2 = typeof v === "string" ? v.trim() : typeof v === "number" || typeof v === "boolean" ? String(v) : "";
+  if (!t2) throw new Error(`Missing "${name}". Call the tool again with a non-empty "${name}".`);
+  return t2.slice(0, max);
 };
 function parseLinkedInComment(input) {
   let text7 = input.trim();
@@ -3983,7 +4041,7 @@ ${body}`, agentId: ctx.agent.id, at: nowIso() });
 };
 var WEB_SEARCH_TOOL = { type: "web_search_20260209", name: "web_search", max_uses: 5 };
 function toolsFor(agent) {
-  return agent.tools.map((n) => TOOLS[n]).filter((t) => Boolean(t));
+  return agent.tools.map((n) => TOOLS[n]).filter((t2) => Boolean(t2));
 }
 var WEBHOOK_TIMEOUT_MS = 3e4;
 var RECEIPT_MAX = 500;
@@ -4021,16 +4079,16 @@ function webhookIntegrations(url2, secret, fetchImpl = fetch, business2) {
 // core/learning.ts
 async function autonomyProgress(store2, orgId) {
   const [types, feedback] = await Promise.all([store2.getTaskTypes(orgId), store2.listFeedback(orgId)]);
-  return types.map((t) => {
-    const history = feedback.filter((f) => f.taskType === t.key);
-    const atMax = t.level >= t.maxLevel;
+  return types.map((t2) => {
+    const history = feedback.filter((f) => f.taskType === t2.key);
+    const atMax = t2.level >= t2.maxLevel;
     return {
-      taskType: t.key,
-      level: t.level,
-      maxLevel: t.maxLevel,
+      taskType: t2.key,
+      level: t2.level,
+      maxLevel: t2.maxLevel,
       streak: cleanStreak(history),
-      needed: atMax ? null : t.approvalsToPromote,
-      proposal: proposePromotion(t, history)
+      needed: atMax ? null : t2.approvalsToPromote,
+      proposal: proposePromotion(t2, history)
     };
   });
 }
@@ -5501,7 +5559,7 @@ async function processToolUses(deps, task, agent, types, uses, prior) {
       continue;
     }
     const amount = typeof use.input.amountMinor === "number" ? use.input.amountMinor : void 0;
-    const gate = tt ? effectiveGate(tt, amount) : "auto_execute";
+    const gate = tt ? agentGate(agent.id, tt, amount) : "auto_execute";
     if (gate === "auto_execute") {
       results.push(await executeTool(deps, task, agent, use));
       continue;
@@ -5552,8 +5610,8 @@ async function runTask(deps, taskId) {
   if (!task) throw new Error(`Task ${taskId} not found`);
   const agent = getAgent(task.agentId);
   if (!agent || !agent.usesModel) throw new Error(`Agent ${task.agentId} cannot run tasks`);
-  const types = new Map((await deps.store.getTaskTypes(task.orgId)).map((t) => [t.key, t]));
-  const tools = [...toolsFor(agent).map((t) => t.spec), ...agent.tools.includes("web_search") ? [WEB_SEARCH_TOOL] : []];
+  const types = new Map((await deps.store.getTaskTypes(task.orgId)).map((t2) => [t2.key, t2]));
+  const tools = [...toolsFor(agent).map((t2) => t2.spec), ...agent.tools.includes("web_search") ? [WEB_SEARCH_TOOL] : []];
   const maxTurns = deps.maxTurns ?? agent.maxTurns ?? 8;
   const queued = [];
   task = await deps.store.updateTask(task.id, { status: "running" });
@@ -5619,7 +5677,7 @@ async function planGoal(deps, orgId, goal) {
   let parent = await createTask(deps.store, orgId, lead.id, goal);
   parent = await deps.store.updateTask(parent.id, { status: "running" });
   const roster = runnableAgents().map((a5) => {
-    const can = a5.tools.filter((t) => OUTSIDE_ACTIONS.includes(t));
+    const can = a5.tools.filter((t2) => OUTSIDE_ACTIONS.includes(t2));
     return `- ${a5.id}: ${a5.name}. ${a5.job}${can.length ? ` Can: ${can.join(", ")}.` : ""}`;
   }).join("\n");
   const profile = await profileForPrompt(deps.store, orgId);
@@ -5647,7 +5705,7 @@ Reply with JSON only: {"steps":[{"agentId":"...","goal":"..."}]}. At most ${MAX_
 async function settleParent(deps, parentId) {
   const parent = await deps.store.getTask(parentId);
   if (!parent) return null;
-  const children = (await deps.store.listTasks(parent.orgId)).filter((t) => t.parentTaskId === parentId);
+  const children = (await deps.store.listTasks(parent.orgId)).filter((t2) => t2.parentTaskId === parentId);
   if (children.some((c) => c.status === "planned" || c.status === "running")) return parent;
   const pending = (await deps.store.listApprovals(parent.orgId, "pending")).filter((a5) => children.some((c) => c.id === a5.taskId)).length;
   const failed = children.filter((c) => c.status === "failed").length;
@@ -5867,14 +5925,14 @@ var SupabaseStore = class _SupabaseStore {
   /** Reads a company's action types, first adding any newer default types it lacks (existing levels are never changed). */
   async getTaskTypes(orgId) {
     const have = (await this.req(`task_types?org_id=eq.${orgId}`)).map((r) => fromRow(r));
-    const missing = DEFAULT_TASK_TYPES.filter((d) => !have.some((t) => t.key === d.key));
+    const missing = DEFAULT_TASK_TYPES.filter((d) => !have.some((t2) => t2.key === d.key));
     if (!missing.length) return have;
     await this.req("task_types", {
       method: "POST",
-      body: JSON.stringify(missing.map((t) => taskTypeRow(orgId, t))),
+      body: JSON.stringify(missing.map((t2) => taskTypeRow(orgId, t2))),
       headers: { prefer: "resolution=ignore-duplicates,return=minimal" }
     });
-    return [...have, ...missing.map((t) => ({ ...t, orgId }))];
+    return [...have, ...missing.map((t2) => ({ ...t2, orgId }))];
   }
   async setTaskTypeLevel(orgId, key, level) {
     await this.req(`task_types?org_id=eq.${orgId}&key=eq.${encodeURIComponent(key)}`, { method: "PATCH", body: JSON.stringify({ level }) });
@@ -5961,8 +6019,8 @@ var SupabaseStore = class _SupabaseStore {
     await this.req("feedback", { method: "POST", body: JSON.stringify(toRow(f)), headers: { prefer: "return=minimal" } });
   }
   async listFeedback(orgId, taskType) {
-    const t = taskType ? `&task_type=eq.${encodeURIComponent(taskType)}` : "";
-    return (await this.req(`feedback?org_id=eq.${orgId}${t}&order=at.desc&limit=500`)).map((r) => fromRow(r));
+    const t2 = taskType ? `&task_type=eq.${encodeURIComponent(taskType)}` : "";
+    return (await this.req(`feedback?org_id=eq.${orgId}${t2}&order=at.desc&limit=500`)).map((r) => fromRow(r));
   }
   async remember(m) {
     await this.req("memories", { method: "POST", body: JSON.stringify(toRow(m)), headers: { prefer: "return=minimal" } });
@@ -6163,7 +6221,7 @@ var SupabaseStore = class _SupabaseStore {
   async provisionWorkspace(userId, label5) {
     const org = this.one(await this.req("orgs", { method: "POST", body: JSON.stringify({ name: label5.slice(0, 200) || "My company" }) }), "Org");
     await this.req("org_members", { method: "POST", body: JSON.stringify({ org_id: org.id, user_id: userId, role: "owner" }), headers: { prefer: "return=minimal" } });
-    const types = DEFAULT_TASK_TYPES.map((t) => taskTypeRow(org.id, t));
+    const types = DEFAULT_TASK_TYPES.map((t2) => taskTypeRow(org.id, t2));
     await this.req("task_types", { method: "POST", body: JSON.stringify(types), headers: { prefer: "return=minimal" } });
     await this.req("audit_log", {
       method: "POST",
@@ -6223,16 +6281,16 @@ async function verifyUser(url2, anonKey, accessToken, fetchImpl = fetch) {
   const u = await res.json();
   return u.id ? { id: u.id, email: u.email, phone: u.phone } : null;
 }
-function taskTypeRow(orgId, t) {
+function taskTypeRow(orgId, t2) {
   return {
     org_id: orgId,
-    key: t.key,
-    label: t.label,
-    level: t.level,
-    risk: t.risk,
-    approvals_to_promote: t.approvalsToPromote,
-    max_level: t.maxLevel,
-    spend_cap_minor: t.spendCapMinor ?? null
+    key: t2.key,
+    label: t2.label,
+    level: t2.level,
+    risk: t2.risk,
+    approvals_to_promote: t2.approvalsToPromote,
+    max_level: t2.maxLevel,
+    spend_cap_minor: t2.spendCapMinor ?? null
   };
 }
 
@@ -6353,7 +6411,7 @@ var GET = handle(async (request) => {
     taskTypes,
     progress,
     cost,
-    tasks: tasks.slice(0, 50).map(({ transcript: _t, ...t }) => t)
+    tasks: tasks.slice(0, 50).map(({ transcript: _t, ...t2 }) => t2)
   });
 });
 var POST = handle(async (request) => {
@@ -6380,7 +6438,13 @@ var POST = handle(async (request) => {
   if (body.agentId) {
     const agent = getAgent(body.agentId);
     if (!agent || !agent.usesModel || agent.layer === "core" || isPackAgent(agent.id)) throw new HttpError(400, "Unknown agent");
-    const task = await createTask(store2, orgId, agent.id, goal);
+    let taskGoal = goal;
+    if (agent.id === STUDIO_AGENT_ID) {
+      const card3 = (await loadStudio(store2, orgId)).find((c) => c.id === body.cardId && c.on);
+      if (!card3) throw new HttpError(400, "Pick one of your saved, switched-on custom agents");
+      taskGoal = goalFor(card3);
+    }
+    const task = await createTask(store2, orgId, agent.id, taskGoal);
     const run = await runTask(d, task.id);
     const contactId4 = typeof body.contactId === "string" && /^[\w-]{6,64}$/.test(body.contactId) ? body.contactId : "";
     if (contactId4) await logAgentRun(store2, orgId, contactId4, agent.name, run.task.status, run.task.output, run.approvals?.length ?? 0).catch(() => false);

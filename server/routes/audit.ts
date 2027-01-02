@@ -148,5 +148,5 @@ export async function runAudit(request: Request, d: AuditDeps = {}): Promise<Res
   return report(r, publicConfig().bookingUrl, saved);
 }
 
-export const GET = handle(async () => form());
+export const GET = handle(async (request) => form({ site: (new URL(request.url).searchParams.get('site') ?? '').slice(0, 300) }));
 export const POST = handle((request) => runAudit(request));

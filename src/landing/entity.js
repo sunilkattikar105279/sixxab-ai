@@ -17,11 +17,18 @@ export const FAMILY = {
   },
   "orgs": {
     "ai": {
-      "@type": "Organization",
+      "@type": "ProfessionalService",
       "@id": "https://sixxab.ai/#org",
       "name": "SIXXAB AI",
       "url": "https://sixxab.ai/",
-      "description": "AI agents that win customers and grow revenue for founders and small businesses: marketing, sales, operations and finance, run every day. You approve every move."
+      "description": "The AI-powered business operating system: every customer answered, every deal followed up, your business run by AI agents across marketing, sales, operations and finance. You approve every move.",
+      "email": "support@sunilkattikar.com",
+      "areaServed": ["US", "IN"],
+      "sameAs": [
+        "https://www.instagram.com/sixxab.ai/",
+        "https://www.linkedin.com/company/sixxab-ai",
+        "https://www.youtube.com/@sixxab-ai"
+      ]
     },
     "school": {
       "@type": "EducationalOrganization",

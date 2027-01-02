@@ -17,9 +17,21 @@ interface Due { id: string; name: string; email: boolean; phone: boolean; messag
 interface Section { kind: string; heading: string; body: string; items: { title: string; text: string }[] }
 interface Page { id: string; slug: string; title: string; description: string; sections: Section[]; status: string; url: string; changed?: boolean }
 interface Edition { id: string; name: string; trade: string; healthcare: boolean; agents: { id: string; does: string }[]; kpis: { name: string; target: string }[]; scripts: { name: string; text: string }[] }
+interface Outcomes { month: string; leads: number; answered: number; answeredInTime: number; missed: number; medianReplyMinutes: number | null; booked: number; showed: number; quotesSent: number; quotesAccepted: number; wonValue: number; currency: string; reviews: number; reviewAverage: number | null; agentTasks: number; aiCostUsd: number; hoursSaved: number }
+interface Kpi { name: string; value: string; target: string; status: 'good' | 'watch' | 'low' | 'none' }
+interface Guarantee { month: string; eligible: boolean; missed: { id: string; name: string; waitedMinutes: number | null }[]; credit: number; credited: boolean }
+interface Revenue { months: { outcomes: Outcomes; kpis: Kpi[]; guarantee: Guarantee }[]; wallet: { balance: number; spentThisMonth: number; cap: number | null; byKind: Record<string, number> }; plan: { name: string; monthlyFee: number; currency: string } | null;
+  outcomeTerms: { on: boolean; perBooking: number; currency: string; countShowsOnly: boolean } | null; outcomeBills: { month: string; count: number; amount: number; billed: boolean }[] }
+interface PartnerProfile { brand: string; logoUrl: string; color: string; supportEmail: string; domain: string; website: string; markupPct: number; offer: string[] }
+interface ClientRow { orgId: string; business: string; plan: string; status: string; daysLeft: number; joinedAt: string; starter: boolean; paidThisMonth: number; currency: string }
+interface PartnerInfo { profile: PartnerProfile | null; code: string | null; joinUrl: string | null; sharePct: number; clients: ClientRow[]; earnings: Record<string, number>; starterLeft: number;
+  belongsTo: { brand: string; supportEmail: string; website: string; color: string } | null }
+interface JobCard { id: string; name: string; goal: string; steps: string[]; good: string; avoid: string; trigger: 'manual' | 'daily' | 'weekly'; on: boolean; task?: string }
+interface FlowStep { kind: 'trigger' | 'agent' | 'gate' | 'outcome'; label: string; agent?: string }
+interface Workflow { id: string; name: string; steps: FlowStep[]; status: 'on' | 'setup' | 'plan'; why: string }
 interface QuoteRow { id: string; customer: string; title: string; total: number; currency: string; status: string; url: string; validUntil: string; signedName: string }
 interface OsState { access: Access; plans: Plan[]; business: string; healthcare: boolean; inbox: Inbox | null; reviews: Reviews; reviewsDue: Due[]; pages: Page[]; editions: Edition[]; applied: string[];
-  links: { booking: string | null; bookingBuiltIn: boolean; audit: string }; pay: { stripe: boolean; paypal: boolean; razorpay: boolean }; quotes: QuoteRow[]; deals: { id: string; name: string; company: string }[] }
+  links: { booking: string | null; bookingBuiltIn: boolean; audit: string }; pay: { stripe: boolean; paypal: boolean; razorpay: boolean }; quotes: QuoteRow[]; revenue: Revenue; partner: PartnerInfo; studio: JobCard[]; workflows: Workflow[]; deals: { id: string; name: string; company: string }[] }
 
 type Post = (k: string, b: Record<string, unknown>) => Promise<boolean>;
 const SOURCES = ['google', 'facebook', 'yelp', 'justdial', 'practo', 'website', 'other'];
@@ -46,7 +58,9 @@ export function BusinessOS({ goApprovals }: { goApprovals: () => void }) {
   const on = (m: string) => data.access.modules.includes(m);
   return (
     <div className="stack">
+      <JoinPartner s={data} busy={!!busy} post={post} />
       <PlanPanel s={data} busy={!!busy} post={post} />
+      <OutcomePanel r={data.revenue} busy={!!busy} post={post} />
       {payMsg && <p className="muted" role="status">{payMsg}</p>}
       {msg && <p className="error" role="alert">{msg}</p>}
       {data.inbox ? <InboxPanel inbox={data.inbox} goApprovals={goApprovals} /> : <Locked title="Unified inbox" what="Every call, WhatsApp, email, chat and form in one list, with the waiting ones first." />}
@@ -54,7 +68,10 @@ export function BusinessOS({ goApprovals }: { goApprovals: () => void }) {
       <PagesPanel s={data} busy={!!busy} post={post} goApprovals={goApprovals} />
       <BookingPanel s={data} busy={!!busy} post={post} />
       <QuotesPanel s={data} busy={!!busy} post={post} />
+      <WorkflowMap flows={data.workflows} />
+      <StudioPanel s={data} busy={!!busy} post={post} goApprovals={goApprovals} />
       <EditionsPanel s={data} busy={!!busy} post={post} />
+      {on('partner') ? <PartnerPanel s={data} busy={!!busy} post={post} /> : null}
       <section className="panel glass-card">
         <p className="eyebrow">Share</p>
         <h2>Free AI Business Audit</h2>
@@ -100,6 +117,192 @@ function PlanPanel({ s, busy, post }: { s: OsState; busy: boolean; post: Post })
         ))}
       </div>
       <p className="muted small">Done-with-you plans: {s.plans.filter((p) => !p.selfServe).map((p) => `${p.name} ${money(p.usd)}/month`).join(' · ')}, on 12-month contracts.</p>
+    </section>
+  );
+}
+
+const KPI_PILL: Record<Kpi['status'], string> = { good: 'done', watch: 'awaiting_approval', low: 'failed', none: 'planned' };
+
+function OutcomePanel({ r, busy, post }: { r: Revenue; busy: boolean; post: Post }) {
+  const [which, setWhich] = useState(0);
+  const m = r.months[which];
+  const o = m.outcomes;
+  const [cap, setCap] = useState(r.wallet.cap == null ? '' : String(r.wallet.cap));
+  const tiles: [string, string][] = [
+    ['Enquiries', String(o.leads)], ['Answered in an hour', `${o.answeredInTime}`], ['Median first reply', o.medianReplyMinutes == null ? '—' : `${o.medianReplyMinutes} min`],
+    ['Booked', String(o.booked)], ['Quotes won', `${o.quotesAccepted} of ${o.quotesSent}`], ['Won value', money(o.wonValue, o.currency)],
+    ['New reviews', o.reviewAverage == null ? String(o.reviews) : `${o.reviews} · ${o.reviewAverage}★`], ['Hours saved', String(o.hoursSaved)], ['AI cost', money(o.aiCostUsd, 'USD')],
+  ];
+  return (
+    <section className="panel glass-card">
+      <p className="eyebrow">Outcome meter · what your AI team did</p>
+      <div className="row-between">
+        <h2>{new Date(`${o.month}-01T12:00:00Z`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
+        <span className="row-end">{r.months.map((x, i) => <button key={x.outcomes.month} type="button" className={`btn-mini${i === which ? ' active' : ''}`} aria-pressed={i === which} onClick={() => setWhich(i)}>{i === 0 ? 'This month' : 'Last month'}</button>)}</span>
+      </div>
+      <div className="cost-tiles">{tiles.map(([k, v]) => <div key={k}><span className="muted small">{k}</span><strong>{v}</strong></div>)}</div>
+      <p className="muted small">Counted from your CRM, bookings, quotes and reviews. Hours saved is the one estimate: 6 minutes per answered enquiry, 20 per agent task, 30 per won quote and 5 per review.</p>
+      <h3>KPI board</h3>
+      <ul className="stack-sm" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+        {m.kpis.map((k) => <li key={k.name} className="row-between small"><span>{k.name}</span><span className="row-end"><strong>{k.value}</strong><span className="muted">target {k.target}</span><span className={`pill pill-${KPI_PILL[k.status]}`}>{k.status === 'none' ? 'no data yet' : k.status}</span></span></li>)}
+      </ul>
+      <h3>"Answered or it's free"</h3>
+      {m.guarantee.eligible
+        ? <p className="small">{m.guarantee.missed.length} enquir{m.guarantee.missed.length === 1 ? 'y' : 'ies'} waited more than an hour this month{r.plan ? `, so this month's ${money(m.guarantee.credit, r.plan.currency)} qualifies for a credit` : ''}. {m.guarantee.credited ? 'The credit has been applied.' : 'SIXXAB applies it to your next invoice.'}</p>
+        : <p className="small">Every enquiry {o.leads ? 'was answered within the hour' : 'will be counted here'}. If one waits longer than an hour while your AI receptionist is on, that month is credited.</p>}
+      <h3>Usage wallet</h3>
+      <div className="cost-tiles">
+        <div><span className="muted small">Balance</span><strong>{money(r.wallet.balance, 'USD')}</strong></div>
+        <div><span className="muted small">Spent this month</span><strong>{money(r.wallet.spentThisMonth, 'USD')}</strong></div>
+        <div><span className="muted small">Monthly cap</span><strong>{r.wallet.cap == null ? 'None' : money(r.wallet.cap, 'USD')}</strong></div>
+      </div>
+      <form className="row-between" onSubmit={(e) => { e.preventDefault(); void post('cap', { action: 'wallet.cap', cap: cap === '' ? null : Number(cap) }); }}>
+        <label className="field" style={{ flex: 1 }}><span>Monthly cap for SMS, calls, email and AI, $ (empty for none)</span><input type="number" min={0} max={5000} value={cap} onChange={(e) => setCap(e.target.value)} /></label>
+        <button type="submit" className="btn-mini" disabled={busy}>Save cap</button>
+      </form>
+      <p className="muted small">Texts, calls and emails stop before they pass your balance or your cap. Prices: 2¢ a text, 5¢ a call minute, 0.2¢ an email, AI at cost plus 30%.</p>
+      {r.outcomeTerms?.on && <>
+        <h3>Pay per booking</h3>
+        <p className="small">{money(r.outcomeTerms.perBooking, r.outcomeTerms.currency)} per {r.outcomeTerms.countShowsOnly ? 'kept appointment' : 'booking'}. {r.outcomeBills.map((b) => `${b.month}: ${b.count} → ${money(b.amount, r.outcomeTerms!.currency)}${b.billed ? ' (invoiced)' : ''}`).join(' · ')}</p>
+      </>}
+    </section>
+  );
+}
+
+function JoinPartner({ s, busy, post }: { s: OsState; busy: boolean; post: Post }) {
+  const code = (new URLSearchParams(location.search).get('partner') ?? '').toUpperCase();
+  const b = s.partner.belongsTo;
+  if (b) return <p className="muted small" role="note">Supported by <strong>{b.brand}</strong>{b.supportEmail && <> · <a href={`mailto:${b.supportEmail}`}>{b.supportEmail}</a></>}</p>;
+  if (!/^[A-Z0-9]{6,12}$/.test(code)) return null;
+  return (
+    <section className="panel glass-card">
+      <p className="eyebrow">Partner invitation</p>
+      <h2>Work with the partner who invited you?</h2>
+      <p className="small">Joining with code <strong>{code}</strong> lets that partner set up and support your Business OS and see your plan. You can ask SIXXAB to remove the link at any time.</p>
+      <div className="row-end">
+        <button type="button" className="btn-mini" onClick={() => history.replaceState(null, '', '/app?tab=os')}>Not now</button>
+        <button type="button" className="btn-primary" disabled={busy} onClick={async () => { if (await post('join', { action: 'partner.join', code })) history.replaceState(null, '', '/app?tab=os'); }}>Join partner</button>
+      </div>
+    </section>
+  );
+}
+
+function PartnerPanel({ s, busy, post }: { s: OsState; busy: boolean; post: Post }) {
+  const p = s.partner;
+  const [f, setF] = useState<PartnerProfile>(p.profile ?? { brand: '', logoUrl: '', color: '#0f766e', supportEmail: '', domain: '', website: '', markupPct: 20, offer: ['employee', 'team'] });
+  const toggle = (id: string) => setF({ ...f, offer: f.offer.includes(id) ? f.offer.filter((x) => x !== id) : [...f.offer, id] });
+  return (
+    <section className="panel glass-card">
+      <p className="eyebrow">Partner mode · white label</p>
+      <h2>{p.profile ? p.profile.brand : 'Set up your partner brand'}</h2>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); void post('pprofile', { action: 'partner.profile', profile: f }); }}>
+        <div className="grid3">
+          <label className="field"><span>Brand name</span><input value={f.brand} onChange={(e) => setF({ ...f, brand: e.target.value })} maxLength={60} required /></label>
+          <label className="field"><span>Logo (https image link)</span><input value={f.logoUrl} onChange={(e) => setF({ ...f, logoUrl: e.target.value })} maxLength={500} /></label>
+          <label className="field"><span>Brand colour</span><input type="color" value={f.color} onChange={(e) => setF({ ...f, color: e.target.value })} /></label>
+          <label className="field"><span>Support email</span><input type="email" value={f.supportEmail} onChange={(e) => setF({ ...f, supportEmail: e.target.value })} maxLength={200} /></label>
+          <label className="field"><span>Your website</span><input value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} maxLength={500} placeholder="https://" /></label>
+          <label className="field"><span>Your domain for clients (optional)</span><input value={f.domain} onChange={(e) => setF({ ...f, domain: e.target.value })} maxLength={100} placeholder="app.youragency.com" /></label>
+        </div>
+        <div className="row-between">
+          <span className="small">Plans you offer: {['free', 'employee', 'team'].map((id) => <label key={id} className="small" style={{ marginRight: 12 }}><input type="checkbox" checked={f.offer.includes(id)} onChange={() => toggle(id)} /> {s.plans.find((x) => x.id === id)?.name}</label>)}</span>
+          <label className="small">Usage markup <input type="number" min={0} max={200} value={f.markupPct} onChange={(e) => setF({ ...f, markupPct: Number(e.target.value) })} style={{ width: 70 }} />%</label>
+        </div>
+        <div className="row-end"><button type="submit" className="btn-primary" disabled={busy}>Save brand</button></div>
+      </form>
+      {f.domain && <p className="muted small">Custom domains are connected by the SIXXAB team after you point a CNAME record at sixxab.ai; we'll email you the steps.</p>}
+      {p.joinUrl && <>
+        <h3>Your join link</h3>
+        <div className="row-between"><code className="small">{p.joinUrl}</code><button type="button" className="btn-mini" onClick={() => copy(p.joinUrl!)}>Copy link</button></div>
+        <p className="muted small">Starter kit: {p.starterLeft} of 3 free 60-day AI Team seats left. Your revenue share: {p.sharePct}% of what your clients pay.</p>
+      </>}
+      <h3>Clients ({p.clients.length})</h3>
+      {p.clients.length === 0 ? <p className="muted small">Businesses that sign up with your link show up here.</p> : (
+        <ul className="stack-sm" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+          {p.clients.map((c) => <li key={c.orgId} className="journey-step row-between small"><span><strong>{c.business}</strong> <span className="muted">· joined {new Date(c.joinedAt).toLocaleDateString()}{c.starter ? ' · starter seat' : ''}</span></span><span className="row-end"><span>{c.plan}{c.status === 'trial' ? ` trial, ${c.daysLeft} days left` : ''}</span>{c.paidThisMonth > 0 && <strong>{money(c.paidThisMonth, c.currency)}</strong>}</span></li>)}
+        </ul>
+      )}
+      <p className="small">Earned this month: {Object.keys(p.earnings).length ? Object.entries(p.earnings).map(([c, v]) => money(v, c)).join(' + ') : money(0, 'USD')}. Paid out by the 15th of next month.</p>
+    </section>
+  );
+}
+
+const STEP_STYLE: Record<FlowStep['kind'], React.CSSProperties> = {
+  trigger: { background: 'rgba(30,58,138,.08)', color: '#1e3a8a' }, agent: { background: 'rgba(15,118,110,.1)', color: '#0b5e57' },
+  gate: { background: 'rgba(180,83,9,.1)', color: '#92400e' }, outcome: { background: 'rgba(15,31,51,.06)', color: 'inherit' },
+};
+const FLOW_PILL: Record<Workflow['status'], [string, string]> = { on: ['done', 'on'], setup: ['awaiting_approval', 'needs setup'], plan: ['planned', 'higher plan'] };
+
+function WorkflowMap({ flows }: { flows: Workflow[] }) {
+  return (
+    <section className="panel glass-card">
+      <p className="eyebrow">Workflow map · what runs in your business</p>
+      <h2>Triggers, agents and your approvals</h2>
+      <ul className="stack-sm" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+        {flows.map((f) => (
+          <li key={f.id} className="journey-step">
+            <div className="row-between"><strong>{f.name}</strong><span className={`pill pill-${FLOW_PILL[f.status][0]}`} title={f.why}>{FLOW_PILL[f.status][1]}</span></div>
+            <ol aria-label={`${f.name} steps`} style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              {f.steps.map((st, i) => (
+                <li key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span className="small" style={{ ...STEP_STYLE[st.kind], borderRadius: 999, padding: '4px 10px' }}>{st.kind === 'gate' ? '✋ ' : ''}{st.label}</span>
+                  {i < f.steps.length - 1 && <span aria-hidden="true" className="muted">→</span>}
+                </li>
+              ))}
+            </ol>
+            {f.status !== 'on' && <p className="muted small" style={{ margin: '6px 0 0' }}>{f.why}</p>}
+          </li>
+        ))}
+      </ul>
+      <p className="muted small">✋ marks where a person approves. Nothing reaches a customer or spends money without it.</p>
+    </section>
+  );
+}
+
+function StudioPanel({ s, busy, post, goApprovals }: { s: OsState; busy: boolean; post: Post; goApprovals: () => void }) {
+  const [words, setWords] = useState('');
+  const [card, setCard] = useState<JobCard | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const draft = async () => {
+    setErr(null);
+    try { const r = await api<{ card: JobCard }>('/api/os', { method: 'POST', body: JSON.stringify({ action: 'studio.draft', words }) }); setCard({ ...r.card, id: '', on: true }); }
+    catch (e) { setErr(e instanceof Error ? e.message : 'Could not draft the agent'); }
+  };
+  return (
+    <section className="panel glass-card">
+      <p className="eyebrow">Agent Studio · no code</p>
+      <h2>Make your own agent</h2>
+      <p className="muted small">Describe a job in plain words. You get a job card to check and edit; the agent follows it, and any customer message it drafts waits for your approval.</p>
+      {!card && <>
+        <label className="field"><span>What should the agent do?</span><textarea rows={3} value={words} onChange={(e) => setWords(e.target.value)} maxLength={1500} placeholder="Every Monday, look at deals with no reply for a week, then draft a friendly follow-up for each." /></label>
+        <div className="row-end">{err && <span className="error small" role="alert">{err}</span>}<button type="button" className="btn-primary" disabled={busy || words.trim().length < 15} onClick={draft}>Draft the job card</button></div>
+      </>}
+      {card && (
+        <form className="form" onSubmit={async (e) => { e.preventDefault(); if (await post('studio', { action: 'studio.save', card: { ...card, id: card.id || undefined } })) { setCard(null); setWords(''); } }}>
+          <div className="grid2">
+            <label className="field"><span>Name</span><input value={card.name} onChange={(e) => setCard({ ...card, name: e.target.value })} maxLength={60} required /></label>
+            <label className="field"><span>When it runs</span><select value={card.trigger} onChange={(e) => setCard({ ...card, trigger: e.target.value as JobCard['trigger'] })}><option value="manual">When I press Run</option><option value="daily">Every day</option><option value="weekly">Every week</option></select></label>
+          </div>
+          <label className="field"><span>Goal</span><textarea rows={2} value={card.goal} onChange={(e) => setCard({ ...card, goal: e.target.value })} maxLength={600} /></label>
+          <label className="field"><span>Steps, one per line</span><textarea rows={3} value={card.steps.join('\n')} onChange={(e) => setCard({ ...card, steps: e.target.value.split('\n') })} /></label>
+          <div className="grid2">
+            <label className="field"><span>What good looks like</span><input value={card.good} onChange={(e) => setCard({ ...card, good: e.target.value })} maxLength={300} /></label>
+            <label className="field"><span>What to avoid</span><input value={card.avoid} onChange={(e) => setCard({ ...card, avoid: e.target.value })} maxLength={300} /></label>
+          </div>
+          <div className="row-end"><button type="button" className="btn-mini" onClick={() => setCard(null)}>Cancel</button><button type="submit" className="btn-primary" disabled={busy}>Save agent</button></div>
+        </form>
+      )}
+      {s.studio.length > 0 && (
+        <ul className="stack-sm" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+          {s.studio.map((c) => (
+            <li key={c.id} className="journey-step">
+              <div className="row-between"><span><strong>{c.name}</strong> <span className="muted small">· {c.trigger === 'manual' ? 'on demand' : c.trigger}{c.on ? '' : ' · paused'}</span></span>
+                <span className="row-end"><button type="button" className="btn-mini" onClick={() => setCard(c)}>Edit</button><button type="button" className="btn-mini" disabled={busy} onClick={() => post(`sw-${c.id}`, { action: 'studio.switch', id: c.id, on: !c.on })}>{c.on ? 'Pause' : 'Resume'}</button></span></div>
+              {c.on && c.task && <AgentRun agentId="studio-agent" cardId={c.id} goal={c.task} label={`Run ${c.name}`} emptyText="" goApprovals={goApprovals} />}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

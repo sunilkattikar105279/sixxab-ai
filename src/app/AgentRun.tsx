@@ -11,9 +11,11 @@ interface Props {
   contactId?: string;
   /** Called after the run, e.g. to reload what the agent saved onto the CRM. */
   onDone?: () => void;
+  /** Agent Studio: the saved job card this run follows (the server builds the task from it). */
+  cardId?: string;
 }
 
-export function AgentRun({ agentId, goal, label, emptyText, goApprovals, extra, contactId, onDone }: Props) {
+export function AgentRun({ agentId, goal, label, emptyText, goApprovals, extra, contactId, cardId, onDone }: Props) {
   const [busy, setBusy] = useState(false);
   const [run, setRun] = useState<RunResult | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -23,7 +25,7 @@ export function AgentRun({ agentId, goal, label, emptyText, goApprovals, extra, 
     setMsg(null);
     setRun(null);
     try {
-      setRun(await api<RunResult>('/api/agents', { method: 'POST', body: JSON.stringify(contactId ? { goal, agentId, contactId } : { goal, agentId }) }));
+      setRun(await api<RunResult>('/api/agents', { method: 'POST', body: JSON.stringify({ goal, agentId, ...(contactId ? { contactId } : {}), ...(cardId ? { cardId } : {}) }) }));
       onDone?.();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'The agent could not run.');

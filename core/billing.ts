@@ -57,8 +57,21 @@ export async function draftInvoice(store: Store, orgId: string, period: string, 
   const id = newId();
   const number = `SIX-${period.replace('-', '')}-${orgId.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
   const lines = [{ description: `${plan.name} plan, ${MONTHS[Number(period.slice(5)) - 1]} ${period.slice(0, 4)}`, amount: plan.monthlyFee }];
-  const total = lines.reduce((s, l) => s + l.amount, 0);
-  await store.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: 'invoice.drafted', taskId: null, detail: { invoiceId: id, number, period, currency: plan.currency, lines, total, summary: `Invoice ${number} drafted: ${total} ${plan.currency}` } });
+  // Business OS: pay-per-booking charges and "Answered or it's free" credits not yet on an invoice go on this one.
+  const onInvoices = new Set((await store.listAuditByActions(orgId, ['invoice.drafted'])).flatMap((e) => (Array.isArray(e.detail.extras) ? e.detail.extras.map(String) : [])));
+  const extras: string[] = [];
+  for (const e of await store.listAuditByActions(orgId, ['os.outcome.billed', 'os.guarantee.credit'])) {
+    if (onInvoices.has(e.id) || e.detail.currency !== plan.currency) continue;
+    const m = String(e.detail.month);
+    const when = `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+    lines.push(e.action === 'os.outcome.billed'
+      ? { description: `Pay per booking, ${when}: ${Number(e.detail.count)} bookings`, amount: Number(e.detail.amount) }
+      : { description: `"Answered or it's free" credit, ${when}`, amount: -Number(e.detail.amount) });
+    extras.push(e.id);
+  }
+  // A credit can bring an invoice to zero, never below.
+  const total = Math.max(0, lines.reduce((s, l) => s + l.amount, 0));
+  await store.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: 'invoice.drafted', taskId: null, detail: { invoiceId: id, number, period, currency: plan.currency, lines, total, extras, summary: `Invoice ${number} drafted: ${total} ${plan.currency}` } });
   return (await listInvoices(store, orgId)).find((i) => i.id === id)!;
 }
 

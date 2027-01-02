@@ -1,6 +1,6 @@
 // Agent runtime: the plan → act → review loop with human-in-the-loop pauses.
 import { getAgent } from './agents.js';
-import { effectiveGate } from './policy.js';
+import { agentGate } from './policy.js';
 import { newId, nowIso, type Store } from './store.js';
 import { NOT_SENT_PREFIX, toolForTaskType, toolsFor, TOOLS, WEB_SEARCH_TOOL, type Integrations, type Tool } from './tools.js';
 import { recordDecision } from './learning.js';
@@ -118,7 +118,7 @@ async function processToolUses(
       continue;
     }
     const amount = typeof use.input.amountMinor === 'number' ? use.input.amountMinor : undefined;
-    const gate = tt ? effectiveGate(tt, amount) : 'auto_execute';
+    const gate = tt ? agentGate(agent.id, tt, amount) : 'auto_execute';
 
     if (gate === 'auto_execute') {
       results.push(await executeTool(deps, task, agent, use));

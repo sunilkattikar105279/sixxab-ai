@@ -6,10 +6,14 @@ import { registerSW } from './pwa';
 
 export function LandingApp({ initialBookingUrl = '' }: { initialBookingUrl?: string }) {
   const [bookingUrl, setBookingUrl] = useState(initialBookingUrl);
+  const [contact, setContact] = useState({ phone: '', whatsapp: '' });
   useEffect(() => {
-    getConfig().then((c) => c.bookingUrl && setBookingUrl(c.bookingUrl));
+    getConfig().then((c) => {
+      if (c.bookingUrl) setBookingUrl(c.bookingUrl);
+      setContact({ phone: c.contactPhone ?? '', whatsapp: c.contactWhatsapp ?? '' });
+    });
   }, []);
-  return <Landing bookingUrl={bookingUrl} />;
+  return <Landing bookingUrl={bookingUrl} contactPhone={contact.phone} contactWhatsapp={contact.whatsapp} />;
 }
 
 if (typeof document !== 'undefined') {
