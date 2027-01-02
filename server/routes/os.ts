@@ -7,9 +7,17 @@
 //   page.save { page }   page.publish { id, on }
 //   reviews.settings { reviewUrl, ask }   review.add { review }   review.show { id, show }
 //   review.reply { id, text, posted }      review.request { contactId, channel, message, sent }
+//   checkout { plan: employee|team|partner, provider: stripe|paypal|razorpay } → { url }   pay for a self-serve plan
+//   checkout.confirm { provider, ref }      record a finished checkout when the browser comes back (webhooks also do)
+//   booking.create                          make the built-in booking page (/q/<id>) when there is no booking link
+//   quote.create { contactId, quote }  quote.sent { id }   lead to cash: a customer quote link, accept and sign
 // Nothing here sends a message or spends money: requests and replies are drafts the owner sends, or hands to an agent
 // whose send waits for approval. Publishing a page is the owner's own action and is audited.
-import { activatePlan, hasModule, loadAccess, OS_PLANS, startTrial, type OsAccess, type OsModule } from '../../core/os-plans.js';
+import { activatePlan, dueTrialMail, getOsPayable, hasModule, loadAccess, markTrialMail, OS_PLAN_EVENTS, OS_PLANS, startTrial, trialMail, type OsAccess, type OsModule } from '../../core/os-plans.js';
+import { createQuote, loadQuotes, markSent } from '../../core/os-quotes.js';
+import { bookingLink, ensureBookingLink } from '../../core/os-links.js';
+import { confirmPaypalSubscription, confirmRazorpaySubscription, confirmStripeSession, createPaypalSubscription, createRazorpaySubscription, createStripeCheckout, paymentSetup, type PayEnv } from '../../core/payments.js';
+import { mailEnabled, sendMail } from '../mail.js';
 import { OsError } from '../../core/os-errors.js';
 import { buildInbox } from '../../core/os-inbox.js';
 import { addReview, draftReply, loadReviews, recordRequest, requestMessage, requestsDue, saveReply, saveReviewSettings, showReview } from '../../core/os-reviews.js';
@@ -18,7 +26,6 @@ import { applyEdition, appliedEditions, EDITIONS } from '../../core/os-editions.
 import { loadCrm } from '../../core/crm.js';
 import { loadSupport } from '../../core/support.js';
 import { isHealthcare, loadBusinessProfile } from '../../core/profile.js';
-import { loadFrontDesk } from '../../core/frontdesk.js';
 import { ensureLeadForm } from '../../core/leads.js';
 import type { Store } from '../../core/store.js';
 import { handle, HttpError, json, readJson, requireAdmin, requireUser } from '../context.js';
@@ -31,9 +38,10 @@ function need(a: OsAccess, m: OsModule): void {
 
 /** Everything the Business OS screen shows. Exported with the store as a parameter for tests. */
 export async function osState(store: Store, orgId: string, origin: string, now = Date.now()) {
-  const [access, crm, support, profile, pages, applied, frontDesk] = await Promise.all([
-    loadAccess(store, orgId, now), loadCrm(store, orgId, now), loadSupport(store, orgId), loadBusinessProfile(store, orgId), loadPages(store, orgId), appliedEditions(store, orgId), loadFrontDesk(store, orgId),
+  const [access, crm, support, profile, pages, applied, booking, quotes] = await Promise.all([
+    loadAccess(store, orgId, now), loadCrm(store, orgId, now), loadSupport(store, orgId), loadBusinessProfile(store, orgId), loadPages(store, orgId), appliedEditions(store, orgId), bookingLink(store, orgId), loadQuotes(store, orgId),
   ]);
+  const pay = paymentSetup(process.env as PayEnv);
   const health = isHealthcare(profile);
   const reviews = await loadReviews(store, orgId, health);
   const business = profile?.name?.trim() || 'your business';
@@ -45,7 +53,10 @@ export async function osState(store: Store, orgId: string, origin: string, now =
     reviewsDue: due,
     pages: pages.map((p) => ({ ...p, url: `${origin}/w/${p.slug}` })),
     editions: EDITIONS.map(({ page: _page, ...e }) => e), applied,
-    links: { booking: frontDesk.settings.bookingUrl || null, audit: `${origin}/audit` },
+    links: { booking: booking?.url ?? null, bookingBuiltIn: booking?.builtIn ?? false, audit: `${origin}/audit` },
+    pay: { stripe: pay.stripe.connected, paypal: pay.paypal.connected, razorpay: pay.razorpay.connected },
+    quotes: quotes.slice(0, 50).map((q) => ({ ...q, url: `${origin}/quote/${q.token}` })),
+    deals: crm.contacts.filter((c) => !['won', 'lost'].includes(c.stage)).slice(0, 200).map((c) => ({ id: c.id, name: c.name, company: c.company })),
   };
 }
 
@@ -55,7 +66,40 @@ export async function osAction(store: Store, orgId: string, label: string, b: Bo
   const access = await loadAccess(store, orgId);
   const str = (k: string) => String(b[k] ?? '');
   switch (b.action) {
-    case 'trial': return { access: await startTrial(store, orgId, str('plan'), label) };
+    case 'trial': {
+      const a = await startTrial(store, orgId, str('plan'), label);
+      await sendTrialMail(store, orgId, origin).catch((e) => console.error('trial welcome email failed', e instanceof Error ? e.message : e));
+      return { access: a };
+    }
+    case 'checkout': {
+      const payable = getOsPayable(`os-${str('plan')}`);
+      if (!payable) throw new HttpError(400, 'Pick AI Employee, AI Team or Partner');
+      // One paid subscription at a time, so two never bill together: changing plan goes through us for now.
+      if (access.status === 'active') throw new HttpError(409, `You're already on ${access.plan.name}. To change plan, write to support and we'll switch it without a double charge.`);
+      const env = process.env as PayEnv, back = `${origin}/app?tab=os`, cancelUrl = `${back}&os=cancelled`;
+      const opened = b.provider === 'stripe' ? await createStripeCheckout(env, { planId: payable.id, orgId, email: label.includes('@') ? label : undefined, successUrl: `${back}&os=stripe&ref={CHECKOUT_SESSION_ID}`, cancelUrl })
+        : b.provider === 'paypal' ? await createPaypalSubscription(env, { planId: payable.id, orgId, returnUrl: `${back}&os=paypal`, cancelUrl })
+          : b.provider === 'razorpay' ? await createRazorpaySubscription(env, { planId: payable.id, orgId })
+            : (() => { throw new HttpError(400, 'Pay by card, PayPal or Razorpay'); })();
+      await store.audit({ id: crypto.randomUUID(), orgId, at: new Date().toISOString(), actor: label, action: 'os.checkout', taskId: null, detail: { provider: b.provider, plan: payable.id, ref: opened.id, summary: `Opened ${String(b.provider)} checkout for ${payable.name}` } });
+      return { url: opened.url, ref: opened.id };
+    }
+    case 'checkout.confirm': {
+      const env = process.env as PayEnv, ref = str('ref');
+      const paid = b.provider === 'stripe' ? await confirmStripeSession(store, env, orgId, ref, label)
+        : b.provider === 'paypal' ? await confirmPaypalSubscription(store, env, orgId, ref, label)
+          : b.provider === 'razorpay' ? await confirmRazorpaySubscription(store, env, orgId, ref, label)
+            : (() => { throw new HttpError(400, 'Unknown payment provider'); })();
+      return { paid, access: await loadAccess(store, orgId) };
+    }
+    case 'booking.create': return { booking: await ensureBookingLink(store, orgId, origin, label) };
+    case 'quote.create': {
+      const c = (await loadCrm(store, orgId)).contacts.find((x) => x.id === str('contactId'));
+      if (!c) throw new HttpError(404, 'Pick a deal from your CRM');
+      const q = await createQuote(store, orgId, c, (b.quote ?? {}) as Record<string, unknown>, label);
+      return { quote: { ...q, url: `${origin}/quote/${q.token}` } };
+    }
+    case 'quote.sent': await markSent(store, orgId, str('id'), label); return { ok: true };
     case 'plan': {
       isAdmin();
       const target = str('orgId');
@@ -102,6 +146,20 @@ export async function osAction(store: Store, orgId: string, label: string, b: Bo
     }
     default: throw new HttpError(400, 'Unknown action');
   }
+}
+
+/** Sends the trial email that is due now for this business, if email is set up. Returns whether one went out. */
+export async function sendTrialMail(store: Store, orgId: string, origin: string, now = Date.now(), mailer: typeof sendMail = sendMail): Promise<boolean> {
+  // A real sender address is needed: the test sender can't reach customers, and a lost email must not count as sent.
+  if (!mailEnabled(process.env) || !process.env.MAIL_FROM?.trim()) return false;
+  const due = dueTrialMail(await store.listAuditByActions(orgId, OS_PLAN_EVENTS), now);
+  if (!due) return false;
+  const business = (await loadBusinessProfile(store, orgId))?.name?.trim() || 'your business';
+  const m = trialMail(due.stage, due.access, business, `${origin}/app?tab=os`);
+  const r = await mailer({ to: [due.to], ...m }, process.env, fetch);
+  // Marked only once it went out, so a failure is tried again on the next run.
+  if (r.sent) await markTrialMail(store, orgId, due.stage);
+  return r.sent;
 }
 
 const originOf = (request: Request) => new URL(request.url).origin.replace(/^http:\/\/(?!localhost)/, 'https://');

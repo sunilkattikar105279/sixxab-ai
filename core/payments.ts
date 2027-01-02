@@ -5,6 +5,7 @@
 import { getMarketingPlan, recordCancellation, recordPayment, type MarketingPlan, type PlanId, type Provider } from './marketing.js';
 import type { Store } from './store.js';
 import { getBrandPlan, recordBrandCancellation, recordBrandPayment, type BrandPlan, type BrandPlanId } from './brandplans.js';
+import { getOsPayable, recordOsCancellation, recordOsPayment, type OsPayable, type OsPayableId } from './os-plans.js';
 
 export interface PayEnv {
   STRIPE_SECRET_KEY?: string; STRIPE_WEBHOOK_SECRET?: string;
@@ -41,14 +42,15 @@ export function paymentSetup(env: PayEnv): PaySetup {
   return { stripe, paypal, razorpay };
 }
 
-/** A plan that can be bought at checkout: a marketing plan or a SIXXAB Brands plan. */
-type Payable = MarketingPlan | BrandPlan;
+/** A plan that can be bought at checkout: a marketing plan, a SIXXAB Brands plan or a Business OS plan. */
+type Payable = MarketingPlan | BrandPlan | OsPayable;
 /** Any plan id that checkout takes. */
-export type CheckoutPlanId = PlanId | BrandPlanId;
+export type CheckoutPlanId = PlanId | BrandPlanId | OsPayableId;
 const isBrand = (p: Payable): p is BrandPlan => p.id.startsWith('brand-');
+const isOs = (p: Payable): p is OsPayable => p.id.startsWith('os-');
 
 const checkoutPlan = (planId: unknown): Payable => {
-  const plan: Payable | undefined = getMarketingPlan(planId) ?? getBrandPlan(planId);
+  const plan: Payable | undefined = getMarketingPlan(planId) ?? getBrandPlan(planId) ?? getOsPayable(planId);
   if (!plan) throw new Error('Pick a plan');
   if (!plan.checkout) throw new Error(`${plan.name} is set up with you on a call, not at checkout`);
   return plan;
@@ -62,20 +64,22 @@ const usdPlan = (planId: unknown): Payable => {
 /** Brand plans can be billed yearly; everything else is monthly. */
 const yearly = (p: Payable) => isBrand(p) && p.period === 'yearly';
 
-const planName = (p: Payable) => `SIXXAB ${isBrand(p) ? 'Brands' : 'Marketing'} ${p.name}${yearly(p) ? ' (yearly)' : ''}`;
+const planName = (p: Payable) => (isOs(p) ? `SIXXAB ${p.name}` : `SIXXAB ${isBrand(p) ? 'Brands' : 'Marketing'} ${p.name}${yearly(p) ? ' (yearly)' : ''}`);
 
 type PaymentIn = { provider: Provider; ref: string; subscriptionId: string; amount: number; currency: string; mode: 'test' | 'live'; kind: 'first' | 'renewal'; payer: string };
 /** Records a payment against the right catalog: brand plans as 'brands.payment', marketing plans as 'marketing.payment'. */
 async function recordFor(store: Store, orgId: string, plan: Payable, p: PaymentIn, by: string): Promise<void> {
   if (isBrand(plan)) await recordBrandPayment(store, orgId, { ...p, planId: plan.id }, by);
+  else if (isOs(plan)) await recordOsPayment(store, orgId, { ...p, planId: plan.id }, by);
   else await recordPayment(store, orgId, { ...p, planId: plan.id }, by);
 }
 /** Records a cancellation against the plan's catalog (retired brand plans count as brands); an unknown or missing plan counts as marketing, as before. */
 async function cancelFor(store: Store, orgId: string, planId: unknown, provider: Provider, subscriptionId: string, by: string): Promise<void> {
+  if (getOsPayable(planId)) return recordOsCancellation(store, orgId, String(planId), provider, subscriptionId, by);
   if (getBrandPlan(planId) || (typeof planId === 'string' && planId.startsWith('brand-'))) await recordBrandCancellation(store, orgId, provider, subscriptionId, by);
   else await recordCancellation(store, orgId, provider, subscriptionId, by);
 }
-const PAID_EVENTS = ['marketing.payment', 'brands.payment'];
+const PAID_EVENTS = ['marketing.payment', 'brands.payment', 'os.payment'];
 
 // ── Stripe ──────────────────────────────────────────────────────────────────
 
@@ -207,6 +211,7 @@ export async function handleStripeEvent(store: Store, event: StripeEvent, orgIds
 const paypalBase = (env: PayEnv) => (val(env.PAYPAL_ENV).toLowerCase() === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com');
 export const PAYPAL_PRODUCT_ID = 'SIXXAB-MARKETING';
 export const PAYPAL_BRANDS_PRODUCT_ID = 'SIXXAB-BRANDS';
+export const PAYPAL_OS_PRODUCT_ID = 'SIXXAB-OS';
 
 async function paypalToken(env: PayEnv, fetchImpl: typeof fetch): Promise<string> {
   const basic = btoa(`${val(env.PAYPAL_CLIENT_ID)}:${val(env.PAYPAL_CLIENT_SECRET)}`);
@@ -232,10 +237,10 @@ async function paypalCall<T>(env: PayEnv, token: string, path: string, init: { m
 
 /** Finds or creates the PayPal product and the monthly plan for one marketing plan, so nothing needs storing. */
 export async function ensurePaypalPlan(env: PayEnv, token: string, plan: Payable, fetchImpl: typeof fetch): Promise<string> {
-  const productId = isBrand(plan) ? PAYPAL_BRANDS_PRODUCT_ID : PAYPAL_PRODUCT_ID;
+  const productId = isOs(plan) ? PAYPAL_OS_PRODUCT_ID : isBrand(plan) ? PAYPAL_BRANDS_PRODUCT_ID : PAYPAL_PRODUCT_ID;
   const product = await paypalCall(env, token, `/v1/catalogs/products/${productId}`, {}, fetchImpl);
   if (product.status === 404) {
-    await paypalCall(env, token, '/v1/catalogs/products', { json: { id: productId, name: isBrand(plan) ? 'SIXXAB Brands' : 'SIXXAB AI Marketing Agency', type: 'SERVICE', category: 'SOFTWARE' }, requestId: `sixxab-product-${productId}` }, fetchImpl);
+    await paypalCall(env, token, '/v1/catalogs/products', { json: { id: productId, name: isOs(plan) ? 'SIXXAB Business OS' : isBrand(plan) ? 'SIXXAB Brands' : 'SIXXAB AI Marketing Agency', type: 'SERVICE', category: 'SOFTWARE' }, requestId: `sixxab-product-${productId}` }, fetchImpl);
   }
   const name = `${planName(plan)} ${plan.priceUsd} USD`;
   const list = await paypalCall<{ plans?: { id: string; name: string; status: string }[] }>(env, token, `/v1/billing/plans?product_id=${productId}&page_size=20`, {}, fetchImpl);

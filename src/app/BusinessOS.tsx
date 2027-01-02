@@ -1,7 +1,8 @@
 // Business OS tab: the plan and the 14-day free trial, the unified inbox, reviews, website pages and industry editions.
 // Nothing here sends or posts for the owner: review requests and replies are drafts they copy and send (or hand to an
 // agent, whose send waits in Approvals); publishing a page is their own click.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { api } from '../lib/auth';
 import { Spinner } from './ui';
 import { useLoad } from './useLoad';
 import { AgentRun, money, usePost } from './AgentRun';
@@ -16,7 +17,9 @@ interface Due { id: string; name: string; email: boolean; phone: boolean; messag
 interface Section { kind: string; heading: string; body: string; items: { title: string; text: string }[] }
 interface Page { id: string; slug: string; title: string; description: string; sections: Section[]; status: string; url: string; changed?: boolean }
 interface Edition { id: string; name: string; trade: string; healthcare: boolean; agents: { id: string; does: string }[]; kpis: { name: string; target: string }[]; scripts: { name: string; text: string }[] }
-interface OsState { access: Access; plans: Plan[]; business: string; healthcare: boolean; inbox: Inbox | null; reviews: Reviews; reviewsDue: Due[]; pages: Page[]; editions: Edition[]; applied: string[]; links: { booking: string | null; audit: string } }
+interface QuoteRow { id: string; customer: string; title: string; total: number; currency: string; status: string; url: string; validUntil: string; signedName: string }
+interface OsState { access: Access; plans: Plan[]; business: string; healthcare: boolean; inbox: Inbox | null; reviews: Reviews; reviewsDue: Due[]; pages: Page[]; editions: Edition[]; applied: string[];
+  links: { booking: string | null; bookingBuiltIn: boolean; audit: string }; pay: { stripe: boolean; paypal: boolean; razorpay: boolean }; quotes: QuoteRow[]; deals: { id: string; name: string; company: string }[] }
 
 type Post = (k: string, b: Record<string, unknown>) => Promise<boolean>;
 const SOURCES = ['google', 'facebook', 'yelp', 'justdial', 'practo', 'website', 'other'];
@@ -26,16 +29,31 @@ const copy = (t: string) => navigator.clipboard?.writeText(t).catch(() => undefi
 export function BusinessOS({ goApprovals }: { goApprovals: () => void }) {
   const { data, error, reload } = useLoad<OsState>('/api/os');
   const { busy, msg, post } = usePost('/api/os', reload);
+  const [payMsg, setPayMsg] = useState<string | null>(null);
+  // Back from a card or PayPal checkout (?os=stripe&ref=… or ?os=paypal&subscription_id=…): record the payment.
+  useEffect(() => {
+    const q = new URLSearchParams(location.search), how = q.get('os');
+    const ref = how === 'stripe' ? q.get('ref') : how === 'paypal' ? q.get('subscription_id') : null;
+    if (how === 'cancelled') setPayMsg('Checkout was cancelled. Nothing was charged.');
+    if (!ref || !how) return;
+    api<{ paid: boolean }>('/api/os', { method: 'POST', body: JSON.stringify({ action: 'checkout.confirm', provider: how, ref }) })
+      .then((r) => { setPayMsg(r.paid ? 'Payment received. Thank you!' : 'Your payment is still being confirmed. This page updates once it is.'); void reload(); })
+      .catch((e) => setPayMsg(e instanceof Error ? e.message : 'Could not check the payment'));
+    history.replaceState(null, '', '/app?tab=os');
+  }, [reload]);
   if (error) return <p className="error">{error}</p>;
   if (!data) return <Spinner label="Opening your Business OS…" />;
   const on = (m: string) => data.access.modules.includes(m);
   return (
     <div className="stack">
       <PlanPanel s={data} busy={!!busy} post={post} />
+      {payMsg && <p className="muted" role="status">{payMsg}</p>}
       {msg && <p className="error" role="alert">{msg}</p>}
       {data.inbox ? <InboxPanel inbox={data.inbox} goApprovals={goApprovals} /> : <Locked title="Unified inbox" what="Every call, WhatsApp, email, chat and form in one list, with the waiting ones first." />}
       {on('reviews') ? <ReviewsPanel s={data} busy={!!busy} post={post} /> : <Locked title="Reviews" what="Ask every happy customer for a review, draft replies and show your best reviews on your site." />}
       <PagesPanel s={data} busy={!!busy} post={post} goApprovals={goApprovals} />
+      <BookingPanel s={data} busy={!!busy} post={post} />
+      <QuotesPanel s={data} busy={!!busy} post={post} />
       <EditionsPanel s={data} busy={!!busy} post={post} />
       <section className="panel glass-card">
         <p className="eyebrow">Share</p>
@@ -76,11 +94,100 @@ function PlanPanel({ s, busy, post }: { s: OsState; busy: boolean; post: Post })
             {p.trialDays > 0 && !a.trialUsed && a.status !== 'active' && (
               <button type="button" className="btn-primary" disabled={busy} onClick={() => post(`trial-${p.id}`, { action: 'trial', plan: p.id })}>Start {p.trialDays}-day free trial</button>
             )}
-            {a.plan.id === p.id && <span className="pill pill-done">Current</span>}
+            {a.plan.id === p.id && a.status !== 'trial' && <span className="pill pill-done">Current</span>}
+            {p.usd > 0 && !(a.status === 'active' && a.plan.id === p.id) && <Checkout plan={p} pay={s.pay} busy={busy} />}
           </div>
         ))}
       </div>
       <p className="muted small">Done-with-you plans: {s.plans.filter((p) => !p.selfServe).map((p) => `${p.name} ${money(p.usd)}/month`).join(' · ')}, on 12-month contracts.</p>
+    </section>
+  );
+}
+
+function Checkout({ plan, pay, busy }: { plan: Plan; pay: OsState['pay']; busy: boolean }) {
+  const [err, setErr] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  const go = async (provider: 'stripe' | 'paypal' | 'razorpay') => {
+    setErr(null); setWorking(true);
+    try {
+      const r = await api<{ url: string }>('/api/os', { method: 'POST', body: JSON.stringify({ action: 'checkout', plan: plan.id, provider }) });
+      location.assign(r.url);
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Could not open checkout'); setWorking(false); }
+  };
+  if (!pay.stripe && !pay.paypal && !pay.razorpay) return <p className="muted small">Online payment opens soon. To choose this plan now, book a call.</p>;
+  return (
+    <div className="row-end">
+      {pay.stripe && <button type="button" className="btn-mini" disabled={busy || working} onClick={() => go('stripe')}>Pay by card</button>}
+      {pay.paypal && <button type="button" className="btn-mini" disabled={busy || working} onClick={() => go('paypal')}>PayPal</button>}
+      {pay.razorpay && plan.inr != null && <button type="button" className="btn-mini" disabled={busy || working} onClick={() => go('razorpay')}>UPI / India ₹{plan.inr.toLocaleString('en-IN')}</button>}
+      {err && <span className="error small" role="alert">{err}</span>}
+    </div>
+  );
+}
+
+function BookingPanel({ s, busy, post }: { s: OsState; busy: boolean; post: Post }) {
+  const link = s.links.booking;
+  return (
+    <section className="panel glass-card">
+      <p className="eyebrow">Booking</p>
+      <h2>Your booking link</h2>
+      {link ? (
+        <>
+          <div className="row-between"><code className="small">{link}</code><button type="button" className="btn-mini" onClick={() => copy(link)}>Copy link</button></div>
+          <p className="muted small">{s.links.bookingBuiltIn ? 'Your built-in SIXXAB booking page: customers answer a few questions and pick an open time. Change hours and questions in CRM.' : 'Your own booking page, set in Support → Front Desk.'} Your website pages and quotes use this link.</p>
+        </>
+      ) : (
+        <>
+          <p className="muted small">No booking link yet. Make your built-in booking page, or paste your own (Calendly, Cal.com…) in Support → Front Desk.</p>
+          <div className="row-end"><button type="button" className="btn-primary" disabled={busy} onClick={() => post('booking', { action: 'booking.create' })}>Make my booking page</button></div>
+        </>
+      )}
+    </section>
+  );
+}
+
+const parseLines = (t: string) => t.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p[0]).map(([name, qty, price]) => ({ name, qty: Number(qty) || 1, price: Number((price ?? '').replace(/[^\d.]/g, '')) || 0 }));
+
+function QuotesPanel({ s, busy, post }: { s: OsState; busy: boolean; post: Post }) {
+  const blank = { contactId: '', title: '', lines: '', currency: 'USD', payUrl: '', terms: '', validDays: 14 };
+  const [f, setF] = useState(blank);
+  const items = parseLines(f.lines);
+  const total = items.reduce((n, i) => n + i.qty * i.price, 0);
+  return (
+    <section className="panel glass-card">
+      <p className="eyebrow">Lead to cash · Proposal Writer agent</p>
+      <h2>Quotes</h2>
+      <p className="muted small">Make a quote for a deal, send the private link yourself, and the customer accepts by typing their name. Payment goes to your own payment link. An accepted quote marks the deal won.</p>
+      <form className="form" onSubmit={async (e) => { e.preventDefault(); if (await post('quote', { action: 'quote.create', contactId: f.contactId, quote: { ...f, items } })) setF(blank); }}>
+        <div className="grid3">
+          <label className="field"><span>Deal</span><select value={f.contactId} onChange={(e) => setF({ ...f, contactId: e.target.value })} required><option value="">Pick a deal…</option>{s.deals.map((d) => <option key={d.id} value={d.id}>{d.name}{d.company ? ` · ${d.company}` : ''}</option>)}</select></label>
+          <label className="field"><span>Title</span><input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={120} placeholder="AC replacement" /></label>
+          <label className="field"><span>Currency / valid for</span><span className="grid2">
+            <select aria-label="Currency" value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })}><option>USD</option><option>INR</option></select>
+            <select aria-label="Valid for" value={f.validDays} onChange={(e) => setF({ ...f, validDays: Number(e.target.value) })}>{[7, 14, 30, 60].map((d) => <option key={d} value={d}>{d} days</option>)}</select>
+          </span></label>
+        </div>
+        <label className="field"><span>Lines, one per line as "Item | quantity | price"</span><textarea rows={3} value={f.lines} onChange={(e) => setF({ ...f, lines: e.target.value })} placeholder={'3-ton AC unit | 1 | 4200\nInstall and haul-away | 1 | 900'} /></label>
+        <div className="grid2">
+          <label className="field"><span>Your payment link (Stripe, Razorpay, UPI…; optional)</span><input value={f.payUrl} onChange={(e) => setF({ ...f, payUrl: e.target.value })} placeholder="https://…" maxLength={500} /></label>
+          <label className="field"><span>Terms (optional)</span><input value={f.terms} onChange={(e) => setF({ ...f, terms: e.target.value })} maxLength={2000} placeholder="50% deposit, balance on completion" /></label>
+        </div>
+        <div className="row-between"><span className="small">Total: <strong>{money(total, f.currency)}</strong></span><button type="submit" className="btn-primary" disabled={busy || !f.contactId || !items.length}>Make quote link</button></div>
+      </form>
+      {s.quotes.length > 0 && (
+        <ul className="stack-sm" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+          {s.quotes.map((q) => (
+            <li key={q.id} className="journey-step row-between">
+              <span><strong>{q.title}</strong> <span className="muted small">· {q.customer} · {money(q.total, q.currency)} · valid to {q.validUntil}</span>{q.signedName && <><br /><span className="small">Signed by {q.signedName}</span></>}</span>
+              <span className="row-end">
+                <span className={`pill pill-${q.status === 'accepted' ? 'done' : q.status === 'declined' ? 'failed' : 'planned'}`}>{q.status}</span>
+                <button type="button" className="btn-mini" onClick={() => copy(q.url)}>Copy link</button>
+                {q.status === 'draft' && <button type="button" className="btn-mini" disabled={busy} onClick={() => post(`qs-${q.id}`, { action: 'quote.sent', id: q.id })}>I sent it</button>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

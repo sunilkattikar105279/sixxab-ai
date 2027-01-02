@@ -4,9 +4,9 @@
 import { findPublished, renderPage, esc } from '../../core/os-pages.js';
 import { loadReviews } from '../../core/os-reviews.js';
 import { isHealthcare, loadBusinessProfile } from '../../core/profile.js';
-import { loadFrontDesk } from '../../core/frontdesk.js';
 import { loadLeads, formUrl } from '../../core/leads.js';
 import { loadAccess } from '../../core/os-plans.js';
+import { bookingLink } from '../../core/os-links.js';
 import type { Store } from '../../core/store.js';
 import { handle, store } from '../context.js';
 
@@ -20,13 +20,13 @@ export async function showSite(request: Request, s: Store): Promise<Response> {
   const slug = (url.searchParams.get('slug') ?? url.pathname.split('/').pop() ?? '').toLowerCase();
   const found = await findPublished(s, slug);
   if (!found) return notFound();
-  const [profile, frontDesk, leads, access] = await Promise.all([loadBusinessProfile(s, found.orgId), loadFrontDesk(s, found.orgId), loadLeads(s, found.orgId), loadAccess(s, found.orgId)]);
+  const [profile, booking, leads, access] = await Promise.all([loadBusinessProfile(s, found.orgId), bookingLink(s, found.orgId), loadLeads(s, found.orgId), loadAccess(s, found.orgId)]);
   const reviews = await loadReviews(s, found.orgId, isHealthcare(profile));
   const canonical = `${url.origin.replace(/^http:\/\/(?!localhost)/, 'https://')}/w/${found.page.slug}`;
   // Free pages stay out of search until the business is on a trial or a paid plan; every page can be reported.
   const indexable = access.status === 'trial' || access.status === 'active';
   return html(renderPage(found.page, {
-    business: profile?.name?.trim() || found.page.title, bookingUrl: frontDesk.settings.bookingUrl,
+    business: profile?.name?.trim() || found.page.title, bookingUrl: booking?.url,
     leadFormUrl: leads.form?.on ? formUrl(leads.form) : undefined, reviews: reviews.shown, indexable, reportTo: process.env.CONTACT_EMAIL?.trim() || 'support@sunilkattikar.com',
   }, canonical));
 }

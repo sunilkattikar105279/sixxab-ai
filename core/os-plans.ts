@@ -5,7 +5,7 @@
 // Everything is an append-only audit event, like the rest of the platform; nothing here charges anyone.
 import { newId, nowIso, type Store } from './store.js';
 import type { AuditEvent } from './types.js';
-import { setPlan } from './billing.js';
+import { draftInvoice, loadPlan, setInvoiceStatus, setPlan } from './billing.js';
 import { OsError, stableId } from './os-errors.js';
 
 export const TRIAL_DAYS = 14;
@@ -56,7 +56,7 @@ export const OS_PLANS: OsPlan[] = [
 export const planById = (id: string): OsPlan | undefined => OS_PLANS.find((p) => p.id === id);
 export const trialPlans = (): OsPlan[] => OS_PLANS.filter((p) => p.trialDays > 0);
 
-export const OS_PLAN_EVENTS = ['os.trial', 'os.plan'];
+export const OS_PLAN_EVENTS = ['os.trial', 'os.plan', 'os.trial.mail', 'os.cancelled'];
 
 export type AccessStatus = 'free' | 'trial' | 'trial-ended' | 'active';
 export interface OsAccess {
@@ -123,4 +123,108 @@ export const hasModule = (a: OsAccess, m: OsModule) => a.modules.includes(m);
 export function priceText(p: OsPlan, currency: 'USD' | 'INR'): string {
   if (currency === 'INR') return p.inr == null ? 'On request' : `₹${p.inr.toLocaleString('en-IN')}`;
   return `$${p.usd.toLocaleString('en-US')}`;
+}
+
+// ---------- Paying for a self-serve plan (Stripe, PayPal or Razorpay through core/payments.ts) ----------
+
+export type OsPayableId = 'os-employee' | 'os-team' | 'os-partner';
+/** A self-serve plan in the shape checkout takes (the same fields as a marketing plan). */
+export interface OsPayable { id: OsPayableId; name: string; priceUsd: number; priceInr: number; checkout: true }
+
+export function getOsPayable(id: unknown): OsPayable | undefined {
+  const m = typeof id === 'string' ? /^os-(employee|team|partner)$/.exec(id) : null;
+  const plan = m ? planById(m[1]) : undefined;
+  return plan && plan.inr != null ? { id: `os-${plan.id}` as OsPayableId, name: plan.name, priceUsd: plan.usd, priceInr: plan.inr, checkout: true } : undefined;
+}
+
+export interface OsPaymentIn { provider: 'stripe' | 'paypal' | 'razorpay'; ref: string; subscriptionId: string; planId: string; amount: number; currency: string; mode: 'test' | 'live'; kind: 'first' | 'renewal'; payer: string }
+
+/**
+ * Records a payment for a Business OS plan once (by provider and reference). Only a live first payment switches a plan
+ * on, and only for a subscription that was never cancelled; renewals are recorded and never change the plan, so a late
+ * or old notice can't switch a plan back on or down. Test payments are recorded only: test keys never give a free plan.
+ * Each step has an id derived from what it records, so a webhook and the browser's return can't write it twice, and a
+ * step that failed part-way is finished on the next notice.
+ */
+export async function recordOsPayment(store: Store, orgId: string, p: OsPaymentIn, by: string): Promise<{ recorded: boolean }> {
+  const payable = getOsPayable(p.planId);
+  if (!payable) throw new PlanError('Unknown plan');
+  if (!p.ref) throw new PlanError('A payment needs its reference');
+  const at = nowIso();
+  const recorded = await store.auditOnce({ id: await stableId(`os.payment:${orgId}:${p.provider}:${p.ref}`), orgId, at, actor: by, action: 'os.payment', taskId: null,
+    detail: { ...p, summary: `${p.mode === 'test' ? 'Test payment' : 'Payment'} received: ${payable.name}, ${p.amount} ${p.currency} (${p.provider})` } });
+  if (p.mode !== 'live' || p.kind !== 'first') return { recorded };
+  const cancelled = (await store.listAuditByActions(orgId, ['os.cancelled'])).some((e) => e.detail.subscriptionId === p.subscriptionId);
+  if (cancelled) return { recorded };
+  const switched = await store.auditOnce({ id: await stableId(`os.plan.sub:${orgId}:${p.subscriptionId}`), orgId, at, actor: by, action: 'os.plan', taskId: null,
+    detail: { plan: payable.id.slice(3), on: true, provider: p.provider, subscriptionId: p.subscriptionId, summary: `${payable.name} switched on by payment` } });
+  if (switched) {
+    const currency = p.currency === 'INR' ? 'INR' : 'USD';
+    await setPlan(store, orgId, { name: payable.name, monthlyFee: p.amount, currency }, by);
+    // The month just paid for gets its invoice, marked paid, so nobody bills it again.
+    const inv = await draftInvoice(store, orgId, at.slice(0, 7), by);
+    if (inv.status !== 'paid') await setInvoiceStatus(store, orgId, inv.id, 'paid', by);
+  }
+  return { recorded };
+}
+
+/** The paid plan's subscription, if a payment switched it on. */
+export function currentSubscription(events: Pick<AuditEvent, 'action' | 'detail'>[]): string | null {
+  const last = events.filter((e) => e.action === 'os.plan').at(-1);
+  return last && last.detail.on !== false && last.detail.subscriptionId ? String(last.detail.subscriptionId) : null;
+}
+
+/** A cancelled subscription is remembered (so its late notices are ignored) and switches its plan off if it is the current one. */
+export async function recordOsCancellation(store: Store, orgId: string, planId: string, provider: string, subscriptionId: string, by: string): Promise<void> {
+  const events = await store.listAuditByActions(orgId, ['os.plan', 'os.cancelled']);
+  if (events.some((e) => e.action === 'os.cancelled' && e.detail.subscriptionId === subscriptionId)) return;
+  await store.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: 'os.cancelled', taskId: null, detail: { provider, subscriptionId, summary: 'Business OS subscription cancelled' } });
+  if (currentSubscription(events) !== subscriptionId) return;
+  const plan = planById(planId.replace(/^os-/, ''));
+  await store.audit({ id: newId(), orgId, at: nowIso(), actor: by, action: 'os.plan', taskId: null, detail: { plan: plan?.id ?? 'free', on: false, subscriptionId, summary: `${plan?.name ?? 'Plan'} switched off: subscription cancelled` } });
+  // Stop invoices only if the invoice plan is still this one (another product's plan is left alone).
+  const bill = await loadPlan(store, orgId);
+  if (plan && bill?.name === plan.name) await setPlan(store, orgId, { name: `${plan.name} (off)`, monthlyFee: 0, currency: bill.currency === 'INR' ? 'INR' : 'USD' }, by);
+}
+
+// ---------- Trial emails ----------
+
+export type TrialMailStage = 'welcome' | 'day10' | 'lastday' | 'ended';
+export const TRIAL_MAIL_EVENT = 'os.trial.mail';
+
+/** The trial emails due now for one business (at most one at a time), each sent once. */
+export function dueTrialMail(events: Pick<AuditEvent, 'action' | 'at' | 'actor' | 'detail'>[], now = Date.now()): { stage: TrialMailStage; to: string; access: OsAccess } | null {
+  const trial = events.find((e) => e.action === 'os.trial');
+  if (!trial) return null;
+  const to = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trial.actor) ? trial.actor : '';
+  if (!to) return null;
+  const access = computeAccess(events, now);
+  if (access.status === 'active') return null;
+  const sent = new Set(events.filter((e) => e.action === TRIAL_MAIL_EVENT).map((e) => String(e.detail.stage)));
+  const ends = Date.parse(String(trial.detail.endsAt));
+  const left = (ends - now) / DAY_MS;
+  const stage: TrialMailStage | null = !sent.has('welcome') && left > 1 ? 'welcome'
+    : access.status === 'trial' && left <= 1 && !sent.has('lastday') ? 'lastday'
+      : access.status === 'trial' && left <= 4 && left > 1 && !sent.has('day10') ? 'day10'
+        : access.status === 'trial-ended' && now - ends < 3 * DAY_MS && !sent.has('ended') ? 'ended' : null;
+  return stage ? { stage, to, access } : null;
+}
+
+/** Plain, short trial emails. Nothing in them asks for a card or promises a result. */
+export function trialMail(stage: TrialMailStage, a: OsAccess, business: string, appUrl: string): { subject: string; text: string } {
+  const plan = planById(a.trialPlan ?? '')?.name ?? 'AI Employee';
+  const end = a.trialEndsAt ? new Date(a.trialEndsAt).toDateString() : '';
+  const sign = '\n\nSunil Kattikar\nFounder, SIXXAB AI\nsixxab.ai';
+  const open = `Open your Business OS: ${appUrl}`;
+  switch (stage) {
+    case 'welcome': return { subject: `Your ${plan} free trial has started`, text: `Hi,\n\nYour 14-day ${plan} trial for ${business} is on. No card, nothing charged.\n\nThree things to do first:\n1. Apply your industry edition (HVAC or dental/clinic) so the Front Desk asks the right questions.\n2. Publish your website page and add your booking link.\n3. Add your Google review link so happy customers can review you.\n\n${open}${sign}` };
+    case 'day10': return { subject: `${plan} trial: 4 days left`, text: `Hi,\n\nYour ${plan} trial for ${business} ends on ${end}. To keep your inbox, reviews and pages running, choose a plan in the Business OS tab before then.\n\n${open}${sign}` };
+    case 'lastday': return { subject: `${plan} trial ends tomorrow`, text: `Hi,\n\nYour trial ends on ${end}. After that ${business} moves to Free OS: your CRM, one page and one booking link stay, and the inbox and reviews pause until you choose a plan.\n\n${open}${sign}` };
+    default: return { subject: 'Your free trial has ended', text: `Hi,\n\nYour ${plan} trial for ${business} has ended and you're on Free OS. Nothing was charged. Pick a plan any time in the Business OS tab to switch everything back on.\n\n${open}${sign}` };
+  }
+}
+
+/** Records that a trial email went out (once per stage per business). */
+export async function markTrialMail(store: Store, orgId: string, stage: TrialMailStage): Promise<boolean> {
+  return store.auditOnce({ id: await stableId(`${TRIAL_MAIL_EVENT}:${orgId}:${stage}`), orgId, at: nowIso(), actor: 'Trial emails', action: TRIAL_MAIL_EVENT, taskId: null, detail: { stage, summary: `Trial email sent: ${stage}` } });
 }

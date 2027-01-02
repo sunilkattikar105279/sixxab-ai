@@ -23,7 +23,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const apiOut = path.join(root, 'api');
 const SITE = 'https://sixxab.ai';
-const TITLE = 'SIXXAB AI | More customers. More revenue. One AI executive team.';
+const TITLE = 'SIXXAB AI | More customers. More revenue. One AI-Powered Business Operating System.';
 const DESC = 'AI agents that win customers and grow revenue for founders and small businesses: marketing, sales, operations and finance, run every day. You approve every move.';
 
 fs.rmSync(dist, { recursive: true, force: true });
