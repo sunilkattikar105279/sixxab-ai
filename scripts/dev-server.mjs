@@ -36,8 +36,24 @@ function resolveStatic(p) {
   return null;
 }
 
+// Page rewrites onto the platform function (/audit, /w/<slug>, /l/<form>, /q/<funnel>), turned into regexes.
+const PAGE_REWRITES = (vercel.rewrites ?? []).filter((r) => !r.has && !r.source.startsWith('/api/') && r.destination.startsWith('/api/platform?')).map((r) => {
+  const names = [];
+  const re = new RegExp(`^${r.source.replace(/:(\w+)\(([^)]+)\)/g, (_, n, p) => { names.push(n); return `(${p})`; })}$`);
+  return { re, names, destination: r.destination };
+});
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);
+  for (const r of PAGE_REWRITES) {
+    const m = url.pathname.match(r.re);
+    if (!m) continue;
+    const dest = r.names.reduce((d, n, i) => d.replace(`:${n}`, encodeURIComponent(m[i + 1])), r.destination);
+    const to = new URL(dest, url);
+    for (const [k, v] of url.searchParams) if (!to.searchParams.has(k)) to.searchParams.set(k, v);
+    url.pathname = to.pathname; url.search = to.search;
+    break;
+  }
   if (url.pathname.startsWith('/api/')) {
     let name = url.pathname.slice(5).replace(/\/$/, '');
     // Mirror vercel.json: the account and admin endpoints share one function.

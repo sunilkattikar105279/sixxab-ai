@@ -949,6 +949,55 @@ await check('CxO Network: welcome page signed out, apply, accept an offer, and t
   await ctx.close();
 });
 
+await check('Business OS: pricing shows the 14-day trial, the audit page opens, and the owner starts a trial and applies an edition', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const home = await ctx.newPage();
+  await home.goto(BASE + '/');
+  await home.locator('#pricing').getByText('Self-serve · 14-day free trial · month to month').waitFor();
+  assert.equal(await home.locator('#pricing a', { hasText: 'Try free for 14 days' }).count(), 3);
+  assert.equal(await home.locator('#pricing a[href="/audit"]').count(), 1);
+  await home.goto(BASE + '/audit');
+  await home.getByRole('heading', { name: 'Free AI Business Audit' }).waitFor();
+  await home.getByLabel('Your website').waitFor();
+  const state = { otp: [], decisions: [], pending: [], profile: { name: 'Acme HVAC', offer: 'HVAC' }, admin: [] };
+  await mockServices(ctx, state);
+  const plans = [
+    { id: 'free', name: 'Free OS', who: 'Solo owners', usd: 0, inr: 0, selfServe: true, trialDays: 0, contractMonths: 0, features: ['CRM'] },
+    { id: 'employee', name: 'AI Employee', who: 'Local businesses', usd: 297, inr: 9999, selfServe: true, trialDays: 14, contractMonths: 0, features: ['Receptionist'] },
+    { id: 'growth', name: 'Growth', who: 'Mid-size', usd: 20000, inr: null, selfServe: false, trialDays: 0, contractMonths: 12, features: ['All'] },
+  ];
+  const free = { plan: plans[0], status: 'free', trialPlan: null, trialEndsAt: null, daysLeft: 0, trialUsed: false, modules: ['crm', 'audit', 'booking', 'pages'], limits: { pages: 1, editions: 0 } };
+  const os = { access: free, plans, business: 'Acme HVAC', healthcare: false, inbox: null, reviews: { settings: { reviewUrl: '', ask: '' }, reviews: [], average: null, count: 0, drafts: {} }, reviewsDue: [], pages: [], applied: [], links: { booking: null, audit: BASE + '/audit' },
+    editions: [{ id: 'hvac', name: 'HVAC and plumbing', trade: 'Contractors', healthcare: false, agents: [{ id: 'front-desk', does: 'Answers calls' }], kpis: [{ name: 'Calls answered', target: '95%' }], scripts: [] }] };
+  const posts = [];
+  await ctx.route(/\/api\/os(\?.*)?$/, async (route) => {
+    if (route.request().method() === 'POST') {
+      const b = JSON.parse(route.request().postData() || '{}');
+      posts.push(b);
+      if (b.action === 'trial') os.access = { ...free, plan: plans[1], status: 'trial', trialPlan: 'employee', trialEndsAt: new Date(Date.now() + 14 * 864e5).toISOString(), daysLeft: 14, trialUsed: true, modules: [...free.modules, 'inbox', 'reviews', 'editions'], limits: { pages: 5, editions: 1 } };
+      if (b.action === 'trial') os.inbox = { threads: [{ id: 'c1', kind: 'lead', name: 'Maria', channelLabel: 'Phone call', preview: 'AC not cooling', lastAt: new Date().toISOString(), needsReply: true, waitingMinutes: 4, stage: 'lead' }], needsReply: 1, byChannel: { call: 1 }, slowest: 4 };
+      if (b.action === 'edition') os.applied = ['hvac'];
+      return route.fulfill({ json: { ok: true } });
+    }
+    await route.fulfill({ json: os });
+  });
+  await ctx.addInitScript(() => localStorage.setItem('sixxab.session', JSON.stringify({ accessToken: 'at', refreshToken: 'rt', expiresAt: Math.floor(Date.now() / 1000) + 3600, user: { id: 'u1', email: 'founder@example.com' } })));
+  const page = await ctx.newPage();
+  await page.goto(BASE + '/app?tab=os');
+  await page.getByRole('heading', { name: 'You are on Free OS' }).waitFor();
+  await page.getByText('Included in AI Employee and above.').first().waitFor();
+  await page.getByRole('button', { name: 'Start 14-day free trial' }).click();
+  await page.getByRole('heading', { name: 'AI Employee free trial · 14 days left' }).waitFor();
+  await page.getByText('1 waiting for an answer').waitFor();
+  await page.getByText('AC not cooling').waitFor();
+  await page.getByRole('button', { name: 'Apply HVAC and plumbing' }).click();
+  await page.getByText('Applied', { exact: true }).waitFor();
+  assert.deepEqual(posts.map((p) => p.action), ['trial', 'edition']);
+  assert.equal(posts[0].plan, 'employee');
+  await page.screenshot({ path: `${SHOTS}/business-os.png`, fullPage: true });
+  await ctx.close();
+});
+
 await browser.close();
 for (const r of results) console.log(r.join('  '));
 const failed = results.filter((r) => r[0] === 'FAIL').length;

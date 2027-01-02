@@ -16,11 +16,12 @@ import { Pulse } from './Pulse';
 import { Home } from './Home';
 import { Billing } from './Billing';
 import { Marketing } from './Marketing';
+import { BusinessOS } from './BusinessOS';
 import { useLoad } from './useLoad';
 import { AgentRun } from './AgentRun';
 import { UpdateBanner } from './UpdateBanner';
 
-type Tab = 'home' | 'journey' | 'today' | 'approvals' | 'crm' | 'marketing' | 'support' | 'accounts' | 'raise' | 'agents' | 'activity' | 'live' | 'governance' | 'billing';
+type Tab = 'home' | 'os' | 'journey' | 'today' | 'approvals' | 'crm' | 'marketing' | 'support' | 'accounts' | 'raise' | 'agents' | 'activity' | 'live' | 'governance' | 'billing';
 type AgentInfo = Omit<RoleCard, 'instructions'>;
 interface TaskRow { id: string; agentId: string; goal: string; status: string; output: string | null; updatedAt: string; createdAt: string; parentTaskId: string | null }
 
@@ -37,7 +38,7 @@ export default function Dashboard() {
   const [tab, setTab] = useState<Tab>(() => {
     const q = new URLSearchParams(location.search);
     const t = q.get('tab');
-    return q.has('marketing') ? 'marketing' : t === 'approvals' ? 'approvals' : t === 'crm' ? 'crm' : t === 'marketing' ? 'marketing' : t === 'raise' ? 'raise' : t === 'live' ? 'live' : t === 'home' ? 'home' : 'journey';
+    return q.has('marketing') ? 'marketing' : t === 'approvals' ? 'approvals' : t === 'crm' ? 'crm' : t === 'marketing' ? 'marketing' : t === 'raise' ? 'raise' : t === 'os' ? 'os' : t === 'live' ? 'live' : t === 'home' ? 'home' : 'journey';
   });
   const [pendingCount, setPendingCount] = useState(0);
   const [admin, setAdmin] = useState(false);
@@ -77,14 +78,15 @@ export default function Dashboard() {
       </header>
       <UpdateBanner />
       <nav className="app-tabs" aria-label="Workspace">
-        {([...(admin ? (['home'] as Tab[]) : []), ...(['journey', 'today', 'approvals', 'crm', 'marketing', 'support', 'accounts', 'raise', 'agents', 'activity'] as Tab[]), ...(admin ? (['live', 'governance', 'billing'] as Tab[]) : [])]).map((t) => (
+        {([...(admin ? (['home'] as Tab[]) : []), ...(['os', 'journey', 'today', 'approvals', 'crm', 'marketing', 'support', 'accounts', 'raise', 'agents', 'activity'] as Tab[]), ...(admin ? (['live', 'governance', 'billing'] as Tab[]) : [])]).map((t) => (
           <button key={t} type="button" className={tab === t ? 'app-tab on' : 'app-tab'} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
-            {t === 'home' ? 'Home' : t === 'journey' ? 'Journey' : t === 'today' ? 'Today' : t === 'approvals' ? `Approvals${pendingCount ? ` (${pendingCount})` : ''}` : t === 'crm' ? 'CRM' : t === 'marketing' ? 'Marketing' : t === 'support' ? 'Support' : t === 'accounts' ? 'Accounts' : t === 'raise' ? 'Fundraising' : t === 'agents' ? 'Agents' : t === 'activity' ? 'Activity' : t === 'live' ? 'Live' : t === 'governance' ? 'Governance' : 'Billing'}
+            {t === 'home' ? 'Home' : t === 'os' ? 'Business OS' : t === 'journey' ? 'Journey' : t === 'today' ? 'Today' : t === 'approvals' ? `Approvals${pendingCount ? ` (${pendingCount})` : ''}` : t === 'crm' ? 'CRM' : t === 'marketing' ? 'Marketing' : t === 'support' ? 'Support' : t === 'accounts' ? 'Accounts' : t === 'raise' ? 'Fundraising' : t === 'agents' ? 'Agents' : t === 'activity' ? 'Activity' : t === 'live' ? 'Live' : t === 'governance' ? 'Governance' : 'Billing'}
           </button>
         ))}
       </nav>
       <main className="app-main">
         {tab === 'home' && admin && <Home pending={pendingCount} onPending={setPendingCount} go={(t) => { setTab(t); window.scrollTo?.({ top: 0 }); }} />}
+        {tab === 'os' && <BusinessOS goApprovals={() => setTab('approvals')} />}
         {tab === 'journey' && <Journey goApprovals={() => setTab('approvals')} />}
         {tab === 'crm' && <Crm goApprovals={() => setTab('approvals')} />}
         {tab === 'marketing' && <Marketing goApprovals={() => setTab('approvals')} goCrm={() => { setTab('crm'); window.scrollTo?.({ top: 0 }); }} />}
@@ -103,7 +105,7 @@ export default function Dashboard() {
         {(admin ? (['home', 'crm', 'approvals', 'marketing'] as Tab[]) : (['journey', 'crm', 'approvals', 'marketing'] as Tab[])).map((t) => (
           <button key={t} type="button" className={tab === t ? 'on' : ''} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); window.scrollTo?.({ top: 0 }); }}>
             <span aria-hidden="true">{t === 'home' ? '⌂' : t === 'journey' ? '◎' : t === 'crm' ? '☰' : t === 'approvals' ? '✓' : '✦'}</span>
-            {t === 'home' ? 'Home' : t === 'journey' ? 'Journey' : t === 'crm' ? 'CRM' : t === 'approvals' ? `Inbox${pendingCount ? ` (${pendingCount})` : ''}` : 'Ads'}
+            {t === 'home' ? 'Home' : t === 'os' ? 'Business OS' : t === 'journey' ? 'Journey' : t === 'crm' ? 'CRM' : t === 'approvals' ? `Inbox${pendingCount ? ` (${pendingCount})` : ''}` : 'Ads'}
           </button>
         ))}
       </nav>
