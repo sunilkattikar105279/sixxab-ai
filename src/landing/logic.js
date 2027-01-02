@@ -9,13 +9,16 @@ export class Component extends DCLogic {
   }
   channels() {
     const digits = (v) => String(v || '').replace(/[^\d+]/g, '');
-    const phone = digits(this.props.contactPhone), wa = digits(this.props.contactWhatsapp).replace(/^\+/, '');
+    // Sunil's published business number (set in Vercel, Jan 2, 2027), used until /api/config answers, so the number is
+    // in the pre-rendered page too: search engines and the free audit read it without running scripts.
+    const shownPhone = (this.props.contactPhone || '').trim() || '+91 86000 20434';
+    const phone = digits(shownPhone), wa = digits((this.props.contactWhatsapp || '').trim() || '+91 86000 20434').replace(/^\+/, '');
     const book = (this.props.bookingUrl || '').trim() || 'https://calendar.app.google/NoUzn3rFzoXdmwSh9';
     const list = [
       { mark: 'AI', tint: '#0F766E', name: 'Chat with us now', detail: 'Our AI assistant answers in seconds, any time.', cta: 'Start a chat', href: '#chat', target: '_self' },
       wa ? { mark: 'WA', tint: '#1F8F4E', name: 'WhatsApp', detail: '+' + wa, cta: 'Message us', href: 'https://wa.me/' + wa, target: '_blank' } : null,
-      phone ? { mark: 'CALL', tint: '#1E3A8A', name: 'Call us', detail: this.props.contactPhone, cta: 'Call now', href: 'tel:' + phone, target: '_self' } : null,
-      phone ? { mark: 'SMS', tint: '#334155', name: 'Text us', detail: this.props.contactPhone, cta: 'Send a text', href: 'sms:' + phone, target: '_self' } : null,
+      phone ? { mark: 'CALL', tint: '#1E3A8A', name: 'Call us', detail: shownPhone, cta: 'Call now', href: 'tel:' + phone, target: '_self' } : null,
+      phone ? { mark: 'SMS', tint: '#334155', name: 'Text us', detail: shownPhone, cta: 'Send a text', href: 'sms:' + phone, target: '_self' } : null,
       { mark: '@', tint: '#0B5E57', name: 'Email', detail: 'support@sunilkattikar.com', cta: 'Write to us', href: 'mailto:support@sunilkattikar.com?subject=SIXXAB%20AI', target: '_self' },
       { mark: 'CAL', tint: '#0F766E', name: 'Book a strategy call', detail: '30 minutes with founder Sunil Kattikar.', cta: 'Pick a time', href: book, target: '_blank' },
       { mark: 'IG', tint: '#B4235A', name: 'Instagram', detail: '@sixxab.ai', cta: 'Follow and DM', href: 'https://www.instagram.com/sixxab.ai/', target: '_blank' },

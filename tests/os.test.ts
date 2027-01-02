@@ -317,3 +317,14 @@ test('switching a plan off stops invoices at the old fee', async () => {
   assert.equal(last.detail.monthlyFee, 0);
   assert.equal((await loadAccess(s, ORG)).plan.id, 'free');
 });
+
+test('the landing page audit box (GET /audit?site=) runs the audit at once and saves nothing', async () => {
+  const { quickAudit } = await import('../server/routes/audit.js');
+  const s = new MemoryStore();
+  const deps = { resolve: async () => ['93.184.216.34'], fetchImpl: (async () => new Response('<title>Acme Heating and Air</title>')) as typeof fetch, store: () => s, homeOrg: async () => ORG };
+  const page = await (await quickAudit(new Request('https://sixxab.ai/audit?site=acmehvac.com', { headers: { 'x-forwarded-for': '7.7.7.7' } }), deps)).text();
+  assert.match(page, /Grade [ABCDF]/); assert.match(page, /acmehvac\.com/);
+  assert.equal(s.auditLog.length, 0);
+  assert.match(await (await quickAudit(new Request('https://sixxab.ai/audit'), deps)).text(), /Run my free audit/);
+  assert.match(await (await quickAudit(new Request('https://sixxab.ai/audit?site=http://10.0.0.1'), deps)).text(), /public address/);
+});

@@ -111,6 +111,7 @@ export async function fetchSite(start: URL, resolve: Resolve, fetchImpl: typeof 
     } catch (e) {
       clearTimeout(timer);
       if (e instanceof AuditUrlError) throw e;
+      console.error('audit connect failed', url.hostname, e instanceof Error ? `${e.name}: ${e.message}` : e);
       throw new AuditUrlError('Your website didn\'t answer in time. Please try again.');
     }
     if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
